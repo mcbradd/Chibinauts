@@ -1,3 +1,4 @@
+import { makerScore } from "../../core/makerScore.ts";
 import { type Paths, trace } from "./paths";
 import { challengeLink, openChallenge } from "./challenge";
 import {
@@ -1129,7 +1130,10 @@ export function localTurns(
       title.textContent = `Maker ${outcomeLabel(outcome)} · Pass to rival`;
       return;
     }
-    const delta = Number(outcomes[maker] === "crossed") - Number(outcomes[runner] === "crossed");
+    const delta = makerScore(
+      maker,
+      outcomes.map((result) => result === "crossed"),
+    );
     scores[maker] += delta;
     const success = scene.taskFinish ? "succeeded" : "crossed";
     const reason =

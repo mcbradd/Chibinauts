@@ -4,7 +4,13 @@ Use the exact working title `GTFM_Party` everywhere. Describe scenes and modes w
 
 For every task, research working solutions before designing a new one. Check the project and relevant primary sources, then reuse or adapt proven approaches. Invent a new approach only when a concrete requirement remains unmet. Keep the research proportional to the decision and carry the findings into the work.
 
-We are testing the multiplayer concept before a vertical slice. Prioritize players taking turns inventing minigame challenges for each other with words.
+## Design for six players on one screen
+
+GTFM_Party is a party game. Players take turns creating short minigames for their opponents. During play the maker and five rivals compete simultaneously on one shared screen. Word creation and movement are tools for that competition. The concept is still being tested before a vertical slice.
+
+Before proposing or implementing any feature, explain how it works with six active players. If it depends on a private camera, exclusive control of a shared cursor, pausing everyone to type, or taking six separate attempts, redesign it or leave it out. Check what each player sees and controls, who owns a contested object, whose action earns credit, and what happens when actions coincide. Keep the objective readable, the round short and the maker's score understandable.
+
+The existing two-player handoff and solo practice can isolate a mechanic. They cannot prove six-player play. Prioritize getting six identifiable players into the same live minigame over additional solo puzzles, noun lists or recap features. Reuse the working six-player systems in Classic where applicable. Preserve turn-based maker scoring.
 
 Follow the [proof of concept plan](docs/production2/production.md) and [game spec](docs/production2/product.md) on #3. They supersede the old assignment lock, work queues and qualification gates. Build one playable interaction at a time. Until Alpha, only run a focused diagnostic when an error occurs.
 

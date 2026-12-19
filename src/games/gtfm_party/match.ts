@@ -1,3 +1,4 @@
+import { makerScore } from "../../core/makerScore.ts";
 import { buildBot, pilot } from "./bots.ts";
 import { defaults, maps } from "./maps.ts";
 import { path, step } from "./physics.ts";
@@ -124,8 +125,10 @@ export function advance(s: State): void {
         }
       });
       if (--s.left > 0 && s.runners.some((r) => !r.done)) return;
-      const arrivals = s.runners.filter((r) => r.done).length;
-      s.delta = s.runners[s.turn].done ? 6 - arrivals : 0 - arrivals;
+      s.delta = makerScore(
+        s.turn,
+        s.runners.map((r) => r.done),
+      );
       s.scores[s.turn] += s.delta;
       s.phase = "score";
       s.left = 40;

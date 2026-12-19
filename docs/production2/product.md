@@ -2,7 +2,16 @@
 
 [Issue #3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Build order](production.md)
 
-**Can friends take turns inventing minigame challenges with words that are fun to play against each other?** GTFM_Party combines the social competition of a party board game with freeform noun and adjective play. The river is the first experiment. The core concept remains unproven. A vertical slice comes later.
+**Six players share one screen. They take turns designing the minigames they all compete in.** A maker uses nouns, adjectives and placement to set a short challenge. The maker and five opponents then play at the same time. The fun comes from surprising other people, improvising under pressure and sometimes losing to your own invention.
+
+Mario Party is the reference for party structure and short competitive minigames. Scribblenauts is a reference for creating and interacting with objects and moving through the scene. Every mechanic must serve the six-player round. The proof of concept remains open.
+
+## Shared-screen requirements
+
+* Keep six identifiable players, the objective and the clock in one view. Players can tell who is carrying an object, which device they are targeting and who has finished.
+* During the build turn the maker can use the shared editor. During play each seat controls its own movement, targeting and actions. A word entry, selection, failure or retry by one player must leave the other five in control.
+* Decide how contested items work before adding a rule. A single bell can be passed between players. A personal delivery needs an attainable opportunity for every seat. An exclusive prize needs a clear winner and round ending. Never give all six credit simply because one player changed a shared object.
+* Keep objective progress and results per player. Preserve the round state for the remaining players when someone finishes. A shared clock ends the round. Resolve simultaneous actions consistently and explain the result on screen.
 
 ## One crossing
 
@@ -33,12 +42,14 @@ A long plank can span the banks if it actually rests on both. A floating crate c
 
 When the basic crossing works, add one living interaction if it makes the same scene more interesting. For example, a bird carrying light objects might drop its cargo when the player makes it heavy. Let that same rule help or hinder either player.
 
-## Party proof
+## Party round and scoring
 
-On one keyboard, each player gets one 35-second turn as maker. Freeze the setup, including moving objects. The maker and rival each get a fresh copy and 20 seconds to reach the flag. Each can write and edit their own creations. Keep the maker’s original objects in play for both attempts. Let physical interactions change them. A maker who crosses earns one point per rival who fails. A maker who fails loses one per rival who crosses. Equal outcomes score zero. Swap roles after the first challenge. After the second, show both totals, name the winner or call a draw, and offer a rematch with the starting order reversed. This is the smallest experiment with the intended six-seat scoring rule.
+Each player gets a 35-second turn as maker. Lock the starting layout and start one 20-second minigame for all six players. Only the maker's total changes. Compare the maker with each of the five rivals. A win against a rival earns one point, a loss costs one and matching outcomes contribute zero. If three rivals succeed and two fail, the maker earns +2 for succeeding or loses 3 for failing. Rotate the maker after each minigame. After everyone has built once, highest total wins and tied leaders share the win.
 
-## Scope
+## Current prototype and next work
 
-Use placeholder art, one camera, one scene, desktop controls and local turns. Defer the atlas, extra worlds, large dictionary, six simultaneous seats, bots, network play, device parity, progression, polished art and audio. Once play establishes the concept, plan the vertical slice around the broader party game, including branching board choices, multiple challenges and six active seats. [Classic](../../README.md) remains available for existing courses and tactics.
+The word-based river prototype currently runs two separate attempts on one keyboard. Use that mode to isolate a mechanic. It leaves simultaneous input, shared physics, player identification, contested interactions and individual finish credit unproven. [Classic](../../README.md) already runs six competitors on a grid. Reuse its match behavior where it fits. Neither mode by itself demonstrates the combined concept.
+
+The next priority is one playable shared-screen river challenge with six participants. Keep one camera and placeholder art. Defer extra worlds, progression and polish until the competition works and real players want another round.
 
 [Pre-pivot archive](https://github.com/mcbradd/GTFM_Party/blob/8cb846300122133b1f04493228a928b7b6470d6a/docs/production2/product.md) · Historical reference only.
