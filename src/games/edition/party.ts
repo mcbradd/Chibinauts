@@ -35,7 +35,7 @@ export async function play() {
  <section></section>
  <canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas>
  <nav><input list="pieces" aria-label="Course piece" value="tiny crate"><datalist id="pieces">${pieces.map((p) => "<option>" + p + "</option>").join("")}</datalist>
- <button id="undo">Undo</button><button id="second">P2 · CPU</button><button id="go">Race!</button></nav>
+ <button id="undo">Undo</button><button id="second">Add arrows</button><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -118,7 +118,7 @@ export async function play() {
     title.textContent = `Round ${maker + 1}/6 · P${maker + 1} builds`;
     go.textContent = "Race!";
     second.hidden = maker !== 0;
-    second.textContent = dual ? "P2 · Arrows" : "P2 · CPU";
+    second.textContent = dual ? "Remove arrows" : "Add arrows";
     input.hidden = undo.hidden = false;
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     if (seats[maker].control === "CPU") {
@@ -131,12 +131,12 @@ export async function play() {
         "CPU course ready. Reach the red flag in 20 seconds. Up jumps, Down drops through.";
     } else
       status.textContent =
-        "Pick a word and click to place. Undo removes the starter bridge too. Connect pads before racing.";
+        "Click to place a word. Undo can remove the bridge. Maker must finish or lose 5. Join pads now.";
     hud();
   }
   second.onclick = () => {
     dual = !dual;
-    second.textContent = dual ? "P2 · Arrows" : "P2 · CPU";
+    second.textContent = dual ? "Remove arrows" : "Add arrows";
     assign();
   };
   undo.onclick = () => {
@@ -147,6 +147,15 @@ export async function play() {
     }
   };
   input.onfocus = () => input.select();
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      input.blur();
+      status.textContent = piece()
+        ? "Click the course to place " + input.value + "."
+        : "Try " + pieces.join(", ");
+    }
+  };
   const locate = (event: PointerEvent | MouseEvent) => {
     const b = canvas.getBoundingClientRect();
     return {
@@ -236,7 +245,7 @@ export async function play() {
     const leaders = seats.filter((s) => s.score === best).map((s) => "P" + (s.i + 1));
     status.textContent =
       (maker === 5 ? "Top score · " + leaders.join(" & ") + " · " : "") +
-      "+1 per rival beaten. Maker loses 1 per earlier finisher. Ties score 0 against each other.";
+      "+1 per rival beaten. Ties give no advantage. Maker gets +1 for finishing or −5 for missing.";
     go.hidden = false;
     go.textContent = maker === 5 ? "Rematch" : "P" + (maker + 2) + " builds";
   }
@@ -282,7 +291,7 @@ export async function play() {
   }
   let last = performance.now();
   function frame(now: number) {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     if (phase === "build") {
       if (maker === 0) assign();

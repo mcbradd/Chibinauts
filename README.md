@@ -9,9 +9,13 @@
 
 # Can you beat your own challenge?
 
-GTFM_Party is a party game for six players on one screen. Players take turns creating short minigames with words, then compete together to beat the maker's challenge. The current word prototype tests the creation mechanics in separate turns. Simultaneous six-player play is the next priority. [Classic](https://mcbradd.github.io/GTFM_Party/?classic) already supports six competitors on a grid.
+GTFM_Party is a party game for six players on one screen. Players take turns creating short minigames with words, then compete together to beat the maker's challenge. [Classic](https://mcbradd.github.io/GTFM_Party/?classic) also supports six competitors on a grid.
 
-**[Play GTFM_Party](https://mcbradd.github.io/GTFM_Party/)** · Two players, one keyboard · Proof of concept
+**[Race together](https://mcbradd.github.io/GTFM_Party/?party)** · Six seats, one screen · Proof of concept
+
+Use WASD, choose **Add arrows** for a second keyboard player and press a button on each standard gamepad before the first race. CPU runners fill empty seats. Place a `tiny crate` over the starter bridge or use **Undo** to build a different crossing. Only fixed course pieces are available here. All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
+
+**[Two-player handoff](https://mcbradd.github.io/GTFM_Party/)** · One keyboard · Creation experiments
 
 Take turns creating a minigame challenge for each other. Choose **Set start & flag** to place the courier over either bank and the goal where you want it, or keep the default route. Use **Add parcel** (D-pad left) to place a pickup both players must touch before the flag. Tap open space for a stationary parcel or tap a creation to have it carry the parcel. Try a moving skateboard on a bridge. Type a phrase like `giant bouncy ball`, `eagle` or `fixed wall`, press Enter and click to place it. Before placing a creation, use the angle slider, Q/E or the controller stick buttons to tilt it. Try a fixed plank as a ramp or aim a fan diagonally. The first creation starts a 35-second build turn. Undo and Redo restore the whole layout around a maker edit, including moving objects, the route and the parcel. The build clock keeps running. Use Ctrl+Z and Ctrl+Shift+Z outside the word field, or the left face button and left trigger while aiming. Reuse your last three creations by clicking their numbered buttons, pressing 1 to 3 or cycling with the controller shoulders. Place each copy separately. Your list clears at handoff. Try to make a crossing you can finish and your rival can’t.
 
