@@ -99,10 +99,22 @@ async function list<T>(path: string, key?: string) {
     if (rows.length < 100) return items;
   }
 }
+export function listed(collection: string, key: string, kind: "board" | "tactic") {
+  if (!/^[a-z]+-[a-z]+$/.test(key)) return false;
+  const row = `- [${key}](${site}?${kind}=${key}) · ${kind}`;
+  return collection.split(/\r?\n/).some((line) => line === row);
+}
+
+export function summaryLine(line: string) {
+  // Keep GitHub metadata as text, never executable workflow commands or Markdown links.
+  return `    ${line.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")}`;
+}
+
 function log(line: string) {
-  console.log(line);
+  const text = summaryLine(line);
+  console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY)
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n\n`);
 }
 const notes = (n: number) => list<Comment>(`issues/${n}/comments`);
 async function say(n: number, key: string, body: string, known?: Note[]) {
@@ -390,7 +402,7 @@ async function studio(runs: Run[], issues: Issue[], live: Release) {
           sha &&
             row.includes(`/${c.user.login})`) &&
             live.score.includes(`/${c.user.login})`) &&
-            live.collection.includes(play),
+            listed(live.collection, name, tactics.has(name) ? "tactic" : "board"),
           "Missing credit or story link",
         );
         await say(
@@ -496,7 +508,7 @@ async function follow(i: Issue, live: NonNullable<Release>, main: string) {
     if (!credit) return;
     const board = /^board\/([a-z]+-[a-z]+)-\d+$/.exec(pr.head.ref)?.[1];
     const play = board ? `${site}?board=${board}` : site;
-    if (board && !live.collection.includes(play)) return;
+    if (board && !listed(live.collection, board, "board")) return;
     await say(
       i.number,
       "published",
