@@ -46,14 +46,17 @@ function projectUnitCommand(t: TestContext) {
 function observe(root: string, command: string, args: string[], failNested = false) {
   const ledger = join(root, "execution.log");
   rmSync(ledger, { force: true });
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    Q01_SENTINEL_LEDGER: ledger,
+    Q01_SENTINEL_FAILURE: failNested ? "1" : "0",
+  };
+  // The projected command starts a separate test runner.
+  delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(command, args, {
     cwd: root,
     encoding: "utf8",
-    env: {
-      ...process.env,
-      Q01_SENTINEL_LEDGER: ledger,
-      Q01_SENTINEL_FAILURE: failNested ? "1" : "0",
-    },
+    env,
     shell: command !== process.execPath,
     timeout: 30_000,
   });
