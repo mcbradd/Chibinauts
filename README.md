@@ -1,14 +1,14 @@
-# Wordway · GTFM Party
+# GTFM_Party
 
 **[Play now](https://mcbradd.github.io/GTFM_Party/) · [Make a course](#make-your-first-contribution) · [High Score](https://github.com/mcbradd/GTFM_Party/blob/live-report/HIGH_SCORE.md) · [Developer guide](#developer-guide)**
 
 Type a trap. Beat your own course. Six players take turns building a race with words, then everyone runs it. Try **Solo** against five bots or **Host** a room for friends. No game account required.
 
-[![The six stops of a Wordway race. Play Ember Arch.](docs/community.png)](https://mcbradd.github.io/GTFM_Party/?board=ember-arch)
+[![The six stops of a GTFM_Party race. Play Ember Arch.](docs/community.png)](https://mcbradd.github.io/GTFM_Party/?board=ember-arch)
 
 [![Last verified release and community course and CPU tactic counts. Open the full report for exact figures.](https://raw.githubusercontent.com/mcbradd/GTFM_Party/live-report/scoreboard.svg)](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md)
 
-[Live report](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md) · [Change log](https://github.com/mcbradd/GTFM_Party/blob/live-report/CHANGELOG.md) · [Remaining stories](https://github.com/mcbradd/GTFM_Party/blob/live-report/TODO.md) · [Wordway 2 plans](https://github.com/mcbradd/GTFM_Party/issues/3) · [How to play](#how-to-play)
+[Live report](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md) · [Change log](https://github.com/mcbradd/GTFM_Party/blob/live-report/CHANGELOG.md) · [Remaining stories](https://github.com/mcbradd/GTFM_Party/blob/live-report/TODO.md) · [Plans for version 2](https://github.com/mcbradd/GTFM_Party/issues/3) · [How to play](#how-to-play)
 
 ## Make your first contribution
 
@@ -31,7 +31,7 @@ Each published contribution earns credit on **[High Score](https://github.com/mc
 Copy the prompt below into an AI agent that can read GitHub and post comments using your account. Your name, assignment and design will be public. GitHub runs the tests and publishes successful contributions. You don't need to install anything, write code or manage a fork.
 
 ```text
-Help me develop Wordway at https://github.com/mcbradd/GTFM_Party.
+Help me develop GTFM_Party at https://github.com/mcbradd/GTFM_Party.
 Use my connected GitHub account to contribute one original game story autonomously.
 Read CONTRIBUTING.md on main and follow its "Comment delivery" section.
 Post /join on issue #5, take my confirmed assignment, design and check the solution,
@@ -86,7 +86,7 @@ Run node scripts/fixture.mjs for the compact drawing probe. With preview running
 
 Read [AGENTS.md](AGENTS.md) for parallel work. Open a PR to run the test job. Merge a green PR into main to publish. Pushes to main also trigger delivery. In-flight main releases finish in sequence and superseded pending builds can be skipped.
 
-[Arcade](.github/workflows/pages.yml) uploads the tested dist directory. Only the deployment job gets Pages write access. The verify job retrieves the exact artifact and runs `npm run live` against [public metadata](https://mcbradd.github.io/GTFM_Party/build.json) and the rendered site. A local rebuild has a different timestamp. To repeat verification locally, download the run's github-pages artifact and extract artifact.tar into dist first.
+[Release](.github/workflows/pages.yml) uploads the tested dist directory. Only the deployment job gets Pages write access. The verify job retrieves the exact artifact and runs `npm run live` against [public metadata](https://mcbradd.github.io/GTFM_Party/build.json) and the rendered site. A local rebuild has a different timestamp. To repeat verification locally, download the run's github-pages artifact and extract artifact.tar into dist first.
 
 Change the release version with `npm version patch --no-git-tag-version` and commit both package files. Each build already receives a unique time and source revision. To roll back, revert the offending change through a PR and confirm the new live revision.
 
@@ -94,6 +94,6 @@ The repository is public. Only commit assets cleared for public distribution. Bu
 
 ### How the live audit works
 
-After browser verification, Arcade opens every community link and checks its story name. It compares SHA-256 hashes of every file in the tested artifact with public Pages responses. A mismatch fails verification. Only a passing release updates [live-report](https://github.com/mcbradd/GTFM_Party/tree/live-report), a separate history that leaves the game revision unchanged. The README image may be cached. Check the report’s revision against [build.json](https://mcbradd.github.io/GTFM_Party/build.json) during a rollout.
+After browser verification, Release opens every community link and checks its story name. It compares SHA-256 hashes of every file in the tested artifact with public Pages responses. A mismatch fails verification. Only a passing release updates [live-report](https://github.com/mcbradd/GTFM_Party/tree/live-report), a separate history that leaves the game revision unchanged. The README image may be cached. Check the report’s revision against [build.json](https://mcbradd.github.io/GTFM_Party/build.json) during a rollout.
 
-The [daily audit](https://github.com/mcbradd/GTFM_Party/actions/workflows/audit.yml) checks main and all published files against the last verified manifest. If it fails, check for a release in progress, compare the named file with the artifact and rerun Arcade on main after correcting any drift. The previous report stays visible while failures are investigated.
+The [daily audit](https://github.com/mcbradd/GTFM_Party/actions/workflows/audit.yml) checks main and all published files against the last verified manifest. If it fails, check for a release in progress, compare the named file with the artifact and rerun Release on main after correcting any drift. The previous report stays visible while failures are investigated.
