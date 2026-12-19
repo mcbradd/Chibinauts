@@ -1417,6 +1417,28 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "apple") {
+      c.scale(w / 56, h / 56);
+      for (const x of [-8, 8]) disk(x, 5, 20, ink);
+      for (const x of [-8, 8]) disk(x, 5, 17, color);
+      disk(-13, -2, 4, cream);
+      path(ink, -2, -10, -6, -25, -1, -26, 2, -10);
+      path(ink, 0, -15, 6, -26, 22, -26, 14, -16);
+      path("#86d338", 4, -18, 8, -24, 17, -24, 12, -19);
+      c.restore();
+      return;
+    }
+    if (o.art === "pizza") {
+      c.scale(w / 56, h / 34);
+      path(ink, -26, -16, 28, 0, -26, 16);
+      path(color, -21, -12, 19, 0, -21, 12);
+      box(-28, -17, 10, 34, ink, 4);
+      box(-26, -15, 6, 30, "#d98038", 3);
+      for (const y of [-5, 5]) disk(-12, y, 3.5, red);
+      disk(0, 0, 3, red);
+      c.restore();
+      return;
+    }
     if (o.kitchen) {
       if (o.cookRange) {
         c.strokeStyle = "#fc8035aa";
@@ -2311,6 +2333,15 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
     }
     if (scene.racers.length) {
+      for (const item of scene.props) {
+        if (!item.edible) continue;
+        const { x, y } = item.body.translation();
+        const top = Math.max(8, y - item.h / 2 - 9);
+        box(x - 25, top - 6, 50, 12, ink, 6);
+        scene.racers.forEach((runner, i) => {
+          if (!runner.snacks.has(item)) disk(x + 8 * i - 20, top, 3.3, seatColors[i]);
+        });
+      }
       scene.raceDevices().forEach((device, i) => {
         const { x, y } = device.body.translation();
         c.save();

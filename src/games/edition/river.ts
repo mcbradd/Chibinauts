@@ -156,6 +156,10 @@ function configure(body: R.RigidBody, idea: Idea) {
   }
   const collider = body.collider(0);
   collider.setEnabled(!idea.passage);
+  // Retain geometry for direct per-seat contact checks, but let runners,
+  // reach rays and loose objects pass through snacks. Restore on rewrite.
+  if (idea.pickupOnly) collider.setCollisionGroups(0);
+  else if (!collider.collisionGroups()) collider.setCollisionGroups(0xffffffff);
   collider.setDensity(idea.density);
   collider.setFriction(idea.friction);
   collider.setRestitution(idea.bouncy ? 0.85 : 0.03);
@@ -201,6 +205,8 @@ export function river(
       groups,
       finished: false,
       collected: false,
+      snacks: new Set<Prop>(),
+      sprint: 0,
       target: undefined as Prop | undefined,
       nearby: undefined as Prop | undefined,
       cargo: undefined as { item: Prop; joint: number } | undefined,
@@ -218,6 +224,7 @@ export function river(
   function platforms() {
     const players = racers.length ? racers : [{ body: hero, shape: courier, bit: 2, dropping }];
     for (const item of props) {
+      if (item.pickupOnly) continue;
       const shape = item.body.collider(0);
       const angle = item.body.rotation(),
         c = Math.cos(angle),
@@ -1246,7 +1253,7 @@ export function river(
     let hit: { collider: R.Collider; timeOfImpact: number } | undefined;
     world.forEachCollider((collider) => {
       if (!collider.isEnabled() || collider.parent()?.handle === source.body.handle) return;
-      if (racers.length && collider.parent()?.isDynamic()) return;
+      if (racers.length && (collider.parent()?.isDynamic() || !collider.collisionGroups())) return;
       const timeOfImpact = collider.castRay(ray, hit?.timeOfImpact ?? reach, true);
       if (timeOfImpact >= 0) hit = { collider, timeOfImpact };
     });
@@ -1449,6 +1456,7 @@ export function river(
     down: boolean,
     dropPressed: boolean,
     cargo = held(),
+    sprint = false,
   ): Motion {
     // Sample all terrain, including the lip of a platform still being passed.
     const queryGroups = racers.length ? 0x00010001 : undefined;
@@ -1596,7 +1604,8 @@ export function river(
           Math.cos(support.body.rotation())
         : 0;
     const boost = (launchDrift * Math.max(0, launchCooldown)) / 30;
-    const target = direction * (support?.coating === "muddy" ? 100 : 280) + ride + surface + boost;
+    const pace = support?.coating === "muddy" ? 100 : 280;
+    const target = direction * pace * (sprint ? 1.5 : 1) + ride + surface + boost;
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     // Snap down short stairs after the leading edge clears the previous tread.
@@ -1736,6 +1745,7 @@ export function river(
           m.down,
           m.dropPressed,
           r.cargo?.item,
+          r.sprint > 0,
         ),
       );
     });
@@ -1757,8 +1767,18 @@ export function river(
         releaseCargo(r);
         r.body.setTranslation(r.spawn, true);
         r.body.setLinvel({ x: 0, y: 0 }, true);
-        Object.assign(r, runner(r.body, racers.indexOf(r)), { collected: r.collected });
+        Object.assign(r, runner(r.body, racers.indexOf(r)), {
+          collected: r.collected,
+          snacks: r.snacks,
+        });
         continue;
+      }
+      if (r.sprint) r.sprint--;
+      for (const item of props) {
+        if (!item.edible || r.snacks.has(item)) continue;
+        if (!r.shape.contactCollider(item.body.collider(0), 1)) continue;
+        r.snacks.add(item);
+        r.sprint = Math.round(0.75 / world.timestep);
       }
       if (goal && !r.collected) {
         if (!touchesParcel({ x, y }, goal)) continue;
