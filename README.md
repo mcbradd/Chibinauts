@@ -1,9 +1,11 @@
 <p align="center">
-  <a href="https://mcbradd.github.io/GTFM_Party/"><img src="docs/welcome/play.svg" width="720" alt="GTFM_Party — Play latest prototype"></a><br>
-  <a href="#contribute-yourself"><img src="docs/welcome/yourself.svg" width="236" alt="Contribute yourself"></a>
-  <a href="#contribute-with-ai"><img src="docs/welcome/agent.svg" width="236" alt="Contribute with AI"></a>
-  <a href="#run-locally"><img src="docs/welcome/local.svg" width="236" alt="Set up local play"></a>
+  <a href="https://mcbradd.github.io/GTFM_Party/"><img src="docs/welcome/play.svg" width="144" alt="GTFM_Party — Play latest prototype"></a>
+  <a href="#contribute-yourself"><img src="docs/welcome/yourself.svg" width="144" alt="Contribute yourself"></a>
+  <a href="#contribute-with-ai"><img src="docs/welcome/agent.svg" width="144" alt="Contribute with AI"></a>
+  <a href="#run-locally"><img src="docs/welcome/local.svg" width="144" alt="Set up local play"></a>
 </p>
+
+<p align="center"><img src="docs/welcome/banner.svg" width="590" alt="GTFM_Party"></p>
 
 # Welcome to GTFM_Party!
 
