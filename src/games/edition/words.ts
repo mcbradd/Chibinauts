@@ -81,6 +81,7 @@ export type Traits = {
   waterDrop?: boolean;
   drinkable?: boolean;
   courseSurface?: boolean;
+  courseCargo?: boolean;
   ballStyle?: "hoops" | "football" | "tennis" | "panels" | "bowling" | "pool";
   repairs?: boolean;
   repairTool?: "kit" | "driver" | "wrench";
@@ -255,6 +256,7 @@ refine("ball|basketball|tennis ball|beach ball|mattress|diving board", { bouncy:
 refine("magnet|electromagnet|lodestone|horseshoe magnet", {
   metal: true,
   magnetic: true,
+  courseSurface: true,
   w: 54,
   h: 46,
   color: "#ef5036",
@@ -480,7 +482,7 @@ for (const group of [
   "sharp cutting bladed razor-sharp serrated",
   "blunt dull-edged harmless",
   "metal metallic iron steel",
-  "magnetic magnetized",
+  "magnetic magnetized magnetised",
   "light lightweight featherweight",
   "floating buoyant floaty inflatable",
   "wooden",
@@ -1028,6 +1030,14 @@ export function describe(text: string, selected?: Existing) {
               : pace;
   const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
   const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
+  const surfaceColor =
+    base.courseCargo || base.courseSurface
+      ? has("wooden")
+        ? "#cf9050"
+        : has("metal")
+          ? "#8f9bac"
+          : undefined
+      : undefined;
   const coating =
     (["oily", "gluey", "muddy"] as const).find(has) ??
     (has("clean") ? undefined : base.initialCoating);
@@ -1301,7 +1311,7 @@ export function describe(text: string, selected?: Existing) {
         ? "#f5eedc"
         : paint && !color
           ? colors.get(pigment)
-          : (color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : base.color)),
+          : (color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : (surfaceColor ?? base.color))),
     cold,
     flame,
     flammable:
@@ -1344,6 +1354,9 @@ export function describe(text: string, selected?: Existing) {
 const windTraits = new Set(["left", "right", "up", "down", "fast", "slow"]);
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
+  "magnetic",
+  "metal",
+  "wooden",
   "light",
   "conveying",
   "windy",
@@ -1374,24 +1387,25 @@ const courseTraits = new Set([
   "plain",
 ]);
 export const courseNames = [...nouns]
-  .filter(([, base]) => base.courseSurface)
+  .filter(([, base]) => base.courseSurface || base.courseCargo)
   .map(([name]) => name);
 export function coursePiece(text: string) {
   try {
     const piece = describe(text);
-    if (!lookup(piece.word)?.courseSurface) return;
+    const base = lookup(piece.word);
+    if (!base?.courseSurface && !base?.courseCargo) return;
     // Direction and speed affect the outlet or belt, never the anchored body.
-    const wind =
-      !!lookup(piece.word)?.airflow || piece.modifiers.some((m) => traits.get(m) === "windy");
+    const wind = !!base.airflow || piece.modifiers.some((m) => traits.get(m) === "windy");
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
     }
-    // A ball's natural bounce is passive. Only anchored mechanisms participate
-    // in the switch circuit, so a rolling ball never competes for a switch key.
+    // Rolling balls and small hardware are loose by default. Passive bounce
+    // needs no switch. A powered variant stays anchored to the course.
     if (
-      piece.noun === "ball" &&
+      (piece.noun === "ball" || base.courseCargo) &&
+      !piece.magnetic &&
       piece.handling === "carry" &&
       !piece.hasBelt &&
       !wind &&
@@ -1411,7 +1425,7 @@ export function coursePiece(text: string) {
       // Both switch states must fit the phrase budget before the race starts.
       const off = fixed.switchedOff ? fixed : describe("triggered", fixed);
       const active = describe("activated", off);
-      if (!active.bouncy && !active.launchSpeed && !active.airflow) {
+      if (!active.bouncy && !active.launchSpeed && !active.airflow && !active.magnetic) {
         if (!active.conveyor) return;
         // A slick belt is usable terrain, but switching it would have no effect.
         if (!active.friction)

@@ -14,6 +14,12 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "magnet",
+    "steel ball",
+    "triggered electromagnet",
+    "magnetic boardwalk",
+    "light metal crate",
+    "paper clip",
     "soccer ball",
     "basketball",
     "tennis ball",
@@ -371,6 +377,9 @@ export async function play() {
     else if (idea.switchedOff)
       status.textContent =
         "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone.";
+    else if (idea.magnetic)
+      status.textContent =
+        "Pulls loose metal. Try a steel ball or light metal crate. Grab it to break the pull.";
     else if (idea.coating === "muddy")
       status.textContent = "Mud slows everyone on foot. Jump over it to keep your speed.";
     else if (idea.friction === 0 && idea.hasBelt)
