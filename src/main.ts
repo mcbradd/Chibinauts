@@ -5,7 +5,7 @@ if (
 ) {
   import("./classic.ts");
 } else {
-  import("./games/edition/crossing.ts")
+  (params.has("party") ? import("./games/edition/party.ts") : import("./games/edition/crossing.ts"))
     .then(({ play }) => play())
     .catch(() => {
       document.body.innerHTML =

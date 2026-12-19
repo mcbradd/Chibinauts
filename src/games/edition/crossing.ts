@@ -188,7 +188,7 @@ export async function play() {
   document.body.innerHTML = `
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
-      <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
+      <button id="advance" hidden></button><a href="?party">6-player race</a><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
       <div class="instructions"><div id="objective" aria-live="polite" aria-atomic="true" hidden></div><button id="trial" hidden disabled>Try challenge</button><button id="motion" hidden>Pause motion</button><button id="practice" hidden>Practice round</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>

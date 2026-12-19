@@ -180,31 +180,64 @@ export function river(
     R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5),
     hero,
   );
-  // Group 2 belongs to the courier. A passed platform stays solid to other props.
-  const playerGroups = 0x0002ffff,
-    passGroups = 0x0001fffd;
+  const playerGroups = 0x0002ffff;
   courier.setCollisionGroups(playerGroups);
   let dropping: number | undefined;
   let standing: Prop | undefined;
+  function runner(body: R.RigidBody, index: number) {
+    const bit = 2 << index;
+    const shape = body.collider(0);
+    // Only collide with scenery. Each seat has its own one-way platform mask.
+    const groups = (bit << 16) | 1;
+    shape.setCollisionGroups(groups);
+    return {
+      body,
+      shape,
+      bit,
+      groups,
+      finished: false,
+      facing: 1,
+      stride: 0,
+      grace: 0,
+      launchCooldown: 0,
+      launchDrift: 0,
+      standing: undefined as Prop | undefined,
+      dropping: undefined as number | undefined,
+      spawn: body.translation(),
+    };
+  }
+  const racers: ReturnType<typeof runner>[] = [];
   function platforms() {
-    const p = hero.translation();
+    const players = racers.length ? racers : [{ body: hero, shape: courier, bit: 2, dropping }];
     for (const item of props) {
       const shape = item.body.collider(0);
       const angle = item.body.rotation(),
         c = Math.cos(angle),
         s = Math.sin(angle);
       const at = item.body.translation();
-      const depth = ((p.y - at.y) * c - (p.x - at.x) * s) * (c >= 0 ? 1 : -1);
-      const thin = item.oneWay && Math.abs(c) > 0.7;
-      if (
-        dropping === item.body.handle &&
-        (depth > item.h / 2 + 24 || !shape.contactCollider(courier, 4))
-      )
-        dropping = undefined;
-      const pass =
-        dropping === item.body.handle || (thin && depth + 14 + 10 * Math.abs(c) > -item.h / 2 + 2);
+      let mask = 0xffff;
+      for (const player of players) {
+        const p = player.body.translation();
+        const depth = ((p.y - at.y) * c - (p.x - at.x) * s) * (c >= 0 ? 1 : -1);
+        const thin = item.oneWay && Math.abs(c) > 0.7;
+        if (
+          player.dropping === item.body.handle &&
+          (depth > item.h / 2 + 24 || !shape.contactCollider(player.shape, 4))
+        )
+          player.dropping = undefined;
+        if (
+          player.dropping === item.body.handle ||
+          (thin && depth + 14 + 10 * Math.abs(c) > -item.h / 2 + 2)
+        )
+          mask &= ~player.bit;
+      }
+      if (!racers.length) dropping = players[0].dropping;
       const groups =
-        item.body.handle === hand?.handle ? playerGroups : pass ? passGroups : 0xffffffff;
+        item.body.handle === hand?.handle
+          ? playerGroups
+          : mask === 0xffff
+            ? 0xffffffff
+            : 0x10000 | mask;
       if (shape.collisionGroups() !== groups) shape.setCollisionGroups(groups);
     }
   }
@@ -1317,6 +1350,230 @@ export function river(
       }
     }
   }
+  type Motion = Pick<
+    ReturnType<typeof runner>,
+    "grace" | "launchCooldown" | "launchDrift" | "standing" | "dropping" | "facing" | "stride"
+  >;
+  function drive(
+    hero: R.RigidBody,
+    courier: R.Collider,
+    playerGroups: number,
+    { grace, launchCooldown, launchDrift, standing, dropping, facing, stride }: Motion,
+    direction: number,
+    jump: boolean,
+    down: boolean,
+    dropPressed: boolean,
+  ): Motion {
+    // Sample all terrain, including the lip of a platform still being passed.
+    const queryGroups = racers.length ? 0x00010001 : undefined;
+    const p = hero.translation(),
+      v = hero.linvel();
+    const hit = world.castRay(
+      new R.Ray(p, { x: 0, y: 1 }),
+      27,
+      true,
+      undefined,
+      playerGroups,
+      undefined,
+      hero,
+    );
+    const support = hit && props.find((o) => o.body.handle === hit.collider.parent()?.handle);
+    standing = support && v.y >= -10 ? support : undefined;
+    if (direction) facing = Math.sign(direction);
+    if (stride > 0) {
+      direction ||= facing;
+      stride--;
+    }
+    const padAngle = support?.launchSpeed ? support.body.rotation() : 0;
+    const pad =
+      support &&
+      (support.launchSpeed
+        ? Math.cos(padAngle) > 0.45
+        : support.bouncy && (!support.needsPower || support.energized));
+    grace = hit && v.y >= -10 ? 10 : Math.max(0, grace - 1);
+    launchCooldown--;
+    let vy = v.y;
+    if (support && dropPressed && dropping !== support.body.handle && v.y >= -10) {
+      const at = support.body.translation();
+      const tilt = support.body.rotation();
+      const cos = Math.abs(Math.cos(tilt)),
+        sin = Math.abs(Math.sin(tilt));
+      const below = { x: p.x, y: at.y + (support.h * cos + support.w * sin) / 2 + 25 };
+      const obstructed = world.intersectionWithShape(
+        below,
+        0,
+        courier.shape,
+        undefined,
+        playerGroups,
+        courier,
+        support.body,
+      );
+      if (obstructed) {
+        // Walk off a step resting on solid ground instead of embedding the player in it.
+        const extent = (support.w * cos + support.h * sin) / 2;
+        if (!direction) facing = Math.sign(p.x - at.x) || facing;
+        const distance = extent + (at.x - p.x) * facing + 16;
+        direction = facing;
+        stride = Math.min(23, Math.ceil(distance / (280 * world.timestep)));
+      } else {
+        standing = undefined;
+        dropping = support.body.handle;
+        grace = stride = 0;
+        vy = 160;
+      }
+    } else if (pad && launchCooldown <= 0 && v.y >= -10) {
+      vy = -785 * Math.cos(padAngle);
+      launchDrift = 785 * Math.sin(padAngle);
+      launchCooldown = 30;
+      grace = 0;
+    } else if (jump && grace && !hit && !stride) {
+      vy = -455;
+      grace = 0;
+    } else if (hit && (direction || jump || down) && v.y >= -10 && !stride) {
+      // Sample the next tread and keep the capsule clear above and below it.
+      const ahead = { x: p.x + facing * (jump || down ? 26 : 17), y: p.y - 24 };
+      const ledge = world.castRay(
+        new R.Ray(ahead, { x: 0, y: 1 }),
+        99,
+        true,
+        undefined,
+        queryGroups,
+        courier,
+        undefined,
+        (collider) => !hand || collider.parent()?.handle !== hand.handle,
+      );
+      const rise = ledge ? 48 - ledge.timeOfImpact : -100;
+      const lifted = { x: p.x, y: p.y - rise - 0.5 };
+      const cargo = held();
+      const cargoAt = cargo?.body.translation();
+      const liftedCargo = cargoAt && { x: cargoAt.x, y: cargoAt.y + lifted.y - p.y };
+      if (
+        !down &&
+        rise > 0.8 &&
+        rise <= (jump ? 43 : 17) + 0.1 &&
+        !(
+          cargo &&
+          liftedCargo &&
+          world.intersectionWithShape(
+            liftedCargo,
+            cargo.body.rotation(),
+            cargo.body.collider(0).shape,
+            undefined,
+            queryGroups,
+            courier,
+            cargo.body,
+          )
+        ) &&
+        !world.intersectionWithShape(
+          lifted,
+          0,
+          courier.shape,
+          undefined,
+          queryGroups,
+          courier,
+          cargo?.body,
+        ) &&
+        !world.intersectionWithShape(
+          { x: ahead.x, y: lifted.y },
+          0,
+          courier.shape,
+          undefined,
+          queryGroups,
+          courier,
+          cargo?.body,
+        )
+      ) {
+        if (cargo && liftedCargo) cargo.body.setTranslation(liftedCargo, true);
+        hero.setTranslation(lifted, true);
+        if (jump) {
+          direction = facing;
+          stride = 10;
+          grace = 0;
+        }
+        vy = 0;
+      } else if (jump && grace) {
+        vy = -455;
+        grace = 0;
+      } else if (down && rise < -1) {
+        direction = facing;
+        stride = 8;
+        vy = Math.max(vy, 90);
+      }
+    } else if (down && !hit) vy = Math.max(vy, 300);
+    const ride =
+      support && v.y >= -10 && support.friction
+        ? support.body.velocityAtPoint({ x: p.x, y: p.y + 24 }).x
+        : 0;
+    const surface =
+      support?.conveyor && v.y >= -10 && Math.cos(support.body.rotation()) > 0.8
+        ? support.conveyor *
+          Math.min(1, support.friction / 0.85) *
+          Math.cos(support.body.rotation())
+        : 0;
+    const boost = (launchDrift * Math.max(0, launchCooldown)) / 30;
+    const target = direction * (support?.coating === "muddy" ? 100 : 280) + ride + surface + boost;
+    const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
+    hero.setLinvel({ x: vx, y: vy }, true);
+    // Snap down short stairs after the leading edge clears the previous tread.
+    if (down && !hit && !hand && v.y >= 0 && dropping === undefined) {
+      const floor = world.castShape(
+        p,
+        0,
+        { x: 0, y: 1 },
+        courier.shape,
+        0,
+        42,
+        true,
+        undefined,
+        playerGroups,
+        courier,
+      );
+      if (floor && floor.time_of_impact > 0)
+        hero.setTranslation({ x: p.x, y: p.y + floor.time_of_impact }, true);
+    }
+    return { grace, launchCooldown, launchDrift, standing, dropping, facing, stride };
+  }
+  function lineUp() {
+    if (racers.length) return;
+    for (let i = 0; i < 6; i++) {
+      const body =
+        i === 0
+          ? hero
+          : world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
+      if (i)
+        world.createCollider(R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5), body);
+      body.setTranslation({ x: 40 + i * 43, y: bank - 26 }, true);
+      racers.push(runner(body, i));
+    }
+    world.propagateModifiedBodyPositionsToColliders();
+  }
+  // The party palette contains fixed terrain only. Advance all inputs before the shared tick.
+  function race(
+    inputs: readonly { direction: number; jump: boolean; down: boolean; dropPressed: boolean }[],
+  ) {
+    racers.forEach((r, i) => {
+      if (r.finished) return;
+      const m = inputs[i];
+      Object.assign(
+        r,
+        drive(r.body, r.shape, r.groups, r, m.direction, m.jump, m.down, m.dropPressed),
+      );
+    });
+    platforms();
+    world.step();
+    for (const r of racers) {
+      if (r.finished) continue;
+      const { x, y } = r.body.translation();
+      if (y > water + 5) {
+        r.body.setTranslation(r.spawn, true);
+        r.body.setLinvel({ x: 0, y: 0 }, true);
+        Object.assign(r, runner(r.body, racers.indexOf(r)));
+      } else if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
+        r.finished = true;
+        r.body.setEnabled(false);
+      }
+    }
+  }
   function step(direction: number, jump: boolean, down = false, dropPressed = false) {
     if (won || lostObject) return;
     refreshCircuits(!hero.isFixed());
@@ -1416,171 +1673,16 @@ export function river(
       }
     }
     if (hero.isFixed()) return advance();
-    const p = hero.translation(),
-      v = hero.linvel();
-    const hit = world.castRay(
-      new R.Ray(p, { x: 0, y: 1 }),
-      27,
-      true,
-      undefined,
-      playerGroups,
-      undefined,
+    ({ grace, launchCooldown, launchDrift, standing, dropping, facing, stride } = drive(
       hero,
-    );
-    const support = hit && props.find((o) => o.body.handle === hit.collider.parent()?.handle);
-    standing = support && v.y >= -10 ? support : undefined;
-    if (direction) facing = Math.sign(direction);
-    if (stride > 0) {
-      direction ||= facing;
-      stride--;
-    }
-    const padAngle = support?.launchSpeed ? support.body.rotation() : 0;
-    const pad =
-      support &&
-      (support.launchSpeed
-        ? Math.cos(padAngle) > 0.45
-        : support.bouncy && (!support.needsPower || support.energized));
-    grace = hit && v.y >= -10 ? 10 : Math.max(0, grace - 1);
-    launchCooldown--;
-    let vy = v.y;
-    if (support && dropPressed && dropping !== support.body.handle && v.y >= -10) {
-      const at = support.body.translation();
-      const tilt = support.body.rotation();
-      const cos = Math.abs(Math.cos(tilt)),
-        sin = Math.abs(Math.sin(tilt));
-      const below = { x: p.x, y: at.y + (support.h * cos + support.w * sin) / 2 + 25 };
-      const obstructed = world.intersectionWithShape(
-        below,
-        0,
-        courier.shape,
-        undefined,
-        playerGroups,
-        courier,
-        support.body,
-      );
-      if (obstructed) {
-        // Walk off a step resting on solid ground instead of embedding the player in it.
-        const extent = (support.w * cos + support.h * sin) / 2;
-        if (!direction) facing = Math.sign(p.x - at.x) || facing;
-        const distance = extent + (at.x - p.x) * facing + 16;
-        direction = facing;
-        stride = Math.min(23, Math.ceil(distance / (280 * world.timestep)));
-      } else {
-        standing = undefined;
-        dropping = support.body.handle;
-        grace = stride = 0;
-        vy = 160;
-      }
-    } else if (pad && launchCooldown <= 0 && v.y >= -10) {
-      vy = -785 * Math.cos(padAngle);
-      launchDrift = 785 * Math.sin(padAngle);
-      launchCooldown = 30;
-      grace = 0;
-    } else if (jump && grace && !hit && !stride) {
-      vy = -455;
-      grace = 0;
-    } else if (hit && (direction || jump || down) && v.y >= -10 && !stride) {
-      // Sample the next tread and keep the capsule clear above and below it.
-      const ahead = { x: p.x + facing * (jump || down ? 26 : 17), y: p.y - 24 };
-      const ledge = world.castRay(
-        new R.Ray(ahead, { x: 0, y: 1 }),
-        99,
-        true,
-        undefined,
-        undefined,
-        courier,
-        undefined,
-        (collider) => !hand || collider.parent()?.handle !== hand.handle,
-      );
-      const rise = ledge ? 48 - ledge.timeOfImpact : -100;
-      const lifted = { x: p.x, y: p.y - rise - 0.5 };
-      const cargo = held();
-      const cargoAt = cargo?.body.translation();
-      const liftedCargo = cargoAt && { x: cargoAt.x, y: cargoAt.y + lifted.y - p.y };
-      if (
-        !down &&
-        rise > 0.8 &&
-        rise <= (jump ? 43 : 17) + 0.1 &&
-        !(
-          cargo &&
-          liftedCargo &&
-          world.intersectionWithShape(
-            liftedCargo,
-            cargo.body.rotation(),
-            cargo.body.collider(0).shape,
-            undefined,
-            undefined,
-            courier,
-            cargo.body,
-          )
-        ) &&
-        !world.intersectionWithShape(
-          lifted,
-          0,
-          courier.shape,
-          undefined,
-          undefined,
-          courier,
-          cargo?.body,
-        ) &&
-        !world.intersectionWithShape(
-          { x: ahead.x, y: lifted.y },
-          0,
-          courier.shape,
-          undefined,
-          undefined,
-          courier,
-          cargo?.body,
-        )
-      ) {
-        if (cargo && liftedCargo) cargo.body.setTranslation(liftedCargo, true);
-        hero.setTranslation(lifted, true);
-        if (jump) {
-          direction = facing;
-          stride = 10;
-          grace = 0;
-        }
-        vy = 0;
-      } else if (jump && grace) {
-        vy = -455;
-        grace = 0;
-      } else if (down && rise < -1) {
-        direction = facing;
-        stride = 8;
-        vy = Math.max(vy, 90);
-      }
-    } else if (down && !hit) vy = Math.max(vy, 300);
-    const ride =
-      support && v.y >= -10 && support.friction
-        ? support.body.velocityAtPoint({ x: p.x, y: p.y + 24 }).x
-        : 0;
-    const surface =
-      support?.conveyor && v.y >= -10 && Math.cos(support.body.rotation()) > 0.8
-        ? support.conveyor *
-          Math.min(1, support.friction / 0.85) *
-          Math.cos(support.body.rotation())
-        : 0;
-    const boost = (launchDrift * Math.max(0, launchCooldown)) / 30;
-    const target = direction * (support?.coating === "muddy" ? 100 : 280) + ride + surface + boost;
-    const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
-    hero.setLinvel({ x: vx, y: vy }, true);
-    // Snap down short stairs after the leading edge clears the previous tread.
-    if (down && !hit && !hand && v.y >= 0 && dropping === undefined) {
-      const floor = world.castShape(
-        p,
-        0,
-        { x: 0, y: 1 },
-        courier.shape,
-        0,
-        42,
-        true,
-        undefined,
-        playerGroups,
-        courier,
-      );
-      if (floor && floor.time_of_impact > 0)
-        hero.setTranslation({ x: p.x, y: p.y + floor.time_of_impact }, true);
-    }
+      courier,
+      playerGroups,
+      { grace, launchCooldown, launchDrift, standing, dropping, facing, stride },
+      direction,
+      jump,
+      down,
+      dropPressed,
+    ));
     const heatEvent = advance();
     if (heatEvent === "burned") return heatEvent;
     const { x, y } = hero.translation();
@@ -1796,6 +1898,17 @@ export function river(
     get stepping() {
       return stride > 0;
     },
+    racers,
+    lineUp,
+    startRace() {
+      for (const r of racers) {
+        r.spawn = { ...initialStart };
+        r.body.setTranslation(initialStart, true);
+      }
+      world.propagateModifiedBodyPositionsToColliders();
+    },
+    race,
+    dispose: () => world.free(),
     get hero() {
       return hero;
     },

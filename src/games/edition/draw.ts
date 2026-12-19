@@ -12,6 +12,7 @@ import {
   water,
 } from "./river";
 
+export const seatColors = ["#d12d46", "#1958c0", "#08704f", "#883ba0", "#b34a06", "#16566a"];
 export function painter(c: CanvasRenderingContext2D) {
   function box(x: number, y: number, w: number, h: number, color: string | CanvasPattern, r = 0) {
     c.fillStyle = color;
@@ -2062,7 +2063,7 @@ export function painter(c: CanvasRenderingContext2D) {
     for (const a of [-1, 1]) disk((w / 2 - 8) * a, 0, 2.5, ink);
     c.restore();
   }
-  function courier(p: Point, dir: number, time: number, moving: boolean) {
+  function courier(p: Point, dir: number, time: number, moving: boolean, red: string = "#ef5036") {
     c.save();
     c.translate(p.x, p.y);
     c.scale(dir, 1);
@@ -2315,7 +2316,47 @@ export function painter(c: CanvasRenderingContext2D) {
     const held = scene.held();
     const person = scene.hero.translation();
     if (held) facing = Math.sign(held.body.translation().x - person.x) || facing;
-    courier(person, facing, time, Math.abs(vx) > 5);
+    if (!scene.racers.length) courier(person, facing, time, Math.abs(vx) > 5);
+    else {
+      const tags: Point[] = [];
+      scene.racers.forEach((r, i) => {
+        if (!r.finished)
+          courier(
+            r.body.translation(),
+            r.facing,
+            time,
+            Math.abs(r.body.linvel().x) > 5,
+            seatColors[i],
+          );
+      });
+      scene.racers.forEach((r, i) => {
+        if (r.finished) return;
+        const p = r.body.translation();
+        const x = Math.max(15, Math.min(985, p.x));
+        let y = Math.max(15, p.y - 46);
+        while (tags.some((t) => Math.abs(x - t.x) < 30 && Math.abs(y - t.y) < 30)) y -= 30;
+        if (y < 15) {
+          y = Math.max(16, p.y + 44);
+          while (tags.some((t) => Math.abs(x - t.x) < 30 && Math.abs(y - t.y) < 30)) y += 30;
+        }
+        tags.push({ x, y });
+        c.save();
+        c.strokeStyle = ink;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(p.x, p.y - 26);
+        c.stroke();
+        disk(x, y, 15, cream);
+        disk(x, y, 13, seatColors[i]);
+        c.font = "bold 18px system-ui";
+        c.textAlign = "center";
+        c.fillStyle = "#fff";
+        c.textBaseline = "middle";
+        c.fillText(String(i + 1), x, y);
+        c.restore();
+      });
+    }
     if (held) {
       const handX = held.body.translation().x - (facing * held.w) / 2;
       const handY = person.y - 1;

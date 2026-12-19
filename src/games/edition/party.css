@@ -1,0 +1,99 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #102636;
+  color: #fff8df;
+  font: 600 clamp(12px, 1.6vw, 17px) system-ui;
+}
+main {
+  width: min(98vw, 1050px);
+  margin: auto;
+  padding: 1vh 0;
+  text-align: center;
+}
+header,
+nav,
+section {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  justify-content: center;
+}
+header {
+  justify-content: space-between;
+}
+h1,
+time,
+strong {
+  font:
+    400 clamp(18px, 3vw, 34px) Bangers,
+    system-ui;
+  letter-spacing: 1px;
+  margin: 4px 0;
+}
+time,
+h1,
+a {
+  color: #ffd66a;
+}
+section {
+  gap: 4px;
+  margin: 6px auto;
+}
+article {
+  flex: 1;
+  border-radius: 10px;
+  padding: 4px 0;
+  border: 1px solid #ffffff66;
+}
+small {
+  display: block;
+  font-size: 0.85em;
+}
+canvas {
+  display: block;
+  width: min(100%, max(55vw, calc((100dvh - 235px) * 2.08)));
+  margin: 8px auto 14px;
+  border-radius: 16px;
+  outline: 3px solid #fff7da;
+  cursor: crosshair;
+}
+button,
+input {
+  font: inherit;
+  border-radius: 9px;
+  background: #fff7da;
+  color: #192e37;
+  border: none;
+  padding: 0.55em 0.85em;
+  max-width: 30vw;
+}
+button {
+  cursor: pointer;
+  box-shadow: 0 3px #bea884;
+}
+button:hover,
+#go {
+  background: #ffd66a;
+}
+p {
+  margin: 0.7em auto;
+  font-weight: 500;
+}
+@media (max-height: 500px) {
+  header,
+  section {
+    margin: 0;
+  }
+  article {
+    padding: 0;
+  }
+  canvas {
+    width: min(100%, calc((100dvh - 175px) * 2.08));
+  }
+  body {
+    font-size: 12px;
+  }
+}
