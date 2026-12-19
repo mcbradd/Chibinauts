@@ -483,7 +483,7 @@ for (const group of [
   "clean spotless washed pristine",
   "waterproof stainproof water-resistant water-repellent",
   "absorbent porous",
-  "cleaning scrubbing cleansing soapy",
+  "cleaning scrubbing cleansing soapy erasing washing polishing",
   "icy cold freezing frosty",
   "burning flaming fiery hot blazing fire",
   "fireproof nonflammable",
@@ -535,6 +535,14 @@ const compound = new RegExp(
     ")\\b",
   "g",
 );
+// Keep explicit paint layers out of the ordinary color completion list.
+// A space-separated "red painted" from older links still parses unchanged.
+const layers = new Map<string, string>();
+for (const pigment of [...colors.keys(), "rainbow"]) {
+  const layer = pigment + "-painted";
+  traits.set(layer, "painted");
+  layers.set(layer, pigment);
+}
 function normalize(text: string) {
   return searchKey(text).replace(compound, (name) => name.replaceAll(" ", "-"));
 }
@@ -723,6 +731,8 @@ export function describe(text: string, selected?: Existing) {
   const modifiers = new Map<string, string>();
   function add(word: string) {
     const key = category(word);
+    if (traits.get(word) === "clean" || traits.get(word) === "unpainted")
+      modifiers.delete("painted");
     if (key) modifiers.set(key, word);
   }
   // A bare dual-use word edits a selection. An article forces the noun ("a light").
@@ -859,24 +869,31 @@ export function describe(text: string, selected?: Existing) {
   const paint = has("sleeping")
     ? undefined
     : (base.paint ?? (has("painting") ? "brush" : undefined));
-  const painted = has("painted") && !has("unpainted");
+  const painted = has("painted");
+  const layer = painted
+    ? (layers.get(modifiers.get("painted") ?? "") ??
+      (has("rainbow") ? "rainbow" : color && hue ? hue : "red"))
+    : undefined;
   const unpainted =
+    !painted &&
     !paint &&
     !base.applies &&
     !base.cleaner &&
     !has("cleaning") &&
-    (has("unpainted") || (base.art === "canvas" && !color && !painted && !has("rainbow")));
-  const pigment = has("rainbow")
-    ? "rainbow"
-    : color && hue
-      ? hue
-      : base.paint === "pen"
-        ? "black"
-        : base.paint === "can"
-          ? "blue"
-          : base.paint === "brush"
-            ? "pink"
-            : "red";
+    (has("unpainted") || (base.art === "canvas" && !color && !has("rainbow")));
+  const pigment =
+    layer ??
+    (has("rainbow")
+      ? "rainbow"
+      : color && hue
+        ? hue
+        : base.paint === "pen"
+          ? "black"
+          : base.paint === "can"
+            ? "blue"
+            : base.paint === "brush"
+              ? "pink"
+              : "red");
   const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
   const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
   const nativePower =
@@ -997,17 +1014,21 @@ export function describe(text: string, selected?: Existing) {
           ? [...new Set([...(base.cuts ?? []), ...sharpEdges])]
           : base.cuts,
     reinforced: has("sturdy"),
-    pattern: has("plain")
-      ? undefined
-      : has("striped")
-        ? "striped"
-        : has("spotted")
-          ? "spotted"
-          : has("rainbow")
-            ? "rainbow"
-            : has("checked")
-              ? "checked"
-              : base.pattern,
+    pattern: layer
+      ? layer === "rainbow"
+        ? "rainbow"
+        : undefined
+      : has("plain")
+        ? undefined
+        : has("striped")
+          ? "striped"
+          : has("spotted")
+            ? "spotted"
+            : has("rainbow")
+              ? "rainbow"
+              : has("checked")
+                ? "checked"
+                : base.pattern,
 
     sparkle: has("sparkly"),
     opacity: has("invisible") ? 0 : has("translucent") ? 0.42 : 1,
@@ -1040,11 +1061,13 @@ export function describe(text: string, selected?: Existing) {
     word,
     w,
     h,
-    color: unpainted
-      ? "#f5eedc"
-      : paint && !color
-        ? colors.get(pigment)
-        : (color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : base.color)),
+    color: layer
+      ? colors.get(layer)
+      : unpainted
+        ? "#f5eedc"
+        : paint && !color
+          ? colors.get(pigment)
+          : (color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : base.color)),
     cold,
     flame,
     flammable:
@@ -1085,10 +1108,19 @@ export function describe(text: string, selected?: Existing) {
 // Separate a transferred color from the noun so e.g. painting a fox red
 // cannot silently change it to the distinct "red fox" vocabulary entry.
 export function repaint(target: ReturnType<typeof describe>, pigment: string) {
+  const mods = target.modifiers.filter((w) => traits.get(w) !== "painted");
+  return changeFinish(target, [...mods, pigment + "-painted"]);
+}
+
+export function scrub(target: ReturnType<typeof describe>) {
+  const legacy = target.painted && !target.modifiers.some((w) => layers.has(w));
   const mods = target.modifiers.filter(
-    (w) => category(w) !== "color" && traits.get(w) !== "painted" && traits.get(w) !== "rainbow",
+    (w) =>
+      traits.get(w) !== "painted" &&
+      category(w) !== categories.get("clean") &&
+      !(legacy && (colors.has(w) || traits.get(w) === "rainbow")),
   );
-  return changeFinish(target, [...mods, pigment, "painted"]);
+  return changeFinish(target, mods);
 }
 
 export function clearState(target: Existing, state: "wet" | "smoky") {

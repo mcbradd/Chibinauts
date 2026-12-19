@@ -7,13 +7,21 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
-import { describe, recoat, clearState, repaint } from "./words";
+import { describe, recoat, clearState, repaint, scrub } from "./words";
 export { describe };
 export function flagTask(idea: Idea) {
   if (idea.sensing) return "Activate";
   if (idea.sleeping) return "Wake";
   if (idea.grows) return "Grow";
   if (idea.cooksTo) return "Cook";
+  if (
+    !idea.paint &&
+    !idea.applies &&
+    !idea.cleaner &&
+    !idea.flame &&
+    (idea.coating || idea.painted)
+  )
+    return "Clean";
   if (idea.unpainted && !idea.waterproof && repaint(idea, "red")) return "Paint";
 }
 type Transformation = Exclude<ReturnType<typeof flagTask>, "Activate" | undefined>;
@@ -500,7 +508,11 @@ export function river(
       }
       if (seed.coating === "muddy") {
         const washed = recoat(seed);
-        if (washed && edit(seed, washed)) event = "washed";
+        if (
+          washed &&
+          edit(seed, washed, undefined, undefined, washed.painted ? undefined : "Clean")
+        )
+          event = "washed";
       }
       if (seed.burning) {
         seed.burning = false;
@@ -646,7 +658,7 @@ export function river(
         case "flowers":
           return target.art === "flower";
         case "messes":
-          return !!target.coating;
+          return !!target.coating || target.painted;
         case "power sources":
           return target.powerSource;
         case "music":
@@ -767,8 +779,15 @@ export function river(
       const collider = target.body.collider(0);
       const touches = (p: Prop) => !!collider.contactCollider(p.body.collider(0), 1);
       const wash = cleaners.some(touches);
+      if (wash) {
+        if (target.coating || target.painted) {
+          const clean = scrub(target);
+          if (clean && edit(target, clean, undefined, undefined, "Clean")) event = "washed";
+        }
+        continue;
+      }
       const spill = !target.waterproof && spills.find(touches);
-      const brush = !wash && !target.waterproof && paints.find(touches);
+      const brush = !target.waterproof && paints.find(touches);
       if (brush && brush.pigment && !(target.painted && target.pigment === brush.pigment)) {
         const colored = repaint(target, brush.pigment);
         if (
@@ -780,13 +799,13 @@ export function river(
           event = "painted";
         }
       }
-      if (!wash && !spill) continue;
-      const finish = wash || !spill ? undefined : spill.applies;
+      if (!spill) continue;
+      const finish = spill.applies;
       if (target.coating === finish) continue;
       const updated = recoat(target, finish);
       if (!updated || !edit(target, updated)) continue;
-      if (spill && !wash) spent.add(spill);
-      event = wash ? "washed" : "coated";
+      spent.add(spill);
+      event = "coated";
     }
     for (const spill of spent) remove(spill);
     return event;

@@ -117,9 +117,13 @@ export function localTurns(
             ? "grow" + purpose
             : prop.cooksTo
               ? "cook" + purpose
-              : "touch with paint or a brush" + purpose,
+              : flagTask(prop) === "Clean"
+                ? "clean with a sponge" + purpose
+                : "touch with paint or a brush" + purpose,
       );
     }
+    if (prop.cleaner) effects.push("removes paint and grime by touch");
+    if (prop.painted) effects.push("paint washes off with a sponge");
     if (prop.paint) effects.push("paints objects " + prop.pigment + " by touch");
     if (prop.unpainted && !prop.waterproof) effects.push("ready for paint");
     if (prop.sensing) {
@@ -768,6 +772,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Clean":
+          parts.push(target + " cleaned");
+          break;
         case "Paint":
           parts.push(target + " painted " + names);
           break;

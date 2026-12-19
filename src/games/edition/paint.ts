@@ -2,6 +2,19 @@ import type { Inherit } from "./lexicon";
 
 export function artSupplies(inherit: Inherit) {
   inherit(
+    "eraser",
+    "pencil eraser|ink eraser|gum eraser|kneaded eraser|art eraser|whiteboard eraser|board eraser|chalkboard eraser|blackboard eraser|dry erase eraser|paint eraser|cleaning pad|cleaning rag|cleaning wipe|scrubbing pad|steel wool|scourer|scrubbing brush|paint scraper|scraper|stain eraser",
+  );
+  inherit(
+    "soap",
+    "paint remover|paint thinner|paint stripper|paint cleaner|paint solvent|solvent|stain remover|spot remover|ink remover|adhesive remover|glue remover|nail polish remover|soap flakes|dishwashing liquid|liquid detergent|washing liquid|cleanser|cleaning solution|cleaning fluid|shaving cream|shaving foam|carpet shampoo|soapsuds|soap foam",
+  );
+  inherit(
+    "sponge",
+    "washing machine|laundry machine|clothes washer|wash tub|wash basin|washbasin|laundry tub|washboard|wash board|dishwashing machine|dish washer machine|car wash|automatic car wash",
+    { w: 92, h: 90, metal: true, color: "#9ab8c6" },
+  );
+  inherit(
     "block",
     "paint|paint drop|drop of paint|paint blob|paint splatter|paint spill|paint puddle|splash of paint|paintball|paint ball|pigment|dye|fabric dye|food dye|food coloring|food colouring|hair dye|watercolor|watercolour|watercolor paint|watercolour paint|acrylic paint|oil paint|tempera|gouache|poster paint|latex paint|enamel paint|face paint|body paint|finger paint|fingerpaint|wall paint|house paint|spray paint|ink|ink drop|drop of ink|printing ink|india ink|squid ink|ink blot|inkblot",
     {

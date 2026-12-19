@@ -11,6 +11,7 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.painted && !idea.paint) return "A sponge lifts paint and reveals the original finish.";
   if (idea.paint)
     return "Paints by touch. Try a blue brush or red paint. Waterproof objects resist it.";
   if (idea.unpainted && !idea.waterproof)
@@ -55,7 +56,7 @@ function placementHint(idea: Idea) {
     if (idea.interest === "messes") return "Finds and cleans oily, muddy and gluey creations.";
     return `Follows ${idea.interest}. Try playful to chase toys instead.`;
   }
-  if (idea.cleaner) return "Touch oil, mud or glue on a creation to clean it.";
+  if (idea.cleaner) return "Touch a creation to remove paint, oil, mud or glue.";
   if (idea.applies)
     return `Coats what it touches. Try dropping it onto a bridge to make it ${idea.applies}.`;
   if (idea.coating) return "Use a sponge or edit with clean to restore its surface.";
@@ -1161,7 +1162,7 @@ export async function play() {
       if (event === "coated") say("Surface changed! Touch it with a sponge to clean it.");
       if (event === "cleared") say("The smoke cleared. Beams can pass again.");
       if (event === "dried") say("Dried out! The droplets are gone.");
-      if (event === "washed") say("Clean again! The original grip is back.");
+      if (event === "washed") say("Clean again! The original surface is back.");
       if (event === "boiled")
         say("Ready! A whistling kettle wakes sleepers. Coffee wakes them by touch.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
