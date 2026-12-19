@@ -68,7 +68,15 @@ function geometry(idea: Idea, inset = 0) {
 function configure(body: R.RigidBody, idea: Idea) {
   body.setBodyType(idea.fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
   body.setEnabledTranslations(true, !idea.flying, true);
-  body.lockRotations(idea.flying || !!idea.animal || !!idea.mood || idea.respondsToFire, true);
+  body.lockRotations(
+    !!idea.fallSpeed ||
+      idea.kitchen === "chef" ||
+      idea.flying ||
+      !!idea.animal ||
+      !!idea.mood ||
+      idea.respondsToFire,
+    true,
+  );
   if (idea.flying) {
     body.setAngvel(0, true);
     body.setLinvel({ x: idea.sleeping ? 0 : body.linvel().x, y: 0 }, true);
@@ -138,6 +146,7 @@ export function river(
       !carrier.fixed &&
       !cargo.fixed &&
       !cargo.flying &&
+      !cargo.lift &&
       cargo.body.collider(0).mass() <= carrier.lift
     );
   }
@@ -659,9 +668,18 @@ export function river(
       if (!prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
         const pursues = prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
-        const speed = canTurn(prop) ? follow(prop) : prop.speed;
+        const steer = canTurn(prop) && (!prop.canopy || prop.mood || prop.respondsToFire);
+        const speed = steer ? follow(prop) : prop.speed;
         const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
+      }
+      if (prop.fallSpeed) {
+        // Quadratic air drag opposes descent. A suspended load adds weight through the rope.
+        const v = body.linvel();
+        if (v.y > 0) {
+          const drag = 1300 * (v.y / prop.fallSpeed) ** 2;
+          body.setLinvel({ x: v.x, y: Math.max(0, v.y - drag * world.timestep) }, true);
+        }
       }
       // A floating body displaces water. Extra mass lowers the waterline.
       if (!prop.flying && prop.floating && y + prop.h / 2 > water) {

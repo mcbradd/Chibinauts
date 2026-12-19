@@ -55,6 +55,9 @@ function placementHint(idea: Idea) {
     }[idea.seeks];
     return `Try ${lure} to lead the ${idea.word}, or make any object irresistible.`;
   }
+  if (idea.fallSpeed && idea.lift)
+    return "Catches light cargo below. Try a glider to carry it sideways.";
+  if (idea.fallSpeed) return "Falls slowly. Try parachuting on a fragile object.";
   if (idea.lift) return "Birds pick up light objects as they fly over them. Try a light crate.";
 }
 
@@ -63,7 +66,9 @@ export async function play() {
   const scene = river(
     (carrier, cargo) => {
       if (!selected && !input.value && !writing) {
-        say(`The ${carrier.name} lifted the ${cargo.name}. Edit the cargo to change its weight.`);
+        if (carrier.fallSpeed) say(`The ${carrier.name} caught the ${cargo.name}.`);
+        else
+          say(`The ${carrier.name} lifted the ${cargo.name}. Edit the cargo to change its weight.`);
       }
     },
     (source, target) => {

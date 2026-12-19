@@ -444,6 +444,62 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.canopy || o.fallSpeed) {
+      c.save();
+      const rig = o.canopy;
+      if (!rig) c.translate(0, -h / 2 - 18);
+      c.scale(rig ? w / 100 : Math.min(1, w / 70 + 0.25), rig ? h / 60 : 0.6);
+      if (rig === "wing") {
+        if (o.speed < 0) c.scale(-1, 1);
+        path(ink, -50, -30, 50, 0, -48, 30, -25, 0);
+        path(color, -43, -25, 39, 0, -42, 25, -21, 0);
+        path(cream, -41, -24, 39, 0, -21, 0);
+        path(ink, -21, 0, 39, 0, -24, 6);
+      } else {
+        const bottom = rig === "jumper" ? 7 : 29;
+        if (rig === "umbrella") {
+          box(-2, -15, 4, 41, ink);
+          box(-2, 24, 13, 6, ink, 3);
+          box(7, 20, 4, 8, ink, 2);
+        } else {
+          for (const x of [-48, -20, 20, 48])
+            path(ink, x - 1, -7, x + 1, -7, 2, bottom, -2, bottom);
+          if (rig === "jumper") {
+            disk(0, 7, 8, ink);
+            box(-6, 6, 12, 4, cream, 2);
+            box(-7, 14, 14, 12, color, 3);
+            for (const x of [-6, 6]) box(x - 3, 23, 6, 7, ink, 2);
+          }
+        }
+        path(ink, -50, -3, -45, -15, -29, -26, -10, -30, 10, -30, 29, -26, 45, -15, 50, -3);
+        path(
+          rig ? color : red,
+          -46,
+          -6,
+          -42,
+          -13,
+          -27,
+          -23,
+          -9,
+          -27,
+          9,
+          -27,
+          27,
+          -23,
+          42,
+          -13,
+          46,
+          -6,
+        );
+        for (const side of [-1, 1])
+          path(cream, side * 8, -27, side * 22, -23, side * 32, -6, side * 15, -6);
+      }
+      c.restore();
+      if (rig) {
+        c.restore();
+        return;
+      }
+    }
     if (o.kitchen) {
       if (o.cookRange) {
         c.strokeStyle = "#fc8035aa";

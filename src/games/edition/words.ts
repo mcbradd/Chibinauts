@@ -7,6 +7,7 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  canopy?: "chute" | "wing" | "umbrella" | "jumper";
   kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
   cooksTo?: string;
   cookRange?: number;
@@ -219,6 +220,7 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine("umbrella|parasol", { canopy: "umbrella", w: 82, h: 54, color: "#ffbe3f" });
 refine("steak|beef|pork|bacon|chop|pork chop|venison", { cooksTo: "cooked meat" });
 refine("fish fillet", { cooksTo: "cooked fish" });
 refine(
@@ -394,6 +396,7 @@ for (const group of [
   "sturdy reinforced unbreakable tough durable shatterproof indestructible",
   "sinking sunken",
   "bouncy springy elastic rubber rubbery bouncing",
+  "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
   "wheeled rolling wheely wheeling",
   "wheel-less wheelless",
@@ -528,6 +531,7 @@ for (const group of [
   "brave cautious",
   "noisy silent",
   "sleeping awake",
+  "flying parachuting",
   "heavy light",
   "metal wooden glass stone fabric",
   "sharp blunt",
@@ -633,7 +637,8 @@ export function describe(text: string, selected?: Existing) {
               : base.material;
   const metal = material === "metal";
   const heavy = !has("light") && (has("heavy") || has("metal") || has("stone") || base.heavy);
-  const flying = has("flying") || (!heavy && base.flying);
+  const flying = has("flying") || (!has("parachuting") && !heavy && base.flying);
+  const descent = !flying && !has("sleeping") && (base.canopy || has("parachuting"));
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
   const airflow =
@@ -682,6 +687,10 @@ export function describe(text: string, selected?: Existing) {
     tool: base.tool,
     instrument: base.instrument,
     kitchen: base.kitchen,
+    canopy: base.canopy,
+    fallSpeed: descent
+      ? (base.canopy === "umbrella" ? 104 : 62) * (heavy ? 2.25 : has("light") ? 0.7 : 1)
+      : 0,
     cooksTo: cold || has("fireproof") ? undefined : base.cooksTo,
     cookRange: cold || has("sleeping") ? 0 : (base.cookRange ?? 0) * size,
     noise: has("silent") || has("sleeping") ? 0 : Math.min(480, range * size * resonance),
@@ -749,7 +758,7 @@ export function describe(text: string, selected?: Existing) {
     heavy,
     flying,
     metal,
-    lift: flying && !has("sleeping") ? base.lift * w * h : 0,
+    lift: (flying || base.canopy) && !has("sleeping") ? base.lift * w * h : 0,
     magnetic: has("magnetic") || base.magnetic,
     speed: speed * (has("left") ? -1 : 1),
     fixed: has("stationary") || base.art === "gust" || !!base.conveyor,

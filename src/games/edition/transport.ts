@@ -2,6 +2,69 @@ import type { Inherit } from "./lexicon";
 
 export function transport(inherit: Inherit) {
   inherit(
+    "block",
+    "parachute|chute|parachute canopy|reserve parachute|cargo chute|cargo parachute|rescue parachute|drag chute|drogue|drogue chute|round parachute|supply parachute|airdrop|supply drop",
+    {
+      canopy: "chute",
+      w: 126,
+      h: 52,
+      material: "fabric",
+      flammable: true,
+      lift: 1.05,
+      color: "#ee5747",
+    },
+  );
+  inherit(
+    "parachute",
+    "paraglider|parasail|parafoil|ram air parachute|steerable parachute|speed wing|powered paraglider",
+    {
+      speed: 88,
+      color: "#6ccf82",
+    },
+  );
+  inherit(
+    "paraglider",
+    "glider|hang glider|sailplane|hangglider|delta wing|flying wing|wingsuit|wing suit|ultralight|microlight|kite|box kite|stunt kite|power kite",
+    {
+      canopy: "wing",
+      w: 148,
+      h: 42,
+      speed: 132,
+      color: "#ffbd3e",
+    },
+  );
+  inherit(
+    "glider",
+    "paper plane|paper airplane|paper aeroplane|paper glider|model glider|toy glider|paper dart|origami airplane",
+    {
+      w: 78,
+      h: 26,
+      speed: 108,
+      lift: 0.2,
+      color: "#fff2d8",
+    },
+  );
+  inherit("parachute", "skydiver|paratrooper|parachutist|parachuter|base jumper|paraglider pilot", {
+    canopy: "jumper",
+    h: 84,
+    w: 86,
+    speed: 30,
+    lift: 0,
+    color: "#69afff",
+  });
+  inherit(
+    "parachute",
+    "beach umbrella|patio umbrella|garden parasol|sun umbrella|rain umbrella|golf umbrella|sunshade",
+    {
+      canopy: "umbrella",
+      w: 90,
+      h: 58,
+      lift: 0,
+      color: "#ff7da5",
+    },
+  );
+
+  inherit(
     "car",
     "automobile|auto|sedan|saloon|compact|compact car|hatchback|coupe|convertible|station wagon|estate car|family car|minivan|van|suv|sport utility vehicle|roadster|crossover|rental car|electric car|hybrid car|self driving car|driverless car",
     { w: 145, h: 59 },
