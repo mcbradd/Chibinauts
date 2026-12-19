@@ -1,6 +1,7 @@
 import { canonical } from "./bytes.ts";
 import {
   choice,
+  evidence,
   flag,
   hash,
   id,
@@ -115,6 +116,8 @@ function checkCommand(c: SeatCommand) {
           ? "Make"
           : undefined;
   requireThat(!phase || phase === c.phase, "command", "command.phase");
+  if (i.kind === "stamp" || i.kind === "handle" || i.kind === "motion")
+    requireThat(c.phase === "Run" || c.phase === "Make", "command", "field input");
   if (i.kind === "motion") {
     requireThat(
       i.edges.every((e, n) => n === 0 || e.id > i.edges[n - 1].id),
@@ -240,6 +243,7 @@ const signal = shape({
 });
 const transfer = shape({
   packet,
+  evidence,
   kind: choice("transfer"),
   bindingSeat: seat,
   command,
@@ -257,7 +261,11 @@ const transfer = shape({
 function checkTransfer(t: Parsed<typeof transfer>) {
   const { command: c, receipt: r, current: now, event: e } = t;
   const i = c.intent;
-  requireThat(i.kind === "stamp" && i.action === "amend", "command", "transfer.amend");
+  requireThat(
+    c.phase === "Run" && i.kind === "stamp" && i.action === "amend",
+    "command",
+    "transfer.amend",
+  );
   requireThat(
     r.request === i.request && r.tick === c.intendedTick && canonical(r) === canonical(t.retry),
     "receipt",
@@ -265,6 +273,14 @@ function checkTransfer(t: Parsed<typeof transfer>) {
   );
   // The event is historical evidence for the aimed generation. Never
   // rewrite its owner or operator to describe a recycled target.
+  requireThat(
+    i.target.contest === now.ref.contest &&
+      i.target.slot === now.ref.slot &&
+      (now.ref.generation > i.target.generation ||
+        (now.ref.generation === i.target.generation && now.revision >= i.expectedRevision)),
+    "receipt",
+    "target history",
+  );
   const changed = !matches(i.target, now.ref) || i.expectedRevision !== now.revision;
   if (r.state === "refused") {
     requireThat(
@@ -346,7 +362,7 @@ function checkTransfer(t: Parsed<typeof transfer>) {
   }
 }
 
-const support = tuple(seat, id, id);
+const support = tuple(id, id, id);
 const frame = shape({
   tick: u32,
   phase: choice("Run"),
@@ -375,10 +391,13 @@ const ledger = shape({
   observed: list(tuple(id, id, id, id, id, u32, id), 1),
 });
 const control = choice("jump", "steer", "release", "hold", "dismount", "grip");
+const direction = choice("none", "left", "right");
+const input = { control: id, inputRevision: id, generation: id };
 const closure = shape({
+  ...input,
+  direction,
   tick: u32,
   edge: control,
-  generation: id,
   highWater: u32,
   cutoff: u32,
   ingress: u32,
@@ -392,10 +411,22 @@ const warning = shape({
   revision: id,
   coverage: id,
   control: id,
+  inputRevision: id,
+  lead: id,
+  direction,
   support,
   visible: tuple(u32, u32),
   displayed: flag,
-  display: shape({ seat, revision: id, coverage: id, at: u32 }),
+  display: shape({
+    ...input,
+    seat,
+    incident: id,
+    support,
+    allowance: u32,
+    revision: id,
+    coverage: id,
+    at: u32,
+  }),
   unobscured: flag,
   joint: flag,
   lossAt: nullable(u32),
@@ -414,7 +445,14 @@ const warning = shape({
   incidentEnd: u32,
   handbackAt: u32,
 });
-const snapshot = shape({ packet, kind: choice("snapshot"), frame, ledger, warning });
+const snapshot = shape({
+  packet,
+  evidence,
+  kind: choice("snapshot"),
+  frame,
+  ledger,
+  warning,
+});
 
 function checkLedger(f: Parsed<typeof frame>, l: Parsed<typeof ledger>) {
   requireThat(
@@ -428,8 +466,11 @@ function checkLedger(f: Parsed<typeof frame>, l: Parsed<typeof ledger>) {
   );
   requireThat(
     unique(f.poses.map(([slot]) => slot)) &&
-      unique(f.supports.map(([s]) => s)) &&
-      f.supports.every(([, slot, g]) => f.poses.some((p) => p[0] === slot && p[1] === g)),
+      unique(f.supports.map(([, slot]) => slot)) &&
+      f.supports.every(
+        ([contest, slot, g]) =>
+          contest === l.observed[0][2] && f.poses.some((p) => p[0] === slot && p[1] === g),
+      ),
     "ledger",
     "pose",
   );
@@ -458,7 +499,8 @@ function checkWarning(w: Parsed<typeof warning>, f: Parsed<typeof frame>) {
   const d = w.display;
   const [start, end] = w.visible;
   requireThat(
-    w.last === w.D + w.controls.length - 1 &&
+    w.F === w.D + w.lead &&
+      w.last === w.D + w.controls.length - 1 &&
       w.last <= w.F &&
       w.F < f.deadline &&
       w.incidentEnd >= w.F &&
@@ -476,15 +518,26 @@ function checkWarning(w: Parsed<typeof warning>, f: Parsed<typeof frame>) {
     "safety",
     "pulse",
   );
+  // The last participating pulse sets the full warning lead. The visible
+  // display has a separate usable interval after accounting for uncertainty.
+  const latest = w.pulses[w.pulses.length - 1][0];
+  const bound = (e: Parsed<typeof closure> | Parsed<typeof warning>["display"]) =>
+    e.control === w.control && e.generation === w.generation && e.inputRevision === w.inputRevision;
   const confirmed =
     w.displayed &&
     w.unobscured &&
     w.joint &&
+    bound(d) &&
+    d.incident === w.incident &&
+    same(d.support, w.support) &&
     d.seat === w.seat &&
     d.revision === w.revision &&
     d.coverage === w.coverage &&
     d.at >= start &&
-    d.at + 60 <= w.D &&
+    latest <= d.at &&
+    latest + 60 <= w.D &&
+    d.at + 30 + d.allowance <= w.D &&
+    (w.direction !== "none") === w.controls.includes("steer") &&
     end >= w.last &&
     (w.lossAt === null || w.lossAt > w.last) &&
     w.revalidatedAt === w.F &&
@@ -495,10 +548,14 @@ function checkWarning(w: Parsed<typeof warning>, f: Parsed<typeof frame>) {
     w.closure.every(
       (c, n) =>
         c.proved &&
-        c.generation === w.generation &&
+        bound(c) &&
+        // A wrong held direction remains occupied. Only evidence of vacancy
+        // can ever make this sample eligible for a substitute.
+        (c.edge === "steer" || c.direction === "none") &&
         c.tick === w.D + n &&
         c.edge === w.controls[n] &&
         c.cutoff === c.tick + 13 &&
+        c.ingress >= c.tick &&
         c.ingress < c.cutoff &&
         (!n || c.highWater >= w.closure[n - 1].highWater),
     );
@@ -555,9 +612,12 @@ const result = shape({
   attacks: list(id),
   marks: list(id),
 });
-const bell = shape({ packet, kind: choice("bell"), take, result });
+const bell = shape({ packet, evidence, kind: choice("bell"), take, result });
 function checkBell(t: Parsed<typeof take>, r: Parsed<typeof result>) {
   const sources = new Set(t.sources.map((s) => s.id));
+  // The tick and authority ordinal identify a physical contact within this
+  // take. Reissuing its signal or contact ID cannot mint another impact.
+  requireThat(unique(t.sources.map((s) => `${s.tick}/${s.ordinal}`)), "bell", "physical identity");
   const signals = t.sources.map((s) => s.signal);
   requireThat(
     t.name === r.name &&
@@ -637,7 +697,7 @@ function checkBell(t: Parsed<typeof take>, r: Parsed<typeof result>) {
   );
 }
 const simulation = tagged("kind", {
-  command: shape({ packet, kind: choice("command"), command }),
+  command: shape({ packet, evidence, kind: choice("command"), command }),
   transfer,
   snapshot,
   bell,

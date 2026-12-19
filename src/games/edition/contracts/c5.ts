@@ -1,6 +1,7 @@
 import { fingerprint, sha256 } from "./bytes.ts";
 import {
   choice,
+  evidence,
   fare,
   flag,
   hash,
@@ -93,6 +94,7 @@ const request = shape({
 });
 const stop = shape({
   packet,
+  evidence,
   kind: choice("stop"),
   aligned,
   timing,
@@ -214,7 +216,21 @@ async function checkRequests(s: StopRecord) {
     "custody",
     "requests",
   );
-  for (const r of requests) {
+  // Arrival order is not purchase order. A custody receipt cannot open a
+  // second slot. An applied Run stamp also starts the 45-tick cooldown.
+  const lastBySeat = new Map<number, Parsed<typeof request>>();
+  for (const r of requests.toSorted((a, b) => a.sample - b.sample)) {
+    const prior = lastBySeat.get(r.seat);
+    requireThat(
+      r.price === 1 &&
+        (!prior ||
+          (prior.final !== "interrupted" &&
+            prior.at <= r.sample &&
+            (prior.final !== "applied" || r.tick >= prior.tick + 45))),
+      "custody",
+      "outstanding stamp",
+    );
+    lastBySeat.set(r.seat, r);
     const c = r.custody;
     requireThat(
       r.tick >= a.D &&
@@ -257,6 +273,7 @@ async function checkRequests(s: StopRecord) {
 // Orders has zero-based phase ticks, unlike the local stop schedule above.
 const lock = shape({
   packet,
+  evidence,
   kind: choice("lock"),
   match: id,
   epoch: id,
@@ -290,6 +307,13 @@ function checkLock(l: Parsed<typeof lock>) {
     "lock",
     "admission",
   );
+  if (l.receipt !== "refused")
+    requireThat(
+      unique(l.proposed) &&
+        (l.proposed.length > 1 || (!l.fare && l.offer === null && l.claim === null)),
+      "lock",
+      "route",
+    );
   if (l.receipt === "locked") {
     requireThat(
       l.intact &&
@@ -319,6 +343,7 @@ function checkLock(l: Parsed<typeof lock>) {
 const page = shape({ page: id, text: label, sha256: hash });
 const save = shape({
   packet,
+  evidence,
   kind: choice("save"),
   save: label,
   epoch: id,

@@ -3,6 +3,7 @@ import { streams } from "./c1.ts";
 import {
   bounds,
   choice,
+  evidence,
   family,
   fare,
   flag,
@@ -90,7 +91,11 @@ const opening = shape({
   road: shape({ envelope: bounds, margin: id, ticks: id, trace: label }),
   bodies: list(tuple(label, signed, signed, label)),
   dependencies: list(tuple(label, label, label)),
-  edits: list(shape({ placement: id, revision: id, position: point, turn: integer(0, 65535) })),
+  edits: list(
+    shape({ placement: id, revision: id, position: point, turn: integer(0, 65535) }),
+    0,
+    6,
+  ),
   gauge: shape({
     initial: signed,
     off: signed,
@@ -115,6 +120,7 @@ const comparison = shape({
 });
 const high = choice("M", "O", "B", "T", "C", "F", "Y", "S");
 const schema = shape({
+  evidence,
   packet: choice("C3.v1"),
   board: id,
   contest: integer(1, 24),
@@ -217,7 +223,9 @@ function graph(p: AtlasPacket) {
   travel(sites.size === p.sites.length && byLane.size === p.lanes.length, "duplicate site or lane");
   for (const l of p.lanes)
     travel(l.from !== l.to && sites.has(l.from) && sites.has(l.to), "lane endpoints");
-  function walk(origin: string, legs: TravelOrder["legs"]) {
+  const charges = new Map<number, string>();
+  function walk(origin: string, legs: TravelOrder["legs"], allowance = Infinity) {
+    const paid: string[] = [];
     let steps = 0,
       tolls = 0,
       now = origin;
@@ -227,7 +235,11 @@ function graph(p: AtlasPacket) {
       const lane = byLane.get(l.lane);
       travel(lane && (l.direction === 1 || !lane.oneWay), "lane direction");
       travel((l.direction ? lane.from : lane.to) === now, "route continuity");
-      now = l.direction ? lane.to : lane.from;
+      const next = l.direction ? lane.to : lane.from;
+      // Name the paid traversal in walking direction, independent of
+      // which endpoint happened to be stored first in the lane table.
+      if (lane.toll || steps + lane.steps > allowance) paid.push(`${now}-${next}`);
+      now = next;
       path.push(now);
       steps += lane.steps;
       tolls += lane.toll;
@@ -235,10 +247,11 @@ function graph(p: AtlasPacket) {
     travel(unique(path), "site reuse");
     const last = sites.get(now);
     travel(last, "landing");
-    return { last, path, steps, tolls };
+    return { last, path, steps, tolls, paid };
   }
   for (const [i, o] of p.orders.entries()) {
-    const { last, steps, tolls } = walk(o.origin, o.legs);
+    const { last, steps, tolls, paid } = walk(o.origin, o.legs, o.seat === p.maker ? 3 : 1);
+    if (paid.length) charges.set(o.seat, paid.join("+"));
     const added = Math.max(0, steps - (o.seat === p.maker ? 3 : 1));
     travel(o.seat !== p.maker || steps > 0, "maker Hold");
     travel(o.seat === i + 1 && o.endpoint === last.id && o.mark === last.mark, "seat or landing");
@@ -282,7 +295,7 @@ function graph(p: AtlasPacket) {
     return changed;
   });
   travel(decisions[0] !== decisions[1], "non-contrasting paths");
-  return sites;
+  return { sites, charges };
 }
 
 function checkOpening(o: Opening) {
@@ -308,7 +321,7 @@ function checkOpening(o: Opening) {
   );
 }
 
-function settlement(p: AtlasPacket, sites: Map<string, Parsed<typeof site>>) {
+function settlement(p: AtlasPacket, { sites, charges }: ReturnType<typeof graph>) {
   const { verdict: v, opening: o, receiver: r } = p;
   const valid = r.contact && r.measured >= r.threshold && r.holdTicks >= r.requiredTicks;
   const offers = p.seal.map((s) => p.orders[s - 1]).filter((o) => o.claim && o.claim !== "flag");
@@ -345,27 +358,34 @@ function settlement(p: AtlasPacket, sites: Map<string, Parsed<typeof site>>) {
     v.delta === delta && v.scores.every((n, i) => n === (i + 1 === p.maker ? delta : 0)),
     "maker delta",
   );
-  const required = new Map<string, number | null>();
-  function need(effect: string, actor: number | null, beneficiary: number | null) {
-    required.set(`${effect}/${actor}`, beneficiary);
+  type Effect = Parsed<typeof receipt>["effect"];
+  const required = new Map<string, { beneficiary: number | null; cause: string | null }>();
+  function need(
+    effect: Effect,
+    actor: number | null,
+    beneficiary: number | null,
+    cause: string | null,
+  ) {
+    required.set(`${effect}/${actor}`, { beneficiary, cause });
   }
-  if (p.cargo) need("cargo", p.cargo.seat, p.maker);
-  if (p.previous) need("consume", p.previous.seat, p.maker);
+  if (p.cargo) need("cargo", p.cargo.seat, p.maker, `prior-${p.cargo.mark}`);
+  if (p.previous) need("consume", p.previous.seat, p.maker, `prior-${p.previous.family}`);
   for (const [i, order] of p.orders.entries()) {
     const { seat, after, claim } = order;
     const depot = order.legs.length > 0 && sites.get(order.endpoint)?.service === "Depot";
     settle(v.fares[i] === Math.min(4, after + Number(depot) + finished[i]), "income");
-    if (order.debit) need("debit", seat, seat);
-    if (claim === "flag") need("flag", seat, seat);
-    if (depot) need("depot", seat, seat);
-    if (finished[i]) need("fare", seat, seat);
+    if (order.debit) need("debit", seat, seat, charges.get(seat) ?? "");
+    if (claim === "flag") need("flag", seat, seat, order.endpoint);
+    if (depot) need("depot", seat, seat, order.endpoint);
+    if (finished[i]) need("fare", seat, seat, "finish");
   }
   if (first) {
-    need("pending", first.seat, null);
-    for (const lost of offers.slice(1)) need("lost", lost.seat, first.seat);
+    need("pending", first.seat, null, `fan-${first.claim}`);
+    for (const lost of offers.slice(1)) need("lost", lost.seat, first.seat, `seal-${first.seat}`);
   }
-  need("successor", null, null);
-  need("score", p.maker, p.maker);
+  // The gauge event label is supplied by the plate, checked at the Atlas handoff.
+  need("successor", null, null, null);
+  need("score", p.maker, p.maker, `finish-${v.finishMask}`);
   let tick = -1,
     ordinal = 0;
   for (const receipt of p.receipts) {
@@ -376,11 +396,15 @@ function settlement(p: AtlasPacket, sites: Map<string, Parsed<typeof site>>) {
         receipt.ordinal === (receipt.tick === tick ? ordinal + 1 : 1),
       "receipt order",
     );
-    settle(required.get(key) === receipt.beneficiary && required.delete(key), "receipt identity");
+    const expected = required.get(key);
+    settle(
+      expected && expected.beneficiary === receipt.beneficiary && required.delete(key),
+      "receipt identity",
+    );
+    settle(expected.cause === null || expected.cause === receipt.cause, "receipt cause");
     if (["score", "successor", "fare"].includes(receipt.effect))
       settle(receipt.tick === v.tick, "verdict time");
-    if (receipt.effect === "flag" && receipt.actor)
-      settle(receipt.cause === p.orders[receipt.actor - 1].endpoint, "flag cause");
+
     tick = receipt.tick;
     ordinal = receipt.ordinal;
   }

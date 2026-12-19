@@ -7,7 +7,7 @@ import { type AuthorityPacket, readAuthority } from "./c5.ts";
 import { type DecisionPacket, readDecision } from "./c6.ts";
 import { checkManifest, type Published } from "./manifest.ts";
 import { confirmAuthority, currentRevision, type RestorationContext } from "./migration.ts";
-import { ContractError, record } from "./validation.ts";
+import { ContractError, evidenceRevision, record } from "./validation.ts";
 
 export {
   appendId,
@@ -31,7 +31,7 @@ export type { CueSignal, RecipePacket } from "./c2.ts";
 export type { AtlasPacket, Opening, TravelOrder } from "./c3.ts";
 export type { SeatCommand, SimulationPacket } from "./c4.ts";
 export type { AuthorityPacket, SaveRecord, StopRecord } from "./c5.ts";
-export type { DecisionPacket, Terms } from "./c6.ts";
+export { type DecisionPacket, type Terms, verifyDecision } from "./c6.ts";
 export type { Observation, Published } from "./manifest.ts";
 export { affectedPackets } from "./manifest.ts";
 export type { RestorationContext } from "./migration.ts";
@@ -40,8 +40,13 @@ export { ContractError } from "./validation.ts";
 export type Packet =
   ReleasePacket | RecipePacket | AtlasPacket | SimulationPacket | AuthorityPacket | DecisionPacket;
 
-async function readPacket(value: unknown): Promise<Packet> {
+function checkRevision(value: unknown): asserts value is Record<string, unknown> {
   record(value, "packet");
+  if (value.evidence !== evidenceRevision) throw new ContractError("version", "evidence");
+}
+
+async function readPacket(value: unknown): Promise<Packet> {
+  checkRevision(value);
   switch (value.packet) {
     case "C1.v1":
       return readRelease(value);
@@ -69,7 +74,7 @@ export async function encodePacket(value: unknown): Promise<Uint8Array> {
 }
 
 export async function decodePacket(bytes: Uint8Array): Promise<Packet> {
-  return readPacket(readBytes(bytes));
+  return readPacket(readBytes(bytes, checkRevision));
 }
 
 export async function migratePacket(
@@ -79,7 +84,8 @@ export async function migratePacket(
 ): Promise<Packet> {
   const authority = context === undefined ? undefined : { ...context };
   const packet = currentRevision(await validatePacket(value), destination);
-  if (packet.packet === "C5.v1" && packet.kind === "save") confirmAuthority(packet, authority);
+  if (packet.packet === "C5.v1" && packet.kind === "save")
+    await confirmAuthority(packet, authority);
   return packet;
 }
 

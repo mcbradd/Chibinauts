@@ -1,6 +1,7 @@
 import {
   bounds,
   choice,
+  evidence,
   id,
   integer,
   label,
@@ -35,7 +36,7 @@ const signal = shape({
   id,
   emitter: id,
   receiver: id,
-  signal: choice("score", "chatter", "warning", "action"),
+  signal: choice("score", "taught", "chatter", "warning", "action"),
   pitch: nullable(pitch),
   channel: label,
   incident: id,
@@ -47,7 +48,28 @@ const signal = shape({
 });
 const hull = shape({ shape: choice("box", "ellipse", "capsule"), boundsMm: bounds });
 const socket = shape({ role: id, pointMm: point });
+// Width, magnetic reach, wake radius and supported load. Dimensions are
+// millimetres, load is grams. The final two lists retain part and cue IDs.
+const reading = shape({
+  resolved: tuple(id, u32, u32, u32, list(id), list(id)),
+  supports: choice(true, false),
+});
+const profile = shape({
+  base: tuple(id, u32, u32, u32),
+  changes: list(tuple(shortId, signed, signed, signed, signed)),
+  probeMm: signed,
+});
+const cut = shape({
+  signal: id,
+  driverEnd: u32,
+  audibleEnd: u32,
+  reason: choice("driver separated", "energy exhausted"),
+});
 const recipe = shape({
+  profile,
+  cuts: list(cut),
+  readings: shape({ rules: reading, Workshop: reading, Index: reading, presentation: reading }),
+  evidence,
   packet: choice("C2.v1"),
   version: choice(1),
   sense: shortId,
@@ -99,6 +121,44 @@ function geometry(p: RecipePacket) {
   requireThat(unique(p.sockets.map((s) => s.role)), "recipe", "ambiguous socket");
 }
 
+export function resolvedTraits(p: RecipePacket, key: RecipePacket["operations"]) {
+  const { base, changes } = p.profile;
+  const deltas = new Map(changes.map(([operation, ...values]) => [operation, values]));
+  requireThat(deltas.size === changes.length && p.stamps === 1, "recipe", "profile");
+  const values = [...base];
+  for (const [operation, amount] of key) {
+    const contribution = deltas.get(operation);
+    requireThat(contribution, "recipe", "operation profile");
+    for (const [index, value] of contribution.entries()) {
+      const delta = value * amount;
+      requireThat(Number.isSafeInteger(delta), "range", "contribution");
+      values[index] = u32(values[index] + delta, "resolved trait");
+    }
+  }
+  return values;
+}
+function checkResolution(p: RecipePacket) {
+  const { probeMm } = p.profile;
+  const values = resolvedTraits(p, p.operations);
+  const width = values[0];
+  const left = Math.min(...p.hulls.map((h) => h.boundsMm[0]));
+  const right = Math.max(...p.hulls.map((h) => h.boundsMm[2]));
+  requireThat(width === p.dimensionsMm[0] && width === right - left, "recipe", "resolved width");
+  const supports = p.hulls.some((h) => probeMm >= h.boundsMm[0] && probeMm <= h.boundsMm[2]);
+  const parts = [p.basePart, ...p.effects.map((e) => e.part)];
+  const cues = [p.baseCue, ...p.effects.map((e) => e.cue)];
+  for (const { resolved, supports: reported } of Object.values(p.readings)) {
+    requireThat(
+      values.every((value, n) => resolved[n] === value) &&
+        same(resolved[4], parts) &&
+        same(resolved[5], cues) &&
+        supports === reported,
+      "recipe",
+      "consumer observation",
+    );
+  }
+}
+
 /** The drop policy is scoped to a material pair and channel. All original
  * contacts, including shed attacks, keep their permanent visual evidence. */
 function readCues(p: RecipePacket) {
@@ -108,7 +168,21 @@ function readCues(p: RecipePacket) {
     "signal",
     "contact identity",
   );
+  const tails = new Map(p.signals.map((s) => [s.id, s]));
+  requireThat(unique(p.cuts.map((c) => c.signal)), "signal", "duplicate interruption");
+  for (const c of p.cuts) {
+    const s = tails.get(c.signal);
+    requireThat(
+      s &&
+        c.driverEnd > s.onset &&
+        c.driverEnd <= s.end &&
+        c.audibleEnd === Math.min(s.end, c.driverEnd),
+      "signal",
+      "driver cutoff",
+    );
+  }
   const attacks: number[] = [];
+  const lastOnset = new Map<string, number>();
   const lastSound = new Map<string, number>();
   for (const s of p.signals) {
     requireThat(
@@ -116,7 +190,10 @@ function readCues(p: RecipePacket) {
       "signal",
       "interval or cause",
     );
-    if (s.signal === "score") requireThat(s.pitch !== null, "signal", "pitch");
+    requireThat(s.onset >= (lastOnset.get(s.channel) ?? 0), "signal", "channel order");
+    lastOnset.set(s.channel, s.onset);
+    if (s.signal === "score" || s.signal === "taught")
+      requireThat(s.pitch !== null, "signal", "pitch");
     if (s.signal === "chatter") {
       requireThat(s.pitch === null, "signal", "material pitch");
       const key = `${s.emitter}/${s.receiver}/${s.channel}`;
@@ -152,6 +229,7 @@ export function readRecipe(value: unknown): RecipePacket {
   );
   for (const view of Object.values(p.views))
     requireThat(same(view, ids), "recipe", "operation projection");
+  checkResolution(p);
   readCues(p);
   return p;
 }

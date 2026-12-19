@@ -1,8 +1,10 @@
 import { bytesOf, canonical, fingerprint, packetLimits, sha256, snapshot } from "./bytes.ts";
+import { operations, readRecipe, resolvedTraits } from "./c2.ts";
 import { readSimulation } from "./c4.ts";
 import {
   ContractError,
   choice,
+  evidenceRevision,
   hash,
   id,
   label,
@@ -128,7 +130,7 @@ function project(source: unknown, path: string): unknown {
 }
 
 function checkRoster(m: Inventory) {
-  requireThat(m.revision === 1, "manifest", "revision");
+  requireThat(m.revision === evidenceRevision, "manifest", "revision");
   for (const [index, family] of families.entries()) {
     const p = m.packets[index];
     requireThat(
@@ -268,7 +270,13 @@ async function checkBell(m: Inventory, get: GetSource) {
     );
     if (role === "C4.Matter")
       for (const [n, take] of takes.entries())
-        readSimulation({ packet: "C4.v1", kind: "bell", take, result: outcomes[n] });
+        readSimulation({
+          evidence: evidenceRevision,
+          packet: "C4.v1",
+          kind: "bell",
+          take,
+          result: outcomes[n],
+        });
   }
 }
 
@@ -300,6 +308,45 @@ async function checkJoins(m: Inventory, get: GetSource, v: Record<string, unknow
   ])
     agree(a, project(grant, a), project(reservation, b));
   agree("slug", project(v.C1, "sample.slug"), project(reservation, "story"));
+  // A self-consistent profile can still disagree with the producer.
+  // Reconstruct the whole key and every omit-one reading from the
+  // independent key list, including numeric traits and ordered IDs.
+  const recipe = readRecipe(v.C2);
+  const keys = list(operations, 1)(get("C2.Lexicographer", "input.keys"), "recipe keys");
+  agree("full recipe", keys[0], recipe.operations);
+  agree(
+    "operations",
+    get("C2.Lexicographer", "input.operations"),
+    recipe.effects.map((e) => [e.operation, e.trait, e.part, e.cue, e.need, e.visible]),
+  );
+  agree(
+    "signals",
+    get("C2.Lexicographer", "input.signals"),
+    recipe.signals.map((s) => [
+      s.id,
+      s.emitter,
+      s.receiver,
+      s.signal,
+      s.pitch,
+      s.incident,
+      s.contributors,
+      s.onset,
+      s.end,
+      s.owner,
+      s.actor,
+    ]),
+  );
+  const rows = keys.map((key) => {
+    const included = new Set(key.map(([operation]) => operation));
+    const effects = recipe.effects.filter((e) => included.has(e.operation));
+    return [
+      ...resolvedTraits(recipe, key),
+      [recipe.basePart, ...effects.map((e) => e.part)],
+      [recipe.baseCue, ...effects.map((e) => e.cue)],
+    ];
+  });
+  for (const view of Object.keys(recipe.readings))
+    agree(view, rows, get("C2.Lexicographer", `expected.projections.${view}`));
   agree("audible", get("C2.Director", "expected.audible"), get("C2.Spark", "expected.attacks"));
   agree(
     "ledger",
@@ -307,12 +354,18 @@ async function checkJoins(m: Inventory, get: GetSource, v: Record<string, unknow
     get("C3.Habitat", "expected.verdict.scores"),
     project(v.C3, "verdict.scores"),
   );
+  agree("receipt history", get("C3.Atlas", "expected.ledger.effects"), project(v.C3, "receipts"));
+  agree("target", get("C4.Session", "input.command"), project(v.C4, "command"));
+  agree("original disposition", get("C4.Session", "expected.final"), project(v.C4, "receipt"));
   agree(
     "route",
     get("C5.Decisions", "expected.requoted.route"),
     get("C6.Decisions", "expected.preview.route"),
     project(v.lock, "proposed"),
   );
+  agree("offer", get("C6.Layout", "input.quote"), project(v.C6, "quote"));
+  agree("withdrawal", get("C6.Layout", "expected.travelOnly"), project(v.C6, "travelOnly"));
+  agree("published default", get("C6.Layout", "input.fallback"), project(v.C6, "fallback"));
   agree("timeout", get("C6.Layout", "expected.expired"), project(v.C6, "expired"));
   for (const role of ["C5.Rooms", "C5.Wire"]) {
     const trace = [get(role, "input.aligned"), get(role, "expected.aligned")];

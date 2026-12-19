@@ -1,8 +1,10 @@
-import { canonical } from "./bytes.ts";
+import { canonical, fingerprint, snapshot } from "./bytes.ts";
 import {
   choice,
+  evidence,
   fare,
   flag,
+  hash,
   id,
   integer,
   label,
@@ -125,6 +127,8 @@ const outcome = shape({
   reserved: fare,
 });
 const exit = shape({
+  warningAt: u32,
+  uncertainty: u32,
   revision: id,
   nextRevision: id,
   composing: flag,
@@ -141,7 +145,33 @@ const exit = shape({
   dispatches: u32,
   restoredFocus: label,
 });
+// A bounded snapshot of the directed roads open to this seat. Services
+// belong to sites. The order cannot declare its own arrival or waiver.
+const site = shape({
+  id: label,
+  name: label,
+  district: label,
+  mark: choice("Gear", "Leaf", "Sail"),
+  service: choice("none", "Switch", "Workshop", "Dispatch", "Depot", "flag", "floor"),
+});
+const lane = shape({
+  from: label,
+  to: label,
+  steps: integer(1, 2),
+  toll: integer(0, 1),
+  waived: flag,
+});
+const atlas = shape({
+  board: label,
+  origin: label,
+  sites: list(site, 2, 64),
+  lanes: list(lane, 1),
+  free: list(label, 2, 5),
+});
 const decision = shape({
+  atlas,
+  atlasDigest: hash,
+  evidence,
   packet: choice("C6.v1"),
   view,
   quote,
@@ -159,6 +189,81 @@ export type DecisionPacket = Parsed<typeof decision>;
 export type Terms = Parsed<typeof quote>;
 
 const marks = ["Gear", "Leaf", "Sail"];
+function checkRoads(p: DecisionPacket) {
+  const { atlas: a, quote: q, fallback: f } = p;
+  const sites = new Map(a.sites.map((s) => [s.id, s]));
+  const key = (from: string, to: string) => canonical([from, to]);
+  const legs = new Map(a.lanes.map((l) => [key(l.from, l.to), l]));
+  requireThat(
+    sites.size === a.sites.length &&
+      sites.has(a.origin) &&
+      legs.size === a.lanes.length &&
+      a.lanes.every(
+        (l) =>
+          l.from !== l.to && sites.has(l.from) && sites.has(l.to) && (!l.waived || l.toll === 1),
+      ),
+    "quote",
+    "survey",
+  );
+  function check(r: Terms | Parsed<typeof fallback>, code: "quote" | "fallback") {
+    const path = r.route;
+    requireThat(path[0] === a.origin && path.length > 1 && unique(path), code, "movement");
+    let steps = 0,
+      tolls = 0,
+      waivers = 0;
+    for (let i = 1; i < path.length; i++) {
+      const link = legs.get(key(path[i - 1], path[i]));
+      requireThat(link, code, "unavailable road");
+      steps += link.steps;
+      tolls += link.toll;
+      if (link.waived) waivers++;
+    }
+    const destination = sites.get(path[path.length - 1]);
+    requireThat(
+      destination &&
+        destination.name === r.arrival &&
+        destination.mark === r.mark &&
+        destination.district === r.district,
+      code,
+      "site",
+    );
+    const extra = Math.max(0, steps - (p.view.role === "maker" ? 3 : 1));
+    requireThat(
+      r.addedSteps === extra &&
+        r.tolls === tolls &&
+        waivers <= 1 &&
+        r.priceFare === extra + tolls - waivers,
+      code,
+      "travel cost",
+    );
+    const service = destination.service;
+    const automatic = service === "flag" || service === "Depot" ? [service] : [];
+    const floors = path.filter((s) => sites.get(s)?.service === "floor");
+    requireThat(
+      same(r.automaticEvents, automatic) && same(r.floorTouches, floors),
+      code,
+      "services",
+    );
+    if ("waivers" in r) {
+      requireThat(
+        waivers === r.waivers && ["Switch", "Workshop", "Dispatch"].includes(service),
+        code,
+        "optional action",
+      );
+    } else {
+      requireThat(
+        r.board === a.board &&
+          same(a.free, path) &&
+          steps === r.steps &&
+          r.claim === (service === "flag" ? "Automatic flag" : "No claim"),
+        code,
+        "published move",
+      );
+    }
+  }
+  check(q, "quote");
+  check(f, "fallback");
+}
 function checkQuote(p: DecisionPacket) {
   const { view: v, quote: q, travelOnly: t, refusal: r } = p;
   const steps = v.role === "maker" ? 3 : 1;
@@ -359,7 +464,10 @@ function checkExit(p: DecisionPacket) {
     "composition",
   );
   requireThat(
-    e.dispatches === 1 &&
+    e.open === e.warningAt + 30 &&
+      e.open + 30 + e.uncertainty <= e.close &&
+      e.close <= 90 &&
+      e.dispatches === 1 &&
       e.fresh >= e.open &&
       e.fresh <= e.close &&
       (!e.heldAtOpen || (e.release >= e.open && e.release < e.fresh)) &&
@@ -368,12 +476,22 @@ function checkExit(p: DecisionPacket) {
     "release",
   );
 }
-export function readDecision(value: unknown): DecisionPacket {
+export async function readDecision(value: unknown): Promise<DecisionPacket> {
   const p = decision(value, "C6");
+  requireThat((await fingerprint(p.atlas)) === p.atlasDigest, "integrity", "survey");
+  checkRoads(p);
   checkQuote(p);
   checkFallback(p);
   checkSwitch(p);
   checkOutcomes(p);
   checkExit(p);
+  return p;
+}
+
+/** Compare the checked route with the authorized survey supplied by the
+ * board owner. A replacement's own checksum is not an authorization. */
+export async function verifyDecision(value: unknown, trustedAtlasDigest: string) {
+  const p = await readDecision(snapshot(value));
+  requireThat(p.atlasDigest === trustedAtlasDigest, "authority", "survey");
   return p;
 }

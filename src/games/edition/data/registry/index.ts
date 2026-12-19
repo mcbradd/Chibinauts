@@ -40,9 +40,11 @@ const namespace = choice(
 );
 export type Namespace = Parsed<typeof namespace>;
 const entry = shape({ space: namespace, id, key: text, owner: id, retired: flag });
+const spelling = shape({ name: text, sense: shortId });
 const schema = shape({
   blocks: list(shape({ owner: id, first: shortId, overflow: list(shortId) }), 0, 31),
-  aliases: list(shape({ name: text, sense: shortId })),
+  aliases: list(spelling),
+  withdrawn: list(spelling),
   entries: list(entry),
 });
 export type Registry = Parsed<typeof schema>;
@@ -89,9 +91,11 @@ function normalize(raw: unknown): Registry {
   for (const b of blocks) b.overflow.sort((x, y) => x - y);
   aliases.sort((a, b) => ascii(a.name, b.name));
   entries.sort((a, b) => ascii(a.space, b.space) || a.id - b.id);
+  result.withdrawn.sort((a, b) => ascii(a.name, b.name));
   const assigned = allocations(blocks);
   const keys = new Set<string>();
   const live = new Set<number>();
+  const retiredIds = new Set<number>();
   let previous = "";
   for (const row of entries) {
     const { space, id: n, key, owner, retired } = row;
@@ -107,11 +111,21 @@ function normalize(raw: unknown): Registry {
     if (space === "sense") {
       requireThat(assigned(n) === owner, "registry", "unassigned sense");
       if (!retired) live.add(n);
+      else retiredIds.add(n);
     }
   }
   for (const { name, sense } of aliases) {
     const label = `sense:${name}`;
     requireThat(token(name) && !keys.has(label) && live.has(sense), "registry", "alias");
+    keys.add(label);
+  }
+  for (const { name, sense } of result.withdrawn) {
+    const label = `sense:${name}`;
+    requireThat(
+      token(name) && !keys.has(label) && retiredIds.has(sense),
+      "registry",
+      "withdrawn alias",
+    );
     keys.add(label);
   }
   return result;
@@ -140,8 +154,18 @@ export function checkRegistry(previous: unknown, incoming: unknown): Registry {
     );
   }
   const aliases = new Map(next.aliases.map((a) => [a.name, a.sense]));
-  for (const a of old.aliases)
-    requireThat(aliases.get(a.name) === a.sense, "registry", "rebound alias");
+  const history = new Map(next.withdrawn.map((a) => [a.name, a.sense]));
+  for (const prior of old.withdrawn)
+    requireThat(history.get(prior.name) === prior.sense, "registry", "lost alias tombstone");
+  const retired = new Set(
+    next.entries.filter((e) => e.space === "sense" && e.retired).map((e) => e.id),
+  );
+  for (const a of old.aliases) {
+    if (aliases.get(a.name) === a.sense) continue;
+    requireThat(!aliases.has(a.name) && retired.has(a.sense), "registry", "rebound alias");
+    if (!history.has(a.name)) next.withdrawn.push(a);
+    else requireThat(history.get(a.name) === a.sense, "registry", "alias history");
+  }
   const pending = new Map(next.entries.map((e) => [index(e), e]));
   const highest = new Map<string, number>();
   for (const prior of old.entries) {
@@ -161,7 +185,7 @@ export function checkRegistry(previous: unknown, incoming: unknown): Registry {
   for (const row of pending.values()) {
     requireThat(row.id > (highest.get(group(row)) ?? 0), "registry", "backfilled ID");
   }
-  return next;
+  return normalize(next);
 }
 
 export function appendId(value: unknown, newEntry: unknown): Registry {
@@ -178,6 +202,10 @@ export function retireId(value: unknown, kind: unknown, number: unknown): Regist
   const row = prior.entries.find((e) => e.space === space && e.id === n);
   requireThat(row && !row.retired, "registry", "missing active ID");
   row.retired = true;
+  if (space === "sense") {
+    prior.withdrawn.push(...prior.aliases.filter((alias) => alias.sense === n));
+    prior.aliases = prior.aliases.filter((alias) => alias.sense !== n);
+  }
   return normalize(prior);
 }
 

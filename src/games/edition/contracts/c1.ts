@@ -2,6 +2,7 @@ import { wireRegistry } from "../data/registry/index.ts";
 import { canonical, fingerprint, sha256, snapshot } from "./bytes.ts";
 import {
   choice,
+  evidence,
   flag,
   hash,
   id,
@@ -70,6 +71,7 @@ const sample = shape({
   proof: hash,
 });
 const schema = shape({
+  evidence,
   packet: choice("C1.v1"),
   release,
   registry: wireRegistry,

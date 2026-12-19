@@ -81,7 +81,7 @@ export function canonical(value: unknown): string {
   return result;
 }
 
-export function readBytes(bytes: Uint8Array): unknown {
+export function readBytes(bytes: Uint8Array, checkRevision: (value: unknown) => void): unknown {
   requireThat(
     bytes instanceof Uint8Array && bytes.byteLength <= packetLimits.bytes,
     "bytes",
@@ -95,6 +95,8 @@ export function readBytes(bytes: Uint8Array): unknown {
   } catch {
     throw new ContractError("bytes", "UTF-8 JSON");
   }
+  // An unsupported revision may use a different encoding convention.
+  checkRevision(value);
   // This also catches duplicate fields and non-minimal decimal or escape forms.
   requireThat(raw === canonical(value), "bytes", "noncanonical");
   return value;
