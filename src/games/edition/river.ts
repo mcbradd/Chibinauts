@@ -5,24 +5,28 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
+import { describe } from "./words";
+export { describe };
 export type Prop = Idea & { body: R.RigidBody };
 
-export function describe(text: string) {
-  const words = text.toLowerCase().trim().split(/\s+/);
-  const noun = words.pop();
-  if (noun !== "plank" && noun !== "crate" && noun !== "spring")
-    throw Error(`${noun ? `“${noun}” isn't available. ` : ""}Try a plank, crate or spring.`);
-  const unknown = words.find((w) => !["long", "bouncy", "floating", "heavy"].includes(w));
-  if (unknown) throw Error(`“${unknown}” isn't available. Try long, floating, bouncy or heavy.`);
-  return {
-    name: [...words, noun].join(" "),
-    noun,
-    w: (noun === "plank" ? 396 : 70) * (words.includes("long") ? 1.5 : 1),
-    h: noun === "plank" ? 16 : noun === "crate" ? 70 : 32,
-    floating: words.includes("floating"),
-    bouncy: noun === "spring" || words.includes("bouncy"),
-    heavy: words.includes("heavy"),
-  };
+function geometry(idea: Idea, inset = 0) {
+  return idea.noun === "ball"
+    ? new R.Ball(idea.w / 2 - inset)
+    : new R.Cuboid(idea.w / 2 - inset, idea.h / 2 - inset);
+}
+function configure(body: R.RigidBody, idea: Idea) {
+  body.setBodyType(idea.fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
+  body.setEnabledTranslations(true, !idea.flying, true);
+  body.lockRotations(idea.flying, true);
+  if (idea.flying) {
+    body.setAngvel(0, true);
+    body.setLinvel({ x: body.linvel().x, y: 0 }, true);
+  }
+  const collider = body.collider(0);
+  collider.setDensity(idea.density);
+  collider.setFriction(idea.friction);
+  collider.setRestitution(idea.bouncy ? 0.85 : 0.03);
+  body.wakeUp();
 }
 
 export function river() {
@@ -54,13 +58,16 @@ export function river() {
     world.removeRigidBody(prop.body);
   }
   function fits(idea: Idea, pos: Point, selected?: Prop, angle = 0) {
+    if (idea.noun === "ball") angle = 0;
     const cos = Math.abs(Math.cos(angle)),
       sin = Math.abs(Math.sin(angle));
     const halfWidth = (cos * idea.w + sin * idea.h) / 2;
     const halfHeight = (sin * idea.w + cos * idea.h) / 2;
     // Allow resting contact within the solver's subpixel tolerance when resizing.
     const inset = selected ? 0.1 : 0;
-    const shape = new R.Cuboid(idea.w / 2 - inset, idea.h / 2 - inset);
+    const shape = geometry(idea, inset);
+    if (props.some((p) => p !== selected && p.body.collider(0).intersectsShape(shape, pos, angle)))
+      return false;
     return (
       pos.x >= halfWidth &&
       pos.x <= 1000 - halfWidth &&
@@ -79,7 +86,8 @@ export function river() {
   }
   function edit(prop: Prop, idea: Idea, moveTo?: Point) {
     const { body } = prop;
-    const resize = idea.w !== prop.w || idea.h !== prop.h;
+    const resize =
+      (idea.noun === "ball") !== (prop.noun === "ball") || idea.w !== prop.w || idea.h !== prop.h;
     if (!moveTo && prop.name === idea.name) return true;
     const angle = moveTo ? 0 : body.rotation();
     if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) return false;
@@ -88,10 +96,12 @@ export function river() {
       body.setRotation(0, true);
     }
     const collider = body.collider(0);
-    if (resize) collider.setHalfExtents({ x: idea.w / 2, y: idea.h / 2 });
-    collider.setDensity(idea.heavy ? 5 : 1);
-    collider.setRestitution(idea.bouncy ? 0.85 : 0.03);
-    body.wakeUp();
+    if (resize) collider.setShape(geometry(idea));
+    if (moveTo || idea.fixed) {
+      body.setLinvel({ x: 0, y: 0 }, true);
+      body.setAngvel(0, true);
+    }
+    configure(body, idea);
     Object.assign(prop, idea);
     return true;
   }
@@ -100,13 +110,10 @@ export function river() {
       R.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y).setCcdEnabled(true),
     );
     world.createCollider(
-      R.ColliderDesc.cuboid(idea.w / 2, idea.h / 2)
-        .setDensity(idea.heavy ? 5 : 1)
-        .setFriction(0.85)
-        .setRestitution(idea.bouncy ? 0.85 : 0.03)
-        .setRestitutionCombineRule(R.CoefficientCombineRule.Max),
+      new R.ColliderDesc(geometry(idea)).setRestitutionCombineRule(R.CoefficientCombineRule.Max),
       body,
     );
+    configure(body, idea);
     props.push({ ...idea, body });
   }
   function step(direction: number, jump: boolean) {
@@ -118,8 +125,27 @@ export function river() {
         remove(prop);
         continue;
       }
+      if (prop.magnetic) {
+        const origin = body.translation();
+        for (const target of props) {
+          if (target === prop || target.fixed || !target.metal) continue;
+          const point = target.body.translation();
+          const dx = origin.x - point.x,
+            dy = origin.y - point.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance >= 300 || distance < 1) continue;
+          const force = ((1 - distance / 300) * 3800 * world.timestep) / distance;
+          const v = target.body.linvel();
+          target.body.setLinvel({ x: v.x + dx * force, y: v.y + dy * force }, true);
+        }
+      }
+      if (prop.fixed) continue;
+      if (prop.flying || prop.speed) {
+        const v = body.linvel();
+        body.setLinvel({ x: v.x + (prop.speed - v.x) * 0.08, y: v.y }, true);
+      }
       // A floating body displaces water. Extra mass lowers the waterline.
-      if (prop.floating && y + prop.h / 2 > water) {
+      if (!prop.flying && prop.floating && y + prop.h / 2 > water) {
         const v = body.linvel();
         const depth = y + prop.h / 2 - water;
         const lift = Math.min(3, depth / (prop.h * 0.35)) * (prop.heavy ? 0.45 : 1);
@@ -141,8 +167,8 @@ export function river() {
       undefined,
       hero,
     );
-    const pad =
-      hit && props.find((o) => o.bouncy && o.body.handle === hit.collider.parent()?.handle);
+    const support = hit && props.find((o) => o.body.handle === hit.collider.parent()?.handle);
+    const pad = support?.bouncy;
     grace = hit && v.y >= -10 ? 10 : Math.max(0, grace - 1);
     launchCooldown--;
     let vy = v.y;
@@ -171,7 +197,10 @@ export function river() {
           hero.setTranslation(lifted, true);
       }
     }
-    hero.setLinvel({ x: direction * 280, y: vy }, true);
+    const ride = support && v.y >= -10 && support.friction ? support.body.linvel().x : 0;
+    const target = direction * 280 + ride;
+    const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
+    hero.setLinvel({ x: vx, y: vy }, true);
     world.step();
     const { x, y } = hero.translation();
     if (y > water + 5) {

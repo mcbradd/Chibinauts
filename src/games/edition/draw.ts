@@ -130,11 +130,96 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, ink, 8);
       box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce50", 7);
     }
-    const color = o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49";
+    const color =
+      o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49");
+    if (o.magnetic) {
+      c.strokeStyle = "#fffbaf";
+      c.lineWidth = 2;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.arc((side * w) / 2, 0, 14, side > 0 ? -1 : Math.PI - 1, side > 0 ? 1 : Math.PI + 1);
+        c.stroke();
+      }
+    }
+    if (o.art === "magnet") {
+      c.scale(w / 54, h / 46);
+      box(-27, -23, 54, 46, ink, 6);
+      box(-24, -20, 48, 40, color, 4);
+      box(-10, -23, 20, 29, ink, 2);
+      for (const x of [-24, 10]) box(x, -20, 14, 11, cream);
+      c.restore();
+      return;
+    }
+    if (o.art === "vehicle") {
+      c.scale(w / 190, h / 70);
+      box(-95, -35, 190, 58, ink, 12);
+      box(-92, -32, 184, 52, color, 9);
+      for (let i = -80; i < 76; i += 44) box(i, -26, 36, 21, "#c1f2ff", 4);
+      for (const x of [-60, 60]) {
+        disk(x, 20, 15, ink);
+        disk(x, 20, 6, cream);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "plane") {
+      c.scale(w / 122, h / 32);
+      path(ink, -61, -16, -45, -16, -30, -4, 47, -4, 61, 11, 51, 16, -53, 16);
+      path(color, -57, -13, -46, -13, -31, 0, 45, 0, 55, 10, 49, 13, -51, 13);
+      path(ink, 20, 6, -9, -16, -24, -16, -6, 6);
+      disk(35, 6, 4, ink);
+      c.restore();
+      return;
+    }
+    if (o.noun === "ball") {
+      disk(0, 0, w / 2, ink);
+      disk(0, 0, w / 2 - 3, color);
+      disk(-w * 0.18, -w * 0.18, w * 0.085, cream);
+      c.restore();
+      return;
+    }
+    c.scale(o.speed < 0 ? -1 : 1, 1);
+    if (o.noun === "fish" || o.noun === "bird") {
+      c.scale(w / 100, h / 48);
+      path(ink, -22, 0, -50, -21, -50, 21);
+      path(color, -27, 0, -47, -15, -47, 15);
+      if (o.noun === "bird") path("#ffb629", 30, -9, 51, 2, 30, 8);
+      box(-32, -24, o.noun === "bird" ? 71 : 82, 48, ink, 24);
+      box(-29, -21, o.noun === "bird" ? 65 : 76, 42, color, 21);
+      disk(20, -6, 8, cream);
+      disk(23, -6, 4, ink);
+      path(ink, 0, 3, -25, -6, -18, 11);
+      c.restore();
+      return;
+    }
+    if (o.noun === "boat") {
+      c.scale(w / 150, h / 36);
+      path(ink, -75, -18, 75, -18, 52, 18, -52, 18);
+      path(color, -69, -14, 69, -14, 50, 14, -50, 14);
+      box(-61, -10, 122, 6, cream);
+      for (const x of [-36, 0, 36]) disk(x, 5, 5, ink);
+      c.restore();
+      return;
+    }
+    if (o.noun === "cloud" && !o.art) {
+      for (let i = 0; i < 5; i++) box(-w / 2 + i * w * 0.18, -h / 2, w * 0.28, h, ink, h / 2);
+      for (let i = 0; i < 5; i++)
+        box(-w / 2 + i * w * 0.18 + 3, 3 - h / 2, w * 0.28 - 6, h - 6, o.color ?? cream, h / 2);
+      c.restore();
+      return;
+    }
+    if (o.noun === "rocket" || o.speed) path(red, -w / 2, -h / 3, -w / 2 - 20, 0, -w / 2, h / 3);
     box(-w / 2, -h / 2, w, h, ink, 4);
     box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);
     box(-w / 2 + 4, -h / 2 + 3, w - 8, 3, cream);
-    if (o.noun === "crate") {
+    if (o.noun === "rocket") {
+      disk(w / 4, 0, h / 3, ink);
+      disk(w / 4, 0, h / 4, "#8ee1d8");
+    }
+    if (o.art === "carpet" || o.art === "ladder") {
+      for (let x = 10 - w / 2; x < w / 2 - 4; x += 14) box(x, 3 - h / 2, 4, h - 6, cream);
+    }
+    if (o.noun === "crate" && !o.art) {
       path(
         ink,
         5 - w / 2,

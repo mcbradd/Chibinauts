@@ -9,7 +9,7 @@
 | Cut | Ship on the same public URL | What to learn from play |
 | --- | --- | --- |
 | 1. Cross | One fixed camera, run and jump, gravity, solid plank, free placement, flag and instant reset. Start with crude shapes. | Can someone make the first crossing without being told where to click? |
-| 2. Improvise | Add a crate and change one property at a time. Add water motion, bounce, word combinations and editing in place. Ship each useful change separately. | Does someone try a second route by choice? What did they expect a word to do? |
+| 2. Improvise | Add a crate and change one property at a time. Add water motion, bounce, word combinations and editing in place. Try players’ own phrases beyond the examples. Use shared properties and specific exceptions from [the language research](language.md). Ship each useful change separately. | Does someone try a second route by choice? What did they expect a word to do? |
 | 3. Interfere | Let a second person change the starting scene. Give both players the same problem, allow invention during attempts, show the result and swap roles. | Can a player create trouble that backfires? Do the players want another round? |
 
 Stay on the current cut while the answer is unclear. If people hesitate, fix the action they missed. If one object wins every time, change its tradeoff or the terrain. If play feels scripted, make two existing objects interact before adding another noun. A second level cannot fix a dull first one.

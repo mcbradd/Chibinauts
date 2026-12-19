@@ -1,3 +1,4 @@
+import { suggestions } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { painter } from "./draw";
 import { type Idea, type Point, type Prop, describe as parse, river } from "./river";
@@ -21,10 +22,11 @@ export async function play() {
       </div>
       <section>
         <form>
-          <input aria-label="Create an object" placeholder="Type an object…" maxlength="64" autocomplete="off" spellcheck="false">
+          <input aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
-        <div id="examples">Try <button>plank</button><button>floating crate</button><button>spring</button></div>
+        <div id="matches"></div>
+        <div id="examples">Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button></div>
         <p role="status"></p>
       </section>
       <footer><span>GTFM_Party · Pre-Alpha · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
@@ -33,6 +35,7 @@ export async function play() {
   const canvas = document.querySelector("canvas")!;
   const draw = painter(canvas.getContext("2d")!);
   const input = document.querySelector("input")!;
+  const matches = document.getElementById("matches")!;
   const status = document.querySelector("p")!;
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const keys = new Set<string>();
@@ -45,8 +48,9 @@ export async function play() {
   const say = (text: string) => {
     status.textContent = text;
   };
-  say(`${controls} · Type a word or pick an example, then click to drop.`);
+  say(`${controls} · Enter to write · Click to drop or edit.`);
   function clearDraft(message = hint) {
+    matches.replaceChildren();
     selected = undefined;
     idea = undefined;
     input.value = "";
@@ -59,6 +63,7 @@ export async function play() {
     if (!button("again").hidden) return;
     try {
       idea = parse(input.value);
+      matches.replaceChildren();
       input.blur();
       pos = undefined;
       say(selected ? editing : `Click to drop your ${idea.name}. Esc cancels.`);
@@ -81,6 +86,16 @@ export async function play() {
   };
   input.oninput = () => {
     idea = undefined;
+    matches.replaceChildren();
+    for (const name of suggestions(input.value)) {
+      const choice = document.createElement("button");
+      choice.textContent = name;
+      choice.onclick = () => {
+        input.value = name;
+        prepare();
+      };
+      matches.append(choice);
+    }
     if (selected) say(editing);
   };
   input.onfocus = () => {
@@ -160,6 +175,11 @@ export async function play() {
       return;
     }
     if (e.target === input || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === "Enter" && e.target === document.body && button("again").hidden) {
+      e.preventDefault();
+      input.focus();
+      return;
+    }
     const k = e.key.toLowerCase();
     if (["a", "d", "arrowleft", "arrowright", " "].includes(k)) {
       e.preventDefault();

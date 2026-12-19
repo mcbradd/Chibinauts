@@ -205,3 +205,18 @@ a {
     padding: 3px;
   }
 }
+
+#matches:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#matches button {
+  padding: 4px 9px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#matches:not(:empty) + #examples {
+  display: none;
+}

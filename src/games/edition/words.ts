@@ -1,0 +1,226 @@
+type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
+type Traits = {
+  noun: Kind;
+  w: number;
+  h: number;
+  speed: number;
+  floating: boolean;
+  flying: boolean;
+  bouncy: boolean;
+  heavy: boolean;
+  metal: boolean;
+  magnetic: boolean;
+  color?: string;
+  art?: "carpet" | "vehicle" | "magnet" | "plane" | "stone" | "ladder";
+};
+const defaults = {
+  speed: 0,
+  floating: false,
+  flying: false,
+  bouncy: false,
+  heavy: false,
+  metal: false,
+  magnetic: false,
+};
+const types = {
+  plank: { w: 396, h: 16 },
+  crate: { w: 70, h: 70 },
+  spring: { w: 70, h: 32, bouncy: true, metal: true },
+  ball: { w: 56, h: 56 },
+  boat: { w: 152, h: 36, floating: true },
+  cloud: { w: 122, h: 32, flying: true },
+  rocket: { w: 106, h: 36, speed: 185, metal: true },
+  fish: { w: 108, h: 46, floating: true, speed: 95 },
+  bird: { w: 84, h: 42, flying: true, speed: 95 },
+};
+const nouns = new Map<string, Traits>();
+function family(noun: Kind, words: string) {
+  const base = { ...defaults, ...types[noun], noun };
+  for (const word of [noun, ...words.split("|")]) nouns.set(word, base);
+}
+function refine(names: string, traits: Partial<Traits>) {
+  for (const name of names.split("|")) {
+    const parent = nouns.get(name);
+    if (!parent) throw Error(`Missing object: ${name}`);
+    nouns.set(name, { ...parent, ...traits });
+  }
+}
+family(
+  "plank",
+  "board|wood|beam|bridge|walkway|log|tree trunk|surfboard|door|ladder|stick|platform|drawbridge|footbridge|diving board|skateboard|ramp",
+);
+family(
+  "crate",
+  "box|cube|block|brick|chest|suitcase|barrel|ice cube|boulder|rock|stone|wall|tower|pillar|anvil|piano|safe|table|couch|sofa|car|truck|bus|train|bed|mattress|book|fridge|magnet|electromagnet|lodestone|horseshoe magnet|steel block",
+);
+family(
+  "spring",
+  "trampoline|launch pad|bounce pad|jump pad|pogo stick|springboard|catapult|bouncy castle",
+);
+family(
+  "ball",
+  "basketball|football|soccer ball|beach ball|tennis ball|bowling ball|cannonball|orb|sphere|marble|wheel|tire|tyre|apple|orange|melon|pumpkin|egg|moon|planet|snowball|bubble|balloon|hot air balloon",
+);
+family(
+  "boat",
+  "raft|ship|canoe|kayak|yacht|ferry|rowboat|sailboat|speedboat|motorboat|pirate ship|dinghy|float|pool float|tub|bathtub|iceberg|lily pad",
+);
+family(
+  "cloud",
+  "magic carpet|flying carpet|hoverboard|ufo|flying saucer|airship|blimp|helicopter|plane|airplane|jet|drone",
+);
+family("rocket", "missile|rocket ship|spaceship|rocket sled|jetpack|jet pack");
+family(
+  "fish",
+  "shark|whale|dolphin|salmon|tuna|goldfish|octopus|sea monster|crocodile|alligator|turtle|frog",
+);
+family(
+  "bird",
+  "eagle|duck|goose|parrot|chicken|owl|seagull|dragon|bat|butterfly|bee|pegasus|pterodactyl",
+);
+refine("stick|board|log|door|ladder|surfboard|skateboard|diving board", { w: 170 });
+refine("log|surfboard|beach ball|bubble|ice cube", { floating: true });
+refine("tower|wall|pillar", { h: 152 });
+refine("whale|dragon|ship|pirate ship|bus|train|car|truck|bed|couch|sofa|mattress", { w: 190 });
+refine("marble|tennis ball|apple|egg|goldfish|bee", { w: 32, h: 32 });
+refine("anvil|safe|rock|boulder|stone|bowling ball|cannonball|steel block", { heavy: true });
+refine("anvil|safe|cannonball|steel block|car|truck|bus|train|fridge|plane|jet|helicopter|drone", {
+  metal: true,
+});
+refine("balloon|hot air balloon", { flying: true, color: "#ef5036" });
+refine("speedboat|motorboat|plane|airplane|jet", { speed: 95 });
+refine("ball|basketball|tennis ball|beach ball|mattress|diving board", { bouncy: true });
+refine("magnet|electromagnet|lodestone|horseshoe magnet", {
+  metal: true,
+  magnetic: true,
+  w: 54,
+  h: 46,
+  color: "#ef5036",
+});
+refine("apple", { color: "#e94d32" });
+refine("pumpkin|orange|basketball|goldfish", { color: "#fa923b" });
+refine("ice cube|bubble|snowball", { color: "#a9ebff" });
+refine("magic carpet|flying carpet|hoverboard", { art: "carpet", h: 14, w: 142, color: "#b45388" });
+refine("car|truck|bus|train", { art: "vehicle", speed: 110, color: "#f8ae40" });
+refine("plane|airplane|jet|drone|helicopter", { art: "plane", color: "#a9ebff" });
+refine("boulder|stone|rock", { art: "stone", color: "#8d9698" });
+refine("magnet|lodestone|electromagnet|horseshoe magnet", { art: "magnet" });
+refine("ladder", { art: "ladder", h: 26 });
+const colors = new Map(
+  Object.entries({
+    red: "#ef5036",
+    blue: "#469bfd",
+    yellow: "#ffcd43",
+    green: "#91cf45",
+    pink: "#fb6590",
+    purple: "#b080ff",
+    orange: "#f98732",
+    white: "#fff7da",
+    black: "#484559",
+    gold: "#ffbc1f",
+    brown: "#ac6850",
+  }),
+);
+const traits = new Map<string, string>();
+for (const group of [
+  "long wide stretched elongated",
+  "short narrow",
+  "giant big huge enormous massive gigantic large",
+  "tiny little mini small miniature",
+  "heavy dense stone solid",
+  "metal metallic iron steel",
+  "magnetic magnetized",
+  "light lightweight featherweight",
+  "floating buoyant floaty inflatable",
+  "wooden",
+  "sinking sunken",
+  "bouncy springy elastic rubber rubbery bouncing",
+  "flying hovering airborne levitating magical anti-gravity weightless",
+  "fast speedy motorized powered moving racing",
+  "slow sluggish",
+  "left leftward backwards reversed",
+  "right rightward",
+  "stationary fixed anchored immovable frozen static",
+  "slippery icy slick",
+  "sticky grippy",
+  "tall high",
+  "flat thin",
+]) {
+  const names = group.split(" ");
+  for (const name of names) traits.set(name, names[0]);
+}
+export function suggestions(text: string) {
+  const draft = text.trimStart().toLowerCase();
+  if (!draft || nouns.has(draft)) return [];
+  const parts = draft.split(/\s+/);
+  const options: string[] = [];
+  while (parts.length) {
+    const tail = parts.join(" ");
+    const prefix = draft.slice(0, draft.length - tail.length);
+    for (const key of nouns.keys()) {
+      if (key.startsWith(tail) && key !== tail) options.push(prefix + key);
+      if (options.length === 4) return options;
+    }
+    if (
+      !traits.has(parts[0]) &&
+      !colors.has(parts[0]) &&
+      !["a", "an", "and", "the"].includes(parts[0])
+    )
+      break;
+    parts.shift();
+  }
+  return options;
+}
+export function describe(text: string) {
+  const name = text
+    .toLowerCase()
+    .trim()
+    .replace(/[,\s]+/g, " ")
+    .trim();
+  const words = name.replace(/^(a|an|the) /, "").split(" ");
+  if (!name) throw Error("Name something to create.");
+  const mods = new Set<string>();
+  let color: string | undefined;
+  while (!nouns.has(words.join(" ")) && words.length > 1) {
+    const word = words[0];
+    if (colors.has(word)) color = colors.get(word);
+    else if (traits.has(word)) mods.add(traits.get(word)!);
+    else if (word !== "and") {
+      if (words.slice(1).some((_, i) => nouns.has(words.slice(i + 1).join(" "))))
+        throw Error(`I don't know “${word}”. Try giant, flying, fast or bouncy.`);
+      break;
+    }
+    words.shift();
+  }
+  const word = words.join(" ");
+  const base = nouns.get(word);
+  if (!base) throw Error(`I don’t know “${word}” yet. Try a raft, eagle, magnet or cloud.`);
+  const has = (key: string) => mods.has(key);
+  const size = has("giant") ? 1.65 : has("tiny") ? 0.55 : 1;
+  const w = Math.min(960, base.w * size * (has("long") ? 1.5 : has("short") ? 0.6 : 1));
+  const h =
+    base.noun === "ball"
+      ? w
+      : Math.max(10, base.h * size * (has("tall") ? 2 : has("flat") ? 0.5 : 1));
+  const metal = has("metal") || (base.metal && !has("wooden"));
+  const heavy = !has("light") && (has("heavy") || has("metal") || base.heavy);
+  const flying = has("flying") || (!heavy && base.flying);
+  const speed = has("fast") ? 210 : has("slow") ? 36 : base.speed;
+  return {
+    ...base,
+    name,
+    w,
+    h,
+    color: color ?? base.color,
+    heavy,
+    flying,
+    metal,
+    magnetic: has("magnetic") || base.magnetic,
+    speed: speed * (has("left") ? -1 : 1),
+    fixed: has("stationary"),
+    friction: has("slippery") ? 0 : has("sticky") ? 3 : 0.85,
+    density: heavy ? 5 : has("light") ? 0.2 : 1,
+    floating: !has("sinking") && (has("floating") || has("wooden") || base.floating),
+    bouncy: has("bouncy") || base.bouncy,
+  };
+}
