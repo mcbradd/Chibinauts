@@ -131,6 +131,7 @@ export function localTurns(
   motion.onclick = () => stopMotion(!stopped);
   function change(phase: Turn, message: string) {
     turn = phase;
+    document.getElementById("feedback")!.hidden = phase !== "score";
     copy.hidden = phase !== "pass" && phase !== "score";
     copy.textContent = "Copy challenge link";
     manual.hidden = true;

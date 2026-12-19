@@ -60,7 +60,7 @@ export async function play() {
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
-      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="copy" hidden>Copy challenge link</button><a href="?classic">Play Classic ↗</a></footer>
+      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="copy" hidden>Copy challenge link</button><a id="feedback" hidden target="_blank" rel="noopener noreferrer" href="https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md">Play feedback on GitHub ↗</a><a href="?classic">Play Classic ↗</a></footer>
     </main>`;
   document.body.hidden = false;
   const canvas = document.querySelector("canvas")!;
