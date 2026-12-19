@@ -85,7 +85,7 @@ export function localTurns(
   const materials = new Intl.ListFormat("en");
   function toolEffect(tool: Idea, target: Idea) {
     if (canCut(tool, target)) {
-      if (target === scene.protectedObject || (scene.taskFinish && target === scene.flagSwitch))
+      if (target === scene.protectedObject || (scene.taskFinish && scene.pending(target)))
         return `The ${tool.word} would destroy the protected ${target.word} on contact and force a retry.`;
       if (target === scene.flagSwitch)
         return `The ${tool.word} can cut the ${target.word} to unlock the flag.`;
@@ -110,7 +110,7 @@ export function localTurns(
     showGoals();
     const effects: string[] = [];
     const purpose = scene.taskFinish ? " to complete the task" : " to unlock the flag";
-    if (prop === scene.flagSwitch && !prop.sensing) {
+    if (scene.pending(prop) && !prop.sensing) {
       effects.push(
         prop.sleeping
           ? "wake with sound or caffeine" + purpose
@@ -138,7 +138,7 @@ export function localTurns(
     if (prop.unpainted && !prop.waterproof) effects.push("ready for paint");
     if (prop.sensing) {
       effects.push(
-        trigger(prop) + " this switch" + (scene.flagSwitch === prop ? purpose : " to supply power"),
+        trigger(prop) + " this switch" + (scene.pending(prop) ? purpose : " to supply power"),
       );
       if (prop.sensor === "plate" || prop.sensor === "abacus")
         effects.push("loads " + prop.readingCount + "/" + (prop.sensor === "abacus" ? 2 : 1));
@@ -432,6 +432,7 @@ export function localTurns(
     const rules = [
       scene.parcel ? "Collect the parcel" : "",
       scene.taskFinish && scene.flagSwitch ? taskInstruction(scene.flagSwitch) : "Reach the flag",
+      scene.secondTask ? taskInstruction(scene.secondTask) : "",
       scene.protectedObject ? "protect " + scene.protectedObject.name : "",
       !scene.taskFinish && scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
       !scene.taskFinish && scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
@@ -584,7 +585,7 @@ export function localTurns(
       scene.props.some((prop) => !protectedProps.has(prop))
     );
   }
-  type Rule = "protection" | "task" | "parcel" | "zone" | "limit";
+  type Rule = "protection" | "second" | "task" | "parcel" | "zone" | "limit";
   function removeRule(rule: Rule) {
     if (turn !== "build") return;
     beforeRuleChange();
@@ -593,7 +594,11 @@ export function localTurns(
         scene.protectedObject = undefined;
         break;
       case "task":
-        scene.flagSwitch = undefined;
+        scene.flagSwitch = scene.secondTask;
+        scene.taskFinish = !!scene.flagSwitch;
+        break;
+      case "second":
+        scene.secondTask = undefined;
         break;
       case "parcel":
         scene.setParcel();
@@ -606,7 +611,7 @@ export function localTurns(
         break;
     }
     clear(
-      rule === "task"
+      rule === "task" && !scene.flagSwitch
         ? "Task removed. The flag is unlocked. Undo restores the task."
         : "Rule removed. Undo restores it.",
       true,
@@ -632,10 +637,11 @@ export function localTurns(
     }
     const goals: [string, string, Rule?][] = [];
     if (building) goals.push(["round", `Round ${round}/2${stopped ? " · Motion paused" : ""}`]);
-    const gate = scene.flagSwitch;
     if (scene.protectedObject)
       goals.push(["protect", "Protect " + scene.protectedObject.word, "protection"]);
-    if (gate) {
+    if (scene.firstDone) goals.push(["done", "✓ " + scene.firstDone.target]);
+    for (const gate of [scene.flagSwitch, scene.secondTask]) {
+      if (!gate) continue;
       const action = !gate.sensing
         ? flagTask(gate) +
           " " +
@@ -647,9 +653,21 @@ export function localTurns(
             ? "Light the " + gate.word
             : `Load ${gate.word} · ${gate.readingCount}/${gate.sensor === "abacus" ? 2 : 1}`;
       const canBreak = !scene.taskFinish && gate !== scene.protectedObject;
-      goals.push(["active", action + (canBreak ? " or break it" : ""), "task"]);
-    } else if (scene.unlock)
-      goals.push(["done", scene.taskFinish ? "✓ Task complete" : "✓ Flag unlocked"]);
+      goals.push([
+        "active",
+        action + (canBreak ? " or break it" : ""),
+        gate === scene.secondTask ? "second" : "task",
+      ]);
+    }
+    if (scene.unlock)
+      goals.push([
+        "done",
+        scene.firstDone
+          ? "✓ " + scene.unlock.target
+          : scene.taskFinish
+            ? "✓ Task complete"
+            : "✓ Flag unlocked",
+      ]);
     const parcelNeeded = !scene.collected && (scene.parcelCarrier || scene.parcel);
     if (scene.collected) goals.push(["done", "✓ Parcel collected"]);
     else if (parcelNeeded)
@@ -666,7 +684,9 @@ export function localTurns(
         : "Reach red flag";
     if (!scene.taskFinish)
       goals.push(
-        gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
+        scene.flagSwitch || parcelNeeded
+          ? ["pending", "Then " + finish.toLowerCase()]
+          : ["active", finish],
       );
     if (scene.zoneLeft !== undefined) goals.push(["limit", "Create outside the stripes", "zone"]);
     if (scene.singleCreation)
@@ -885,7 +905,13 @@ export function localTurns(
       mission +
       " in 20 seconds." +
       (scene.parcel || scene.flagCarrier ? "" : " You can add your own creations.");
-    if (scene.taskFinish && scene.flagSwitch) {
+    if (scene.secondTask && scene.flagSwitch) {
+      const actions = [taskInstruction(scene.flagSwitch), taskInstruction(scene.secondTask)];
+      if (scene.parcel) actions.push("Collect the gold parcel");
+      detail.textContent =
+        actions.join(". ") +
+        ". Any order within 20 seconds. Losing an unfinished target forces a retry.";
+    } else if (scene.taskFinish && scene.flagSwitch) {
       const parcel = scene.parcel ? " and collect the gold parcel" : "";
       detail.textContent =
         taskInstruction(scene.flagSwitch) +
@@ -903,7 +929,7 @@ export function localTurns(
         detail.textContent;
     if (
       scene.protectedObject &&
-      !(scene.taskFinish && scene.protectedObject === scene.flagSwitch)
+      !(scene.taskFinish && !scene.secondTask && scene.protectedObject === scene.flagSwitch)
     ) {
       const target = scene.protectedObject;
       if (
@@ -928,8 +954,8 @@ export function localTurns(
     const parts: string[] = [];
     if (scene.lostObject) parts.push("Lost " + scene.lostObject);
     else if (scene.protectedObject) parts.push("Kept " + scene.protectedObject.name + " intact");
-    const opened = scene.unlock;
-    if (opened) {
+    for (const opened of [scene.firstDone, scene.unlock]) {
+      if (!opened) continue;
       const counts = new Map<string, number>();
       for (const name of opened.sources) counts.set(name, (counts.get(name) ?? 0) + 1);
       const names = new Intl.ListFormat("en").format(
@@ -970,8 +996,18 @@ export function localTurns(
         case "removed":
           parts.push(`Flag opened when the ${opened.target} disappeared`);
       }
-    } else if (scene.flagSwitch)
-      parts.push(scene.taskFinish ? "Task unfinished" : "Flag still locked");
+    }
+    if (scene.flagSwitch) {
+      if (scene.taskFinish)
+        parts.push(
+          "Unfinished: " +
+            [scene.flagSwitch, scene.secondTask]
+              .filter(Boolean)
+              .map((p) => p!.word)
+              .join(", "),
+        );
+      else parts.push("Flag still locked");
+    }
     if (scene.collected) parts.push("Collected parcel");
     else if (scene.parcel)
       parts.push(

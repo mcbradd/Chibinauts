@@ -169,6 +169,7 @@ export function river(
   const zoneWidth = 240;
   let flagSwitch: Prop | undefined;
   let taskFinish = false;
+  let secondTask: Prop | undefined;
   let flagCarrier: Prop | undefined;
   let protectedObject: Prop | undefined;
   let lostObject: string | undefined;
@@ -186,12 +187,24 @@ export function river(
         sources: string[];
       }
     | undefined;
-  function openFlag(method: NonNullable<typeof unlock>["method"], sources: string[]) {
-    if (!flagSwitch) return;
-    if (hero.isFixed()) taskFinish = false;
-    else if (taskFinish && (method === "removed" || method === "cut")) lostObject = flagSwitch.name;
-    else unlock = { target: flagSwitch.word, method, sources };
-    flagSwitch = undefined;
+  let firstDone: typeof unlock;
+  function pending(prop: Prop) {
+    return prop === flagSwitch || prop === secondTask;
+  }
+  // Keep flagSwitch pointing at the remaining goal regardless of completion order.
+  function openFlag(prop: Prop, method: NonNullable<typeof unlock>["method"], sources: string[]) {
+    if (!pending(prop)) return;
+    if (hero.isFixed()) {
+      if (!secondTask) taskFinish = false;
+    } else if (taskFinish && (method === "removed" || method === "cut")) {
+      lostObject = prop.name;
+    } else if (!lostObject) {
+      const result = { target: prop.word, method, sources };
+      if (secondTask) firstDone = result;
+      else unlock = result;
+    }
+    if (prop === flagSwitch) flagSwitch = secondTask;
+    secondTask = undefined;
   }
   let parcel: Point | undefined;
   let parcelCarrier: Prop | undefined;
@@ -311,10 +324,7 @@ export function river(
       protectedObject = undefined;
     }
     if (prop === flagCarrier) flagCarrier = undefined;
-    if (flagSwitch === prop) {
-      if (lostObject) flagSwitch = undefined;
-      else openFlag("removed", []);
-    }
+    if (pending(prop)) openFlag(prop, "removed", []);
     if (prop === parcelCarrier) {
       parcel = parcelSpot(prop);
       parcelCarrier = undefined;
@@ -396,13 +406,12 @@ export function river(
       prop.fuel = 4;
     }
     if (prop.word !== idea.word) prop.hydrated = false;
-    if (prop === flagSwitch) {
+    if (pending(prop)) {
       if (completed && flagTask(prop) === completed)
-        openFlag(completed, [sourceWord ?? (completed === "Paint" ? idea.pigment : idea.word)]);
-      else if (!flagTask(idea)) {
-        flagSwitch = undefined;
-        taskFinish = false;
-      }
+        openFlag(prop, completed, [
+          sourceWord ?? (completed === "Paint" ? idea.pigment : idea.word),
+        ]);
+      else if (!flagTask(idea)) openFlag(prop, "removed", []);
     }
     Object.assign(prop, idea);
     prop.streams = undefined;
@@ -637,7 +646,7 @@ export function river(
         (live !== protectedObject &&
           live !== flagCarrier &&
           live !== parcelCarrier &&
-          live !== flagSwitch))
+          !pending(live)))
     );
   }
   function canFeed(actor: Idea, target: Idea, live?: Prop) {
@@ -798,7 +807,7 @@ export function river(
       }
     }
     for (const [target, tool] of cuts) {
-      if (target === flagSwitch && target !== protectedObject) openFlag("cut", [tool.name]);
+      if (pending(target) && target !== protectedObject) openFlag(target, "cut", [tool.name]);
       remove(target);
     }
     const first = cuts.entries().next().value;
@@ -1280,7 +1289,7 @@ export function river(
         for (const turbine of turbines) {
           if (turbine.powerSource || !targets.has(turbine.body)) continue;
           activate(turbine);
-          if (running && turbine === flagSwitch) openFlag("blown", [source.name]);
+          if (running && pending(turbine)) openFlag(turbine, "blown", [source.name]);
         }
       }
       if (!dials.length || (!source.beam && !source.glow)) return;
@@ -1297,7 +1306,7 @@ export function river(
         const p = dial.body.translation();
         dial.lightAngle = Math.atan2(p.y - at.y, p.x - at.x) - dial.body.rotation();
         activate(dial);
-        if (running && dial === flagSwitch) openFlag("lit", [source.name]);
+        if (running && pending(dial)) openFlag(dial, "lit", [source.name]);
       }
     }
     for (const pad of props) {
@@ -1308,7 +1317,7 @@ export function river(
         return hit && hit.normal1.x * Math.sin(angle) - hit.normal1.y * Math.cos(angle) > 0.75;
       };
       let count = !hero.isFixed() && top(courier) ? 1 : 0;
-      const loads = running && pad === flagSwitch ? (count ? ["courier"] : []) : undefined;
+      const loads = running && pending(pad) ? (count ? ["courier"] : []) : undefined;
       for (const item of props) {
         if (item.fixed || !top(item.body.collider(0))) continue;
         count++;
@@ -1316,7 +1325,7 @@ export function river(
       }
       pad.readingCount = count;
       pad.powerSource = count >= (pad.sensor === "abacus" ? 2 : 1);
-      if (pad.powerSource && loads) openFlag("loaded", loads);
+      if (pad.powerSource && loads) openFlag(pad, "loaded", loads);
     }
     distributePower(props, turbines.length || dials.length ? emit : undefined);
   }
@@ -1333,10 +1342,12 @@ export function river(
       singleCreation,
       zoneLeft,
       taskFinish,
+      firstDone,
       unlock,
     };
     const protectedIndex = protectedObject ? props.indexOf(protectedObject) : -1;
     const finishIndex = flagCarrier ? props.indexOf(flagCarrier) : -1;
+    const secondIndex = secondTask ? props.indexOf(secondTask) : -1;
     const switchIndex = flagSwitch ? props.indexOf(flagSwitch) : -1;
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
     const bytes = world.takeSnapshot();
@@ -1366,12 +1377,14 @@ export function river(
         singleCreation,
         zoneLeft,
         taskFinish,
+        firstDone,
         unlock,
       } = state);
       lostObject = undefined;
       protectedObject = props[protectedIndex];
       flagCarrier = props[finishIndex];
       flagSwitch = props[switchIndex];
+      secondTask = props[secondIndex];
       parcelCarrier = props[carrierIndex];
     };
   }
@@ -1412,6 +1425,19 @@ export function river(
     canFeed,
     pursuit,
     routeError,
+    pending,
+    get secondTask() {
+      return secondTask;
+    },
+    set secondTask(prop: Prop | undefined) {
+      secondTask =
+        taskFinish && flagSwitch && prop && prop !== flagSwitch && flagTask(prop)
+          ? prop
+          : undefined;
+    },
+    get firstDone() {
+      return firstDone;
+    },
     get unlock() {
       return unlock;
     },
@@ -1419,6 +1445,8 @@ export function river(
       return flagSwitch;
     },
     set flagSwitch(prop: Prop | undefined) {
+      firstDone = undefined;
+      secondTask = undefined;
       unlock = undefined;
       flagSwitch = prop && flagTask(prop) ? prop : undefined;
       taskFinish = false;
@@ -1500,6 +1528,7 @@ export function river(
     },
     setRoute(from: Point, to: Point, carrier?: Prop) {
       taskFinish = false;
+      secondTask = undefined;
       flagCarrier = carrier;
       start = from;
       flag = to;
@@ -1517,6 +1546,8 @@ export function river(
     dt: world.timestep,
     reset() {
       for (const prop of [...props]) remove(prop);
+      firstDone = undefined;
+      secondTask = undefined;
       unlock = undefined;
       lostObject = undefined;
       taskFinish = false;

@@ -375,7 +375,7 @@ export async function play() {
       lock.onclick = () => {
         if (selected !== prop || flagTask(prop) !== task) return;
         recordEdit();
-        scene.flagSwitch = scene.flagSwitch === prop ? undefined : prop;
+        scene.flagSwitch = !scene.secondTask && scene.flagSwitch === prop ? undefined : prop;
         if (scene.flagSwitch) turns.stopMotion(true);
         clearDraft(
           scene.flagSwitch
@@ -389,7 +389,7 @@ export async function play() {
         scene.taskFinish && scene.flagSwitch === prop ? "Restore flag finish" : "Finish on task";
       finish.onclick = () => {
         if (selected !== prop || flagTask(prop) !== task) return;
-        const enable = !scene.taskFinish || scene.flagSwitch !== prop;
+        const enable = !!scene.secondTask || !scene.taskFinish || scene.flagSwitch !== prop;
         recordEdit();
         scene.flagSwitch = prop;
         scene.taskFinish = enable;
@@ -400,6 +400,23 @@ export async function play() {
             : "Complete the task, then reach the flag.",
         );
       };
+      if (scene.taskFinish && !scene.pending(prop) && !scene.secondTask) {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.textContent = "Add second goal";
+        add.onclick = () => {
+          if (selected !== prop || flagTask(prop) !== task) return;
+          recordEdit();
+          scene.secondTask = prop;
+          turns.stopMotion(true);
+          clearDraft("Complete both tasks in either order.");
+        };
+        modifiers.append(add);
+      }
+      if (scene.secondTask) {
+        lock.textContent = "Replace both goals with flag challenge";
+        finish.textContent = "Use only this task";
+      }
       modifiers.append(lock, finish);
     }
     if (!prop.modifiers.length) return;
@@ -564,7 +581,9 @@ export async function play() {
   button("route").onclick = () => {
     if (route) return clearDraft();
     clearDraft(
-      "Place the courier above either bank. Placing a flag sets a flag finish. Esc cancels.",
+      scene.secondTask
+        ? "Setting a flag replaces the second goal. Place the courier above either bank. Esc cancels."
+        : "Place the courier above either bank. Placing a flag sets a flag finish. Esc cancels.",
     );
     route = {};
   };
@@ -727,7 +746,11 @@ export async function play() {
     };
   }
   const starters = document.getElementById("starters")!;
-  starters.append("Make a challenge");
+  const starterPrompt = document.createElement("span");
+  starters.append(starterPrompt);
+  function canPair() {
+    return scene.taskFinish && !!scene.flagSwitch && !scene.secondTask;
+  }
   function chooseTask(enable: boolean) {
     if (!turns.building || !idea || selected) return;
     const task = flagTask(idea);
@@ -862,6 +885,13 @@ export async function play() {
       remember(idea.name);
       const task = turns.building && asTask && flagTask(idea);
       if (task) {
+        if (canPair()) {
+          scene.secondTask = scene.props.at(-1);
+          turns.stopMotion(true);
+          return clearDraft(
+            "Complete both tasks in either order. Try the challenge or lock it in.",
+          );
+        }
         scene.flagSwitch = scene.props.at(-1);
         scene.taskFinish = true;
         turns.stopMotion(true);
@@ -1256,12 +1286,23 @@ export async function play() {
       ? !selected && !undo.length
       : !scene.props.some(turns.editable) || !button("again").hidden;
     button("redo").hidden = !turns.building || !redo.length || !!selected;
-    starters.hidden = !turns.building || !!idea || !!route || !!scene.props.length || !!input.value;
+    starters.hidden =
+      !turns.building || !!idea || !!route || (!!scene.props.length && !canPair()) || !!input.value;
+    const prompt = canPair() ? "Add a second goal" : "Make a challenge";
+    if (starterPrompt.textContent !== prompt) starterPrompt.textContent = prompt;
     const action = turns.building && idea && !selected ? flagTask(idea) : undefined;
     makeTask.hidden = !action;
     if (action && idea) {
       const text =
-        (asTask ? "Goal · " : scene.flagSwitch ? "Replace goal · " : "Set goal · ") +
+        (asTask
+          ? "Goal · "
+          : canPair()
+            ? "Add second goal · "
+            : scene.secondTask
+              ? "Replace both goals · "
+              : scene.flagSwitch
+                ? "Replace goal · "
+                : "Set goal · ") +
         action +
         " " +
         idea.word;

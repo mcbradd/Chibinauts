@@ -2084,9 +2084,10 @@ export function painter(c: CanvasRenderingContext2D) {
     if (scene.flagSwitch || (target && !scene.collected)) c.globalAlpha = 0.45;
     if (!scene.taskFinish) flag(scene.flag, time);
     c.globalAlpha = 1;
-    if (scene.flagSwitch) {
-      const p = scene.flagSwitch.body.translation();
-      const y = Math.max(17, p.y - scene.flagSwitch.h / 2 - 17);
+    for (const goal of [scene.flagSwitch, scene.secondTask]) {
+      if (!goal) continue;
+      const p = goal.body.translation();
+      const y = Math.max(17, p.y - goal.h / 2 - 17);
       const overlap = target && !scene.collected && Math.hypot(target.x - p.x, target.y - y) < 36;
       lockMark(overlap ? p.x + (p.x > 500 ? -42 : 42) : p.x, y);
       if (!scene.taskFinish)

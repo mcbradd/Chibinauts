@@ -50,6 +50,7 @@ export function challengeLink(scene: Scene) {
     (scene.flagCarrier ? ".chase" + scene.props.indexOf(scene.flagCarrier) : "") +
     (scene.flagSwitch ? ".switch" + scene.props.indexOf(scene.flagSwitch) : "") +
     (scene.taskFinish ? ".task" : "") +
+    (scene.secondTask ? ".also" + scene.props.indexOf(scene.secondTask) : "") +
     (scene.zoneLeft === undefined ? "" : ".zone" + scene.zoneLeft) +
     (scene.singleCreation ? single : "")
   );
@@ -67,6 +68,8 @@ export function openChallenge(scene: Scene, hash: string) {
   if (limited) hash = hash.slice(0, -single.length);
   const zone = /\.zone(\d{1,3})$/.exec(hash);
   if (zone) hash = hash.slice(0, zone.index);
+  const second = /\.also(\d{1,2})$/.exec(hash);
+  if (second) hash = hash.slice(0, second.index);
   const task = hash.endsWith(".task");
   if (task) hash = hash.slice(0, -5);
   const gate = /\.switch(\d{1,2})$/.exec(hash);
@@ -134,11 +137,16 @@ export function openChallenge(scene: Scene, hash: string) {
   check(!chase || finish);
   if (finish) scene.setRoute(start, flag, finish);
   check(!task || gate);
+  check(!second || task);
   if (gate) {
     const sensor = scene.props[Number(gate[1])];
     check(sensor && flagTask(sensor));
     scene.flagSwitch = sensor;
     scene.taskFinish = task;
+    if (second) {
+      scene.secondTask = scene.props[Number(second[1])];
+      check(scene.secondTask);
+    }
   }
   scene.setParcel(parcel, carrier === undefined ? undefined : scene.props[carrier]);
   scene.syncPositions();
