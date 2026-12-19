@@ -1,7 +1,11 @@
 import { extendLibrary } from "./lexicon.ts";
 
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
+type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Traits = {
+  lure?: Lure;
+  seeks?: Lure;
+  animal?: "hound" | "cat" | "rabbit" | "horse" | "bear" | "mouse" | "cow" | "pig";
   noun: Kind;
   w: number;
   h: number;
@@ -127,6 +131,11 @@ refine("plane|airplane|jet|drone|helicopter", { art: "plane", color: "#a9ebff" }
 refine("boulder|stone|rock", { art: "stone", color: "#8d9698" });
 refine("magnet|lodestone|electromagnet|horseshoe magnet", { art: "magnet" });
 refine("ladder", { art: "ladder", h: 26 });
+refine("ball|tennis ball|football|soccer ball|beach ball|basketball|bowling ball|stick", {
+  lure: "toy",
+});
+refine("fish|goldfish|tuna|salmon", { lure: "fish" });
+refine("apple|orange|melon|pumpkin", { lure: "produce" });
 extendLibrary(nouns);
 
 // A plural still names one placement. Keep these forms out of prefix suggestions.
@@ -134,6 +143,16 @@ const forms = new Map<string, Traits>();
 const irregular = new Map(
   Object.entries({
     goose: "geese",
+    mouse: "mice",
+    sheep: "sheep",
+    deer: "deer",
+    wolf: "wolves",
+    calf: "calves",
+    ox: "oxen",
+    moose: "moose",
+    buffalo: "buffalo",
+    tomato: "tomatoes",
+    potato: "potatoes",
     fish: "fish",
     bass: "bass",
     salmon: "salmon",
@@ -211,6 +230,9 @@ for (const group of [
   "fireproof nonflammable",
   "flammable combustible",
   "sticky grippy",
+  "irresistible tempting delicious tasty appetizing",
+  "sleeping sleepy asleep resting",
+  "awake alert",
   "tall high",
   "flat thin",
 ]) {
@@ -243,6 +265,7 @@ const categories = new Map<string, string>();
 for (const group of [
   "burning icy",
   "flammable fireproof",
+  "sleeping awake",
   "heavy light",
   "metal wooden",
   "giant tiny",
@@ -315,11 +338,18 @@ export function describe(text: string, selected?: Existing) {
   const flying = has("flying") || (!heavy && base.flying);
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
-  const speed = has("fast") ? 210 : has("slow") ? 36 : base.speed;
+  const speed = has("sleeping") ? 0 : has("fast") ? 210 : has("slow") ? 36 : base.speed;
   return {
     ...base,
+    // Explicit undefined values clear optional traits on in-place noun changes.
+    art: base.art,
+    animal: base.animal,
+    seeks: base.seeks,
+    lure: base.lure,
     name: resolved,
     modifiers: applied,
+    tempting: has("irresistible"),
+    sleeping: has("sleeping"),
     word,
     w,
     h,
@@ -333,7 +363,7 @@ export function describe(text: string, selected?: Existing) {
     heavy,
     flying,
     metal,
-    lift: flying ? base.lift * w * h : 0,
+    lift: flying && !has("sleeping") ? base.lift * w * h : 0,
     magnetic: has("magnetic") || base.magnetic,
     speed: speed * (has("left") ? -1 : 1),
     fixed: has("stationary"),

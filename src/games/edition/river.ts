@@ -23,10 +23,10 @@ function geometry(idea: Idea, inset = 0) {
 function configure(body: R.RigidBody, idea: Idea) {
   body.setBodyType(idea.fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
   body.setEnabledTranslations(true, !idea.flying, true);
-  body.lockRotations(idea.flying, true);
+  body.lockRotations(idea.flying || !!idea.animal, true);
   if (idea.flying) {
     body.setAngvel(0, true);
-    body.setLinvel({ x: body.linvel().x, y: 0 }, true);
+    body.setLinvel({ x: idea.sleeping ? 0 : body.linvel().x, y: 0 }, true);
   }
   const collider = body.collider(0);
   collider.setDensity(idea.density);
@@ -240,6 +240,24 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     }
     if (melting.size) return "quenched";
   }
+  function follow(prop: Prop) {
+    const here = prop.body.translation();
+    let distance = 500;
+    let dx = 0;
+    for (const target of props) {
+      if (target === prop || (!target.tempting && target.lure !== prop.seeks)) continue;
+      const there = target.body.translation();
+      const range = Math.hypot(there.x - here.x, there.y - here.y);
+      if (range >= distance) continue;
+      distance = range;
+      dx = there.x - here.x;
+    }
+    // Keep physical contacts in charge of pushing the lure and carrying riders.
+    if (Math.abs(dx) < 5) return 0;
+    prop.speed = Math.sign(dx) * Math.abs(prop.speed);
+    return prop.speed;
+  }
+
   const riverWater = new R.Cuboid(gap / 2, 150);
   function step(direction: number, jump: boolean) {
     if (won) return;
@@ -271,9 +289,11 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
           prop.speed *= -1;
         carry(prop);
       }
-      if (prop.flying || prop.speed) {
+      if (!prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
-        body.setLinvel({ x: v.x + (prop.speed - v.x) * 0.08, y: v.y }, true);
+        const speed = prop.animal ? follow(prop) : prop.speed;
+        const drive = prop.animal ? 0.36 : 0.08;
+        body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
       }
       // A floating body displaces water. Extra mass lowers the waterline.
       if (!prop.flying && prop.floating && y + prop.h / 2 > water) {

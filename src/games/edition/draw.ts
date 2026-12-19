@@ -198,6 +198,52 @@ export function painter(c: CanvasRenderingContext2D) {
         c.stroke();
       }
     }
+    if (o.tempting) {
+      const y = -h / 2 - 14 + Math.sin(time / 180) * 2;
+      disk(-4, y, 5, red);
+      disk(4, y, 5, red);
+      path(red, -9, y, 9, y, 0, y + 10);
+    }
+    if (o.animal) {
+      const kind = o.animal;
+      c.scale((o.speed < 0 ? -w : w) / 100, h / 68);
+      const long = kind === "rabbit";
+      const round = kind === "bear" || kind === "mouse";
+      const snout = kind === "horse" || kind === "hound" || kind === "pig" || kind === "cow";
+      if (kind === "cat" || kind === "mouse") {
+        c.strokeStyle = ink;
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(-32, 8);
+        c.quadraticCurveTo(-54, 4, -46, -19);
+        c.stroke();
+      } else disk(-42, 0, 8, ink);
+      for (const x of [-35, -21, 10, 24]) box(x, 12, 11, 22, ink, 4);
+      box(-42, -15, 78, 40, ink, 16);
+      box(-38, -11, 70, 32, color, 13);
+      if (kind === "cow") disk(-16, 1, 10, ink);
+      for (const x of [12, 34]) {
+        if (round) disk(x, -20, kind === "mouse" ? 13 : 9, ink);
+        else if (long) box(x - 5, -34, 12, 28, ink, 6);
+        else if (kind === "hound") box(x - 9, -23, 15, 31, ink, 7);
+        else path(ink, x - 9, -12, x - 6, -33, x + 9, -14);
+      }
+      const top = long ? -14 : -23;
+      box(4, top, 40, 20 - top, ink, 13);
+      box(8, top + 4, 32, 12 - top, color, 10);
+      if (snout) {
+        box(26, 0, 24, 17, ink, 7);
+        box(29, 3, 18, 11, kind === "pig" ? "#e87387" : cream, 5);
+      }
+      disk(snout ? 46 : 39, 5, 4, ink);
+      if (o.sleeping) box(21, -5, 11, 3, ink, 1);
+      else {
+        disk(27, -5, 6, cream);
+        disk(29, -5, 4, ink);
+      }
+      c.restore();
+      return;
+    }
     if (o.cold && o.noun === "crate") {
       box(-w / 2, -h / 2, w, h, ink, 8);
       box(3 - w / 2, 3 - h / 2, w - 6, h - 6, color, 6);

@@ -207,4 +207,211 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
   inherit("cannonball", "ball bearing|bearing", { w: 28, h: 28 });
   inherit("ball bearing", "pellet|bb|shot", { w: 12, h: 12 });
+
+  // Lures work by category, so a new breed inherits its parent's interests.
+  inherit(
+    "ball",
+    "fetch ball|dog toy|dog ball|handball|baseball|softball|cricket ball|lacrosse ball",
+    { w: 34, h: 34, color: "#ffda48" },
+  );
+  inherit("fetch ball", "ping pong ball|table tennis ball|golf ball|superball|super ball", {
+    w: 20,
+    h: 20,
+    color: "#fffdee",
+  });
+  inherit("stick", "bone|dog bone|chew toy|rawhide", {
+    w: 46,
+    h: 14,
+    flammable: false,
+    color: "#fff5ca",
+  });
+  inherit("apple", "tomato|radish|beet|turnip|beetroot", { color: "#e33d45" });
+  inherit("melon", "lettuce|cabbage|head of lettuce|broccoli|vegetable|brussels sprout", {
+    w: 42,
+    h: 42,
+    color: "#83bb46",
+  });
+  inherit("apple", "potato|onion|yam|sweet potato", { color: "#c88a47" });
+  inherit("crate", "carrot|baby carrot|sweet corn|corn|corn cob", {
+    w: 44,
+    h: 18,
+    color: "#ff8832",
+    lure: "produce",
+  });
+  inherit("carrot", "cucumber|zucchini|courgette|celery|leek|asparagus", { color: "#60ad40" });
+  inherit("carrot", "banana|plantain|ear of corn", { color: "#ffdc39" });
+  inherit("box", "hay|hay bale|bale of hay|straw|alfalfa|grass", {
+    w: 80,
+    h: 46,
+    lure: "produce",
+    color: "#d8b240",
+  });
+  inherit("crate", "cheese|cheddar|swiss cheese|gouda|cheese block|cheese wedge|brie", {
+    w: 38,
+    h: 27,
+    lure: "cheese",
+    color: "#ffcf47",
+  });
+  inherit(
+    "crate",
+    "meat|steak|beef|pork|ham|chop|pork chop|bacon|sausage|chicken leg|drumstick|venison",
+    { w: 49, h: 24, lure: "meat", color: "#d65950" },
+  );
+  inherit("meat", "fish fillet|sushi|fish stick|fish cake|sashimi", {
+    lure: "fish",
+    color: "#ff9879",
+  });
+
+  inherit(
+    "crate",
+    "dog|hound|mutt|pooch|canine|retriever|golden retriever|labrador|labrador retriever|beagle|sheepdog|collie|border collie|spaniel|setter|pointer|shepherd|german shepherd",
+    { animal: "hound", seeks: "toy", w: 82, h: 53, speed: 110, color: "#d69242" },
+  );
+  inherit("dog", "puppy|pup|doggy|doggie|chihuahua|pug|terrier|yorkie|pomeranian|shih tzu", {
+    w: 46,
+    h: 34,
+    speed: 90,
+  });
+  inherit("dog", "dachshund|sausage dog|wiener dog|corgi|basset hound", {
+    w: 75,
+    h: 32,
+    speed: 83,
+  });
+  inherit("dog", "greyhound|whippet|saluki|sighthound", {
+    w: 90,
+    h: 48,
+    speed: 188,
+    color: "#ab7455",
+  });
+  inherit("dog", "husky|malamute|sled dog|dalmatian|poodle|samoyed", {
+    floating: true,
+    color: "#f6f2e3",
+  });
+  inherit("dog", "great dane|mastiff|bulldog|saint bernard|newfoundland|rottweiler", {
+    w: 116,
+    h: 72,
+    heavy: true,
+    speed: 85,
+  });
+  inherit("dog", "wolf|wild dog|coyote|jackal|hyena|dire wolf|dingo", {
+    seeks: "meat",
+    color: "#858393",
+    speed: 133,
+  });
+  inherit("wolf", "fox|red fox|vixen", { w: 68, h: 43, color: "#ed7033" });
+  inherit("fox", "arctic fox|fennec fox", { color: "#fff3df" });
+
+  inherit(
+    "crate",
+    "cat|kitty|house cat|tabby|tabby cat|calico|calico cat|tomcat|feline|ginger cat",
+    { animal: "cat", seeks: "fish", w: 62, h: 42, speed: 102, color: "#ef8a39" },
+  );
+  inherit("cat", "kitten|kitty cat", { w: 39, h: 31, speed: 80 });
+  inherit("cat", "siamese|siamese cat|persian cat|ragdoll|persian", { color: "#fff1dc" });
+  inherit("cat", "maine coon|bobcat|lynx|wildcat|caracal", { w: 83, h: 58, color: "#ad7547" });
+  inherit(
+    "cat",
+    "tiger|bengal tiger|lion|lioness|cougar|puma|mountain lion|jaguar|leopard|snow leopard|saber toothed tiger",
+    { w: 126, h: 76, speed: 135, seeks: "meat" },
+  );
+  inherit("tiger", "panther|black panther", { color: "#464358" });
+  inherit("tiger", "cheetah", { heavy: false, speed: 222, h: 61, color: "#ffbf43" });
+  inherit("crate", "bear|brown bear|grizzly|grizzly bear|black bear", {
+    animal: "bear",
+    seeks: "fish",
+    heavy: true,
+    w: 138,
+    h: 92,
+    speed: 77,
+    color: "#87543c",
+  });
+  inherit("bear", "polar bear", { floating: true, color: "#fffdfa" });
+  inherit("bear", "panda|giant panda|panda bear|koala|koala bear", {
+    seeks: "produce",
+    color: "#ede5d8",
+    speed: 46,
+  });
+  inherit("bear", "cub|bear cub|teddy bear", { heavy: false, w: 65, h: 58, bouncy: true });
+
+  inherit("crate", "rabbit|bunny|bunny rabbit|cottontail|lop|cottontail rabbit", {
+    animal: "rabbit",
+    seeks: "produce",
+    w: 49,
+    h: 49,
+    bouncy: true,
+    speed: 99,
+    color: "#fff4dc",
+  });
+  inherit("rabbit", "hare|jackrabbit|snowshoe hare", {
+    speed: 159,
+    w: 65,
+    h: 57,
+    color: "#b57950",
+  });
+  inherit("crate", "mouse|rat|field mouse|house mouse|rodent|gerbil|hamster", {
+    animal: "mouse",
+    seeks: "cheese",
+    w: 35,
+    h: 24,
+    speed: 117,
+    color: "#9b9093",
+  });
+  inherit("mouse", "squirrel|chipmunk|groundhog|marmot|guinea pig|chinchilla|gopher|prairie dog", {
+    seeks: "produce",
+    w: 48,
+    h: 33,
+    color: "#b27143",
+  });
+  inherit("squirrel", "beaver|capybara|muskrat|nutria", {
+    w: 76,
+    h: 46,
+    floating: true,
+    speed: 68,
+  });
+  inherit("crate", "horse|stallion|mare|mustang|gelding|steed|racehorse|thoroughbred|zebra", {
+    animal: "horse",
+    seeks: "produce",
+    w: 139,
+    h: 88,
+    speed: 153,
+    color: "#b0643a",
+  });
+  inherit("horse", "pony|donkey|mule|foal|colt|filly|burro", {
+    w: 99,
+    h: 68,
+    speed: 90,
+    color: "#9f8063",
+  });
+  inherit("horse", "deer|doe|buck|gazelle|antelope|impala|reindeer|caribou", {
+    w: 112,
+    h: 84,
+    speed: 170,
+    color: "#d39754",
+  });
+  inherit("horse", "unicorn|magic horse", { bouncy: true, color: "#f6bdee" });
+  inherit("crate", "cow|bull|ox|cattle|bison|buffalo|water buffalo|yak|moose|elk", {
+    animal: "cow",
+    seeks: "produce",
+    heavy: true,
+    w: 147,
+    h: 93,
+    speed: 66,
+    color: "#ebe2ce",
+  });
+  inherit("cow", "goat|ram|sheep|ewe|calf|lamb|alpaca|llama|mountain goat", {
+    heavy: false,
+    w: 83,
+    h: 64,
+    speed: 90,
+    bouncy: true,
+  });
+  inherit("crate", "pig|hog|boar|wild boar|sow|swine|warthog", {
+    animal: "pig",
+    seeks: "produce",
+    w: 94,
+    h: 57,
+    speed: 83,
+    color: "#ff9d9d",
+  });
+  inherit("pig", "piglet|potbelly pig|baby pig", { w: 54, h: 36 });
 }
