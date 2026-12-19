@@ -1,3 +1,4 @@
+import { raceRoom } from "./raceRoom";
 import { checkpoint, readMatch, type RoundRecord } from "./raceHistory";
 import { instruments } from "../../audio/instruments";
 import { cpuCourse } from "./cpuCourses";
@@ -159,7 +160,7 @@ function animalHint(idea: ReturnType<typeof describe>) {
 export async function play() {
   await R.init();
   document.body.innerHTML = `<main>
- <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><button id="sound" aria-pressed="false">Sound off</button><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
+ <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><button id="sound" aria-pressed="false">Sound off</button><a href="?online">Six online</a><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
  <section></section>
  <div class="field"><div class="stage"><div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div></div></div>
  <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
@@ -514,7 +515,7 @@ export async function play() {
       const text = finished ? finished + "/6 finished · " + goal : goal;
       if (title.textContent !== text) title.textContent = text;
     }
-    if (touchScreen) touch.carrying(!!scene.racers[0].cargo);
+    if (touchScreen) touch.carrying(!!scene.racers[room?.seat ?? 0].cargo);
     const loose = scene.props.filter((p) => p.handling === "carry");
     seats.forEach(({ card, control: binding, i, score }) => {
       const control = touchScreen && binding === "WASD" ? "Touch" : binding;
@@ -571,9 +572,11 @@ export async function play() {
       const state =
         finish !== null
           ? placing(i)
-          : seats[i].offline
-            ? "Reconnect · Start"
-            : [grab, prompt].filter(Boolean).join(" / ");
+          : binding === "Online"
+            ? "Online"
+            : seats[i].offline
+              ? "Reconnect · Start"
+              : [grab, prompt].filter(Boolean).join(" / ");
       const task =
         (scene.snackGoal || scene.requireSwitch || scene.parcel) &&
         phase !== "build" &&
@@ -618,7 +621,8 @@ export async function play() {
   let opening = "";
   const rounds: RoundRecord[] = [];
   const resume = get<HTMLButtonElement>("#resumeMatch");
-  const saved = readMatch();
+  const online = new URLSearchParams(location.search).has("online");
+  const saved = online ? undefined : readMatch();
   if (saved) {
     resume.textContent = "Resume after round " + saved.rounds.length;
     resume.hidden = false;
@@ -702,7 +706,7 @@ export async function play() {
         : "");
     copy.hidden = false;
     const next = (maker + 1) % 6;
-    remix.hidden = seats[next].control === "CPU";
+    remix.hidden = !!room || seats[next].control === "CPU";
     remix.textContent = next ? "P" + (next + 1) + " remix" : "Remix in rematch";
   }
   prior.onclick = () => showCourse(viewed - 1);
@@ -725,6 +729,141 @@ export async function play() {
     }
   };
   manual.onblur = () => (manual.hidden = true);
+  const room = online
+    ? raceRoom(receive, () => {
+        get("h1").textContent = "GTFM_Party · P" + (room!.seat + 1);
+        seats.forEach((s) => {
+          s.control = s.i === room!.seat ? "WASD" : "Online";
+          if (s.i === room!.seat) s.card.style.outline = "3px solid white";
+        });
+        build();
+        last = performance.now();
+        requestAnimationFrame(frame);
+      })
+    : undefined;
+  const masks = Array<number>(6).fill(0);
+  const pulses = Array<number>(6).fill(0);
+  let sent = -1,
+    lastPreview = "",
+    previewTime = 0,
+    pending = false;
+  const turn = () => rematches * 6 + maker;
+  const validMask = (n: unknown): n is number =>
+    typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 255;
+
+  function loadLayout(hash: string) {
+    const fresh = river();
+    fresh.lineUp();
+    if (!openRace(fresh, hash)) {
+      fresh.dispose();
+      return false;
+    }
+    scene.dispose();
+    scene = fresh;
+    return true;
+  }
+  function submitCourse() {
+    if (!room) return start();
+    if (pending || room.seat !== maker || phase !== "build") return;
+    const hash = new URL(raceLink(scene)).hash;
+    const check = river();
+    check.lineUp();
+    const valid = openRace(check, hash);
+    check.dispose();
+    if (!valid) {
+      remaining = 10;
+      status.textContent = "This layout cannot be shared. Undo your last edit and race again.";
+      return;
+    }
+    input.blur();
+    input.hidden = true;
+    get("nav").hidden = true;
+    const packet = ["start", turn(), hash];
+    pending = true;
+    if (room.seat) room.send(packet);
+    else receive(0, packet);
+  }
+  function updateControls() {
+    if (!room) return;
+    const mask = keys[0].reduce((n, code, i) => n | (held(code) || taps.has(code) ? 1 << i : 0), 0);
+    taps.clear();
+    if (sent === mask) return;
+    sent = mask;
+    if (room.seat) room.send(["keys", turn(), mask]);
+    else {
+      if (phase === "race") pulses[0] |= mask & ~masks[0];
+      masks[0] = mask;
+    }
+  }
+  // The host sequences the same inputs for every deterministic physics step.
+  // Only the host advances the race clock. Clients replay ordered frame batches.
+  function receive(from: number, packet: unknown[]) {
+    if (!room?.live) return;
+    const [kind, round, value, ...values] = packet;
+    if (round !== turn()) return;
+    const host = room.seat === 0;
+    if (
+      kind === "keys" &&
+      host &&
+      from > 0 &&
+      validMask(value) &&
+      (phase === "ready" || phase === "race")
+    ) {
+      if (phase === "race") pulses[from] |= value & ~masks[from];
+      masks[from] = value;
+    } else if (
+      (kind === "start" || kind === "preview") &&
+      phase === "build" &&
+      (!host || from === maker) &&
+      typeof value === "string" &&
+      value.length <= 8192
+    ) {
+      if (kind === "preview" && room.seat === maker) return;
+      if (!loadLayout(value)) {
+        if (kind === "start") room.fail("Invalid race layout. Rejoin a new room.");
+        return;
+      }
+      if (host) room.send([kind, round, value]);
+      if (kind === "start") {
+        masks.fill(0);
+        pulses.fill(0);
+        sent = -1;
+        start();
+      }
+    } else if (
+      !host &&
+      kind === "step" &&
+      (phase === "ready" || phase === "race") &&
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= 16 &&
+      values.length === 6 &&
+      values.every(validMask)
+    ) {
+      if (phase === "ready") launchRace();
+      for (let i = 0; i < value && ticks * scene.dt < 20; i++) tick(values);
+      remaining = 20 - ticks * scene.dt;
+    } else if (
+      !host &&
+      kind === "finish" &&
+      phase === "race" &&
+      Array.isArray(value) &&
+      value.length === 6 &&
+      value.every((t) => t === null || (Number.isInteger(t) && t > 0 && t <= ticks))
+    ) {
+      seats.forEach((s, i) => (s.finish = value[i]));
+      finish();
+    } else if (!host && kind === "next" && phase === "result") advance();
+  }
+  function launchRace() {
+    phase = "race";
+    remaining = 20;
+    title.textContent = "Reach the red flag!";
+    scene.startRace();
+    for (const prop of scene.props) playInstrument(prop);
+  }
+
   function build(reuse?: string) {
     review.hidden = remix.hidden = true;
     display?.dispose();
@@ -744,10 +883,24 @@ export async function play() {
     phase = "build";
     remaining = 0;
     pos = undefined;
-    if (!maker) assign();
+    if (!maker && !room) assign();
     title.textContent = `Round ${maker + 1}/6 · P${maker + 1} builds`;
     go.textContent = "Race!";
-    roster.hidden = maker !== 0;
+    roster.hidden = !!room || maker !== 0;
+    pending = false;
+    lastPreview = "";
+    go.hidden = false;
+    get("nav").hidden = false;
+    if (room) {
+      remaining = 35;
+      if (room.seat !== maker) {
+        get("nav").hidden = true;
+        input.hidden = true;
+        status.textContent =
+          "P" + (maker + 1) + " is building. Watch the route before the countdown.";
+        return;
+      }
+    }
     second.textContent = dual ? "Remove arrows" : "Add arrows";
     routeButton.hidden = parcel.hidden = input.hidden = undo.hidden = false;
     copy.hidden = false;
@@ -815,6 +968,7 @@ export async function play() {
       status.textContent = touchScreen
         ? "Hold to aim, release to place. Drag a piece to move it."
         : "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
+    if (room) status.textContent = "Your turn. Build a course in 35s. Finish it or lose 5 points.";
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     const bridge = scene.props[0];
     edits.push(() => scene.remove(bridge));
@@ -1296,7 +1450,7 @@ export async function play() {
     closeEditor();
     phase = "ready";
     input.blur();
-    const onScreen = touchScreen && seats[0].control === "WASD";
+    const onScreen = touchScreen && seats[room?.seat ?? 0].control === "WASD";
     const cargoCount = scene.props.filter((p) => p.handling === "carry").length;
     const deviceCount = scene.raceDevices().length;
     touch.show(onScreen, cargoCount, deviceCount);
@@ -1357,13 +1511,23 @@ export async function play() {
                     ? "Touch drinks to sprint. Hold an arrow to run and tap Up to leap."
                     : "Hold an arrow to run. Tap Up to leap or Down to drop through.";
     if (scene.snackGoal) status.textContent = snackBriefing();
+    if (room && !touchScreen) {
+      status.textContent = [
+        scene.requireSwitch && "Switch required",
+        scene.parcel && "Get parcel",
+        scene.snackGoal && snackBriefing(),
+        "WASD move / jump / drop - E switch - F grab - Q / R cycle targets",
+      ]
+        .filter(Boolean)
+        .join(" | ");
+    }
   }
   function advance(reuse?: string) {
     if (phase !== "result") return;
     maker = (maker + 1) % 6;
     if (!maker) {
       rematches++;
-      checkpoint([], [], rematches);
+      if (!room) checkpoint([], [], rematches);
       seats.forEach((s) => (s.score = 0));
     }
     build(reuse);
@@ -1372,8 +1536,11 @@ export async function play() {
     if (!remix.hidden) advance(rounds[viewed].url);
   };
   go.onclick = () => {
-    if (phase === "build") start();
-    else advance();
+    if (phase === "build") submitCourse();
+    else if (phase === "result" && !room?.seat) {
+      room?.send(["next", turn()]);
+      advance();
+    }
   };
   window.onkeydown = (e) => {
     if (portrait()) return;
@@ -1408,11 +1575,12 @@ export async function play() {
       return pending.join(" + ") || "flag";
     });
     rounds.push({ url: opening, finishes: seats.map((s) => s.finish), missed });
-    checkpoint(
-      rounds,
-      seats.map((s) => s.control),
-      rematches,
-    );
+    if (!room)
+      checkpoint(
+        rounds,
+        seats.map((s) => s.control),
+        rematches,
+      );
     resultsScreen();
   }
   function resultsScreen() {
@@ -1431,11 +1599,13 @@ export async function play() {
     status.textContent =
       (maker === 5 ? "Top score · " + leaders.join(" & ") + " · " : "") +
       "+1 per rival beaten. Ties give no advantage. Maker gets +1 for finishing or −5 for missing.";
-    go.hidden = false;
+    get("nav").hidden = false;
+    go.hidden = !!room?.seat;
+    if (room?.seat) status.textContent += " P1 advances the match.";
     showCourse(maker);
     go.textContent = maker === 5 ? "Rematch" : "P" + (maker + 2) + " builds";
   }
-  function tick() {
+  function tick(inputs?: number[]) {
     const devices = gamepads();
     const { events, notices } = scene.race(
       seats.map((s) => {
@@ -1446,7 +1616,16 @@ export async function play() {
           use = false,
           up = false,
           down = false;
-        if (s.control === "CPU") {
+        if (inputs) {
+          const mask = inputs[s.i];
+          direction = Number(!!(mask & 2)) - (mask & 1);
+          up = !!(mask & 4);
+          down = !!(mask & 8);
+          use = !!(mask & 16);
+          take = !!(mask & 32);
+          nextCargo = !!(mask & 64);
+          nextDevice = !!(mask & 128);
+        } else if (s.control === "CPU") {
           const r = scene.racers[s.i],
             p = r.body.translation();
           const started = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6));
@@ -1553,32 +1732,47 @@ export async function play() {
   function frame(now: number) {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
-    if (portrait()) {
+    if (room && !room.live) return;
+    if (!room && portrait()) {
       requestAnimationFrame(frame);
       return;
     }
-    if (phase === "build" && maker === 0) assign();
-    else reconnect();
-    if (phase === "result" || phase === "build") makerControls(dt);
+    if (!room) {
+      if (phase === "build" && maker === 0) assign();
+      else reconnect();
+      if (phase === "result" || phase === "build") makerControls(dt);
+    }
+    if (room && (phase === "race" || phase === "ready")) updateControls();
     if (phase === "build") {
-      if (remaining > 0 && (remaining -= dt) <= 0) start();
-    } else if (phase === "ready") {
-      remaining -= dt;
-      if (remaining <= 0) {
-        phase = "race";
-        remaining = 20;
-        title.textContent = "Reach the red flag!";
-        scene.startRace();
-        for (const prop of scene.props) playInstrument(prop);
+      if (room && room.seat === maker && !pending && now >= previewTime) {
+        previewTime = now + 120;
+        const hash = new URL(raceLink(scene)).hash;
+        if (hash !== lastPreview) {
+          lastPreview = hash;
+          room.send(["preview", turn(), hash]);
+        }
       }
-    } else if (phase === "race") {
+      if (remaining > 0 && (remaining -= dt) <= 0) submitCourse();
+    } else if (phase === "ready") {
+      remaining = Math.max(0, remaining - dt);
+      if (!remaining && !room?.seat) launchRace();
+    } else if (phase === "race" && !room?.seat) {
       lag += dt;
+      const before = ticks;
+      const inputs = room ? masks.map((mask, i) => mask | pulses[i]) : undefined;
       while (lag >= scene.dt && ticks * scene.dt < 20) {
-        tick();
+        tick(inputs);
         lag -= scene.dt;
       }
+      if (room && inputs && ticks > before) {
+        pulses.fill(0);
+        room.send(["step", turn(), ticks - before, ...inputs]);
+      }
       remaining = 20 - ticks * scene.dt;
-      if (remaining <= 0 || scene.racers.every((r) => r.finished)) finish();
+      if (remaining <= 0 || scene.racers.every((r) => r.finished)) {
+        room?.send(["finish", turn(), seats.map((s) => s.finish)]);
+        finish();
+      }
     }
     hud();
     draw(
@@ -1592,6 +1786,13 @@ export async function play() {
     if (touchAim !== undefined && pos && phase === "build") lens(pos, aimAllowed(pos));
     requestAnimationFrame(frame);
   }
-  build();
-  requestAnimationFrame(frame);
+  if (room) {
+    get(".modes")
+      .querySelectorAll("a")
+      .forEach((a) => a.remove());
+    roster.hidden = true;
+  } else {
+    build();
+    requestAnimationFrame(frame);
+  }
 }

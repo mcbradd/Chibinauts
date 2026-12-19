@@ -386,3 +386,38 @@ main:has(.touching) {
 .placement-lens[hidden] {
   display: none;
 }
+
+#raceRoom {
+  color: #fff8df;
+  background: #102636;
+  border: 3px solid #ffd66a;
+  border-radius: 18px;
+  text-align: center;
+  padding: 1.5em;
+}
+#raceRoom::backdrop {
+  background: #071722e8;
+}
+#raceRoom h2 {
+  margin: 0;
+  font:
+    2em Bangers,
+    system-ui;
+  letter-spacing: 1px;
+}
+#raceRoom input {
+  width: 7em;
+  text-transform: uppercase;
+  text-align: center;
+}
+#raceRoom output {
+  display: block;
+  margin: 1em 0;
+  color: #ffd66a;
+}
+#raceRoom a {
+  margin: 0 0.6em;
+}
+nav[hidden] {
+  display: none;
+}

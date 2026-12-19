@@ -1,0 +1,156 @@
+import Peer, { type DataConnection } from "peerjs";
+
+declare const __BUILD__: { sha: string };
+const address = (code: string) => "gtfm-river-" + code;
+type Receive = (seat: number, packet: unknown[]) => void;
+
+// Like Classic, the host binds each connection to a seat. Only that connection
+// can provide the seat's controls. A match never substitutes a bot for a peer.
+export function raceRoom(receive: Receive, begin: () => void) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "raceRoom";
+  dialog.innerHTML = `<h2>Six online</h2>
+    <p>One maker per round. All six race together.</p>
+    <form><button type="button">Host a match</button> or
+    <input aria-label="Room code" maxlength="6" placeholder="CODE" required pattern="[A-Za-z]{6}" autocomplete="off">
+    <button>Join</button></form>
+    <output aria-live="polite"></output><a href="?online" hidden>Try again</a> <a href="?">Leave</a>`;
+  document.body.append(dialog);
+  dialog.oncancel = (e) => e.preventDefault();
+  const form = dialog.querySelector("form")!;
+  const output = dialog.querySelector("output")!;
+  const input = dialog.querySelector("input")!;
+  dialog.showModal();
+  const wires = new Map<number, DataConnection>();
+  let peer: Peer | undefined,
+    active = false,
+    closed = false;
+  let seat = -1;
+  let deadline: ReturnType<typeof setTimeout>;
+  function fail(reason: string) {
+    if (closed) return;
+    closed = true;
+    clearTimeout(deadline);
+    peer?.destroy();
+    output.textContent = reason;
+    dialog.querySelector("a")!.hidden = false;
+    if (!dialog.open) dialog.showModal();
+  }
+  function send(packet: unknown[]) {
+    if (closed) return;
+    for (const wire of wires.values()) if (wire.open) wire.send(packet);
+  }
+  function launch() {
+    active = true;
+    dialog.close();
+    begin();
+  }
+  function connect(code: string, host: boolean) {
+    form.hidden = true;
+    output.textContent = "Connecting…";
+    deadline = setTimeout(() => fail("Room unavailable. Check the code or network."), 20000);
+    const p = host ? new Peer(address(code)) : new Peer();
+    peer = p;
+    function report() {
+      const n = wires.size + 1;
+      output.textContent = "Share code " + code + " · P1 · " + n + "/6";
+      send(["count", n]);
+      if (n === 6) {
+        send(["begin"]);
+        launch();
+      }
+    }
+    function attach(wire: DataConnection) {
+      let id = -1;
+      const lost = () => {
+        if (closed) return;
+        if (!host) return fail("Host disconnected or room full.");
+        if (wires.get(id) !== wire) return;
+        wires.delete(id);
+        if (active) fail("P" + (id + 1) + " disconnected. Match stopped.");
+        else report();
+      };
+      wire.on("close", lost);
+      wire.on("error", lost);
+      wire.on("open", () => {
+        if (!host) {
+          wires.set(0, wire);
+          return;
+        }
+        if (active || wires.size >= 5 || wire.metadata !== __BUILD__.sha) {
+          wire.send([
+            "reject",
+            wire.metadata !== __BUILD__.sha ? "Refresh to match the host version." : "Room full.",
+          ]);
+          setTimeout(() => wire.close(), 500);
+          return;
+        }
+        id = 1;
+        while (wires.has(id)) id++;
+        wires.set(id, wire);
+        wire.send(["seat", id]);
+        report();
+      });
+      wire.on("data", (raw) => {
+        if (closed || !Array.isArray(raw) || raw.length > 10) return;
+        if (host) {
+          if (active && wires.get(id) === wire) receive(id, raw);
+        } else if (active) receive(0, raw);
+        else if (raw[0] === "reject") fail(String(raw[1]).slice(0, 80));
+        else if (raw[0] === "seat" && Number.isInteger(raw[1]) && raw[1] >= 1 && raw[1] <= 5) {
+          seat = raw[1];
+          clearTimeout(deadline);
+        } else if (seat > 0 && raw[0] === "count" && Number.isInteger(raw[1]))
+          output.textContent = "Room " + code + " · P" + (seat + 1) + " · " + raw[1] + "/6";
+        else if (seat > 0 && raw[0] === "begin") launch();
+      });
+    }
+    p.on("open", () => {
+      if (host) {
+        seat = 0;
+        clearTimeout(deadline);
+        report();
+      } else
+        attach(
+          p.connect(address(code), {
+            reliable: true,
+            serialization: "json",
+            metadata: __BUILD__.sha,
+          }),
+        );
+    });
+    p.on("connection", (wire) => (host ? attach(wire) : wire.close()));
+    p.on("error", (e) => {
+      if (!active || p.destroyed || p.disconnected)
+        fail(
+          e.type === "peer-unavailable"
+            ? "Room not found."
+            : "Could not connect. Try hosting again.",
+        );
+    });
+    p.on("close", () => fail("Connection closed."));
+    p.on("disconnected", () => {
+      if (!active) fail("Room disconnected.");
+    });
+  }
+  form.querySelector("button")!.onclick = () => {
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) =>
+      String.fromCharCode(65 + (n % 26)),
+    ).join("");
+    connect(code, true);
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    connect(input.value.toUpperCase(), false);
+  };
+  return {
+    get seat() {
+      return seat;
+    },
+    get live() {
+      return active && !closed;
+    },
+    send,
+    fail,
+  };
+}
