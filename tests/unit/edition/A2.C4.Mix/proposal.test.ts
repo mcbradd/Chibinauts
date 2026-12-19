@@ -233,9 +233,10 @@ function check(v: Vector) {
     assert.equal(credit.seal, role.owner);
     assert.equal(credit.actor, role.operator);
     assert.deepEqual(credit.parents, role.operator === null ? [] : [2, 3]);
+    const contributors: number[] = role.contributors;
     for (const id of credit.parents)
       assert.ok(
-        role.contributors.includes(id) && v.input.causes.some((c) => c.id === id),
+        contributors.includes(id) && v.input.causes.some((c) => c.id === id),
         "missing transfer",
       );
   }
