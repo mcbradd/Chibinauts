@@ -1,3 +1,4 @@
+import { checkpoint, readMatch, type RoundRecord } from "./raceHistory";
 import { cpuCourse } from "./cpuCourses";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { raceLink, openRace } from "./raceLink";
@@ -142,7 +143,7 @@ export async function play() {
  <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
  <section></section>
  <div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div>
- <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
+ <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
  <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="removePiece" hidden>Remove</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
@@ -383,10 +384,10 @@ export async function play() {
       ? "Each runner must start or stop any device with E, Enter or gamepad X before finishing."
       : "Switches are optional again.";
   };
-  function placing(i: number) {
-    const finish = seats[i].finish;
+  function placing(i: number, times = seats.map((s) => s.finish)) {
+    const finish = times[i];
     if (finish === null) return "";
-    const rank = 1 + seats.filter((s) => s.finish !== null && s.finish < finish).length;
+    const rank = 1 + times.filter((t) => t !== null && t < finish).length;
     return "#" + rank + " " + (finish * scene.dt).toFixed(3) + "s";
   }
   function hud() {
@@ -500,11 +501,40 @@ export async function play() {
   let rematches = 0;
   // Store each opening layout with the results awarded on that course.
   let opening = "";
-  const rounds: {
-    url: string;
-    maker: number;
-    results: { place: string; missed: string; delta: number }[];
-  }[] = [];
+  const rounds: RoundRecord[] = [];
+  const resume = get<HTMLButtonElement>("#resumeMatch");
+  const saved = readMatch();
+  if (saved) {
+    resume.textContent = "Resume after round " + saved.rounds.length;
+    resume.hidden = false;
+  }
+  resume.onclick = () => {
+    if (!saved || resume.hidden || phase !== "build") return;
+    resume.hidden = true;
+    endRoute();
+    deselect();
+    closeEditor();
+    parcelMode(false);
+    pos = undefined;
+    input.hidden =
+      roster.hidden =
+      routeButton.hidden =
+      parcel.hidden =
+      undo.hidden =
+      switchRule.hidden =
+        true;
+    rounds.push(...saved.rounds);
+    rematches = saved.rematches;
+    maker = rounds.length - 1;
+    dual = saved.controls[1] === "Arrows";
+    padFirst = saved.controls[0] !== "WASD";
+    seats.forEach((seat, i) => {
+      seat.control = saved.controls[i];
+      seat.pad = seat.control.startsWith("Pad ") ? Number(seat.control.slice(4)) - 1 : -1;
+    });
+    reconnect();
+    resultsScreen();
+  };
   const review = get("#review"),
     courseName = get("#courseName");
   const prior = get<HTMLButtonElement>("#prior"),
@@ -515,13 +545,16 @@ export async function play() {
   function showCourse(index: number) {
     viewed = (index + rounds.length) % rounds.length;
     const round = rounds[viewed];
-    const finished = round.results.filter((r) => r.place).length;
+    const finished = round.finishes.filter((t) => t !== null).length;
+    const deltas = raceScores(viewed, round.finishes);
     clock.textContent = finished + "/6 finished";
     seats.forEach(({ card, score }, i) => {
-      const { place, missed, delta } = round.results[i];
+      const place = placing(i, round.finishes),
+        missed = round.missed[i],
+        delta = deltas[i];
       const earned = (delta > 0 ? "+" : "") + delta;
       const outcome = place || "Missed " + missed;
-      card.innerHTML = `P${i + 1}${i === round.maker ? " ★" : ""} · ${score} total<small>${outcome} / ${earned}</small>`;
+      card.innerHTML = `P${i + 1}${i === viewed ? " ★" : ""} · ${score} total<small>${outcome} / ${earned}</small>`;
     });
     manual.hidden = true;
     copy.textContent = "Copy course";
@@ -1001,6 +1034,13 @@ export async function play() {
       " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race" +
       (switchRule.hidden ? "" : " · RT switch rule") +
       (selected ? " · LT remove" : "");
+    if (!resume.hidden) {
+      help.textContent += " \u00b7 L3 resume";
+      if (edge[10]) {
+        resume.click();
+        return;
+      }
+    }
     if (edge[9]) {
       go.click();
       return;
@@ -1051,6 +1091,10 @@ export async function play() {
     }
   }
   function start() {
+    if (!maker && !resume.hidden) {
+      resume.hidden = true;
+      checkpoint([], [], rematches);
+    }
     opening = raceLink(scene);
     copy.hidden = manual.hidden = true;
     endRoute();
@@ -1100,6 +1144,7 @@ export async function play() {
     maker = (maker + 1) % 6;
     if (!maker) {
       rematches++;
+      checkpoint([], [], rematches);
       seats.forEach((s) => (s.score = 0));
     }
     build(reuse);
@@ -1135,20 +1180,29 @@ export async function play() {
     taps.clear();
   };
   function finish() {
-    phase = "result";
-    remaining = 0;
-    const changes = raceScores(
-      maker,
-      seats.map((s) => s.finish),
-    );
-    const results = scene.racers.map((r, i) => {
+    const missed = scene.racers.map((r) => {
       const pending = [];
       if (scene.requireSwitch && !r.switched) pending.push("switch");
       if (scene.parcel && !r.collected) pending.push("parcel");
-      return { place: placing(i), missed: pending.join(" + ") || "flag", delta: changes[i] };
+      return pending.join(" + ") || "flag";
     });
-    rounds.push({ url: opening, maker, results });
-    seats.forEach((s, i) => (s.score += changes[i]));
+    rounds.push({ url: opening, finishes: seats.map((s) => s.finish), missed });
+    checkpoint(
+      rounds,
+      seats.map((s) => s.control),
+      rematches,
+    );
+    resultsScreen();
+  }
+  function resultsScreen() {
+    phase = "result";
+    remaining = 0;
+    // Recalculate from ticks on both paths. Reloading cannot award points twice.
+    seats.forEach((s) => (s.score = 0));
+    rounds.forEach((round, index) => {
+      const changes = raceScores(index, round.finishes);
+      seats.forEach((seat, i) => (seat.score += changes[i]));
+    });
     title.textContent = maker === 5 ? "Final scores" : "Match totals after round " + (maker + 1);
     const best = Math.max(...seats.map((s) => s.score));
     const leaders = seats.filter((s) => s.score === best).map((s) => "P" + (s.i + 1));

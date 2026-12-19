@@ -12,6 +12,8 @@ Use WASD, choose **Add arrows** for a second keyboard player and press a button 
 
 The start arrow points toward the first objective. Hold an action through **GO!** to grab or switch an object already in reach. Releasing it before the race cancels the input. All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
 
+If the page reloads, choose **Resume after round** in the same tab to recover completed races, scores and seats. On a controller, claim P1 and press the left stick. An interrupted turn restarts from the last results screen. Starting a fresh race replaces the saved match. Browser history must be available.
+
 After a race, browse the original courses with the arrows or LB/RB. Each card keeps the current match total on top. The star marks the maker of the displayed course. The second line shows that race’s place, finish time and points, or the missed objective and points. **Copy course** copies the displayed layout. The next human maker can choose **Remix** or press gamepad Y to edit that layout with the current match scores intact. Choose the normal build button or press Start for a fresh course. Remixing after round six opens a new match with scores reset.
 
 CPU makers take turns with five courses. Race left across mud, switch a conveyor, chase a flying flag, jump for a parcel or bring one back across the bridge. Rematching rotates which course each CPU makes. Use **Copy course** to open any of them in the editor as P1.
