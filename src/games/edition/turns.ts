@@ -83,7 +83,7 @@ export function localTurns(
   const materials = new Intl.ListFormat("en");
   function toolEffect(tool: Idea, target: Idea) {
     if (canCut(tool, target)) {
-      if (target === scene.protectedObject)
+      if (target === scene.protectedObject || (scene.taskFinish && target === scene.flagSwitch))
         return `The ${tool.word} would destroy the protected ${target.word} on contact and force a retry.`;
       if (target === scene.flagSwitch)
         return `The ${tool.word} can cut the ${target.word} to unlock the flag.`;
@@ -107,20 +107,19 @@ export function localTurns(
     inspected = prop;
     showGoals();
     const effects: string[] = [];
+    const purpose = scene.taskFinish ? " to complete the task" : " to unlock the flag";
     if (prop === scene.flagSwitch && !prop.sensing) {
       effects.push(
         prop.sleeping
-          ? "wake with sound or caffeine to unlock the flag"
+          ? "wake with sound or caffeine" + purpose
           : prop.grows
-            ? "grow to unlock the flag"
-            : "cook to unlock the flag",
+            ? "grow" + purpose
+            : "cook" + purpose,
       );
     }
     if (prop.sensing) {
       effects.push(
-        trigger(prop) +
-          " this switch" +
-          (scene.flagSwitch === prop ? " to unlock the flag" : " to supply power"),
+        trigger(prop) + " this switch" + (scene.flagSwitch === prop ? purpose : " to supply power"),
       );
       if (prop.sensor === "plate" || prop.sensor === "abacus")
         effects.push("loads " + prop.readingCount + "/" + (prop.sensor === "abacus" ? 2 : 1));
@@ -210,7 +209,7 @@ export function localTurns(
     else if (prop.tool) effects.push("cutting disabled");
     if (prop.fragile) effects.push("breaks on hard impact");
     if (prop === scene.protectedObject) effects.push("must survive until the finish");
-    if (prop === scene.flagCarrier) effects.push("carries the red flag");
+    if (!scene.taskFinish && prop === scene.flagCarrier) effects.push("carries the red flag");
     if (prop.launchSpeed) effects.push("launches objects and the courier");
     else if (prop.bouncy) effects.push("launches you");
     if (prop.fixed) effects.push("fixed in place");
@@ -331,7 +330,7 @@ export function localTurns(
       objective.textContent =
         show && !compare.hidden
           ? "Starting layout · P1 solid · P2 dashed · Diamond marks a pickup"
-          : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
+          : "Maker scores +1 for succeeding alone, −1 if only the rival succeeds, 0 for a tie.";
   }
   compare.onclick = () => showPaths(compare.getAttribute("aria-pressed") !== "true");
   const rounds: {
@@ -375,10 +374,11 @@ export function localTurns(
     const result = rounds[index];
     const heading = "Round " + (index + 1);
     const rules = [
-      scene.parcel ? "Collect the parcel and reach the flag" : "Reach the flag",
+      scene.parcel ? "Collect the parcel" : "",
+      scene.taskFinish && scene.flagSwitch ? taskInstruction(scene.flagSwitch) : "Reach the flag",
       scene.protectedObject ? "protect " + scene.protectedObject.name : "",
-      scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
-      scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
+      !scene.taskFinish && scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
+      !scene.taskFinish && scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
       scene.singleCreation ? "one creation at a time" : "",
     ]
       .filter(Boolean)
@@ -465,6 +465,9 @@ export function localTurns(
   function isAttempt(phase: Turn) {
     return phase === "race" || phase === "practice";
   }
+  function taskInstruction(prop: Prop) {
+    return (prop.sensing ? trigger(prop) : flagTask(prop)) + " the marked " + prop.word;
+  }
   function finishInstruction() {
     const carrier = scene.flagCarrier;
     if (!carrier) return "reach the red flag";
@@ -494,7 +497,8 @@ export function localTurns(
             ? "Light the " + gate.word
             : `Load ${gate.word} · ${gate.readingCount}/${gate.sensor === "abacus" ? 2 : 1}`;
       goals.push(["active", action]);
-    } else if (scene.unlock) goals.push(["done", "✓ Flag unlocked"]);
+    } else if (scene.unlock)
+      goals.push(["done", scene.taskFinish ? "✓ Task complete" : "✓ Flag unlocked"]);
     const parcelNeeded = !scene.collected && (scene.parcelCarrier || scene.parcel);
     if (scene.collected) goals.push(["done", "✓ Parcel collected"]);
     else if (parcelNeeded)
@@ -508,9 +512,10 @@ export function localTurns(
       : startedWithCarrier
         ? "Reach returned flag"
         : "Reach red flag";
-    goals.push(
-      gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
-    );
+    if (!scene.taskFinish)
+      goals.push(
+        gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
+      );
     if (scene.singleCreation)
       goals.push([
         "limit",
@@ -556,7 +561,7 @@ export function localTurns(
     if (isAttempt(phase)) showGoals();
     else if (phase !== "build")
       objective.textContent =
-        "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
+        "Maker scores +1 for succeeding alone, −1 if only the rival succeeds, 0 for a tie.";
     advance.disabled = phase === "build";
     remix.hidden = phase !== "score";
     recap.hidden = phase !== "score" || round !== 2;
@@ -644,7 +649,9 @@ export function localTurns(
     restore();
     change(
       "score",
-      crossed ? "You crossed in practice! Scores unchanged." : "Practice ended. Scores unchanged.",
+      crossed
+        ? "You succeeded in practice! Scores unchanged."
+        : "Practice ended. Scores unchanged.",
     );
     showScores();
     showPaths(overlay);
@@ -669,16 +676,26 @@ export function localTurns(
       mission +
       " in 20 seconds." +
       (scene.parcel || scene.flagCarrier ? "" : " You can add your own creations.");
-    if (scene.flagSwitch)
+    if (scene.taskFinish && scene.flagSwitch) {
+      const parcel = scene.parcel ? " and collect the gold parcel" : "";
       detail.textContent =
-        (scene.flagSwitch.sensing ? trigger(scene.flagSwitch) : flagTask(scene.flagSwitch)) +
-        " the marked " +
-        scene.flagSwitch.word +
+        taskInstruction(scene.flagSwitch) +
+        parcel +
+        " within 20 seconds. " +
+        (scene.protectedObject === scene.flagSwitch
+          ? "Keep the target intact until the end."
+          : "Destroying the target first forces a retry.");
+    } else if (scene.flagSwitch)
+      detail.textContent =
+        taskInstruction(scene.flagSwitch) +
         (scene.flagSwitch === scene.protectedObject
           ? " to unlock the flag. "
           : " or break it to unlock the flag. ") +
         detail.textContent;
-    if (scene.protectedObject) {
+    if (
+      scene.protectedObject &&
+      !(scene.taskFinish && scene.protectedObject === scene.flagSwitch)
+    ) {
       const target = scene.protectedObject;
       if (
         target === scene.flagCarrier &&
@@ -733,7 +750,8 @@ export function localTurns(
         case "removed":
           parts.push(`Flag opened when the ${opened.target} disappeared`);
       }
-    } else if (scene.flagSwitch) parts.push("Flag still locked");
+    } else if (scene.flagSwitch)
+      parts.push(scene.taskFinish ? "Task unfinished" : "Flag still locked");
     if (scene.collected) parts.push("Collected parcel");
     else if (scene.parcel)
       parts.push(
@@ -745,6 +763,9 @@ export function localTurns(
     if (restarts > 0) parts.push(`${restarts} restart${restarts === 1 ? "" : "s"}`);
     return parts.join(" · ");
   }
+  function outcomeLabel(outcome: Outcome) {
+    return scene.taskFinish && outcome === "crossed" ? "succeeded" : outcome;
+  }
   function finish(outcome: Outcome, progress = progressReport()) {
     if (!recovering) trace(paths[runner], scene.hero.translation());
     const attemptsThisRound = savedRounds[round - 1].attempts;
@@ -753,19 +774,20 @@ export function localTurns(
     if (runner === maker) {
       runner = 1 - maker;
       pass();
-      title.textContent = `Maker ${outcome} · Pass to rival`;
+      title.textContent = `Maker ${outcomeLabel(outcome)} · Pass to rival`;
       return;
     }
     const delta = Number(outcomes[maker] === "crossed") - Number(outcomes[runner] === "crossed");
     scores[maker] += delta;
+    const success = scene.taskFinish ? "succeeded" : "crossed";
     const reason =
       delta > 0
-        ? "Only the maker crossed"
+        ? "Only the maker " + success
         : delta < 0
-          ? "Only the rival crossed"
+          ? "Only the rival " + success
           : outcome === "crossed"
-            ? "Both crossed"
-            : "Neither crossed";
+            ? "Both " + success
+            : "Neither " + success;
     const award = `P${maker + 1} as maker ${delta > 0 ? "+1" : delta < 0 ? "−1" : "0"}`;
     change(
       "score",
@@ -779,7 +801,7 @@ export function localTurns(
     for (const seat of [maker, runner]) {
       const row = document.createElement("span");
       const label = document.createElement("b");
-      label.textContent = `P${seat + 1} ${outcomes[seat]}`;
+      label.textContent = `P${seat + 1} ${outcomeLabel(outcomes[seat])}`;
       const phrases = Array.from(creations[seat]);
       const summary = attemptsThisRound[seat === maker ? 0 : 1].progress;
       row.append(
@@ -834,7 +856,7 @@ export function localTurns(
       if (!prepareRun()) return;
       trace(paths[runner], scene.hero.translation(), "start");
       deadline = performance.now() + 20000;
-      change("race", "Reach the flag!");
+      change("race", "Go!");
     }
   };
   function lock() {
@@ -1007,7 +1029,12 @@ export function localTurns(
         return;
       }
       const text =
-        "P" + (runner + 1) + (turn === "build" ? " builds" : " crosses") + " · " + left + "s";
+        "P" +
+        (runner + 1) +
+        (turn === "build" ? " builds" : scene.taskFinish ? " plays" : " crosses") +
+        " · " +
+        left +
+        "s";
       if (title.textContent !== text) title.textContent = text;
     },
     delivered() {

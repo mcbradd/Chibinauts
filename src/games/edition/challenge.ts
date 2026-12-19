@@ -49,6 +49,7 @@ export function challengeLink(scene: Scene) {
     (scene.protectedObject ? ".keep" + scene.props.indexOf(scene.protectedObject) : "") +
     (scene.flagCarrier ? ".chase" + scene.props.indexOf(scene.flagCarrier) : "") +
     (scene.flagSwitch ? ".switch" + scene.props.indexOf(scene.flagSwitch) : "") +
+    (scene.taskFinish ? ".task" : "") +
     (scene.singleCreation ? single : "")
   );
 }
@@ -63,6 +64,8 @@ function number(value: unknown, min: number, max: number): number {
 export function openChallenge(scene: Scene, hash: string) {
   const limited = hash.endsWith(single);
   if (limited) hash = hash.slice(0, -single.length);
+  const task = hash.endsWith(".task");
+  if (task) hash = hash.slice(0, -5);
   const gate = /\.switch(\d{1,2})$/.exec(hash);
   if (gate) hash = hash.slice(0, gate.index);
   const chase = /\.chase(\d{1,2})$/.exec(hash);
@@ -126,10 +129,12 @@ export function openChallenge(scene: Scene, hash: string) {
   const finish = chase ? scene.props[Number(chase[1])] : undefined;
   check(!chase || finish);
   if (finish) scene.setRoute(start, flag, finish);
+  check(!task || gate);
   if (gate) {
     const sensor = scene.props[Number(gate[1])];
     check(sensor && flagTask(sensor));
     scene.flagSwitch = sensor;
+    scene.taskFinish = task;
   }
   scene.setParcel(parcel, carrier === undefined ? undefined : scene.props[carrier]);
   scene.syncPositions();

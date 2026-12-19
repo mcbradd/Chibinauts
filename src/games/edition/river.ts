@@ -155,6 +155,7 @@ export function river(
     flag = initialFlag;
   let singleCreation = false;
   let flagSwitch: Prop | undefined;
+  let taskFinish = false;
   let flagCarrier: Prop | undefined;
   let protectedObject: Prop | undefined;
   let lostObject: string | undefined;
@@ -174,7 +175,9 @@ export function river(
     | undefined;
   function openFlag(method: NonNullable<typeof unlock>["method"], sources: string[]) {
     if (!flagSwitch) return;
-    if (!hero.isFixed()) unlock = { target: flagSwitch.word, method, sources };
+    if (hero.isFixed()) taskFinish = false;
+    else if (taskFinish && (method === "removed" || method === "cut")) lostObject = flagSwitch.name;
+    else unlock = { target: flagSwitch.word, method, sources };
     flagSwitch = undefined;
   }
   let parcel: Point | undefined;
@@ -381,7 +384,10 @@ export function river(
     if (prop.word !== idea.word) prop.hydrated = false;
     if (prop === flagSwitch) {
       if (completed && flagTask(prop) === completed) openFlag(completed, [idea.word]);
-      else if (!flagTask(idea)) flagSwitch = undefined;
+      else if (!flagTask(idea)) {
+        flagSwitch = undefined;
+        taskFinish = false;
+      }
     }
     Object.assign(prop, idea);
     prop.streams = undefined;
@@ -1110,6 +1116,11 @@ export function river(
       }
       return heatEvent;
     }
+    if (taskFinish) {
+      if (!unlock) return heatEvent;
+      won = true;
+      return "won";
+    }
     const finish = finishPoint();
     const tagged =
       flagCarrier && !flagCarrier.fixed && courier.contactCollider(flagCarrier.body.collider(0), 1);
@@ -1229,6 +1240,7 @@ export function river(
       parcel,
       collected,
       singleCreation,
+      taskFinish,
       unlock,
     };
     const protectedIndex = protectedObject ? props.indexOf(protectedObject) : -1;
@@ -1260,6 +1272,7 @@ export function river(
         parcel,
         collected,
         singleCreation,
+        taskFinish,
         unlock,
       } = state);
       lostObject = undefined;
@@ -1314,6 +1327,13 @@ export function river(
     set flagSwitch(prop: Prop | undefined) {
       unlock = undefined;
       flagSwitch = prop && flagTask(prop) ? prop : undefined;
+      taskFinish = false;
+    },
+    get taskFinish() {
+      return taskFinish;
+    },
+    set taskFinish(value: boolean) {
+      taskFinish = value && !!flagSwitch;
     },
     get singleCreation() {
       return singleCreation;
@@ -1367,6 +1387,7 @@ export function river(
       return flagCarrier;
     },
     setRoute(from: Point, to: Point, carrier?: Prop) {
+      taskFinish = false;
       flagCarrier = carrier;
       start = from;
       flag = to;
@@ -1386,6 +1407,7 @@ export function river(
       for (const prop of [...props]) remove(prop);
       unlock = undefined;
       lostObject = undefined;
+      taskFinish = false;
       singleCreation = false;
       start = initialStart;
       parcel = undefined;

@@ -363,7 +363,23 @@ export async function play() {
             : "Flag unlocked.",
         );
       };
-      modifiers.append(lock);
+      const finish = document.createElement("button");
+      finish.type = "button";
+      finish.textContent =
+        scene.taskFinish && scene.flagSwitch === prop ? "Restore flag finish" : "Finish on task";
+      finish.onclick = () => {
+        if (selected !== prop || flagTask(prop) !== task) return;
+        const enable = !scene.taskFinish || scene.flagSwitch !== prop;
+        recordEdit();
+        scene.flagSwitch = prop;
+        scene.taskFinish = enable;
+        clearDraft(
+          enable
+            ? `${task} the ${prop.word}${scene.parcel ? " and collect the parcel" : ""} to win. Destroying it first forces a retry.`
+            : "Complete the task, then reach the flag.",
+        );
+      };
+      modifiers.append(lock, finish);
     }
     if (!prop.modifiers.length) return;
     modifiers.append("Remove an adjective");
@@ -498,7 +514,7 @@ export async function play() {
     if (scene.parcel) {
       recordEdit();
       scene.setParcel();
-      return clearDraft("Parcel removed. Both players can head straight for the flag.");
+      return clearDraft("Parcel removed. The other objectives still apply.");
     }
     clearDraft(
       "Tap a creation to carry the parcel, or place it in open space. Both players must collect it.",
@@ -507,7 +523,9 @@ export async function play() {
   };
   button("route").onclick = () => {
     if (route) return clearDraft();
-    clearDraft("Place the courier above either bank. Then place the flag. Esc cancels.");
+    clearDraft(
+      "Place the courier above either bank. Placing a flag sets a flag finish. Esc cancels.",
+    );
     route = {};
   };
   function prepare() {
@@ -669,10 +687,10 @@ export async function play() {
       recordEdit();
       scene.setParcel(at, carrier);
       if (carrier)
-        return clearDraft(`The ${carrier.name} carries the parcel. Catch it before the flag.`);
-      return clearDraft(
-        "Both players must touch the parcel before the flag. Add a creation or lock in.",
-      );
+        return clearDraft(
+          `The ${carrier.name} carries the parcel. Catch it to complete the delivery.`,
+        );
+      return clearDraft("Both players must collect the parcel to win. Add a creation or lock in.");
     }
     if (route) {
       const carrier = route.start ? scene.carrierAt(at) : undefined;
@@ -732,7 +750,7 @@ export async function play() {
         revealed?.size
           ? "Revealed " + new Intl.ListFormat("en").format([...revealed].map((p) => p.name)) + "."
           : turns.building && flagTask(idea)
-            ? "Select it to lock the flag. " + (placementHint(idea) ?? "")
+            ? "Select it to set a task. " + (placementHint(idea) ?? "")
             : placementHint(idea),
       );
     } else if (!input.value.trim()) {

@@ -1865,14 +1865,15 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     if (scene.flagSwitch || (target && !scene.collected)) c.globalAlpha = 0.45;
-    flag(scene.flag, time);
+    if (!scene.taskFinish) flag(scene.flag, time);
     c.globalAlpha = 1;
     if (scene.flagSwitch) {
       const p = scene.flagSwitch.body.translation();
       const y = Math.max(17, p.y - scene.flagSwitch.h / 2 - 17);
       const overlap = target && !scene.collected && Math.hypot(target.x - p.x, target.y - y) < 36;
       lockMark(overlap ? p.x + (p.x > 500 ? -42 : 42) : p.x, y);
-      lockMark(scene.flag.x + (scene.flag.x > 925 ? -20 : 20), scene.flag.y - 36);
+      if (!scene.taskFinish)
+        lockMark(scene.flag.x + (scene.flag.x > 925 ? -20 : 20), scene.flag.y - 36);
     }
     if (scene.protectedObject) {
       const item = scene.protectedObject;
