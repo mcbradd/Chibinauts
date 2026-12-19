@@ -9,6 +9,13 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { describe, recoat, clearState } from "./words";
 export { describe };
+export function flagTask(idea: Idea) {
+  if (idea.sensing) return "Activate";
+  if (idea.sleeping) return "Wake";
+  if (idea.grows) return "Grow";
+  if (idea.cooksTo) return "Cook";
+}
+type Transformation = Exclude<ReturnType<typeof flagTask>, "Activate" | undefined>;
 export function audibleAt(source: Idea, from: Point, to: Point) {
   return source.noise > 0 && Math.hypot(from.x - to.x, from.y - to.y) <= source.noise;
 }
@@ -159,7 +166,11 @@ export function river(
     return flagCarrier ? flagSpot(flagCarrier) : flag;
   }
   let unlock:
-    | { target: string; method: "blown" | "lit" | "loaded" | "cut" | "removed"; sources: string[] }
+    | {
+        target: string;
+        method: Transformation | "blown" | "lit" | "loaded" | "cut" | "removed";
+        sources: string[];
+      }
     | undefined;
   function openFlag(method: NonNullable<typeof unlock>["method"], sources: string[]) {
     if (!flagSwitch) return;
@@ -322,7 +333,13 @@ export function river(
     });
     return open;
   }
-  function edit(prop: Prop, idea: Idea, moveTo?: Point, angle = moveTo ? 0 : prop.body.rotation()) {
+  function edit(
+    prop: Prop,
+    idea: Idea,
+    moveTo?: Point,
+    angle = moveTo ? 0 : prop.body.rotation(),
+    completed?: Transformation,
+  ) {
     const { body } = prop;
     const resize = idea.round !== prop.round || idea.w !== prop.w || idea.h !== prop.h;
     if (!moveTo && prop.name === idea.name) return true;
@@ -362,7 +379,10 @@ export function river(
       prop.fuel = 4;
     }
     if (prop.word !== idea.word) prop.hydrated = false;
-    if (prop === flagSwitch && !idea.sensing) flagSwitch = undefined;
+    if (prop === flagSwitch) {
+      if (completed && flagTask(prop) === completed) openFlag(completed, [idea.word]);
+      else if (!flagTask(idea)) flagSwitch = undefined;
+    }
     Object.assign(prop, idea);
     prop.streams = undefined;
     prop.sprayTime = 0;
@@ -498,7 +518,8 @@ export function river(
       const words = [...seed.modifiers, "rooted", seed.grows];
       const plant = describe(words.join(" "));
       const base = inWater ? water : bottom;
-      if (edit(seed, plant, { x: here.x, y: base - plant.h / 2 - 0.5 })) event = "sprouted";
+      if (edit(seed, plant, { x: here.x, y: base - plant.h / 2 - 0.5 }, 0, "Grow"))
+        event = "sprouted";
     }
     return event;
   }
@@ -556,7 +577,7 @@ export function river(
         if (prop.heat >= 0.6 && prop.cooksTo) {
           const meal = describe([...prop.modifiers, prop.cooksTo].join(" "));
           const hadPower = prop.energized;
-          if (edit(prop, meal)) {
+          if (edit(prop, meal, undefined, undefined, "Cook")) {
             if (meal.vessel) {
               boiled = true;
               if (meal.outputs.noise && (!meal.needsPower || hadPower)) {
@@ -909,7 +930,8 @@ export function river(
           source.caffeinated &&
           source.body.collider(0).contactCollider(sleeper.body.collider(0), 2);
         if (!sip && !audibleAt(source, p, at)) continue;
-        if (edit(sleeper, describe("awake", sleeper))) onWake?.(source, sleeper);
+        if (edit(sleeper, describe("awake", sleeper), undefined, undefined, "Wake"))
+          onWake?.(source, sleeper);
         break;
       }
     }
@@ -1291,7 +1313,7 @@ export function river(
     },
     set flagSwitch(prop: Prop | undefined) {
       unlock = undefined;
-      flagSwitch = prop?.sensing ? prop : undefined;
+      flagSwitch = prop && flagTask(prop) ? prop : undefined;
     },
     get singleCreation() {
       return singleCreation;

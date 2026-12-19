@@ -2,6 +2,7 @@ import { type Paths, trace } from "./paths";
 import { challengeLink, openChallenge } from "./challenge";
 import {
   audibleAt,
+  flagTask,
   canCut,
   canTurn,
   outlet,
@@ -106,6 +107,15 @@ export function localTurns(
     inspected = prop;
     showGoals();
     const effects: string[] = [];
+    if (prop === scene.flagSwitch && !prop.sensing) {
+      effects.push(
+        prop.sleeping
+          ? "wake with sound or caffeine to unlock the flag"
+          : prop.grows
+            ? "grow to unlock the flag"
+            : "cook to unlock the flag",
+      );
+    }
     if (prop.sensing) {
       effects.push(
         trigger(prop) +
@@ -145,9 +155,7 @@ export function localTurns(
     if (prop.burning) effects.push("burning");
     else if (prop.flame) effects.push("extinguished");
     if (prop.grows)
-      effects.push(
-        prop.hydrated ? "watered · needs room to grow" : `water to grow a ${prop.grows}`,
-      );
+      effects.push(prop.hydrated ? "watered · needs room to grow" : `water to grow ${prop.grows}`);
     if (prop.fishing) effects.push("hooks passing fish below");
     if (prop.swimming) effects.push(prop.diving ? "dives underwater" : "swims in water");
     if (prop.noise) effects.push("wakes sleepers inside the sound waves");
@@ -478,8 +486,9 @@ export function localTurns(
     const gate = scene.flagSwitch;
     if (scene.protectedObject) goals.push(["protect", "Protect " + scene.protectedObject.word]);
     if (gate) {
-      const action =
-        gate.sensor === "wind"
+      const action = !gate.sensing
+        ? flagTask(gate) + " " + gate.word
+        : gate.sensor === "wind"
           ? "Aim wind at the " + gate.word
           : gate.sensor === "sundial"
             ? "Light the " + gate.word
@@ -662,7 +671,7 @@ export function localTurns(
       (scene.parcel || scene.flagCarrier ? "" : " You can add your own creations.");
     if (scene.flagSwitch)
       detail.textContent =
-        trigger(scene.flagSwitch) +
+        (scene.flagSwitch.sensing ? trigger(scene.flagSwitch) : flagTask(scene.flagSwitch)) +
         " the marked " +
         scene.flagSwitch.word +
         (scene.flagSwitch === scene.protectedObject
@@ -688,6 +697,15 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Wake":
+          parts.push(target + " woke up");
+          break;
+        case "Grow":
+          parts.push(target + " grew into " + names);
+          break;
+        case "Cook":
+          parts.push(target + " became " + names);
+          break;
         case "blown":
           parts.push(`${target} caught wind from ${names}`);
           break;

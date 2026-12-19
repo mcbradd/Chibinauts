@@ -1,4 +1,4 @@
-import { canTurn, describe, type river } from "./river";
+import { canTurn, describe, flagTask, type river } from "./river";
 
 type Scene = ReturnType<typeof river>;
 const single = ".one";
@@ -128,7 +128,7 @@ export function openChallenge(scene: Scene, hash: string) {
   if (finish) scene.setRoute(start, flag, finish);
   if (gate) {
     const sensor = scene.props[Number(gate[1])];
-    check(sensor?.sensing);
+    check(sensor && flagTask(sensor));
     scene.flagSwitch = sensor;
   }
   scene.setParcel(parcel, carrier === undefined ? undefined : scene.props[carrier]);

@@ -5,7 +5,7 @@ import { controller } from "./controller";
 import { suggestions, UnknownWord } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { painter } from "./draw";
-import { type Idea, type Point, type Prop, describe as parse, river } from "./river";
+import { type Idea, type Point, type Prop, describe as parse, flagTask, river } from "./river";
 import "@fontsource/bangers/latin-400.css";
 import "./crossing.css";
 
@@ -343,17 +343,23 @@ export async function play() {
       };
       modifiers.append(protect);
     }
-    if (turns.building && prop.sensing) {
+    const task = flagTask(prop);
+    if (turns.building && task) {
       const lock = document.createElement("button");
       lock.type = "button";
-      lock.textContent = scene.flagSwitch === prop ? "Unlink flag" : "Lock flag to this switch";
+      lock.textContent =
+        scene.flagSwitch === prop
+          ? "Unlink flag"
+          : task === "Activate"
+            ? "Lock flag to this switch"
+            : task + " to unlock flag";
       lock.onclick = () => {
-        if (selected !== prop || !prop.sensing) return;
+        if (selected !== prop || flagTask(prop) !== task) return;
         recordEdit();
         scene.flagSwitch = scene.flagSwitch === prop ? undefined : prop;
         clearDraft(
           scene.flagSwitch
-            ? "Both runners must activate or break the marked switch to unlock the flag."
+            ? `${task} the marked ${prop.word} to unlock the flag. ${scene.protectedObject === prop ? "Keep it intact." : "Breaking it also works."}`
             : "Flag unlocked.",
         );
       };
@@ -725,8 +731,8 @@ export async function play() {
       clearDraft(
         revealed?.size
           ? "Revealed " + new Intl.ListFormat("en").format([...revealed].map((p) => p.name)) + "."
-          : turns.building && idea.sensing
-            ? "Select this switch to lock the flag. " + placementHint(idea)
+          : turns.building && flagTask(idea)
+            ? "Select it to lock the flag. " + (placementHint(idea) ?? "")
             : placementHint(idea),
       );
     } else if (!input.value.trim()) {
