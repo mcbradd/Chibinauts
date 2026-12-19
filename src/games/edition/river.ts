@@ -14,6 +14,7 @@ export function flagTask(idea: Idea) {
   if (idea.sleeping) return "Wake";
   if (idea.grows) return "Grow";
   if (idea.cooksTo) return "Cook";
+  if (idea.hungry) return "Feed";
   if (
     !idea.paint &&
     !idea.applies &&
@@ -353,6 +354,7 @@ export function river(
     moveTo?: Point,
     angle = moveTo ? 0 : prop.body.rotation(),
     completed?: Transformation,
+    sourceWord?: string,
   ) {
     const { body } = prop;
     const resize = idea.round !== prop.round || idea.w !== prop.w || idea.h !== prop.h;
@@ -395,7 +397,7 @@ export function river(
     if (prop.word !== idea.word) prop.hydrated = false;
     if (prop === flagSwitch) {
       if (completed && flagTask(prop) === completed)
-        openFlag(completed, [completed === "Paint" ? idea.pigment : idea.word]);
+        openFlag(completed, [sourceWord ?? (completed === "Paint" ? idea.pigment : idea.word)]);
       else if (!flagTask(idea)) {
         flagSwitch = undefined;
         taskFinish = false;
@@ -624,11 +626,39 @@ export function river(
     if (boiled) return "boiled";
     if (cooked) return "cooked";
   }
+  function serving(food: Idea, live?: Prop) {
+    return (
+      food.edible &&
+      !food.hungry &&
+      !food.fixed &&
+      !(live ? live.burning : food.flame) &&
+      (!live ||
+        (live !== protectedObject &&
+          live !== flagCarrier &&
+          live !== parcelCarrier &&
+          live !== flagSwitch))
+    );
+  }
+  function feed() {
+    if (!props.some((p) => p.hungry && !p.sleeping)) return;
+    // Resolve in placement order and reserve each serving at most once.
+    const meals = props.filter((p) => serving(p, p));
+    const spent = new Set<Prop>();
+    for (const eater of props) {
+      if (!eater.hungry || eater.sleeping || eater.burning) continue;
+      const mouth = eater.body.collider(0);
+      const food = meals.find((p) => !spent.has(p) && mouth.contactCollider(p.body.collider(0), 1));
+      if (food && edit(eater, describe("fed", eater), undefined, undefined, "Feed", food.name))
+        spent.add(food);
+    }
+    for (const food of spent) remove(food);
+    if (spent.size) return "fed";
+  }
   function follows(actor: Idea, target: Idea, live?: Prop) {
     if (actor.kitchen === "chef" && actor.cookRange && !actor.mood) return !!target.cooksTo;
+    if (actor.hungry) return target.tempting || serving(target, live);
     if (actor.respondsToFire) return live ? live.burning : target.flame;
     if (actor.mood === "playful") return target.lure === "toy";
-    if (actor.mood === "hungry") return target.tempting || (!!target.lure && target.lure !== "toy");
     if (actor.mood === "curious") {
       if (!live || target.fixed) return false;
       const velocity = live.body.linvel();
@@ -840,7 +870,10 @@ export function river(
     for (const prop of broken) remove(prop);
     const coating = coatSurfaces();
     const growth = watering();
-    return heatStep() ?? growth ?? coating ?? cut ?? (broken.length ? "shattered" : undefined);
+    const eaten = feed();
+    return (
+      heatStep() ?? eaten ?? growth ?? coating ?? cut ?? (broken.length ? "shattered" : undefined)
+    );
   }
 
   // A restored challenge has collider transforms before the first physics

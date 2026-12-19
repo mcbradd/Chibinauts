@@ -118,13 +118,18 @@ export function localTurns(
             ? "grow" + purpose
             : prop.cooksTo
               ? "cook" + purpose
-              : flagTask(prop) === "Clean"
-                ? "clean with a sponge" + purpose
-                : prop.colorChanging
-                  ? "touch with a colored object" + purpose
-                  : "touch with paint or a brush" + purpose,
+              : prop.hungry
+                ? "offer food" + purpose
+                : flagTask(prop) === "Clean"
+                  ? "clean with a sponge" + purpose
+                  : prop.colorChanging
+                    ? "touch with a colored object" + purpose
+                    : "touch with paint or a brush" + purpose,
       );
     }
+    if (prop.hungry && !prop.sleeping) effects.push("eats one loose item of food on contact");
+    if (prop.fed) effects.push("full");
+    if (prop.edible && !prop.fixed) effects.push("edible");
     if (prop.colorChanging && !prop.paint) effects.push("copies a named color by touch");
     if (prop.cleaner) effects.push("removes paint and grime by touch");
     if (prop.painted) effects.push("paint washes off with a sponge");
@@ -914,6 +919,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Feed":
+          parts.push(target + " ate " + names);
+          break;
         case "Clean":
           parts.push(target + " cleaned");
           break;

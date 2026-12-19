@@ -111,6 +111,7 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "biscuit"
     | "canvas"
     | "bat"
     | "slugger"
@@ -498,6 +499,9 @@ for (const group of [
   "shy timid nervous scared frightened fearful skittish cowardly panicked evasive anxious terrified",
   "angry fierce aggressive hostile enraged furious mad grumpy chasing wild vicious mean attacking",
   "curious inquisitive nosy fascinated attentive interested",
+  "fed full satisfied satiated sated well-fed wellfed stuffed",
+  "edible eatable nutritious nourishing snackable",
+  "inedible uneatable nonedible non-edible",
   "hungry starving ravenous famished peckish voracious greedy",
   "playful fun-loving frisky energetic sporty mischievous",
   "independent indifferent uninterested passive neutral",
@@ -668,7 +672,9 @@ for (const group of [
   "sparkly matte",
   "burning icy",
   "flammable fireproof",
-  "loyal shy angry curious hungry playful independent",
+  "loyal shy angry curious playful independent",
+  "hungry fed",
+  "edible inedible",
   "scary gentle",
   "brave cautious",
   "noisy silent",
@@ -836,9 +842,20 @@ export function describe(text: string, selected?: Existing) {
         : has("down")
           ? "down"
           : (base.outlet ?? "right");
-  const mood = has("independent")
+  // Appetite temporarily takes priority. Keep disposition in the phrase
+  // so a friendly pet resumes following the player after its meal.
+  const fed = has("fed");
+  const disposition = has("independent")
     ? undefined
-    : ((["loyal", "shy", "angry", "curious", "hungry", "playful"] as const).find(has) ?? base.mood);
+    : ((["loyal", "shy", "angry", "curious", "playful"] as const).find(has) ?? base.mood);
+  const hungry = has("hungry") || (!fed && disposition === "hungry" && resolved.length <= 60);
+  const mood: Mood | undefined = hungry
+    ? "hungry"
+    : disposition === "hungry"
+      ? undefined
+      : disposition;
+  const edible =
+    !has("inedible") && (has("edible") || (!!base.lure && base.lure !== "toy" && !base.applies));
   const wheels = has("wheeled") || (!!base.wheels && !has("wheel-less"));
   const pace =
     (base.wheels && !wheels ? 0 : base.speed) ||
@@ -1054,7 +1071,10 @@ export function describe(text: string, selected?: Existing) {
     rain: !has("dry") && (has("rainy") || !!base.rain),
     outlet,
     animal: base.animal,
-    seeks: base.seeks,
+    hungry,
+    fed,
+    edible,
+    seeks: fed && base.seeks !== "toy" ? undefined : base.seeks,
     lure: base.lure,
     name: resolved,
     plural: pluralsOnly.has(word.replaceAll("-", " ")),

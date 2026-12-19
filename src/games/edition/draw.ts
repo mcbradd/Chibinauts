@@ -429,6 +429,33 @@ export function painter(c: CanvasRenderingContext2D) {
         y - 2,
       );
     }
+    if (o.hungry || o.fed) {
+      const x = p.x + (o.powerSource || o.needsPower ? 26 : 0);
+      const y = p.y - (Math.abs(Math.cos(angle)) * o.h + Math.abs(Math.sin(angle)) * o.w) / 2 - 16;
+      disk(x, y, 13, ink);
+      disk(x, y, 11, cream);
+      if (o.fed) {
+        path(
+          "#438240",
+          x - 8,
+          y,
+          x - 5,
+          y - 3,
+          x - 1,
+          y + 1,
+          x + 5,
+          y - 6,
+          x + 8,
+          y - 3,
+          x - 1,
+          y + 7,
+        );
+      } else {
+        disk(x - 3, y + 2, 5, red);
+        disk(x + 3, y + 2, 5, red);
+        path("#45863e", x, y - 2, x + 2, y - 8, x + 8, y - 7, x + 5, y - 3);
+      }
+    }
     if (o.mood && !o.animal && !o.art && o.noun !== "bird" && o.noun !== "fish") {
       c.save();
       c.translate(p.x, p.y);
@@ -604,6 +631,20 @@ export function painter(c: CanvasRenderingContext2D) {
         c.restore();
       }
       path("#ffcf58", 0, -9, 4, -3, 0, 5, -4, -3);
+      c.restore();
+      return;
+    }
+    if (o.art === "biscuit") {
+      c.scale(w / 40, h / 22);
+      for (const side of [-1, 1]) {
+        for (const dy of [-4, 4]) {
+          disk(side * 13, dy, 7, ink);
+          disk(side * 13, dy, 5, color);
+        }
+      }
+      box(-13, -6, 26, 12, ink, 3);
+      box(-14, -4, 28, 8, color, 3);
+      for (const dx of [-6, 0, 6]) disk(dx, 0, 1.3, ink);
       c.restore();
       return;
     }

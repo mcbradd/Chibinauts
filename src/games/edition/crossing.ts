@@ -11,6 +11,9 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.hungry && flagTask(idea) === "Feed")
+    return "Eats one loose item of food on contact. Try kibble, fruit or an edible ball.";
+  if (idea.fed) return "Full. Edit with hungry to offer another meal.";
   if (idea.colorChanging && !idea.paint)
     return "Matches a colored object on contact. Try a purple ball. Colorfast stops copying.";
   if (idea.painted && !idea.paint) return "A sponge lifts paint and reveals the original finish.";
@@ -1175,6 +1178,7 @@ export async function play() {
       if (event === "matched")
         say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
+      if (event === "fed") say("Fed! The food is gone. Add hungry to feed it again.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");
       if (event === "watered") say("Water put out the fire.");
