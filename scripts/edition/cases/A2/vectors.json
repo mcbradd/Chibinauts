@@ -1,0 +1,1922 @@
+{
+  "C1": {
+    "content": "dcc69ed2295d6d9da1ed5c5b707b219f4ccdf402faca7a34d26c7616323d4b31",
+    "credit": {
+      "author": "Integrator",
+      "source": "synthetic A2",
+      "terms": "fixture only"
+    },
+    "evidence": 4,
+    "fileManifest": "30a522c79da03112d1008041ec99a596b3a83c42d05a6c0bd7d8ad1b3a652f4a",
+    "packet": "C1.v1",
+    "pages": [
+      {
+        "name": "boards",
+        "sha256": "22b289a1abf0aaf03bfc8001429991ae5bca3372a48b42c57f21410fcb6d7d90",
+        "text": "ferry:out,return"
+      },
+      {
+        "name": "catalogue",
+        "sha256": "898bb2230adc51312f7234660366819722336096e70742ab18631aa8b7df56e7",
+        "text": "17=reed;2048=heron"
+      },
+      {
+        "name": "plates",
+        "sha256": "a1b1dc0150b3206b24fc08b348466e51d86b93d7e168d9b6ff78ba9d4e6a0c41",
+        "text": "0100ff80"
+      },
+      {
+        "name": "presentation",
+        "sha256": "bbbd0cfa00e936f828a9464f3dcf5f5e7975c2d16204e9aa2f026e9000d0858b",
+        "text": "boat:bell"
+      },
+      {
+        "name": "receivers",
+        "sha256": "b018ac46f62306c69909e6ea95a9a63be36946e2341b2adf0684e55bb439c1e6",
+        "text": "pin:iron"
+      },
+      {
+        "name": "rules",
+        "sha256": "00386b404567af148a3b8b51b3f7462233be040ebb9e6efd4c2f240a1300a8dc",
+        "text": "one-crossing"
+      }
+    ],
+    "receipt": "ceb0fde3b923f6956ebd3f62cc4a811098e9a0a44d2b3addb73970b9a55c97f7",
+    "refs": {
+      "direction": 1,
+      "form": 4294967295,
+      "lane": 65535,
+      "operation": 65535,
+      "part": 70000,
+      "sense": 17
+    },
+    "registry": {
+      "aliases": [
+        {
+          "name": "crane-bird",
+          "sense": 2048
+        }
+      ],
+      "blocks": [
+        {
+          "first": 1,
+          "overflow": [65535],
+          "owner": 1
+        }
+      ],
+      "entries": [
+        {
+          "id": 1,
+          "key": "press-m01",
+          "owner": 1,
+          "retired": false,
+          "space": "brief"
+        },
+        {
+          "id": 4294967295,
+          "key": "wing",
+          "owner": 1,
+          "retired": false,
+          "space": "form"
+        },
+        {
+          "id": 65535,
+          "key": "canal",
+          "owner": 1,
+          "retired": false,
+          "space": "lane"
+        },
+        {
+          "id": 65535,
+          "key": "lift",
+          "owner": 1,
+          "retired": false,
+          "space": "operation"
+        },
+        {
+          "id": 70000,
+          "key": "hinge",
+          "owner": 1,
+          "retired": false,
+          "space": "part"
+        },
+        {
+          "id": 17,
+          "key": "reed",
+          "owner": 1,
+          "retired": false,
+          "space": "sense"
+        },
+        {
+          "id": 35,
+          "key": "retired",
+          "owner": 1,
+          "retired": true,
+          "space": "sense"
+        },
+        {
+          "id": 2048,
+          "key": "heron",
+          "owner": 1,
+          "retired": false,
+          "space": "sense"
+        },
+        {
+          "id": 65535,
+          "key": "otter",
+          "owner": 1,
+          "retired": false,
+          "space": "sense"
+        }
+      ],
+      "withdrawn": []
+    },
+    "release": {
+      "app": "0.1.2",
+      "build": "11.1",
+      "catalog": "press-v1",
+      "data": "data-v1",
+      "engine": "@dimforge/rapier2d-deterministic-compat@0.21.0",
+      "protocol": "edition-v1",
+      "receipt": "proof-v1",
+      "rights": "credits-v1",
+      "room": "gtfm-edition-v1-",
+      "rules": "rules-v1",
+      "save": "gtfm-edition-save-v1",
+      "sha": "0123456789abcdef0123456789abcdef01234567",
+      "source": "origins-v1",
+      "survey": "survey-v1",
+      "time": "2026-12-19T00:00:00.000Z"
+    },
+    "sample": {
+      "comparison": "M1|17|bait|lever|depart",
+      "eligible": true,
+      "grant": {
+        "confirmation": 10002,
+        "id": 10001,
+        "original": "1376f9a98683a03a14f967d3a27bf343bb690149482944b7ab34ee7007825123",
+        "owner": 44
+      },
+      "id": 1,
+      "kind": "swap",
+      "proof": "2b238d41cf7a549bf503c6a5e4f089c19ee7f6d74ba638ffbe01455012700e00",
+      "slug": "press-m01"
+    },
+    "seed": 4294967295,
+    "streams": {
+      "atlas": 0,
+      "behavior": 0,
+      "bots": 0,
+      "decoration": 1,
+      "relationships": 0,
+      "terrain": 0
+    }
+  },
+  "C2": {
+    "actions": [1],
+    "actuators": ["recoil"],
+    "attacks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "baseCue": 200,
+    "basePart": 100,
+    "channelMask": 3,
+    "cuts": [],
+    "dimensionsMm": [1200, 400],
+    "effects": [
+      {
+        "cue": 201,
+        "need": "clear rim",
+        "operation": 11,
+        "part": 101,
+        "trait": "wide",
+        "visible": "broader landing"
+      },
+      {
+        "cue": 202,
+        "need": "nearby iron",
+        "operation": 12,
+        "part": 102,
+        "trait": "magnetic",
+        "visible": "pin draws in"
+      },
+      {
+        "cue": 203,
+        "need": "strike",
+        "operation": 13,
+        "part": 103,
+        "trait": "noisy",
+        "visible": "wider wake radius"
+      },
+      {
+        "cue": 204,
+        "need": "water",
+        "operation": 14,
+        "part": 104,
+        "trait": "floating",
+        "visible": "supports rider"
+      }
+    ],
+    "evidence": 4,
+    "exclusions": ["blocked head"],
+    "form": 9,
+    "hulls": [
+      {
+        "boundsMm": [-600, -200, 600, 200],
+        "shape": "box"
+      }
+    ],
+    "identity": {
+      "alias": "snare",
+      "noun": "snare drum",
+      "sound": "snare tap",
+      "visible": "rider rises"
+    },
+    "marks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "massG": 4000,
+    "material": "spring membrane",
+    "mutedMarks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "needs": ["downward strike"],
+    "operations": [[11, 1], [12, 1], [13, 1], [14, 1]],
+    "packet": "C2.v1",
+    "profile": {
+      "base": [800, 0, 1200, 0],
+      "changes": [[11, 400, 0, 0, 0], [12, 0, 150, 0, 0], [13, 0, 0, 1800, 0], [14, 0, 0, 0, 2000]],
+      "probeMm": 500
+    },
+    "readings": {
+      "Index": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      },
+      "Workshop": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      },
+      "presentation": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      },
+      "rules": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      }
+    },
+    "rig": [1],
+    "sense": 7,
+    "signals": [
+      {
+        "actor": 4,
+        "channel": "bell",
+        "contributors": [51, 52],
+        "emitter": 21,
+        "end": 122,
+        "id": 1,
+        "incident": 41,
+        "onset": 120,
+        "owner": 3,
+        "pitch": "low",
+        "receiver": 31,
+        "signal": "score"
+      },
+      {
+        "actor": 3,
+        "channel": "bell",
+        "contributors": [53],
+        "emitter": 22,
+        "end": 122,
+        "id": 2,
+        "incident": 41,
+        "onset": 120,
+        "owner": 4,
+        "pitch": "low",
+        "receiver": 31,
+        "signal": "score"
+      },
+      {
+        "actor": 2,
+        "channel": "bell",
+        "contributors": [54],
+        "emitter": 23,
+        "end": 122,
+        "id": 3,
+        "incident": 42,
+        "onset": 120,
+        "owner": null,
+        "pitch": "middle",
+        "receiver": 32,
+        "signal": "score"
+      },
+      {
+        "actor": 5,
+        "channel": "bell",
+        "contributors": [55],
+        "emitter": 24,
+        "end": 122,
+        "id": 4,
+        "incident": 43,
+        "onset": 120,
+        "owner": 1,
+        "pitch": "high",
+        "receiver": 33,
+        "signal": "score"
+      },
+      {
+        "actor": 6,
+        "channel": "bell",
+        "contributors": [56],
+        "emitter": 25,
+        "end": 122,
+        "id": 5,
+        "incident": 44,
+        "onset": 120,
+        "owner": 2,
+        "pitch": "middle",
+        "receiver": 34,
+        "signal": "score"
+      },
+      {
+        "actor": 1,
+        "channel": "bell",
+        "contributors": [57],
+        "emitter": 26,
+        "end": 122,
+        "id": 6,
+        "incident": 45,
+        "onset": 120,
+        "owner": 6,
+        "pitch": "low",
+        "receiver": 35,
+        "signal": "score"
+      },
+      {
+        "actor": 4,
+        "channel": "bell",
+        "contributors": [58],
+        "emitter": 21,
+        "end": 127,
+        "id": 7,
+        "incident": 41,
+        "onset": 125,
+        "owner": 3,
+        "pitch": "low",
+        "receiver": 31,
+        "signal": "score"
+      },
+      {
+        "actor": 3,
+        "channel": "bell",
+        "contributors": [59],
+        "emitter": 22,
+        "end": 128,
+        "id": 8,
+        "incident": 41,
+        "onset": 126,
+        "owner": 4,
+        "pitch": "low",
+        "receiver": 31,
+        "signal": "score"
+      },
+      {
+        "actor": 2,
+        "channel": "bell",
+        "contributors": [60],
+        "emitter": 23,
+        "end": 129,
+        "id": 9,
+        "incident": 42,
+        "onset": 127,
+        "owner": null,
+        "pitch": "middle",
+        "receiver": 32,
+        "signal": "score"
+      },
+      {
+        "actor": 1,
+        "channel": "material",
+        "contributors": [61],
+        "emitter": 29,
+        "end": 122,
+        "id": 10,
+        "incident": 46,
+        "onset": 120,
+        "owner": 5,
+        "pitch": null,
+        "receiver": 39,
+        "signal": "chatter"
+      },
+      {
+        "actor": 1,
+        "channel": "material",
+        "contributors": [62],
+        "emitter": 29,
+        "end": 127,
+        "id": 11,
+        "incident": 46,
+        "onset": 125,
+        "owner": 5,
+        "pitch": null,
+        "receiver": 39,
+        "signal": "chatter"
+      }
+    ],
+    "sockets": [
+      {
+        "pointMm": [0, 200],
+        "role": 1
+      }
+    ],
+    "stamps": 1,
+    "version": 1,
+    "views": {
+      "Index": [11, 12, 13, 14],
+      "Workshop": [11, 12, 13, 14],
+      "presentation": [11, 12, 13, 14],
+      "rules": [11, 12, 13, 14]
+    }
+  },
+  "C3": {
+    "base": "A",
+    "board": 1,
+    "cargo": {
+      "mark": "G",
+      "seat": 3
+    },
+    "contest": 4,
+    "evidence": 4,
+    "lanes": [
+      {
+        "from": "EMa",
+        "id": 1,
+        "oneWay": false,
+        "steps": 1,
+        "to": "EMl",
+        "toll": 0
+      },
+      {
+        "from": "EMl",
+        "id": 2,
+        "oneWay": false,
+        "steps": 1,
+        "to": "EMd",
+        "toll": 0
+      },
+      {
+        "from": "EMa",
+        "id": 3,
+        "oneWay": false,
+        "steps": 1,
+        "to": "EMs",
+        "toll": 0
+      },
+      {
+        "from": "EMs",
+        "id": 4,
+        "oneWay": false,
+        "steps": 1,
+        "to": "EMd",
+        "toll": 0
+      },
+      {
+        "from": "ESa",
+        "id": 36,
+        "oneWay": true,
+        "steps": 2,
+        "to": "EMa",
+        "toll": 1
+      },
+      {
+        "from": "EMd",
+        "id": 37,
+        "oneWay": false,
+        "steps": 1,
+        "to": "EMw",
+        "toll": 0
+      },
+      {
+        "from": "EMl",
+        "id": 38,
+        "oneWay": false,
+        "steps": 1,
+        "to": "EMw",
+        "toll": 0
+      }
+    ],
+    "length": 12,
+    "lift": {
+      "loads": [2, 1],
+      "next": "C",
+      "occupants": [2, 4],
+      "old": "B",
+      "punches": [3, 4]
+    },
+    "maker": 4,
+    "opening": {
+      "board": 1,
+      "bodies": [
+        ["wheel", 35000, -3000, "feeding-spill"],
+        ["log", 40000, -2000, "floating"],
+        ["fork", 50000, -2200, "near"],
+        ["raft", 60000, -2000, "moored"],
+        ["beaver", 55000, -5500, "seeks-twig-or-shelter"],
+        ["twig", 53000, -5800, "dry"],
+        ["claw-hammer", 64000, -1600, "downstream"],
+        ["stop", 53000, -2500, "engaged"]
+      ],
+      "content": "dcc69ed2295d6d9da1ed5c5b707b219f4ccdf402faca7a34d26c7616323d4b31",
+      "dependencies": [
+        ["flume", "log", "drift"],
+        ["log", "fork", "strike"],
+        ["fork", "raft", "divert"],
+        ["wheel", "spill", "feed"],
+        ["spill", "twig", "soak"],
+        ["twig", "beaver", "collect"],
+        ["beaver", "stop", "dislodge"],
+        ["claw-hammer", "stop", "pull"],
+        ["stop", "fork", "release"]
+      ],
+      "edits": [],
+      "encounter": "B",
+      "gates": [
+        ["entrance", 0, 0, true, [-2000, 0, 2000, 3000]],
+        ["exit", 120000, 0, true, [118000, 0, 122000, 3000]]
+      ],
+      "gauge": {
+        "initial": 0,
+        "missing": "inactive",
+        "off": 45,
+        "on": 60,
+        "target": "fork",
+        "unit": "degrees"
+      },
+      "kit": "G",
+      "pair": 2,
+      "plate": "M1",
+      "revision": 1,
+      "road": {
+        "envelope": [-435, -115, 120435, 1315],
+        "margin": 100,
+        "ticks": 1500,
+        "trace": "M1-B-G-2/shoulder"
+      },
+      "seed": 4294967295,
+      "site": "EMl",
+      "streams": {
+        "atlas": 42,
+        "behavior": 32,
+        "bots": 11,
+        "decoration": 7,
+        "relationships": 81,
+        "terrain": 15
+      },
+      "terrainMm": [[-2000, 0], [122000, 0]],
+      "volumesMm": [
+        ["flume", [30000, -5000, 90000, -1000]],
+        ["spill", [50000, -8000, 60000, -5000]]
+      ],
+      "world": "M"
+    },
+    "openingDigest": "46fb194872513d72fac1ba1bf598ed99c16e395b0d16c68531bdc558d1c7d1be",
+    "orders": [
+      {
+        "after": 1,
+        "claim": null,
+        "debit": 0,
+        "endpoint": "ECa",
+        "fares": 1,
+        "legs": [],
+        "mark": "G",
+        "origin": "ECa",
+        "reserved": 0,
+        "seat": 1
+      },
+      {
+        "after": 1,
+        "claim": null,
+        "debit": 0,
+        "endpoint": "EFa",
+        "fares": 1,
+        "legs": [],
+        "mark": "G",
+        "origin": "EFa",
+        "reserved": 0,
+        "seat": 2
+      },
+      {
+        "after": 2,
+        "claim": null,
+        "debit": 0,
+        "endpoint": "ETp",
+        "fares": 2,
+        "legs": [],
+        "mark": "L",
+        "origin": "ETp",
+        "reserved": 0,
+        "seat": 3
+      },
+      {
+        "after": 0,
+        "claim": "flag",
+        "debit": 1,
+        "endpoint": "EMl",
+        "fares": 1,
+        "legs": [
+          {
+            "direction": 1,
+            "lane": 36
+          },
+          {
+            "direction": 1,
+            "lane": 1
+          }
+        ],
+        "mark": "L",
+        "origin": "ESa",
+        "reserved": 1,
+        "seat": 4
+      },
+      {
+        "after": 1,
+        "claim": "A",
+        "debit": 0,
+        "endpoint": "EMw",
+        "fares": 1,
+        "legs": [
+          {
+            "direction": 1,
+            "lane": 37
+          }
+        ],
+        "mark": "S",
+        "origin": "EMd",
+        "reserved": 0,
+        "seat": 5
+      },
+      {
+        "after": 1,
+        "claim": "B",
+        "debit": 0,
+        "endpoint": "EMw",
+        "fares": 1,
+        "legs": [
+          {
+            "direction": 1,
+            "lane": 38
+          }
+        ],
+        "mark": "S",
+        "origin": "EMl",
+        "reserved": 0,
+        "seat": 6
+      }
+    ],
+    "originalStarts": ["EMa", "EFb", "ETw", "ESb", "EYw", "EBb"],
+    "otherReceivers": [],
+    "packet": "C3.v1",
+    "pending": {
+      "family": "A",
+      "seat": 5
+    },
+    "played": "B",
+    "power": {
+      "bits": "MOBTCFYS",
+      "enabled": 216,
+      "fresh": 1,
+      "front": 200,
+      "reserve": 16
+    },
+    "previous": {
+      "family": "B",
+      "seat": 2
+    },
+    "probe": {
+      "before": "EFc",
+      "branches": [
+        {
+          "legs": [1, 2],
+          "pass": [],
+          "views": ["EFc", "EFc", "EFc", "EFc", "EFc", "EFc"]
+        },
+        {
+          "legs": [3, 4],
+          "pass": ["EMs"],
+          "views": ["ESp", "ESp", "ESp", "ESp", "ESp", "ESp"]
+        }
+      ],
+      "changed": "ESp",
+      "endpoint": "EMd",
+      "origin": "EMa",
+      "service": "Depot",
+      "trigger": "EMs"
+    },
+    "receipts": [
+      {
+        "actor": 4,
+        "beneficiary": 4,
+        "cause": "ESa-EMa",
+        "effect": "debit",
+        "ordinal": 1,
+        "tick": 900
+      },
+      {
+        "actor": 3,
+        "beneficiary": 4,
+        "cause": "prior-G",
+        "effect": "cargo",
+        "ordinal": 1,
+        "tick": 901
+      },
+      {
+        "actor": 2,
+        "beneficiary": 4,
+        "cause": "prior-B",
+        "effect": "consume",
+        "ordinal": 2,
+        "tick": 901
+      },
+      {
+        "actor": 4,
+        "beneficiary": 4,
+        "cause": "EMl",
+        "effect": "flag",
+        "ordinal": 3,
+        "tick": 901
+      },
+      {
+        "actor": 5,
+        "beneficiary": null,
+        "cause": "fan-A",
+        "effect": "pending",
+        "ordinal": 4,
+        "tick": 901
+      },
+      {
+        "actor": 6,
+        "beneficiary": 5,
+        "cause": "seal-5",
+        "effect": "lost",
+        "ordinal": 5,
+        "tick": 901
+      },
+      {
+        "actor": null,
+        "beneficiary": null,
+        "cause": "boom-over-far-channel",
+        "effect": "successor",
+        "ordinal": 1,
+        "tick": 3000
+      },
+      {
+        "actor": 4,
+        "beneficiary": 4,
+        "cause": "finish-15",
+        "effect": "score",
+        "ordinal": 2,
+        "tick": 3000
+      },
+      {
+        "actor": 1,
+        "beneficiary": 1,
+        "cause": "finish",
+        "effect": "fare",
+        "ordinal": 3,
+        "tick": 3000
+      },
+      {
+        "actor": 2,
+        "beneficiary": 2,
+        "cause": "finish",
+        "effect": "fare",
+        "ordinal": 4,
+        "tick": 3000
+      },
+      {
+        "actor": 3,
+        "beneficiary": 3,
+        "cause": "finish",
+        "effect": "fare",
+        "ordinal": 5,
+        "tick": 3000
+      },
+      {
+        "actor": 4,
+        "beneficiary": 4,
+        "cause": "finish",
+        "effect": "fare",
+        "ordinal": 6,
+        "tick": 3000
+      }
+    ],
+    "receiver": {
+      "contact": true,
+      "eligible": true,
+      "holdTicks": 6,
+      "id": 1,
+      "measured": 101,
+      "requiredTicks": 6,
+      "threshold": 100
+    },
+    "rematch": 0,
+    "seal": [3, 4, 5, 6, 1, 2],
+    "sites": [
+      {
+        "district": "C",
+        "id": "ECa",
+        "mark": "G",
+        "service": "none"
+      },
+      {
+        "district": "F",
+        "id": "EFa",
+        "mark": "G",
+        "service": "none"
+      },
+      {
+        "district": "T",
+        "id": "ETp",
+        "mark": "L",
+        "service": "Dispatch"
+      },
+      {
+        "district": "S",
+        "id": "ESa",
+        "mark": "G",
+        "service": "none"
+      },
+      {
+        "district": "M",
+        "id": "EMa",
+        "mark": "G",
+        "service": "none"
+      },
+      {
+        "district": "M",
+        "id": "EMl",
+        "mark": "L",
+        "service": "flag"
+      },
+      {
+        "district": "M",
+        "id": "EMw",
+        "mark": "S",
+        "service": "Workshop"
+      },
+      {
+        "district": "M",
+        "id": "EMs",
+        "mark": "S",
+        "service": "Switch"
+      },
+      {
+        "district": "M",
+        "id": "EMd",
+        "mark": "G",
+        "service": "Depot"
+      }
+    ],
+    "starts": ["EMa", "EFb", "ETw", "ESb", "EYw", "EBb"],
+    "verdict": {
+      "active": true,
+      "base": "C",
+      "delta": 2,
+      "fares": [2, 2, 3, 1, 1, 1],
+      "finishMask": 15,
+      "next": "A",
+      "scores": [0, 0, 0, 2, 0, 0],
+      "tick": 3000,
+      "value": 65
+    },
+    "votes": [4, 2, 2],
+    "winner": "G",
+    "workshops": [
+      {
+        "receiver": 1,
+        "site": "EMw",
+        "winner": {
+          "family": "A",
+          "seat": 5
+        }
+      }
+    ]
+  },
+  "C4": {
+    "attacks": [1, 2, 3, 4],
+    "bindingSeat": 6,
+    "command": {
+      "bindingGeneration": 6,
+      "contest": 1,
+      "epoch": 2,
+      "inputRevision": 11,
+      "intendedTick": 134,
+      "intent": {
+        "action": "amend",
+        "expectedRevision": 5,
+        "kind": "stamp",
+        "operation": 3,
+        "request": 44,
+        "socket": 2,
+        "target": {
+          "contest": 1,
+          "generation": 3,
+          "slot": 8
+        },
+        "value": 1
+      },
+      "match": 17,
+      "phase": "Run",
+      "phaseRevision": 7,
+      "sequence": 8,
+      "timingEpoch": 4
+    },
+    "current": {
+      "ref": {
+        "contest": 1,
+        "generation": 3,
+        "slot": 8
+      },
+      "revision": 5
+    },
+    "deck": {
+      "acquiredAt": 116,
+      "attached": ["rider", "held tool", "grip", "load"],
+      "attachments": [
+        {
+          "generation": 2,
+          "offsetMm": [0, 20],
+          "role": "rider",
+          "tick": 120,
+          "worldMm": [800, 520]
+        },
+        {
+          "generation": 2,
+          "offsetMm": [10, 20],
+          "role": "held tool",
+          "tick": 120,
+          "worldMm": [810, 520]
+        },
+        {
+          "generation": 2,
+          "offsetMm": [20, 20],
+          "role": "grip",
+          "tick": 120,
+          "worldMm": [820, 520]
+        },
+        {
+          "generation": 2,
+          "offsetMm": [30, 20],
+          "role": "load",
+          "tick": 120,
+          "worldMm": [830, 520]
+        }
+      ],
+      "missedFrame": 121,
+      "predictedAt": 115,
+      "presentationRevision": 3,
+      "recoveredAt": 122,
+      "ref": {
+        "contest": 1,
+        "generation": 2,
+        "slot": 1
+      },
+      "releaseTick": 121,
+      "sampleTick": 120,
+      "staleOffsetMs": 100,
+      "stillAttached": false,
+      "transformMm": [800, 500]
+    },
+    "event": {
+      "actor": 4,
+      "after": 1,
+      "before": 0,
+      "contact": {
+        "impulse": 80,
+        "normal": [0, 1],
+        "pointMm": [800, 500]
+      },
+      "emitter": {
+        "entity": {
+          "contest": 1,
+          "generation": 3,
+          "slot": 8
+        },
+        "socket": 2
+      },
+      "id": {
+        "compositionRevision": 6,
+        "contest": 1,
+        "epoch": 2,
+        "match": 17,
+        "ordinal": 3,
+        "phaseRevision": 7,
+        "tick": 140
+      },
+      "kind": "strike",
+      "operatorAction": 77,
+      "owner": 3,
+      "parents": [
+        {
+          "actor": 6,
+          "kind": "amend",
+          "transfer": 81
+        },
+        {
+          "actor": 4,
+          "kind": "wake",
+          "transfer": 82
+        }
+      ],
+      "reason": "ring",
+      "receiver": {
+        "contest": 1,
+        "generation": 1,
+        "slot": 9
+      },
+      "subject": {
+        "contest": 1,
+        "generation": 3,
+        "slot": 8
+      }
+    },
+    "evidence": 4,
+    "kind": "transfer",
+    "marks": [1, 2, 3, 4],
+    "packet": "C4.v1",
+    "receipt": {
+      "affected": [
+        {
+          "ref": {
+            "contest": 1,
+            "generation": 3,
+            "slot": 8
+          },
+          "revision": 6
+        }
+      ],
+      "delta": -1,
+      "reason": "accepted",
+      "request": 44,
+      "reservation": 0,
+      "state": "applied",
+      "tick": 134
+    },
+    "requiredParents": [81, 82],
+    "retry": {
+      "affected": [
+        {
+          "ref": {
+            "contest": 1,
+            "generation": 3,
+            "slot": 8
+          },
+          "revision": 6
+        }
+      ],
+      "delta": -1,
+      "reason": "accepted",
+      "request": 44,
+      "reservation": 0,
+      "state": "applied",
+      "tick": 134
+    },
+    "signals": [
+      {
+        "channel": "bell",
+        "contributors": [81, 82],
+        "emitter": {
+          "entity": {
+            "contest": 1,
+            "generation": 3,
+            "slot": 8
+          },
+          "socket": 2
+        },
+        "end": 142,
+        "id": 1,
+        "incident": 9,
+        "onset": 140,
+        "pitch": "low",
+        "receiver": {
+          "contest": 1,
+          "generation": 1,
+          "slot": 9
+        },
+        "signal": "score"
+      },
+      {
+        "channel": "bell",
+        "contributors": [81, 82],
+        "emitter": {
+          "entity": {
+            "contest": 1,
+            "generation": 3,
+            "slot": 8
+          },
+          "socket": 2
+        },
+        "end": 147,
+        "id": 2,
+        "incident": 9,
+        "onset": 145,
+        "pitch": "low",
+        "receiver": {
+          "contest": 1,
+          "generation": 1,
+          "slot": 9
+        },
+        "signal": "score"
+      },
+      {
+        "channel": "bell",
+        "contributors": [81, 82],
+        "emitter": {
+          "entity": {
+            "contest": 1,
+            "generation": 3,
+            "slot": 8
+          },
+          "socket": 2
+        },
+        "end": 153,
+        "id": 3,
+        "incident": 9,
+        "onset": 151,
+        "pitch": "low",
+        "receiver": {
+          "contest": 1,
+          "generation": 1,
+          "slot": 9
+        },
+        "signal": "score"
+      },
+      {
+        "channel": "bell",
+        "contributors": [81, 82],
+        "emitter": {
+          "entity": {
+            "contest": 1,
+            "generation": 3,
+            "slot": 8
+          },
+          "socket": 2
+        },
+        "end": 160,
+        "id": 4,
+        "incident": 9,
+        "onset": 158,
+        "pitch": "low",
+        "receiver": {
+          "contest": 1,
+          "generation": 1,
+          "slot": 9
+        },
+        "signal": "score"
+      }
+    ]
+  },
+  "C5": {
+    "aligned": {
+      "D": 120,
+      "H": 6600,
+      "down": 225,
+      "epoch": 7,
+      "guest": 2,
+      "host": 1,
+      "intended": 134,
+      "last": 180,
+      "phase": "Run",
+      "sample": 6675,
+      "tick": 50,
+      "unit": "1/3 ms",
+      "up": 225
+    },
+    "closes": [
+      6600, 6650, 6700, 6750, 6800, 6850, 6900, 6950, 7000, 7050, 7100, 7150, 7200, 7250, 7300,
+      7350, 7400, 7450, 7500, 7550, 7600, 7650, 7700, 7750, 7800, 7850, 7900, 7950
+    ],
+    "cursor": 119,
+    "displacement": 6000,
+    "evidence": 4,
+    "incident": 21,
+    "kind": "stop",
+    "lastGrant": 146,
+    "mask": 63,
+    "notice": 6825,
+    "occupant": {
+      "D": "Jump",
+      "actor": "human",
+      "carry": true,
+      "emergency": false,
+      "laterGap": 121,
+      "seat": 3
+    },
+    "origin": 2219,
+    "packet": "C5.v1",
+    "previousSend": 6550,
+    "requests": [
+      {
+        "at": 13300,
+        "custody": {
+          "deadline": 7300,
+          "delta": 0,
+          "id": 20,
+          "ingress": 6675,
+          "payloadDigest": "7125ca980c36f4084b3c9825508769553bdecbcd3699cbc9367780adca82bfc2",
+          "reservation": 0
+        },
+        "deadline": 7300,
+        "delta": -1,
+        "final": "applied",
+        "id": 20,
+        "ingress": 6675,
+        "payload": "host-A",
+        "price": 1,
+        "retryDelta": 0,
+        "sample": 6675,
+        "seat": 1,
+        "tick": 134,
+        "watchdog": 45675
+      },
+      {
+        "at": 13300,
+        "custody": {
+          "deadline": 7300,
+          "delta": 0,
+          "id": 21,
+          "ingress": 6900,
+          "payloadDigest": "5e15aad31f44e183ab97f452ae031ed75575327e778f224c47aaf82e3dbbaa6c",
+          "reservation": 0
+        },
+        "deadline": 7300,
+        "delta": -1,
+        "final": "applied",
+        "id": 21,
+        "ingress": 6900,
+        "payload": "guest-B",
+        "price": 1,
+        "retryDelta": 0,
+        "sample": 6675,
+        "seat": 2,
+        "tick": 134,
+        "watchdog": 45675
+      }
+    ],
+    "roster": "1c29211f42d1f65d9b1f4ba2fdc50f15b6f3881b0d67b45d46d85ba6ec0b61f6",
+    "sealAt": 7950,
+    "seats": [
+      {
+        "ack": 11001,
+        "digest": "f64551fcd6f07823cb87971cfb91446425da18286b3ab1ef935e0cbd7a69f68a",
+        "gaps": [],
+        "generation": 8,
+        "highWater": 91,
+        "seat": 1,
+        "verified": true
+      },
+      {
+        "ack": 11002,
+        "digest": "3946ca64ff78d93ca61090a437cbb6b3d2ca0d488f5f9ccf3059608368b27693",
+        "gaps": [],
+        "generation": 8,
+        "highWater": 92,
+        "seat": 2,
+        "verified": true
+      },
+      {
+        "ack": 11003,
+        "digest": "43bb00d0ce7790a53b91256b370c887b24791a5539a6fbfb70c5870e8c91ae5d",
+        "gaps": [],
+        "generation": 8,
+        "highWater": 93,
+        "seat": 3,
+        "verified": true
+      },
+      {
+        "ack": 11004,
+        "digest": "ab71fc4c8a1c4d62b9202b36ee7c07dd398a0907a37037bd8c3959d6af573608",
+        "gaps": [],
+        "generation": 8,
+        "highWater": 94,
+        "seat": 4,
+        "verified": true
+      },
+      {
+        "ack": 11005,
+        "digest": "536c351ae15e5f5e3dc37bcc5dea8ab641e70fc0431a088a1d684aef2ebf3e5b",
+        "gaps": [],
+        "generation": 8,
+        "highWater": 95,
+        "seat": 5,
+        "verified": true
+      },
+      {
+        "ack": 11006,
+        "digest": "7d087a2e212c110e851c7b6fdc2853a41e7db1690beef7a9c11b3a26ee77e853",
+        "gaps": [],
+        "generation": 8,
+        "highWater": 96,
+        "seat": 6,
+        "verified": true
+      }
+    ],
+    "timing": {
+      "K": 147,
+      "KClose": 7950,
+      "R": 12600,
+      "ackBefore": 11850,
+      "guestIngress": 6900,
+      "hostIngress": 6675,
+      "nextEpoch": 8,
+      "openNext": 13350,
+      "resolveK": 13950,
+      "resolveStamp": 13300,
+      "resumeD": 12600,
+      "stampClose": 7300
+    },
+    "warning": 9
+  },
+  "C6": {
+    "atlas": {
+      "actions": [
+        {
+          "condition": "only on winning priority, next visit",
+          "forecast": "B if awarded",
+          "generation": 3,
+          "goal": "Load the pan on the next visit",
+          "kind": "Workshop",
+          "offer": "pan B",
+          "site": "M.w",
+          "target": 22,
+          "threat": "Earlier claim can win"
+        },
+        {
+          "condition": "only on winning priority, when high",
+          "forecast": "Glove Bench if awarded",
+          "generation": 5,
+          "goal": "Change the Water chute",
+          "kind": "Set",
+          "offer": "Set Glove Bench",
+          "site": "M.s",
+          "target": 23,
+          "threat": "Earlier claim can win"
+        },
+        {
+          "condition": "only on winning priority, when high",
+          "forecast": "Cured Steps if awarded",
+          "generation": 5,
+          "goal": "Keep the Water chute",
+          "kind": "Keep",
+          "offer": "Keep Cured Steps",
+          "site": "M.s",
+          "target": 24,
+          "threat": "Earlier claim can win"
+        }
+      ],
+      "board": "The Hanging Line",
+      "free": ["B.s", "M.s"],
+      "lanes": [
+        {
+          "from": "B.s",
+          "steps": 1,
+          "to": "M.s",
+          "toll": 0,
+          "waived": false
+        },
+        {
+          "from": "M.s",
+          "steps": 1,
+          "to": "M.w",
+          "toll": 0,
+          "waived": false
+        }
+      ],
+      "origin": "B.s",
+      "sites": [
+        {
+          "district": "Bell Cavern",
+          "id": "B.s",
+          "mark": "Sail",
+          "name": "Split Hammer",
+          "service": "Switch"
+        },
+        {
+          "district": "Millwater",
+          "id": "M.s",
+          "mark": "Sail",
+          "name": "Twin Pipes",
+          "service": "Switch"
+        },
+        {
+          "district": "Millwater",
+          "id": "M.w",
+          "mark": "Sail",
+          "name": "Axle Room",
+          "service": "Workshop"
+        }
+      ],
+      "words": {
+        "expiry": "{arrival} · {mark} · {claim}",
+        "flag": "Automatic flag",
+        "none": "No claim",
+        "timeout": "Timeout · {origin} → {arrival} · {price} Fare · {mark} · {claim}"
+      }
+    },
+    "atlasDigest": "0c04f77630d7c32190cc5951ca478bbbe82e4336743d9ad24ba24f4a85aad166",
+    "controls": {
+      "ack": 899,
+      "action": "send",
+      "actual": {
+        "binding": 4,
+        "price": 1,
+        "revision": 8,
+        "target": 22
+      },
+      "armed": 898,
+      "current": "pad",
+      "execution": 898,
+      "fresh": true,
+      "guard": 896,
+      "held": false,
+      "navigate": null,
+      "paint": 896,
+      "presented": {
+        "binding": 4,
+        "price": 1,
+        "revision": 8,
+        "target": 22
+      },
+      "previous": "touch",
+      "ready": 895,
+      "release": 897,
+      "sends": 1
+    },
+    "evidence": 4,
+    "exit": {
+      "applied": false,
+      "close": 90,
+      "composing": true,
+      "dispatches": 1,
+      "force": false,
+      "fresh": 47,
+      "heldAtOpen": true,
+      "lateCallbacks": 0,
+      "missingClosure": true,
+      "nextRevision": 4,
+      "open": 45,
+      "release": 46,
+      "restoredFocus": "Route",
+      "revision": 3,
+      "revoked": true,
+      "uncertainty": 0,
+      "warningAt": 15
+    },
+    "expired": {
+      "action": "Travel",
+      "addedSteps": 0,
+      "arrival": "Twin Pipes",
+      "at": 900,
+      "automaticEvents": [],
+      "claim": "No claim",
+      "district": "Millwater",
+      "floorTouches": [],
+      "mark": "Sail",
+      "offer": null,
+      "priceFare": 0,
+      "public": "Twin Pipes · Sail · No claim",
+      "reason": "timeout",
+      "remainingFare": 2,
+      "reserved": 0,
+      "route": ["B.s", "M.s"],
+      "spent": 0,
+      "steps": 1,
+      "submittedWord": false,
+      "tolls": 0,
+      "unfinishedWord": "retained locally"
+    },
+    "fallback": {
+      "addedSteps": 0,
+      "arrival": "Twin Pipes",
+      "automaticEvents": [],
+      "board": "The Hanging Line",
+      "claim": "No claim",
+      "district": "Millwater",
+      "floorTouches": [],
+      "mark": "Sail",
+      "offer": null,
+      "priceFare": 0,
+      "published": "before input",
+      "route": ["B.s", "M.s"],
+      "steps": 1,
+      "tolls": 0
+    },
+    "outcomes": [
+      {
+        "delta": 0,
+        "request": 31,
+        "reserved": 0,
+        "state": "pending"
+      },
+      {
+        "delta": 0,
+        "request": 31,
+        "reserved": 1,
+        "state": "locked"
+      },
+      {
+        "delta": -1,
+        "request": 31,
+        "reserved": 0,
+        "state": "paid"
+      }
+    ],
+    "packet": "C6.v1",
+    "publicBeforeReveal": {
+      "sealedMask": 2
+    },
+    "quote": {
+      "action": "Lock",
+      "addedSteps": 1,
+      "after": 1,
+      "arrival": "Axle Room",
+      "automaticEvents": [],
+      "before": 2,
+      "binding": 4,
+      "condition": "only on winning priority, next visit",
+      "deadline": 899,
+      "district": "Millwater",
+      "floorTouches": [],
+      "generation": 3,
+      "mark": "Sail",
+      "offer": "pan B",
+      "owner": 2,
+      "priceFare": 1,
+      "revision": 7,
+      "route": ["B.s", "M.s", "M.w"],
+      "target": 22,
+      "tolls": 0,
+      "waivers": 0
+    },
+    "refusal": {
+      "claim": null,
+      "debit": 0,
+      "draft": "retained locally",
+      "editable": true,
+      "reason": "receiver changed",
+      "recovery": "review quote",
+      "reserved": 0,
+      "vote": null
+    },
+    "retryDelta": 0,
+    "travelOnly": {
+      "addedSteps": 1,
+      "after": 1,
+      "arrival": "Axle Room",
+      "automaticEvents": [],
+      "before": 2,
+      "condition": null,
+      "deadline": 899,
+      "district": "Millwater",
+      "draft": "retained locally",
+      "floorTouches": [],
+      "locked": false,
+      "mark": "Sail",
+      "next": "Lock",
+      "offer": null,
+      "priceFare": 1,
+      "revision": 8,
+      "route": ["B.s", "M.s", "M.w"],
+      "spent": 0,
+      "tolls": 0,
+      "waivers": 0
+    },
+    "view": {
+      "clock": "running",
+      "device": "touch",
+      "focus": "Lock",
+      "forecast": "B if awarded",
+      "goal": "Load the pan on the next visit",
+      "held": [],
+      "inputRevision": 3,
+      "inventoryFare": 2,
+      "maker": 1,
+      "neighbors": ["Review", "Travel only"],
+      "optionalProse": false,
+      "phase": "Orders",
+      "phaseRevision": 10,
+      "publicClaims": [],
+      "returnStack": ["Route"],
+      "role": "scout",
+      "scrollKey": "M.w",
+      "seat": 2,
+      "threat": "Earlier claim can win",
+      "timeout": "Timeout · Split Hammer → Twin Pipes · 0 Fare · Sail · No claim"
+    }
+  },
+  "bell": {
+    "evidence": 4,
+    "kind": "bell",
+    "packet": "C4.v1",
+    "result": {
+      "attacks": [101, 102, 103],
+      "brackets": [],
+      "captions": [101, 102, 103],
+      "difference": 15,
+      "gaps": [30, 45],
+      "marks": [101, 102, 103],
+      "mastery": true,
+      "name": "15-forward-sleep",
+      "next": "done",
+      "page": true,
+      "progress": [1, 2, 3],
+      "result": "mastery",
+      "sleeper": "asleep"
+    },
+    "take": {
+      "delivery": [3, 2, 1, 1],
+      "name": "15-forward-sleep",
+      "score": [[120, "L"], [150, "M"], [195, "H"]],
+      "sources": [
+        {
+          "channel": "sound",
+          "contributors": [201, 301],
+          "damping": 4,
+          "emitter": 51,
+          "end": 121,
+          "energy": 16,
+          "id": 1,
+          "incident": 7,
+          "loss": 2,
+          "onset": 120,
+          "operator": 4,
+          "ordinal": 80,
+          "owner": 3,
+          "pitch": "L",
+          "received": 10,
+          "receiver": 20,
+          "response": "goal",
+          "signal": 101,
+          "striker": 61,
+          "struckPart": 700,
+          "threshold": 10,
+          "tick": 120
+        },
+        {
+          "channel": "sound",
+          "contributors": [202, 302],
+          "damping": 4,
+          "emitter": 52,
+          "end": 151,
+          "energy": 16,
+          "id": 2,
+          "incident": 7,
+          "loss": 2,
+          "onset": 150,
+          "operator": 4,
+          "ordinal": 79,
+          "owner": 3,
+          "pitch": "M",
+          "received": 10,
+          "receiver": 20,
+          "response": "goal",
+          "signal": 102,
+          "striker": 62,
+          "struckPart": 701,
+          "threshold": 10,
+          "tick": 150
+        },
+        {
+          "channel": "sound",
+          "contributors": [203, 303],
+          "damping": 4,
+          "emitter": 53,
+          "end": 196,
+          "energy": 16,
+          "id": 3,
+          "incident": 7,
+          "loss": 2,
+          "onset": 195,
+          "operator": 4,
+          "ordinal": 78,
+          "owner": 3,
+          "pitch": "H",
+          "received": 10,
+          "receiver": 20,
+          "response": "goal",
+          "signal": 103,
+          "striker": 63,
+          "struckPart": 702,
+          "threshold": 10,
+          "tick": 195
+        }
+      ],
+      "wake": null
+    }
+  },
+  "command": {
+    "command": {
+      "bindingGeneration": 6,
+      "contest": 1,
+      "epoch": 2,
+      "inputRevision": 11,
+      "intendedTick": 134,
+      "intent": {
+        "edges": [
+          {
+            "action": "Jump",
+            "id": 1,
+            "pressed": true
+          }
+        ],
+        "held": 3,
+        "kind": "motion",
+        "x": -127,
+        "y": 127
+      },
+      "match": 17,
+      "phase": "Run",
+      "phaseRevision": 7,
+      "sequence": 8,
+      "timingEpoch": 4
+    },
+    "evidence": 4,
+    "kind": "command",
+    "packet": "C4.v1"
+  },
+  "lock": {
+    "balance": 1,
+    "claim": "lost",
+    "debit": 1,
+    "editable": false,
+    "epoch": 7,
+    "evidence": 4,
+    "fare": 1,
+    "generation": 8,
+    "ingress": 45599,
+    "intact": true,
+    "kind": "lock",
+    "mark": "Sail",
+    "match": 1,
+    "offer": "Workshop",
+    "originalDeadline": 45600,
+    "packet": "C5.v1",
+    "proposed": ["S.b", "S.l", "S.w"],
+    "quote": 7,
+    "receipt": "locked",
+    "remaining": 0,
+    "request": 32,
+    "reserved": 1,
+    "retryDebit": 0,
+    "seat": 2,
+    "tick": 899
+  },
+  "save": {
+    "accepted": [1, 3],
+    "bindings": [1, 2, 3, 4, 5, 6],
+    "branch": 18,
+    "common": "Orders",
+    "content": "dcc69ed2295d6d9da1ed5c5b707b219f4ccdf402faca7a34d26c7616323d4b31",
+    "cpu": [2, 4, 5, 6],
+    "debits": 0,
+    "epoch": 7,
+    "evidence": 4,
+    "fares": 4,
+    "host": 3,
+    "humans": [1, 3, 5],
+    "kind": "save",
+    "locks": [],
+    "mode": "replay",
+    "oldCues": 0,
+    "packet": "C5.v1",
+    "pages": [
+      {
+        "page": 1,
+        "sha256": "2b3fdf05c4dda454998927370bf2cf20b0c17bcf1e3d3f294a550e341033ed61",
+        "text": "opening"
+      },
+      {
+        "page": 2,
+        "sha256": "2ba137ba3df58ba75a42ea2c4bab76a4e3f03d04b93ec4d37e83671e2d3dd973",
+        "text": "arrival"
+      },
+      {
+        "page": 3,
+        "sha256": "4e686af7bdcc5ae005a247624fd8c7283257c2514f6b3ad2ff5d4cb6d95196e6",
+        "text": "terminal"
+      }
+    ],
+    "parent": 17,
+    "partialLock": 45,
+    "remaining": 900,
+    "reserved": 0,
+    "root": "1a7740ac58a2422a83d4770dfddfc0ed5fb11df4e1d1e563d3cf285e1b9664f3",
+    "save": "gtfm-edition-save-v1",
+    "tick": 0
+  },
+  "snapshot": {
+    "evidence": 4,
+    "frame": {
+      "ack": 24,
+      "bindings": [[1, 4], [2, 5], [3, 6], [4, 7], [5, 8], [6, 9]],
+      "budgets": [2, 3, 2, 3, 2, 2],
+      "conditions": ["gripping", "awake"],
+      "deadline": 2400,
+      "finishMask": 2,
+      "phase": "Run",
+      "poses": [[7, 2, 2048, 1024], [8, 1, 1024, 1024]],
+      "presentationRevision": 10,
+      "scores": [0, 0, 0, 0, 0, 0],
+      "supports": [[1, 7, 2]],
+      "tick": 200,
+      "windows": [[199, 201]]
+    },
+    "kind": "snapshot",
+    "ledger": {
+      "boardDigest": "b429d76bd1e4586b8df72eb030e55f50f69010437944bf7e380d736adfc96ba4",
+      "compositionDigest": "8c65b0e6f5e1053ffcab18c028af352009f40f031a80245aea9b1af5a20cd4cf",
+      "delta": 3,
+      "gauge": "open",
+      "maker": 2,
+      "observed": [
+        [42, 2, 1, 7, 8, 10, 1],
+        [42, 2, 1, 7, 8, 63, 1],
+        [42, 2, 1, 7, 8, 90, 1],
+        [42, 2, 1, 7, 8, 91, 1],
+        [42, 2, 1, 7, 8, 92, 1],
+        [42, 2, 1, 7, 8, 93, 1],
+        [42, 2, 1, 7, 8, 95, 1]
+      ],
+      "opening": 5,
+      "outcomes": [0, 1, 0, 1, 0, 1],
+      "totals": [0, 3, 0, 0, 0, 0],
+      "travel": [1, 2, 3, 4, 5, 6]
+    },
+    "packet": "C4.v1",
+    "warning": {
+      "D": 300,
+      "F": 312,
+      "actor": "human",
+      "closure": [
+        {
+          "control": 3,
+          "cutoff": 313,
+          "direction": "none",
+          "edge": "jump",
+          "generation": 9,
+          "highWater": 104,
+          "ingress": 311,
+          "inputRevision": 5,
+          "occupied": true,
+          "proved": true,
+          "tick": 300
+        },
+        {
+          "control": 3,
+          "cutoff": 314,
+          "direction": "right",
+          "edge": "steer",
+          "generation": 9,
+          "highWater": 105,
+          "ingress": 312,
+          "inputRevision": 5,
+          "occupied": true,
+          "proved": true,
+          "tick": 301
+        }
+      ],
+      "control": 3,
+      "controls": ["jump", "steer"],
+      "coverage": 5,
+      "direction": "right",
+      "display": {
+        "allowance": 12,
+        "at": 240,
+        "control": 3,
+        "coverage": 5,
+        "generation": 9,
+        "incident": 85,
+        "inputRevision": 5,
+        "revision": 4,
+        "seat": 6,
+        "support": [1, 7, 2]
+      },
+      "displayed": true,
+      "force": true,
+      "generation": 9,
+      "handbackAt": 314,
+      "incident": 85,
+      "incidentEnd": 313,
+      "inputRevision": 5,
+      "interrupted": false,
+      "joint": true,
+      "last": 301,
+      "lead": 12,
+      "lossAt": null,
+      "pulses": [[221, 1], [222, 2]],
+      "resumed": true,
+      "revalidatedAt": 312,
+      "revision": 4,
+      "seat": 6,
+      "support": [1, 7, 2],
+      "synced": true,
+      "unobscured": true,
+      "visible": [240, 301]
+    }
+  }
+}

@@ -1,0 +1,879 @@
+{
+  "bellInputs": "4a3872626de6f811882d64d929ec2b7a9e25ee775eb791262c2675f2279cb224",
+  "bellOutputs": "f84a2629479723fce4901cff9ecba18a6e309f913cec06b2ba1f376c3fa3203a",
+  "effects": "91a69cf6f186a8717bb919e7e2ff95b8237c068fccc88ff29721e2a15cc25cb8",
+  "packets": [
+    {
+      "fixtures": [
+        {
+          "bytes": 2740,
+          "name": "C1",
+          "sha256": "700a7488afb35db084e3623c399bdef5cd4bc4bd52825bc2fbee938aa53b3e94"
+        }
+      ],
+      "members": [
+        {
+          "consumer": "registry",
+          "id": "A2.C1.Integrator",
+          "input": "senses",
+          "inputSHA256": "5224af015f3241355d799e9c657989d047fa04a52ca5985b572736cf9048fbcc",
+          "owner": "Integrator",
+          "path": "tests/unit/edition/A2.C1.Integrator/proposal.json",
+          "project": "reversed",
+          "refusals": 11,
+          "sha256": "1e55b1b51f4cd226992748384c6114f505dc68fbc5408ff38bf13ec8a2a26c56",
+          "value": [2048, 17]
+        },
+        {
+          "consumer": "release",
+          "id": "A2.C1.Librarian",
+          "input": "prior",
+          "inputSHA256": "83a9492145379ef30b6ed20b0ba23499141e8cd76d4362a9adc7cd8c26d8ed7e",
+          "owner": "Librarian",
+          "path": "scripts/edition/cases/A2.C1.Librarian/proposal.json",
+          "project": "reservation",
+          "refusals": 26,
+          "sha256": "e3c808583628a697d81f959b2943f505519c5fb45b9b08909d056cece3501d7b",
+          "value": {
+            "comparisonHash": "3e02ab4f75e4dcbf8ba3c3bf6a61af8cbe44f810b8c481a08df1d59f046f772c",
+            "grant": "reserve-weir-017",
+            "receipt": "weir-public-proof-r1"
+          }
+        },
+        {
+          "consumer": "Press",
+          "id": "A2.C1.PressEditor",
+          "input": "replacement",
+          "inputSHA256": "1a9ae0650789163f64d17f6b95de2cf47048de5251f22fabe7a79a94b17ff04e",
+          "owner": "PressEditor",
+          "path": "tests/unit/edition/A2.C1.PressEditor/proposal.json",
+          "project": "changed.reason",
+          "refusals": 9,
+          "sha256": "64760ff64c20ac61f2b5d6a79bd3d9b5542b043d75696749f9c459a358e8d9e0",
+          "value": "fresh-proof-required"
+        }
+      ],
+      "owner": "Integrator",
+      "packet": "C1.v1",
+      "requires": []
+    },
+    {
+      "fixtures": [
+        {
+          "bytes": 3519,
+          "name": "C2",
+          "sha256": "cb1d223daf95e9e71a5c6c6fc7224365b734e577e1087190b1fb85e5b307c41d"
+        }
+      ],
+      "members": [
+        {
+          "consumer": "recipe",
+          "id": "A2.C2.Lexicographer",
+          "input": "operations",
+          "inputSHA256": "0c9df172cfd8137094c71472b9811875c0aa74bdd4a3699510c2a0f759aed6c6",
+          "owner": "Lexicographer",
+          "path": "tests/unit/edition/A2.C2.Lexicographer/proposal.json",
+          "project": "projections.Index.0",
+          "refusals": 13,
+          "sha256": "0a0bae4d9709f055e15f8180ce0478b3edc5ae3615bdd20b3682d179a00f26a4",
+          "value": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]]
+        },
+        {
+          "consumer": "presentation",
+          "id": "A2.C2.ArtTools",
+          "input": "bench",
+          "inputSHA256": "3364520e90ab37d4221f3107456db8dfceb44620eb99550814b90c4feeec622f",
+          "owner": "ArtTools",
+          "path": "tests/unit/edition/A2.C2.ArtTools/proposal.json",
+          "project": "discarded",
+          "refusals": 10,
+          "sha256": "0d8cc8b02a96dbdf7e4dd3c15aba647492ea0f0bac6108cf086866da2b7e9210",
+          "value": [22]
+        },
+        {
+          "consumer": "sound",
+          "id": "A2.C2.Matter",
+          "input": "pulses",
+          "inputSHA256": "684c2abce08c66cd92b238323da689dc7958f24474276e8c8d3ab74f1513df6f",
+          "owner": "Matter",
+          "path": "tests/unit/edition/A2.C2.Matter/proposal.json",
+          "project": "materialTicks",
+          "refusals": 8,
+          "sha256": "be289aa120dc94ddbbd353840c903503b3c0139c692281aa9ed94fc40cd8678a",
+          "value": [[120], [160, 166], [200, 207]]
+        },
+        {
+          "consumer": "rules",
+          "id": "A2.C2.Session",
+          "input": "owner",
+          "inputSHA256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "owner": "Session",
+          "path": "tests/unit/edition/A2.C2.Session/proposal.json",
+          "project": "credit",
+          "refusals": 5,
+          "sha256": "f1304a5e2442223e97e49ac5273c090c7ca92550c5e5a9b2300247e6f5cd5e34",
+          "value": {
+            "actor": 4,
+            "owner": 3,
+            "parents": [81, 82]
+          }
+        },
+        {
+          "consumer": "sound",
+          "id": "A2.C2.Mix",
+          "input": "repeats",
+          "inputSHA256": "17a7fcafc87539aaf840407281cd795e7a6b314a7ac30afaa9b1e2b6a2866cf6",
+          "owner": "Mix",
+          "path": "tests/unit/edition/A2.C2.Mix/proposal.json",
+          "project": "secondAttack",
+          "refusals": 4,
+          "sha256": "4b213adc7ca6cc38b2cf58a66ac98c8126f76ea856d3fc74f73190afc191c61b",
+          "value": [false, true, true, true, true, true, true, true, true]
+        },
+        {
+          "consumer": "Workshop",
+          "id": "A2.C2.Layout",
+          "input": "recipe",
+          "inputSHA256": "0cb29b038d188f76309f2e8389e7696ee2e9d6691761b259877156265128c788",
+          "owner": "Layout",
+          "path": "tests/unit/edition/A2.C2.Layout/proposal.json",
+          "project": "publicCredit",
+          "refusals": 6,
+          "sha256": "b3e3a0b4517a89ba91fb186f6a2a04d7a80c093b15a48ee475a67184842a1e61",
+          "value": {
+            "amended": 6,
+            "movedPin": "bill",
+            "printed": 3,
+            "woke": 4
+          }
+        },
+        {
+          "consumer": "presentation",
+          "id": "A2.C2.Spark",
+          "input": "strikes",
+          "inputSHA256": "c2e18c8118303b074c113b6091ae79c51683a0ea5ec6dea972b72d62d036a09b",
+          "owner": "Spark",
+          "path": "tests/unit/edition/A2.C2.Spark/proposal.json",
+          "project": "attacks.3",
+          "refusals": 4,
+          "sha256": "24a1458e6504396fa31a754ea5429d88e55b6d55eb95acd61b846f7bdacfea7d",
+          "value": [1, 2, 3, 4, 5, 6]
+        },
+        {
+          "consumer": "Index",
+          "id": "A2.C2.Director",
+          "input": "attribution",
+          "inputSHA256": "42b6abb05563e5642eb08a1072f25a225595bc3afd79e2cb896ab33b44577000",
+          "owner": "Director",
+          "path": "tests/unit/edition/A2.C2.Director/proposal.json",
+          "project": "preservedCauses",
+          "refusals": 6,
+          "sha256": "80b2702b9e525678d16172b113864ae98a659c8a36918a1f3dd21ffec24166e3",
+          "value": [[2, 3], [2, 3], []]
+        }
+      ],
+      "owner": "Integrator",
+      "packet": "C2.v1",
+      "requires": ["C1.v1"]
+    },
+    {
+      "fixtures": [
+        {
+          "bytes": 5376,
+          "name": "C3",
+          "sha256": "7912a8dbaf8d28d7f27cec599053a95bfb5d13744123ac2b61bb274a9a581bc6"
+        }
+      ],
+      "members": [
+        {
+          "consumer": "Atlas",
+          "id": "A2.C3.Survey",
+          "input": "pairs.0",
+          "inputSHA256": "cb0891b95de01d051159d7b98b9636acdb24b856555d2e09d4bebc9449b02762",
+          "owner": "Survey",
+          "path": "tests/unit/edition/A2.C3.Survey/proposal.json",
+          "project": "branches.0.1.passages",
+          "refusals": 15,
+          "sha256": "ff9b4233bdf985237f711594f3359afed93e17a752738e1fb7feeda99bc2fda6",
+          "value": ["EMs"]
+        },
+        {
+          "consumer": "session",
+          "id": "A2.C3.Atlas",
+          "input": "ledger",
+          "inputSHA256": "59c84507ec80a0422f3636f281d2e2c900a6e3bb7a927e89ef105654b17e7aab",
+          "owner": "Atlas",
+          "path": "tests/unit/edition/A2.C3.Atlas/proposal.json",
+          "project": "ledger.debits",
+          "refusals": 21,
+          "sha256": "2b0691c37a9c286c31303b14d2af0e3053ca0cc281e7d875744e8e3dbf798016",
+          "value": [0, 0, 0, 1, 0, 0]
+        },
+        {
+          "consumer": "worker",
+          "id": "A2.C3.Habitat",
+          "input": "level",
+          "inputSHA256": "c2c651b74dd60d4418f5fc86d86b13c43dd7e3f7ff6a8501cb0ab6003616f7b5",
+          "owner": "Habitat",
+          "path": "tests/unit/edition/A2.C3.Habitat/proposal.json",
+          "project": "opening.digest",
+          "refusals": 23,
+          "sha256": "bdf2f892d77efc9d8dee0569c331a5c0e51333a150f8cc4a428ff4c577f57097",
+          "value": "c2c651b74dd60d4418f5fc86d86b13c43dd7e3f7ff6a8501cb0ab6003616f7b5"
+        },
+        {
+          "consumer": "Workshop",
+          "id": "A2.C3.Receiver",
+          "input": "bench",
+          "inputSHA256": "34d18e9c4ee94712310b2ac33e3f9b6d2f04621272418a2490f6d191ca03db3d",
+          "owner": "Receiver",
+          "path": "tests/unit/edition/A2.C3.Receiver/proposal.json",
+          "project": "authority",
+          "refusals": 20,
+          "sha256": "48998a030ed7d5186c1b8eb32752b724e530706b53440a6f1c9705a4d18758ff",
+          "value": [true, true, false, false, false, false, false, true, true, false, false]
+        },
+        {
+          "consumer": "map",
+          "id": "A2.C3.Cartographer",
+          "input": "floors",
+          "inputSHA256": "42c9f82c0f10bbc795ce12c300d7c8214923790fd0ccea7a1e7c64807540c9ea",
+          "owner": "Cartographer",
+          "path": "tests/unit/edition/A2.C3.Cartographer/proposal.json",
+          "project": "final",
+          "refusals": 11,
+          "sha256": "0afe137afa9c9d774bfa45e9594fa4bc2bb2f43513d02213a8c89c4dceb4a37d",
+          "value": {
+            "mark": "L",
+            "next": null,
+            "spent": 1
+          }
+        }
+      ],
+      "owner": "Integrator",
+      "packet": "C3.v1",
+      "requires": ["C1.v1", "C2.v1"]
+    },
+    {
+      "fixtures": [
+        {
+          "bytes": 2985,
+          "name": "C4",
+          "sha256": "cd2dc1b82d72c4fe169ddcb0aa093064b4b32324f1936f13bfb253123ae7edd5"
+        },
+        {
+          "bytes": 1304,
+          "name": "bell",
+          "sha256": "23752235c06ff1e1f9d8c62b6e2e45e33187bf0bbd9be0a12d47096f23a3e541"
+        },
+        {
+          "bytes": 317,
+          "name": "command",
+          "sha256": "effb7e1dd0ce982a90ab63847d389da16a6ea9b52a199744aaabc37286fcb7b3"
+        },
+        {
+          "bytes": 1742,
+          "name": "snapshot",
+          "sha256": "826d2d212352820319fcb534c45db013ca111b486ea65b0ac0fd68cde4a97616"
+        }
+      ],
+      "members": [
+        {
+          "consumer": "authority",
+          "id": "A2.C4.Mechanic",
+          "input": "warning",
+          "inputSHA256": "86a0df5c9618eaa669f8bf9e5a173212babd2672ad4e9b84c2f3573b94d1b9c5",
+          "owner": "Mechanic",
+          "path": "tests/unit/edition/A2.C4.Mechanic/proposal.json",
+          "project": "closure.through",
+          "refusals": 33,
+          "sha256": "b58a2dd184fd42857bace9fe0b523d5da395fbd22b294cbd77ccc34b076c3199",
+          "value": 301
+        },
+        {
+          "consumer": "worker",
+          "id": "A2.C4.Session",
+          "input": "command",
+          "inputSHA256": "ab36da66bc8f4d22065f06f2bffebdc56febff1296ef1b6ab31618f1a09d05ea",
+          "owner": "Session",
+          "path": "tests/unit/edition/A2.C4.Session/proposal.json",
+          "project": "final",
+          "refusals": 8,
+          "sha256": "1e2286db4784b5b7a43b8244351c47ddcfdfa68285cae378c1f200050ab39b39",
+          "value": {
+            "affected": [
+              {
+                "ref": {
+                  "contest": 1,
+                  "generation": 3,
+                  "slot": 8
+                },
+                "revision": 6
+              }
+            ],
+            "delta": -1,
+            "reason": "accepted",
+            "request": 44,
+            "reservation": 0,
+            "state": "applied",
+            "tick": 134
+          }
+        },
+        {
+          "consumer": "worker",
+          "id": "A2.C4.Matter",
+          "input": "contacts",
+          "inputSHA256": "3c9b37295c3a7a9b9be5161d039b047f1e894ec6081aa6934e5d77998897e00b",
+          "owner": "Matter",
+          "path": "tests/unit/edition/A2.C4.Matter/proposal.json",
+          "project": "withoutSupport",
+          "refusals": 19,
+          "sha256": "8e3c4cfa5c605bab310b5eaecc5f2368ad14002babd623745b2e103b58c14c8b",
+          "value": {
+            "credit": [],
+            "observed": [111, 113]
+          }
+        },
+        {
+          "consumer": "sound",
+          "id": "A2.C4.Mix",
+          "input": "bell",
+          "inputSHA256": "d27e6e4548fde8d84f50193b4c38188585fe2f5c107ee8ceeadf05c962e43c48",
+          "owner": "Mix",
+          "path": "tests/unit/edition/A2.C4.Mix/proposal.json",
+          "project": "heardOrder",
+          "refusals": 8,
+          "sha256": "3807181d6d956216325eb4a9d11439482d6037bb14b14865e09d5fa8801edf31",
+          "value": [2, 1, 3]
+        },
+        {
+          "consumer": "UI",
+          "id": "A2.C4.Layout",
+          "input": "chain",
+          "inputSHA256": "dc7b3c73e0ab666de8051aa2f8a9ff8da18c9dec717e1a13b03a4ff6eefa45aa",
+          "owner": "Layout",
+          "path": "tests/unit/edition/A2.C4.Layout/proposal.json",
+          "project": "missingSupport",
+          "refusals": 10,
+          "sha256": "6cb9a01ccdc73bd3ef08a0d91196bb51a48549b0c5b8c96b033b074b09bb10e1",
+          "value": {
+            "blockRequiredScoreProof": true,
+            "connectors": [],
+            "extraAttacks": 0,
+            "retain": ["freeze", "cross"],
+            "supportCredit": null
+          }
+        },
+        {
+          "consumer": "rejoin",
+          "id": "A2.C4.Rooms",
+          "input": "chain",
+          "inputSHA256": "026b9679100296ec3a47d284b5b3f6c465cc205b89f1a3d5a0f382b098d05399",
+          "owner": "Rooms",
+          "path": "tests/unit/edition/A2.C4.Rooms/proposal.json",
+          "project": "recovered",
+          "refusals": 25,
+          "sha256": "649eabc3d0632b6c86ecc51b20e3b52b1899ed19d13eb9b54634dc4f96f9439e",
+          "value": {
+            "actor": 4,
+            "amender": 6,
+            "emitter": [8, 2],
+            "head": "bd",
+            "onsets": [150, 155],
+            "owner": 3,
+            "path": [30, 31, 32],
+            "replayAwards": 0,
+            "replayCues": 0,
+            "scores": [150, 155],
+            "strikes": [33, 34]
+          }
+        },
+        {
+          "consumer": "grants",
+          "id": "A2.C4.Wire",
+          "input": "takes",
+          "inputSHA256": "e87a49c6c5ca09779d2350d32941ab4d12d2a5237e7f313d1484926b03da0e71",
+          "owner": "Wire",
+          "path": "tests/unit/edition/A2.C4.Wire/proposal.json",
+          "project": "ordinary",
+          "refusals": 25,
+          "sha256": "0311d1e40971c1a001af8a9e4933b9f1df82c5e069d774704ab3fa140144c6b1",
+          "value": [true, false, true, false, false, false, false]
+        },
+        {
+          "consumer": "worker",
+          "id": "A2.C4.Safety",
+          "input": "controls",
+          "inputSHA256": "72eb97f56a0bc17ca84b0b23f47968714cc14060e1dff3ae60a75f9faa57eb61",
+          "owner": "Safety",
+          "path": "tests/unit/edition/A2.C4.Safety/proposal.json",
+          "project": "response",
+          "refusals": 18,
+          "sha256": "4d5a4f0fa051a40e2f3099a9b82cd236ef4706795f4f33e1d649082ad87b1fc5",
+          "value": "Jump/Right"
+        },
+        {
+          "consumer": "view",
+          "id": "A2.C4.Animator",
+          "input": "deck",
+          "inputSHA256": "75ad0782bc5894bbbca25e7381d7bfb86328114c21b83cfc9d4f358f77eeb9c2",
+          "owner": "Animator",
+          "path": "tests/unit/edition/A2.C4.Animator/proposal.json",
+          "project": "posed.0",
+          "refusals": 8,
+          "sha256": "35526e0c947527636723a535f26275f6e1b0b3e3b0c8f4528d964fe7373d443c",
+          "value": ["rider", 120, 4, 9, 4000, 2200]
+        },
+        {
+          "consumer": "view",
+          "id": "A2.C4.Spark",
+          "input": "effects",
+          "inputSHA256": "91a69cf6f186a8717bb919e7e2ff95b8237c068fccc88ff29721e2a15cc25cb8",
+          "owner": "Spark",
+          "path": "tests/unit/edition/A2.C4.Spark/proposal.json",
+          "project": "budget",
+          "refusals": 6,
+          "sha256": "fc71f66f5f0efb1ffd97e88fa4190b9a5b7ff7b36b25b83561f852cca16ef6c7",
+          "value": {
+            "boardPixels": 131072,
+            "fieldPixels": 524288,
+            "letterPixels": 262144
+          }
+        },
+        {
+          "consumer": "art",
+          "id": "A2.C4.Director",
+          "input": "effects",
+          "inputSHA256": "91a69cf6f186a8717bb919e7e2ff95b8237c068fccc88ff29721e2a15cc25cb8",
+          "owner": "Director",
+          "path": "tests/unit/edition/A2.C4.Director/proposal.json",
+          "project": "releaseChain",
+          "refusals": 13,
+          "sha256": "014e0708fd60a7963409764725671d99671ad32f7e6365cfd0bfd70e156b6e7d",
+          "value": [2, 3, 4, 5]
+        },
+        {
+          "consumer": "goals",
+          "id": "A2.C4.Mission",
+          "input": "bell.trials",
+          "inputSHA256": "4a3872626de6f811882d64d929ec2b7a9e25ee775eb791262c2675f2279cb224",
+          "owner": "Mission",
+          "path": "tests/unit/edition/A2.C4.Mission/proposal.json",
+          "project": "bell.trials.2.progress",
+          "refusals": 15,
+          "sha256": "ed701c9b32326e4997133ad2291ad5f3137aeffefe111a63820417e812329f83",
+          "value": [0, 0]
+        },
+        {
+          "consumer": "goals",
+          "id": "A2.C4.Dispatch-B",
+          "input": "bell.trials",
+          "inputSHA256": "4a3872626de6f811882d64d929ec2b7a9e25ee775eb791262c2675f2279cb224",
+          "owner": "Dispatch-B",
+          "path": "tests/unit/edition/A2.C4.Dispatch-B/proposal.json",
+          "project": "bell.trials.17.result",
+          "refusals": 13,
+          "sha256": "6088d7c126773935c1101cb88e25bfc20a64c4a21a02fd68532b49772d043f43",
+          "value": "wake"
+        }
+      ],
+      "owner": "Integrator",
+      "packet": "C4.v1",
+      "requires": ["C1.v1", "C2.v1", "C3.v1"]
+    },
+    {
+      "fixtures": [
+        {
+          "bytes": 2501,
+          "name": "C5",
+          "sha256": "817ee53da812df698498e9175c6608a5c6aacab7117c31dafc50a79a263dafd9"
+        },
+        {
+          "bytes": 366,
+          "name": "lock",
+          "sha256": "3940360453a198e8d3cf80dc7c3d62f769772ca7f1ad8f49270e6f73d0d4852f"
+        },
+        {
+          "bytes": 800,
+          "name": "save",
+          "sha256": "8f1dce6073d0e54f3d777e9f22393c44aa1c091105ef8f34159e74bdd5a43983"
+        }
+      ],
+      "members": [
+        {
+          "consumer": "replay",
+          "id": "A2.C5.Session",
+          "input": "branch",
+          "inputSHA256": "86ddc5f42b2780d6843ccf427139fb66788ff2eceda19959ee2a948135d41b1b",
+          "owner": "Session",
+          "path": "tests/unit/edition/A2.C5.Session/proposal.json",
+          "project": "replay.partial",
+          "refusals": 11,
+          "sha256": "89cb61a18d7684588369ff979ac7184fd3d6de715d360b6ab314d4e0261ab428",
+          "value": {
+            "fares": 1,
+            "locks": 0,
+            "remaining": 900,
+            "reserved": 0,
+            "restart": "Orders",
+            "tick": 0
+          }
+        },
+        {
+          "consumer": "room",
+          "id": "A2.C5.Rooms",
+          "input": "aligned",
+          "inputSHA256": "86270573a8ebe399b33a281c557aeca014f2a457e3bfa48c9935861a4720f0ed",
+          "owner": "Rooms",
+          "path": "tests/unit/edition/A2.C5.Rooms/proposal.json",
+          "project": "aligned.K",
+          "refusals": 47,
+          "sha256": "d4ee3e8cbc3acb859df48d496f6d75e30f43bbbb59c024148e88bf375350a73a",
+          "value": 147
+        },
+        {
+          "consumer": "storage",
+          "id": "A2.C5.Vault",
+          "input": "journey",
+          "inputSHA256": "fec66112a3597f5b3568dfbe12c650335d46ae77cf30a44d4a82f817e3e31e8e",
+          "owner": "Vault",
+          "path": "tests/unit/edition/A2.C5.Vault/proposal.json",
+          "project": "replay.settled",
+          "refusals": 10,
+          "sha256": "f2b3ae9d3c7b8b929b0c6bf6bbbd497ad3e4de17b290d55ec7de54cd831f1e79",
+          "value": {
+            "balance": 4,
+            "debit": 0,
+            "depotIncome": 1,
+            "duplicateDepotIncome": 0,
+            "location": "M.d",
+            "opening": "qualified-field-17",
+            "phase": "make",
+            "settlementId": "journey-match-42-contest-24"
+          }
+        },
+        {
+          "consumer": "grants",
+          "id": "A2.C5.Wire",
+          "input": "aligned",
+          "inputSHA256": "86270573a8ebe399b33a281c557aeca014f2a457e3bfa48c9935861a4720f0ed",
+          "owner": "Wire",
+          "path": "tests/unit/edition/A2.C5.Wire/proposal.json",
+          "project": "aligned.resolveStamp",
+          "refusals": 42,
+          "sha256": "65ba8b342e52e5f590f26ef40633726384eb8f6229e2b0d7504f4a2fcd6a5956",
+          "value": 13300
+        },
+        {
+          "consumer": "room",
+          "id": "A2.C5.Safety",
+          "input": "offer",
+          "inputSHA256": "5fc64d45cd4271e2a3774eb931174511eb113b7741ab2ba6337409d70e45a649",
+          "owner": "Safety",
+          "path": "tests/unit/edition/A2.C5.Safety/proposal.json",
+          "project": "authorizedCountPerTake",
+          "refusals": 26,
+          "sha256": "3e28cc023889801db864cfd0a10e076bc4f08fc5855a66c88d758816c76b12b7",
+          "value": 1
+        },
+        {
+          "consumer": "view",
+          "id": "A2.C5.Animator",
+          "input": "stop",
+          "inputSHA256": "af6ce3de02d62bda46554fda768b42b27ef6891b9de1c4e03ff3ccb34d6ecd50",
+          "owner": "Animator",
+          "path": "tests/unit/edition/A2.C5.Animator/proposal.json",
+          "project": "motion",
+          "refusals": 10,
+          "sha256": "719ec4dbfd4e126433f4bdc9838759bdcbc2a360866c70862b5c010c62b65ab1",
+          "value": {
+            "at": 120,
+            "first": 121,
+            "frozenThrough": 120,
+            "lastInput": 2399,
+            "remaining": 23
+          }
+        },
+        {
+          "consumer": "view",
+          "id": "A2.C5.Spark",
+          "input": "archive",
+          "inputSHA256": "a2ddabc7907238d3d8d389457f6fd21529e800ad99f549f3cf02dc52630ee547",
+          "owner": "Spark",
+          "path": "tests/unit/edition/A2.C5.Spark/proposal.json",
+          "project": "reconstructionBytes",
+          "refusals": 6,
+          "sha256": "bc4a2a312d34bbd0aa2071b1d930a5798a9db913d9ce640a283455843f1010ab",
+          "value": 388864
+        },
+        {
+          "consumer": "rejoin",
+          "id": "A2.C5.Decisions",
+          "input": "order",
+          "inputSHA256": "157b52ae08c31cee64bedd2706a6f2ac28ca1a023100dc510500079d29d23890",
+          "owner": "Decisions",
+          "path": "tests/unit/edition/A2.C5.Decisions/proposal.json",
+          "project": "paid",
+          "refusals": 5,
+          "sha256": "eb3857691342871dfcfead7d6a1e43cc66f67f33ea178519d159286d9a445a39",
+          "value": {
+            "balance": 0,
+            "claim": null,
+            "debit": 1,
+            "flag": false,
+            "reason": "Travel only",
+            "request": 42,
+            "reserved": 0,
+            "route": ["S.b", "S.l", "S.w"],
+            "vote": "Sail"
+          }
+        },
+        {
+          "consumer": "rejoin",
+          "id": "A2.C5.Conductor",
+          "input": "replay",
+          "inputSHA256": "908d40cff2bc161c0e87d81b039f086684eb08da672e85ec7c84d1c56e8d93e0",
+          "owner": "Conductor",
+          "path": "tests/unit/edition/A2.C5.Conductor/proposal.json",
+          "project": "restore",
+          "refusals": 8,
+          "sha256": "11fb05b706f0951f54b21f05645ae0e46ae08e6d7b16a2e2bc8b121ae9fa5777",
+          "value": {
+            "acceptedControls": [[3, 71], [4, 71]],
+            "common": ["reveal", 71, [3, 4], [1, 2, 5, 6]],
+            "corruptPage": ["keep prior recap", "retry"],
+            "partialReplay": ["Orders", 0, 0, 0],
+            "replayed": ["Journey", "recorded routes", 1, 1],
+            "settledReplay": ["Arrival", "same opening", 0, 0],
+            "shortRejoin": [4, "Resume", 42, "reserved", 1, 0],
+            "staleEpoch": "refuse"
+          }
+        }
+      ],
+      "owner": "Integrator",
+      "packet": "C5.v1",
+      "requires": ["C1.v1", "C3.v1", "C4.v1"]
+    },
+    {
+      "fixtures": [
+        {
+          "bytes": 4310,
+          "name": "C6",
+          "sha256": "a9e8b5e26b91f02d0406f850a5e82c017155b34c9ca381ee61bb323e0580d5ba"
+        }
+      ],
+      "members": [
+        {
+          "consumer": "UI",
+          "id": "A2.C6.Decisions",
+          "input": "direct",
+          "inputSHA256": "eba80ceb05a6aab78a40746cc81176479f8153d307329e60b57192299d9d19ae",
+          "owner": "Decisions",
+          "path": "tests/unit/edition/A2.C6.Decisions/proposal.json",
+          "project": "direct",
+          "refusals": 6,
+          "sha256": "b7b5dd96dca2ef32b541f5921713661b607429998e8ab359fccc66e31b067583",
+          "value": {
+            "closeExclusive": 900,
+            "consumeRelease": true,
+            "debit": 0,
+            "draft": "hovering load",
+            "prompt": "Confirm again",
+            "sends": 0,
+            "timeout": "free default"
+          }
+        },
+        {
+          "consumer": "input",
+          "id": "A2.C6.Hands",
+          "input": "quote",
+          "inputSHA256": "3704283a3ff36ebb44079124cc8fe5e0a10cfb2e9a691d1d0c045aeddde4dc27",
+          "owner": "Hands",
+          "path": "tests/unit/edition/A2.C6.Hands/proposal.json",
+          "project": "cases.direct",
+          "refusals": 7,
+          "sha256": "d8ba299bca582573dd26323b92c733f4bb07e7396778fdde27d62aba490de350",
+          "value": [
+            "trip selected",
+            "ready",
+            "Confirm again",
+            "release required",
+            "timeout, published free route"
+          ]
+        },
+        {
+          "consumer": "UI",
+          "id": "A2.C6.Session",
+          "input": "edges",
+          "inputSHA256": "f774d84948c83698aa535b426a9f52e5a1b5f9d89c3c7a78726214072b0246bc",
+          "owner": "Session",
+          "path": "tests/unit/edition/A2.C6.Session/proposal.json",
+          "project": "dispatch",
+          "refusals": 11,
+          "sha256": "b3d0477f57c4f3a49c1471f988d7253a6fe84f720369d2a2c193ea79c4fc2a8a",
+          "value": {
+            "afterRelease": "send",
+            "desktop": "send",
+            "expired": "expired",
+            "held": "release first",
+            "navigateThenConfirm": "send",
+            "repeat": "await original",
+            "staleBinding": "review binding",
+            "stalePrice": "review price",
+            "staleRevision": "review revision",
+            "staleTarget": "review target",
+            "switchDirect": "confirm again"
+          }
+        },
+        {
+          "consumer": "UI",
+          "id": "A2.C6.Rooms",
+          "input": "stamp",
+          "inputSHA256": "2e9ac467ed23863adc84099d960ffeed1cd2b6be2a59d44e4f2b1c5331fa8463",
+          "owner": "Rooms",
+          "path": "tests/unit/edition/A2.C6.Rooms/proposal.json",
+          "project": "stamp",
+          "refusals": 24,
+          "sha256": "97f132af17a170a88d4ea72a930479bd04a0e2780eb9fd6531534367837ec211",
+          "value": {
+            "adjustedPaint": 875,
+            "at": 13300,
+            "custodyDelta": 0,
+            "custodyPaint": 475,
+            "delta": -1,
+            "finals": 1,
+            "grossPaint": 6875,
+            "id": 21,
+            "private": true,
+            "states": ["Sent · awaiting receipt", "Received · waits for play", "applied"],
+            "tick": 134
+          }
+        },
+        {
+          "consumer": "UI",
+          "id": "A2.C6.Vault",
+          "input": "lock",
+          "inputSHA256": "00705ce019b38c19cc2b6f7449e826c892e635eb2fa4c0ca2b9033ee803a29b6",
+          "owner": "Vault",
+          "path": "tests/unit/edition/A2.C6.Vault/proposal.json",
+          "project": "travelOnly",
+          "refusals": 9,
+          "sha256": "a7b1615d6e2b675a47ac59dd447f08bd5a0edc3d5de989da593ab5c641a210c3",
+          "value": {
+            "fare": 1,
+            "locked": false,
+            "offer": null,
+            "quoteRevision": 19,
+            "route": ["S.b", "S.l", "S.w"]
+          }
+        },
+        {
+          "consumer": "UI",
+          "id": "A2.C6.Conductor",
+          "input": "pending",
+          "inputSHA256": "4775a53e4102ed6eef895d84fea7032bdfb5a7984a5d62e13d8c3f3de2f9ea7b",
+          "owner": "Conductor",
+          "path": "tests/unit/edition/A2.C6.Conductor/proposal.json",
+          "project": "emergency",
+          "refusals": 9,
+          "sha256": "5d1d063a29c011ad87b4dedcd89375ef9566f26c7ae4bab3aa242bfd171cd96d",
+          "value": {
+            "displacedFocus": "restore legal target",
+            "draft": "local review",
+            "executeAt": 120,
+            "exit": "Back to play",
+            "focus": "movement",
+            "freshMovement": ["Jump", 54],
+            "heldDispatch": 0,
+            "lateCallbacks": "discard",
+            "lateRelease": "cleanup only",
+            "missingClosure": "stop and verify",
+            "revoked": "block force",
+            "spend": 0
+          }
+        },
+        {
+          "consumer": "input",
+          "id": "A2.C6.Scribe",
+          "input": "switch",
+          "inputSHA256": "7ad8226864ffa9b818be3ba1ed4c21cf8acf0d55642c5e366f0f7125cf08dc85",
+          "owner": "Scribe",
+          "path": "tests/unit/edition/A2.C6.Scribe/proposal.json",
+          "project": "switch.commitment.direct",
+          "refusals": 19,
+          "sha256": "35f3ca8b64a37b6d69ceae7957121ab6e8597b37780e320d14b0bfe9407954d2",
+          "value": {
+            "acceptedOn": ["authority-arrival"],
+            "dispatchedOn": ["fresh-confirmation"],
+            "route": "locked"
+          }
+        },
+        {
+          "consumer": "view",
+          "id": "A2.C6.Lens",
+          "input": "orders",
+          "inputSHA256": "a4a4405d77c9d99a3141a12cde553d18c16f63ad505c3968b6c833064cd278d4",
+          "owner": "Lens",
+          "path": "tests/unit/edition/A2.C6.Lens/proposal.json",
+          "project": "expiry.noRequest.journey",
+          "refusals": 13,
+          "sha256": "9e1926ab84874717f08477eee13a2f02781493f914e2062ebc252853ef3b3fd7",
+          "value": {
+            "automatic": ["Cracked Summit flag bid"],
+            "faresLeft": 1,
+            "mark": "Leaf",
+            "optional": [],
+            "passage": [],
+            "privateOfferSubmitted": false,
+            "route": ["Windbreak", "Cracked Summit"],
+            "spend": 0,
+            "steps": 1,
+            "unfinishedWord": "retained privately",
+            "wordSubmitted": false
+          }
+        },
+        {
+          "consumer": "view",
+          "id": "A2.C6.Layout",
+          "input": "fallback",
+          "inputSHA256": "2c6f101f2bd3d48bee02df5fdf27e818fcaaa421837e3e4ca44b7b6af1238e87",
+          "owner": "Layout",
+          "path": "tests/unit/edition/A2.C6.Layout/proposal.json",
+          "project": "expired",
+          "refusals": 14,
+          "sha256": "e490af688a4a5f1f744be4366f1919ccbc6954883aed070d5799002f47648d2c",
+          "value": {
+            "action": "Travel",
+            "addedSteps": 0,
+            "arrival": "Twin Pipes",
+            "at": 900,
+            "automaticEvents": [],
+            "claim": "No claim",
+            "district": "Millwater",
+            "floorTouches": [],
+            "mark": "Sail",
+            "offer": null,
+            "priceFare": 0,
+            "public": "Twin Pipes · Sail · No claim",
+            "reason": "timeout",
+            "remainingFare": 2,
+            "reserved": 0,
+            "route": ["B.s", "M.s"],
+            "spent": 0,
+            "steps": 1,
+            "submittedWord": false,
+            "tolls": 0,
+            "unfinishedWord": "retained locally"
+          }
+        }
+      ],
+      "owner": "Integrator",
+      "packet": "C6.v1",
+      "requires": ["C1.v1", "C2.v1", "C3.v1", "C4.v1", "C5.v1"]
+    }
+  ],
+  "proposals": "0aadce869351648e51b8026e0ebd4e824bd390c235c46456347340d1171830a5",
+  "revision": 4,
+  "sourcePack": "4ad4099bf73978fe6578cae6a53aedd0951d1bfbf3cd4f8faf6173f2ae41ee50",
+  "timing": "83c30cdeb948c7083d87f138e61d195ddcbfd7b3e0950b18c5315a495c56c371"
+}
