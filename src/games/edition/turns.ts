@@ -119,7 +119,7 @@ export function localTurns(
             : prop.cooksTo
               ? "cook" + purpose
               : prop.hungry
-                ? "offer food" + purpose
+                ? "offer " + prop.meal + purpose
                 : flagTask(prop) === "Clean"
                   ? "clean with a sponge" + purpose
                   : prop.colorChanging
@@ -129,7 +129,8 @@ export function localTurns(
     }
     if (prop.hungry && !prop.sleeping) effects.push("eats one loose item of food on contact");
     if (prop.fed) effects.push("full");
-    if (prop.edible && !prop.fixed) effects.push("edible");
+    if (prop.edible && !prop.fixed)
+      effects.push(prop.flavor ? "edible · " + prop.flavor : "edible");
     if (prop.colorChanging && !prop.paint) effects.push("copies a named color by touch");
     if (prop.cleaner) effects.push("removes paint and grime by touch");
     if (prop.painted) effects.push("paint washes off with a sponge");
@@ -252,7 +253,7 @@ export function localTurns(
             shy: "backs away from you",
             angry: "charges at you",
             playful: "chases toys",
-            hungry: "seeks food",
+            hungry: "seeks " + prop.meal,
             curious: "chases moving objects",
           }[prop.mood],
         );
@@ -282,6 +283,18 @@ export function localTurns(
     detail.textContent = [prop.name, ...effects].join(" · ");
     if (opening) {
       const interactions = [];
+      if (prop.hungry && !prop.sleeping) {
+        const food = opening.name;
+        if (scene.canFeed(prop, opening)) {
+          interactions.push("The " + prop.word + " can eat your " + food + " on contact.");
+        } else if (opening.fixed && opening.edible) {
+          interactions.push("Fixed food stays in place. Try loose " + prop.meal + ".");
+        } else {
+          interactions.push(
+            "Your " + food + " won't satisfy the " + prop.word + ". Try " + prop.meal + ".",
+          );
+        }
+      }
       if (planned) {
         const at = prop.body.translation();
         if (opening.noise && prop.sleeping)
@@ -553,6 +566,8 @@ export function localTurns(
     return phase === "race" || phase === "trial" || phase === "practice";
   }
   function taskInstruction(prop: Prop) {
+    if (flagTask(prop) === "Feed" && prop.diet)
+      return "Offer " + prop.meal + " to the marked " + prop.word;
     return (prop.sensing ? trigger(prop) : flagTask(prop)) + " the marked " + prop.word;
   }
   function finishInstruction() {
@@ -622,7 +637,10 @@ export function localTurns(
       goals.push(["protect", "Protect " + scene.protectedObject.word, "protection"]);
     if (gate) {
       const action = !gate.sensing
-        ? flagTask(gate) + " " + gate.word
+        ? flagTask(gate) +
+          " " +
+          gate.word +
+          (flagTask(gate) === "Feed" && gate.diet ? " · " + gate.meal : "")
         : gate.sensor === "wind"
           ? "Aim wind at the " + gate.word
           : gate.sensor === "sundial"

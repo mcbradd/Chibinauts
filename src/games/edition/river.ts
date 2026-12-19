@@ -1,3 +1,4 @@
+import { accepts } from "./food";
 import { glowReaches } from "./sensors";
 import { distributePower } from "./power";
 import R from "@dimforge/rapier2d-deterministic-compat";
@@ -7,7 +8,7 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
-import { describe, recoat, clearState, repaint, scrub } from "./words";
+import { feedPhrase, describe, recoat, clearState, repaint, scrub } from "./words";
 export { describe };
 export function flagTask(idea: Idea) {
   if (idea.sensing) return "Activate";
@@ -639,16 +640,24 @@ export function river(
           live !== flagSwitch))
     );
   }
+  function canFeed(actor: Idea, target: Idea, live?: Prop) {
+    return (
+      actor.hungry && !actor.sleeping && serving(target, live) && accepts(actor.diet, target.flavor)
+    );
+  }
   function feed() {
     if (!props.some((p) => p.hungry && !p.sleeping)) return;
     // Resolve in placement order and reserve each serving at most once.
-    const meals = props.filter((p) => serving(p, p));
+    const meals = props.filter((p) => p.edible);
     const spent = new Set<Prop>();
     for (const eater of props) {
       if (!eater.hungry || eater.sleeping || eater.burning) continue;
       const mouth = eater.body.collider(0);
-      const food = meals.find((p) => !spent.has(p) && mouth.contactCollider(p.body.collider(0), 1));
-      if (food && edit(eater, describe("fed", eater), undefined, undefined, "Feed", food.name))
+      const food = meals.find(
+        (p) =>
+          !spent.has(p) && canFeed(eater, p, p) && mouth.contactCollider(p.body.collider(0), 1),
+      );
+      if (food && edit(eater, feedPhrase(eater), undefined, undefined, "Feed", food.name))
         spent.add(food);
     }
     for (const food of spent) remove(food);
@@ -656,7 +665,7 @@ export function river(
   }
   function follows(actor: Idea, target: Idea, live?: Prop) {
     if (actor.kitchen === "chef" && actor.cookRange && !actor.mood) return !!target.cooksTo;
-    if (actor.hungry) return target.tempting || serving(target, live);
+    if (actor.hungry) return target.tempting || canFeed(actor, target, live);
     if (actor.respondsToFire) return live ? live.burning : target.flame;
     if (actor.mood === "playful") return target.lure === "toy";
     if (actor.mood === "curious") {
@@ -1400,6 +1409,7 @@ export function river(
       attach(carrier, cargo, length);
       return true;
     },
+    canFeed,
     pursuit,
     routeError,
     get unlock() {

@@ -11,6 +11,8 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.diet && idea.hungry && flagTask(idea) === "Feed")
+    return "Only eats " + idea.meal + ". Offer it loose food by touch.";
   if (idea.hungry && flagTask(idea) === "Feed")
     return "Eats one loose item of food on contact. Try kibble, fruit or an edible ball.";
   if (idea.fed) return "Full. Edit with hungry to offer another meal.";

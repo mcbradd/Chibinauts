@@ -72,6 +72,7 @@ export function kitchen(inherit: Inherit) {
     "cookie|chocolate chip cookie|gingerbread|gingerbread man|shortbread|oatmeal cookie|brownie|chocolate bar|chocolate|fudge|candy bar|granola bar|granola",
     {
       kitchen: "cookie",
+      flavor: "sweet",
       color: "#e99e50",
     },
   );
@@ -81,6 +82,7 @@ export function kitchen(inherit: Inherit) {
     "cake|birthday cake|chocolate cake|wedding cake|pound cake|fruitcake|sponge cake|cupcake|muffin|cheesecake|pastry|donut|doughnut|eclair|macaron|pie|apple pie|pumpkin pie|cherry pie|tart|pudding|custard",
     {
       kitchen: "layers",
+      flavor: "sweet",
       color: "#fa92a7",
       bouncy: true,
     },
@@ -148,6 +150,7 @@ export function kitchen(inherit: Inherit) {
     {
       kitchen: "puffs",
       cold: true,
+      flavor: "sweet",
       color: "#ffbcd0",
     },
   );

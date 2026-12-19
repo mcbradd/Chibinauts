@@ -1,3 +1,4 @@
+import { diets, flavors, mealNames, type Diet, type Flavor } from "./food.ts";
 import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
 import { offline } from "./power.ts";
@@ -76,6 +77,7 @@ export type Traits = {
   outlet?: "up" | "down" | "left" | "right";
   fragile?: boolean;
   lure?: Lure;
+  flavor?: Flavor;
   seeks?: Lure;
   colorChanging?: boolean;
   animal?:
@@ -257,7 +259,7 @@ refine("ball|tennis ball|football|soccer ball|beach ball|basketball|bowling ball
   lure: "toy",
 });
 refine("fish|goldfish|tuna|salmon", { lure: "fish" });
-refine("apple|orange|melon|pumpkin", { lure: "produce" });
+refine("apple|orange|melon|pumpkin", { lure: "produce", flavor: "fruit" });
 refine("egg|bubble", { fragile: true });
 refine("box|crate|table|barrel|chest|bed|piano", { material: "wood" });
 refine("book|sofa|couch|mattress|magic carpet|flying carpet", { material: "fabric" });
@@ -275,6 +277,19 @@ refine("piano", {
 });
 refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine(
+  "cotton candy|candy floss|fairy floss|marshmallow|meringue|whipped cream|sugar|honey|caramel|maple syrup|syrup|jam|jelly|jello|french toast|waffle|pancake|crepe|crêpe",
+  { flavor: "sweet" },
+);
+refine(
+  "grain|oats|wheat|barley|corn|corn kernel|rice|brown rice|white rice|popcorn|kettle corn|bread|toast|flour|oatmeal",
+  { flavor: "grain" },
+);
+refine("fruit salad|banana|plantain|tomato|fruit snack|dried fruit", { flavor: "fruit" });
+refine(
+  "bean|green bean|kidney bean|soybean|bamboo shoot|ear of corn|vegetable sandwich|salad|veggie burger|coleslaw|pea|lentil|pumpkin|grass|herb",
+  { flavor: "vegetable" },
+);
 refine("canvas|sketchbook", { art: "canvas" });
 refine("paintbrush", { paint: "brush", color: "#fb6590" });
 refine("pencil|chalk", { paint: "pen", color: "#484559" });
@@ -499,6 +514,22 @@ for (const group of [
   "shy timid nervous scared frightened fearful skittish cowardly panicked evasive anxious terrified",
   "angry fierce aggressive hostile enraged furious mad grumpy chasing wild vicious mean attacking",
   "curious inquisitive nosy fascinated attentive interested",
+  "picky finicky fussy choosy selective",
+  "herbivorous plant-eating herbivore",
+  "carnivorous carnivore flesh-eating",
+  "omnivorous omnivore unfussy",
+  "meat-loving meat-eating",
+  "fruit-loving fruit-eating frugivorous",
+  "fish-loving fish-eating piscivorous",
+  "cheese-loving cheese-eating",
+  "grain-eating seed-eating granivorous",
+  "vegetable-loving vegetable-eating",
+  "sweet-toothed sugar-loving candy-loving",
+  "candied sugary sugar-coated candy-coated chocolate-covered chocolate-coated",
+  "cheesy cheese-flavored cheese-flavoured",
+  "meaty meat-flavored meat-flavoured",
+  "fruity fruit-flavored fruit-flavoured",
+  "fish-flavored fish-flavoured",
   "fed full satisfied satiated sated well-fed wellfed stuffed",
   "edible eatable nutritious nourishing snackable",
   "inedible uneatable nonedible non-edible",
@@ -675,6 +706,8 @@ for (const group of [
   "loyal shy angry curious playful independent",
   "hungry fed",
   "edible inedible",
+  "picky herbivorous carnivorous omnivorous meat-loving fruit-loving fish-loving cheese-loving grain-eating vegetable-loving sweet-toothed",
+  "candied cheesy meaty fruity fish-flavored",
   "scary gentle",
   "brave cautious",
   "noisy silent",
@@ -848,14 +881,32 @@ export function describe(text: string, selected?: Existing) {
   const disposition = has("independent")
     ? undefined
     : ((["loyal", "shy", "angry", "curious", "playful"] as const).find(has) ?? base.mood);
-  const hungry = has("hungry") || (!fed && disposition === "hungry" && resolved.length <= 60);
+  function mappedTrait<T>(options: ReadonlyMap<string, T>) {
+    for (const key of mods) if (key && options.has(key)) return options.get(key);
+  }
+  const diet: Diet | undefined = has("picky")
+    ? base.seeks === "toy"
+      ? "meat"
+      : !base.seeks || base.seeks === "produce"
+        ? "plants"
+        : base.seeks
+    : mappedTrait(diets);
+  const hungry =
+    has("hungry") ||
+    (!fed && (diet !== undefined || (disposition === "hungry" && resolved.length <= 60)));
   const mood: Mood | undefined = hungry
     ? "hungry"
     : disposition === "hungry"
       ? undefined
       : disposition;
+  const added = mappedTrait(flavors);
+  const flavor: Flavor | undefined =
+    added ??
+    base.flavor ??
+    (base.lure === "toy" || base.lure === "produce" ? undefined : base.lure);
   const edible =
-    !has("inedible") && (has("edible") || (!!base.lure && base.lure !== "toy" && !base.applies));
+    !has("inedible") &&
+    (has("edible") || !!added || (!!base.lure && base.lure !== "toy" && !base.applies));
   const wheels = has("wheeled") || (!!base.wheels && !has("wheel-less"));
   const pace =
     (base.wheels && !wheels ? 0 : base.speed) ||
@@ -1074,8 +1125,11 @@ export function describe(text: string, selected?: Existing) {
     hungry,
     fed,
     edible,
+    flavor,
+    diet,
+    meal: diet ? mealNames[diet] : "food",
     seeks: fed && base.seeks !== "toy" ? undefined : base.seeks,
-    lure: base.lure,
+    lure: added === "fruit" || added === "sweet" ? "produce" : (added ?? base.lure),
     name: resolved,
     plural: pluralsOnly.has(word.replaceAll("-", " ")),
     initialAngle: has("upside-down")
@@ -1156,6 +1210,15 @@ export function scrub(target: ReturnType<typeof describe>) {
       !(legacy && (colors.has(w) || traits.get(w) === "rainbow")),
   );
   return changeFinish(target, mods);
+}
+
+export function feedPhrase(target: Existing) {
+  // Implicit appetites have no hungry token to replace on very long phrases.
+  const next = target.modifiers.filter((w) => category(w) !== category("hungry"));
+  if ([...next, "fed", target.word].join(" ").length <= 64) return describe("fed", target);
+  return describe(
+    [...next.filter((w) => category(w) !== category("picky")), "fed", target.word].join(" "),
+  );
 }
 
 export function clearState(target: Existing, state: "wet" | "smoky") {

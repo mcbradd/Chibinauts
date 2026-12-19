@@ -200,6 +200,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
 
   inherit("apple", "seed|grain|birdseed|kernel|pea|lentil|pip", {
+    flavor: "grain",
     grows: "plant",
     w: 10,
     h: 10,
@@ -262,25 +263,28 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     flammable: false,
     color: "#fff5ca",
   });
-  inherit("apple", "tomato|radish|beet|turnip|beetroot", { color: "#e33d45" });
+  inherit("apple", "tomato|radish|beet|turnip|beetroot", { flavor: "vegetable", color: "#e33d45" });
   inherit("melon", "lettuce|cabbage|head of lettuce|broccoli|vegetable|brussels sprout", {
     w: 42,
     h: 42,
+    flavor: "vegetable",
     color: "#83bb46",
   });
-  inherit("apple", "potato|onion|yam|sweet potato", { color: "#c88a47" });
+  inherit("apple", "potato|onion|yam|sweet potato", { flavor: "vegetable", color: "#c88a47" });
   inherit("block", "carrot|baby carrot|sweet corn|corn|corn cob", {
     w: 44,
     h: 18,
+    flavor: "vegetable",
     color: "#ff8832",
     lure: "produce",
   });
   inherit("carrot", "cucumber|zucchini|courgette|celery|leek|asparagus", { color: "#60ad40" });
-  inherit("carrot", "banana|plantain|ear of corn", { color: "#ffdc39" });
+  inherit("carrot", "banana|plantain|ear of corn", { flavor: "fruit", color: "#ffdc39" });
   inherit("box", "hay|hay bale|bale of hay|straw|alfalfa|grass", {
     w: 80,
     h: 46,
     lure: "produce",
+    flavor: "grain",
     color: "#d8b240",
   });
   inherit("block", "cheese|cheddar|swiss cheese|gouda|cheese block|cheese wedge|brie", {
