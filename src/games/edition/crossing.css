@@ -98,6 +98,16 @@ button:hover:enabled {
   background: #c8e7df;
   border: 0;
 }
+#recent {
+  display: contents;
+}
+#recent button {
+  max-width: min(210px, 65vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #ffcf58;
+}
 #examples button:hover {
   background: #89dccb;
 }

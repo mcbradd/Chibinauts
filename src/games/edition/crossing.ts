@@ -89,7 +89,7 @@ export async function play() {
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
-        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
+        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
@@ -181,6 +181,33 @@ export async function play() {
     if (status.textContent !== text) status.textContent = text;
   };
   say(`${controls} · Enter to write · Click to drop or edit.`);
+  const recent = document.getElementById("recent")!;
+  const phrases: string[] = [];
+  function recall(index: number) {
+    const name = phrases[index];
+    if (!name || !button("again").hidden) return;
+    clearDraft();
+    input.value = name;
+    prepare();
+  }
+  function remember(name: string) {
+    turns.tried(name);
+    const previous = phrases.indexOf(name);
+    if (previous === 0) return;
+    if (previous > 0) phrases.splice(previous, 1);
+    phrases.unshift(name);
+    if (phrases.length > 3) phrases.pop();
+    recent.replaceChildren();
+    for (const [index, phrase] of phrases.entries()) {
+      const reuse = document.createElement("button");
+      reuse.type = "button";
+      reuse.textContent = `${index + 1} · ${phrase}`;
+      reuse.title = `Reuse ${phrase} (key ${index + 1} or cycle with shoulder buttons)`;
+      reuse.setAttribute("aria-keyshortcuts", String(index + 1));
+      reuse.onclick = () => recall(index);
+      recent.append(reuse);
+    }
+  }
   function clearDraft(message?: string) {
     unpin();
     dismissWheel();
@@ -221,7 +248,7 @@ export async function play() {
     if (opening && at) {
       scene.drop(opening, at);
       playNote(opening);
-      turns.tried(opening.name);
+      remember(opening.name);
       say(placementHint(opening) ?? controls);
     } else if (opening) {
       idea = opening;
@@ -234,6 +261,8 @@ export async function play() {
     (message) => {
       keys.clear();
       jump = 0;
+      phrases.length = 0;
+      recent.replaceChildren();
       clearDraft(message);
     },
     beginRun,
@@ -293,7 +322,7 @@ export async function play() {
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
       if (scene.edit(selected, idea)) {
         playNote(idea);
-        turns.tried(updated);
+        remember(updated);
         clearDraft(
           carrier && !carrier.grip
             ? `The ${carrier.name} let go of the ${updated}.`
@@ -407,7 +436,7 @@ export async function play() {
       if (!idea) return;
       if (!scene.edit(selected, idea, at)) return say("Needs open space. Esc keeps the original.");
       playNote(idea);
-      turns.tried(idea.name);
+      remember(idea.name);
       clearDraft();
       return;
     }
@@ -420,7 +449,7 @@ export async function play() {
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
       playNote(idea);
-      turns.tried(idea.name);
+      remember(idea.name);
       clearDraft(placementHint(idea));
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
@@ -479,6 +508,10 @@ export async function play() {
       return;
     }
     if (e.target === input || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (/^[123]$/.test(e.key) && !e.repeat) {
+      recall(Number(e.key) - 1);
+      return;
+    }
     if (e.key === "Enter" && e.target === document.body && button("again").hidden) {
       e.preventDefault();
       input.focus();
@@ -624,6 +657,16 @@ export async function play() {
       return 0;
     }
     if (document.activeElement === input) return 0;
+    if (phrases.length && (pressed[4] || pressed[5])) {
+      const current = phrases.indexOf(input.value);
+      const index =
+        current < 0 ? 0 : (current + (pressed[4] ? -1 : 1) + phrases.length) % phrases.length;
+      const at = pos ?? { x: 500, y: 220 };
+      recall(index);
+      showAim(at);
+      say(`${input.value} ready. Shoulders cycle recent creations. Bottom button places.`);
+      return 0;
+    }
     if (pressed[2]) {
       button("undo").click();
       return 0;
