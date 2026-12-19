@@ -1,3 +1,4 @@
+import { offline } from "./power.ts";
 import { extendLibrary } from "./lexicon.ts";
 
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
@@ -7,6 +8,17 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  electrical?:
+    | "battery"
+    | "gear"
+    | "cable"
+    | "generator"
+    | "switch"
+    | "signal"
+    | "windmill"
+    | "panel";
+  powerSource?: boolean;
+  needsPower?: boolean;
   canopy?: "chute" | "wing" | "umbrella" | "jumper";
   kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
   cooksTo?: string;
@@ -220,6 +232,9 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine("solar panel", { electrical: "panel", powerSource: true });
+refine("wire|cable|steel cable", { electrical: "cable" });
+refine("electric eel", { powerSource: true });
 refine("umbrella|parasol", { canopy: "umbrella", w: 82, h: 54, color: "#ffbe3f" });
 refine("steak|beef|pork|bacon|chop|pork chop|venison", { cooksTo: "cooked meat" });
 refine("fish fillet", { cooksTo: "cooked fish" });
@@ -396,6 +411,11 @@ for (const group of [
   "sturdy reinforced unbreakable tough durable shatterproof indestructible",
   "sinking sunken",
   "bouncy springy elastic rubber rubbery bouncing",
+  "electric electrified electrical charged live sparking",
+  "wired plug-in battery-operated battery-powered",
+  "insulated nonconductive disconnected",
+  "conductive conducting connected",
+  "unpowered discharged depleted",
   "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
   "wheeled rolling wheely wheeling",
@@ -531,6 +551,8 @@ for (const group of [
   "brave cautious",
   "noisy silent",
   "sleeping awake",
+  "electric wired unpowered",
+  "conductive insulated",
   "flying parachuting",
   "heavy light",
   "metal wooden glass stone fabric",
@@ -680,8 +702,34 @@ export function describe(text: string, selected?: Existing) {
               : pace;
   const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
   const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
+  const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
+  const powerSource =
+    connected &&
+    !stopped &&
+    !has("unpowered") &&
+    !has("wired") &&
+    (has("electric") || !!base.powerSource);
+  const needsPower = has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
+  const outputs = {
+    glow: has("unlit") ? 0 : has("glowing") ? 175 : (base.glow ?? 0),
+    magnetic: has("magnetic") || base.magnetic,
+    airflow,
+    conveyor,
+    cookRange: cold || has("sleeping") ? 0 : (base.cookRange ?? 0) * size,
+    noise: has("silent") || has("sleeping") ? 0 : Math.min(480, range * size * resonance),
+    spray:
+      has("sleeping") || has("dry") ? 0 : (base.spray ?? (has("firefighting") ? 130 : 0)) * size,
+  };
   return {
     ...base,
+    ...(needsPower ? offline : outputs),
+    outputs,
+    powerSource,
+    needsPower,
+    electrical: base.electrical,
+    conductive: connected && !has("unpowered") && (metal || has("conductive")),
+    acceptsPower: connected && !has("unpowered"),
+    energized: powerSource,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
     tool: base.tool,
@@ -692,13 +740,11 @@ export function describe(text: string, selected?: Existing) {
       ? (base.canopy === "umbrella" ? 104 : 62) * (heavy ? 2.25 : has("light") ? 0.7 : 1)
       : 0,
     cooksTo: cold || has("fireproof") ? undefined : base.cooksTo,
-    cookRange: cold || has("sleeping") ? 0 : (base.cookRange ?? 0) * size,
-    noise: has("silent") || has("sleeping") ? 0 : Math.min(480, range * size * resonance),
+
     wheels,
     mood,
     brave: has("brave"),
     scary: has("scary") || (!!base.scary && !has("gentle")),
-    conveyor,
     hasBelt: !!belt,
     material,
     cuts:
@@ -719,16 +765,14 @@ export function describe(text: string, selected?: Existing) {
             : has("checked")
               ? "checked"
               : base.pattern,
-    glow: has("unlit") ? 0 : has("glowing") ? 175 : (base.glow ?? 0),
+
     sparkle: has("sparkly"),
     opacity: has("invisible") ? 0 : has("translucent") ? 0.42 : 1,
     grows: base.grows,
     waterDrop: !!base.waterDrop,
     respondsToFire: !!base.respondsToFire || has("firefighting"),
-    spray:
-      has("sleeping") || has("dry") ? 0 : (base.spray ?? (has("firefighting") ? 130 : 0)) * size,
+
     rain: !has("dry") && (has("rainy") || !!base.rain),
-    airflow,
     outlet,
     animal: base.animal,
     seeks: base.seeks,
@@ -759,7 +803,7 @@ export function describe(text: string, selected?: Existing) {
     flying,
     metal,
     lift: (flying || base.canopy) && !has("sleeping") ? base.lift * w * h : 0,
-    magnetic: has("magnetic") || base.magnetic,
+
     speed: speed * (has("left") ? -1 : 1),
     fixed: has("stationary") || base.art === "gust" || !!base.conveyor,
     friction: has("sticky") ? 3 : has("slippery") || cold ? 0 : 0.85,

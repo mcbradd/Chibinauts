@@ -289,6 +289,27 @@ export function painter(c: CanvasRenderingContext2D) {
       c.fillRect(p.x - o.glow, p.y - o.glow, o.glow * 2, o.glow * 2);
     }
     drawBody(o, p, angle, time, selected, burning);
+    if (o.powerSource || o.needsPower || o.energized) {
+      const y =
+        p.y - (Math.abs(Math.cos(angle)) * o.h) / 2 - (Math.abs(Math.sin(angle)) * o.w) / 2 - 13;
+      disk(p.x, y, 10, ink);
+      const x = p.x;
+      path(
+        o.energized ? "#ffe347" : "#99a7b0",
+        x + 2,
+        y - 8,
+        x - 6,
+        y + 1,
+        x - 1,
+        y + 1,
+        x - 3,
+        y + 8,
+        x + 6,
+        y - 2,
+        x + 1,
+        y - 2,
+      );
+    }
     if (o.mood && !o.animal && !o.art && o.noun !== "bird" && o.noun !== "fish") {
       c.save();
       c.translate(p.x, p.y);
@@ -451,6 +472,84 @@ export function painter(c: CanvasRenderingContext2D) {
         c.restore();
       }
       path("#ffcf58", 0, -9, 4, -3, 0, 5, -4, -3);
+      c.restore();
+      return;
+    }
+    if (o.electrical) {
+      const lit = o.energized ? "#ffe347" : "#788893";
+      c.scale(w / 60, h / 60);
+      switch (o.electrical) {
+        case "battery":
+          box(-30, -24, 60, 54, ink, 5);
+          box(-27, -13, 54, 39, color, 3);
+          for (const x of [-16, 16]) {
+            box(x - 6, -30, 12, 9, ink, 2);
+            box(x - 6, 4, 12, 4, ink);
+          }
+          box(14, 0, 4, 12, ink);
+          box(-24, -21, 48, 5, lit, 1);
+          break;
+        case "generator":
+          box(-30, -30, 60, 60, ink, 6);
+          box(-26, -26, 52, 52, color, 5);
+          disk(0, -5, 18, ink);
+          disk(0, -5, 15, cream);
+          for (const x of [-5, 5]) box(x - 2, -12, 4, 10, ink, 2);
+          box(-16, 16, 32, 6, lit, 3);
+          break;
+        case "switch":
+          box(-30, 5, 60, 25, ink, 5);
+          box(-26, 10, 52, 15, color, 4);
+          c.rotate(o.conductive ? 0.65 : -0.65);
+          box(-3, -24, 6, 35, ink);
+          disk(0, -22, 9, ink);
+          disk(0, -22, 6, lit);
+          break;
+        case "gear":
+          for (let i = 0; i < 10; i++) {
+            c.rotate(Math.PI / 5);
+            box(-5, -30, 10, 13, ink, 2);
+          }
+          disk(0, 0, 24, ink);
+          disk(0, 0, 21, color);
+          disk(0, 0, 10, ink);
+          disk(0, 0, 6, lit);
+          break;
+        case "signal":
+          box(-30, -30, 60, 60, ink, 6);
+          box(-24, -28, 48, 56, color, 5);
+          for (const i of [-1, 0, 1]) {
+            box(-16, i * 18 - 8, 32, 16, ink, 8);
+            if ((i === 1 && o.glow) || (i === -1 && !o.glow))
+              box(-12, i * 18 - 6, 24, 12, i === 1 ? "#6efe64" : red, 6);
+          }
+          break;
+        case "panel":
+          box(-30, -30, 60, 60, ink);
+          for (let i = -2; i <= 2; i++)
+            for (let j = -1; j <= 1; j++)
+              box(i * 11 - 5, j * 19 - 8, 10, 16, o.energized ? "#5ea9da" : color);
+          break;
+        case "windmill":
+          path(ink, -14, 30, -6, -9, 6, -9, 14, 30);
+          path(color, -10, 28, -4, -7, 4, -7, 10, 28);
+          c.translate(0, -9);
+          c.scale(1, 0.69);
+          if (o.powerSource) c.rotate(time / 790);
+          for (let i = 0; i < 4; i++) {
+            c.rotate(Math.PI / 2);
+            path(ink, -2, 0, -3, -30, 7, -27, 2, 0);
+            path(color, 0, -7, -1, -27, 5, -25);
+          }
+          disk(0, 0, 6, ink);
+          disk(0, 0, 4, lit);
+          break;
+        case "cable":
+          box(-30, -29, 60, 58, ink, 4);
+          box(-29, -20, 58, 40, color, 3);
+          box(-25, -8, 50, 16, lit);
+          break;
+      }
       c.restore();
       return;
     }

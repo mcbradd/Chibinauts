@@ -1,3 +1,4 @@
+import { distributePower } from "./power";
 import R from "@dimforge/rapier2d-deterministic-compat";
 
 export const bank = 320,
@@ -644,6 +645,7 @@ export function river(
   }
   function step(direction: number, jump: boolean) {
     if (won) return;
+    distributePower(props);
     wakeNearby();
     for (const prop of [...props]) {
       const body = prop.body,
@@ -673,7 +675,7 @@ export function river(
           prop.speed *= -1;
         carry(prop);
       }
-      if (!prop.sleeping && (prop.flying || prop.speed)) {
+      if ((!prop.needsPower || prop.energized) && !prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
         const pursues = prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
         const steer = canTurn(prop) && (!prop.canopy || prop.mood || prop.respondsToFire);
@@ -811,6 +813,7 @@ export function river(
     },
     syncPositions() {
       world.propagateModifiedBodyPositionsToColliders();
+      distributePower(props);
     },
     restoreGrip(carrier: Prop, cargo: Prop, length: number) {
       const a = carrier.body.translation(),

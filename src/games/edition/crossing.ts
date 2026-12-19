@@ -11,6 +11,16 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.powerSource)
+    return "Powers wired creations nearby. Bridge gaps with wire or metal objects.";
+  if (idea.needsPower && !idea.acceptsPower)
+    return "Power is blocked. Try conductive and wired to reconnect.";
+  if (idea.needsPower)
+    return "Connect a battery directly or through metal. Look for a yellow bolt.";
+  if (idea.electrical === "switch")
+    return "Edit with insulated to break the circuit, conductive to reconnect.";
+  if (idea.conductive && idea.electrical === "cable")
+    return "Runs power between a battery and a wired creation. Leave only a small gap.";
   if (idea.cooksTo) return `Makes ${idea.cooksTo} near a stove, chef or open flame.`;
   if (idea.cookRange) return "Cooks nearby ingredients. Try bread, pizza dough or a corn kernel.";
   if (idea.noise)

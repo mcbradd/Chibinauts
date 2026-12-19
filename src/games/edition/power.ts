@@ -1,0 +1,139 @@
+import type { Inherit } from "./lexicon";
+import type { Prop } from "./river";
+
+export function electrical(inherit: Inherit) {
+  inherit(
+    "steel block",
+    "battery|cell battery|battery cell|dry cell|power cell|power pack|battery pack|rechargeable battery|lithium battery|alkaline battery|car battery|truck battery|marine battery|power bank|portable charger|battery charger|power supply|accumulator",
+    {
+      electrical: "battery",
+      powerSource: true,
+      heavy: false,
+      w: 54,
+      h: 38,
+      color: "#58bd70",
+    },
+  );
+  inherit(
+    "battery",
+    "aa battery|aaa battery|penlight battery|d cell|c cell|button cell|coin cell|watch battery|nine volt battery|9 volt battery|9v battery",
+    {
+      w: 32,
+      h: 21,
+      color: "#f6ab40",
+    },
+  );
+  inherit(
+    "battery",
+    "generator|electric generator|portable generator|dynamo|alternator|backup generator|transformer|substation|power station|power plant|electrical outlet|power outlet|wall socket|outlet|socket|power socket|wall outlet|mains socket",
+    {
+      electrical: "generator",
+      w: 82,
+      h: 63,
+      heavy: true,
+      color: "#e7843e",
+    },
+  );
+  inherit(
+    "generator",
+    "windmill|wind turbine|wind generator|wind farm|wind pump|wind powered generator|windmill generator",
+    {
+      electrical: "windmill",
+      w: 94,
+      h: 136,
+      color: "#f3ecd3",
+    },
+  );
+  inherit(
+    "solar panel",
+    "solar cell|solar array|solar battery|solar collector|photovoltaic panel|photovoltaic cell|solar generator",
+    { electrical: "panel", powerSource: true },
+  );
+  inherit(
+    "wire",
+    "copper wire|copper cable|copper pipe|copper rod|copper bar|brass rod|wiring|electric wire|electrical wire|electric cable|power cable|power line|power cord|extension cord|extension lead|extension cable|jumper cable|jumper wire|battery cable|electrical cord|charging cable|charger cable|connector|conductor|busbar|circuit|fuse|fuse wire|filament|coil|solenoid|antenna|aerial",
+    {
+      electrical: "cable",
+      color: "#df8749",
+    },
+  );
+  inherit(
+    "copper wire",
+    "lightning rod|lightning conductor|lightning arrester|lightning pole|radio tower|transmission tower|utility pole|power pole|electric pole|telegraph pole|telephone pole",
+    {
+      w: 18,
+      h: 134,
+      color: "#a3c3d0",
+    },
+  );
+  inherit(
+    "wire",
+    "switch|lever|toggle|toggle switch|light switch|power switch|circuit breaker|relay|cutout switch|knife switch|breaker|switchboard",
+    {
+      w: 59,
+      h: 36,
+      electrical: "switch",
+      color: "#e4573b",
+    },
+  );
+  inherit(
+    "wheel",
+    "gear|cog|gear wheel|cogwheel|cog wheel|sprocket|pinion|flywheel|gearwheel|ratchet wheel|pulley|drive wheel|motor|electric motor|servo|servomotor|rotor|armature|turbine wheel",
+    {
+      electrical: "gear",
+      w: 54,
+      h: 54,
+      metal: true,
+      needsPower: true,
+      speed: 112,
+      color: "#95b1c1",
+    },
+  );
+  inherit(
+    "lamp",
+    "traffic light|traffic lights|traffic signal|stoplight|stop light|signal light|railway signal|crossing signal|crosswalk signal|pedestrian signal",
+    {
+      electrical: "signal",
+      w: 36,
+      h: 80,
+      needsPower: true,
+      color: "#435963",
+    },
+  );
+}
+
+// A short gap makes a connection possible without overlapping two solid bodies.
+// Traverse outward from all sources so an isolated loop cannot sustain itself.
+export function distributePower(props: Prop[]) {
+  const live = new Set<Prop>();
+  const waiting = new Set<Prop>();
+  for (const p of props) {
+    if (p.powerSource) live.add(p);
+    else if (p.acceptsPower && (p.conductive || p.needsPower)) waiting.add(p);
+  }
+  for (const source of live) {
+    if (!source.powerSource && !source.conductive) continue;
+    const a = source.body.collider(0);
+    for (const p of waiting) {
+      if (!a.contactCollider(p.body.collider(0), 16)) continue;
+      waiting.delete(p);
+      live.add(p);
+    }
+  }
+  for (const p of props) {
+    const energized = live.has(p);
+    if (p.energized === energized) continue;
+    p.energized = energized;
+    if (p.needsPower) Object.assign(p, energized ? p.outputs : offline);
+  }
+}
+
+export const offline = {
+  glow: 0,
+  magnetic: false,
+  airflow: 0,
+  conveyor: 0,
+  noise: 0,
+  spray: 0,
+  cookRange: 0,
+};
