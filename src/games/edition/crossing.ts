@@ -11,6 +11,8 @@ declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
   if (idea.glow) return "This light reveals nearby hidden objects. Try an invisible bridge.";
+  if (idea.cuts)
+    return `Cuts ${new Intl.ListFormat("en").format(idea.cuts)} on contact. Reinforced objects resist it.`;
   if (idea.flame) return "Fire spreads to wood. Try rain, water or ice to put it out.";
   if (idea.spray && idea.respondsToFire && (!idea.speed || idea.fixed))
     return "Sprays nearby fires. Walls block the water.";
@@ -619,6 +621,8 @@ export async function play() {
       if (jump > 0) jump--;
       banked -= scene.dt;
       if (event === "burned") say("Too hot! Jump over the fire or cool it with ice.");
+      if (typeof event === "object")
+        say(`The ${event.tool} broke through the ${event.target} (${event.material}).`);
       if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
       if (event === "sprouted") say("It grew! Try landing on top.");
       if (event === "watered") say("Water put out the fire.");

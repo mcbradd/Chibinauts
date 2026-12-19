@@ -2,7 +2,11 @@ import { extendLibrary } from "./lexicon.ts";
 
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
+export type Material = "wood" | "metal" | "stone" | "fabric" | "glass" | "ice";
 export type Traits = {
+  material?: Material;
+  cuts?: Material[];
+  tool?: "saw" | "axe" | "hammer" | "pick" | "drill" | "shears" | "blade" | "shovel";
   pattern?: "striped" | "spotted" | "checked" | "rainbow";
   glow?: number;
   respondsToFire?: boolean;
@@ -77,7 +81,8 @@ const types = {
 };
 const nouns = new Map<string, Traits>();
 function family(noun: Kind, words: string) {
-  const base = { ...defaults, ...types[noun], noun };
+  const base: Traits = { ...defaults, ...types[noun], noun };
+  if (noun === "plank" || noun === "boat") base.material = "wood";
   for (const word of [noun, ...words.split("|")]) nouns.set(word, base);
 }
 function refine(names: string, traits: Partial<Traits>) {
@@ -165,6 +170,12 @@ refine("ball|tennis ball|football|soccer ball|beach ball|basketball|bowling ball
 refine("fish|goldfish|tuna|salmon", { lure: "fish" });
 refine("apple|orange|melon|pumpkin", { lure: "produce" });
 refine("egg|bubble", { fragile: true });
+refine("box|crate|table|barrel|chest|bed|piano", { material: "wood" });
+refine("book|sofa|couch|mattress|magic carpet|flying carpet", { material: "fabric" });
+refine("brick|boulder|rock|stone|wall|tower|pillar", { material: "stone" });
+refine("ice|ice cube|ice block|iceberg|ice ball", { material: "ice" });
+refine("iceberg", { cold: true, flammable: false });
+refine("pool float|float|tub|bathtub|lily pad", { material: undefined, flammable: false });
 extendLibrary(nouns);
 refine(
   "bee|honeybee|honey bee|bumblebee|bumble bee|wasp|hornet|yellow jacket|tiger|bengal tiger|saber toothed tiger|tiger shark|tabby|tabby cat|clownfish|clown fish",
@@ -186,6 +197,13 @@ const irregular = new Map(
     bush: "bushes",
     fireman: "firemen",
     firewoman: "firewomen",
+    knife: "knives",
+    shelf: "shelves",
+    bookshelf: "bookshelves",
+    staff: "staves",
+    scissors: "scissors",
+    shears: "shears",
+    pliers: "pliers",
     goose: "geese",
     mouse: "mice",
     sheep: "sheep",
@@ -233,6 +251,7 @@ function lookup(word: string) {
   return nouns.get(word) ?? forms.get(word.replaceAll("-", " "));
 }
 
+const sharpEdges: Material[] = ["wood", "fabric"];
 const colors = new Map(
   Object.entries({
     red: "#ef5036",
@@ -314,7 +333,11 @@ for (const group of [
   "short narrow",
   "giant big huge enormous massive gigantic large colossal",
   "tiny little mini small miniature",
-  "heavy dense stone solid",
+  "heavy dense solid",
+  "stone stony rocky granite concrete marble",
+  "fabric cloth cotton wool woolly silken textile canvas",
+  "sharp cutting bladed razor-sharp serrated",
+  "blunt dull-edged harmless",
   "metal metallic iron steel",
   "magnetic magnetized",
   "light lightweight featherweight",
@@ -439,7 +462,8 @@ for (const group of [
   "flammable fireproof",
   "sleeping awake",
   "heavy light",
-  "metal wooden glass",
+  "metal wooden glass stone fabric",
+  "sharp blunt",
   "fragile sturdy",
   "giant tiny",
   "fast slow",
@@ -468,10 +492,10 @@ export function describe(text: string, selected?: Existing) {
     const key = category(word);
     if (key) modifiers.set(key, word);
   }
-  // A complete noun phrase replaces the creation. A list of adjectives edits it.
+  // A bare dual-use word edits a selection. An article forces the noun ("a light").
   if (
     selected &&
-    (!lookup(name) || name === "light") &&
+    (!lookup(words.join(" ")) || name === words[0]) &&
     words.some(category) &&
     words.every((w) => w === "and" || category(w))
   ) {
@@ -506,8 +530,21 @@ export function describe(text: string, selected?: Existing) {
     base.noun === "ball"
       ? w
       : Math.max(10, base.h * size * (has("tall") ? 2 : has("flat") ? 0.5 : 1));
-  const metal = has("metal") || (base.metal && !has("wooden") && !has("glass"));
-  const heavy = !has("light") && (has("heavy") || has("metal") || base.heavy);
+  const material: Material | undefined = has("metal")
+    ? "metal"
+    : has("wooden")
+      ? "wood"
+      : has("glass")
+        ? "glass"
+        : has("stone")
+          ? "stone"
+          : has("fabric")
+            ? "fabric"
+            : base.metal
+              ? "metal"
+              : base.material;
+  const metal = material === "metal";
+  const heavy = !has("light") && (has("heavy") || has("metal") || has("stone") || base.heavy);
   const flying = has("flying") || (!heavy && base.flying);
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
@@ -530,6 +567,15 @@ export function describe(text: string, selected?: Existing) {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
+    tool: base.tool,
+    material,
+    cuts:
+      has("blunt") || has("sleeping")
+        ? undefined
+        : has("sharp")
+          ? [...new Set([...(base.cuts ?? []), ...sharpEdges])]
+          : base.cuts,
+    reinforced: has("sturdy"),
     pattern: has("plain")
       ? undefined
       : has("striped")
@@ -559,7 +605,9 @@ export function describe(text: string, selected?: Existing) {
     modifiers: applied,
     fragile:
       !has("sturdy") &&
-      (has("fragile") || has("glass") || (!!base.fragile && !has("metal") && !has("wooden"))),
+      (has("fragile") ||
+        has("glass") ||
+        (!!base.fragile && !has("metal") && !has("wooden") && !has("stone") && !has("fabric"))),
     tempting: has("irresistible"),
     sleeping: has("sleeping"),
     word,
@@ -571,7 +619,10 @@ export function describe(text: string, selected?: Existing) {
     flammable:
       !cold &&
       !has("fireproof") &&
-      (has("flammable") || has("wooden") || (base.flammable && !metal && !has("glass"))),
+      (has("flammable") ||
+        has("wooden") ||
+        has("fabric") ||
+        (base.flammable && !metal && !has("glass") && !has("stone"))),
     heavy,
     flying,
     metal,

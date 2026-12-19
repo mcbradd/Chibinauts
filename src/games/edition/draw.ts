@@ -435,6 +435,55 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.tool) {
+      c.scale(w / 100, h / 60);
+      const steel = o.metal ? "#b5cfde" : color;
+      if (o.tool === "shears") {
+        for (const side of [-1, 1]) {
+          disk(-32, side * 14, 16, ink);
+          disk(-32, side * 14, 11, color);
+          disk(-32, side * 14, 6, cream);
+          path(ink, -23, side * 19, -27, side * 5, 49, -side * 23, 38, -side * 10);
+          path(steel, -19, side * 13, -21, side * 7, 41, -side * 18, 34, -side * 11);
+        }
+        disk(0, 0, 6, ink);
+        disk(0, 0, 3, cream);
+      } else if (o.tool === "saw" || o.tool === "blade") {
+        path(ink, -25, -21, 50, -13, 44, 13, -25, 21);
+        path(steel, -24, -17, 45, -10, 41, 9, -24, 17);
+        if (o.tool === "saw")
+          for (let x = -21; x < 40; x += 8) path(ink, x, 13, x + 7, 12, x + 5, 26);
+        box(-50, -29, 30, 58, ink, 6);
+        box(-46, -24, 22, 48, color, 5);
+        if (o.tool === "saw") box(-41, -15, 12, 30, ink, 3);
+      } else if (o.tool === "drill") {
+        box(-31, -8, 27, 38, ink, 5);
+        box(-26, -6, 17, 31, color, 3);
+        box(-49, -29, 61, 34, ink, 8);
+        box(-45, -25, 53, 25, color, 5);
+        box(9, -23, 15, 22, ink, 3);
+        path(ink, 24, -19, 50, -11, 24, -5);
+        for (let x = 27; x < 43; x += 5) box(x, -15, 2, 7, steel);
+      } else {
+        box(-11, -27, 22, 57, ink, 4);
+        box(-6, -23, 12, 50, color, 3);
+        if (o.tool === "pick") {
+          path(ink, -50, -5, -34, -22, 0, -30, 34, -22, 50, -5, 0, -16);
+          path(steel, -38, -13, -25, -21, 0, -26, 25, -21, 38, -13, 0, -20);
+        } else if (o.tool === "shovel") {
+          path(ink, -44, -4, -45, -20, 0, -30, 45, -20, 44, -4);
+          path(steel, -37, -7, -37, -18, 0, -26, 37, -18, 37, -7);
+        } else if (o.tool === "axe") {
+          path(ink, -27, -26, 13, -24, 41, -30, 48, -12, 36, 4, 6, -9, -27, -9);
+          path(steel, -22, -22, 15, -20, 37, -25, 42, -12, 34, -1, 6, -13, -22, -13);
+        } else {
+          box(-49, -29, 98, 22, ink, 4);
+          box(-44, -26, 88, 16, steel, 3);
+        }
+      }
+      c.restore();
+      return;
+    }
     if (o.art === "firefighter") {
       c.scale((o.speed < 0 ? -w : w) / 46, h / 76);
       for (const x of [-15, 4]) box(x, 18, 12, 20, ink, 3);

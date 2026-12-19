@@ -1,4 +1,5 @@
 import type { Traits } from "./words";
+import { workshop } from "./tools.ts";
 
 // Derive from the finished parent, including its art and physical exceptions.
 // A block is a neutral rectangular body. A box or crate also inherits combustible wood.
@@ -194,6 +195,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("box", "parcel|package|cardboard box|carton|gift|present|gift box", {
     w: 52,
     h: 42,
+    material: "fabric",
     color: "#d8994e",
   });
   inherit("parcel", "letter|envelope|postcard|card|mail|note|paper|sheet of paper", {
@@ -422,6 +424,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("pig", "piglet|potbelly pig|baby pig", { w: 54, h: 36 });
 
   inherit("block", "glass|glass block|crystal|quartz|gem|gemstone|diamond", {
+    material: "glass",
     fragile: true,
     color: "#99e7f2",
     w: 48,
@@ -461,6 +464,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("glass", "sapphire|aquamarine|topaz", { color: "#489bee" });
   inherit("glass", "amethyst|geode", { color: "#bc6cff" });
   inherit("orb", "crystal ball|snow globe|bauble|ornament|light bulb|lightbulb", {
+    material: "glass",
     fragile: true,
     color: "#baf1ff",
   });
@@ -784,4 +788,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     "fire hose|hose|hosepipe|garden hose|water hose|hose reel|water cannon|water gun|squirt gun|water pistol|water blaster|pressure washer|power washer|fire monitor",
     { w: 69, h: 34, spray: 205, color: "#218dd0" },
   );
+  workshop(inherit);
 }

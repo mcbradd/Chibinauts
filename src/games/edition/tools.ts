@@ -1,0 +1,231 @@
+import type { Traits } from "./words";
+
+type Inherit = (parent: string, names: string, changes?: Partial<Omit<Traits, "noun">>) => void;
+
+export function workshop(inherit: Inherit) {
+  inherit(
+    "block",
+    "saw|hand saw|wood saw|crosscut saw|rip saw|bow saw|tenon saw|coping saw|pruning saw|panel saw|back saw",
+    {
+      tool: "saw",
+      cuts: ["wood"],
+      metal: true,
+      w: 86,
+      h: 31,
+      color: "#dd782a",
+    },
+  );
+  inherit(
+    "saw",
+    "chainsaw|chain saw|power saw|circular saw|table saw|band saw|jigsaw|reciprocating saw|electric saw|buzz saw|sawmill",
+    {
+      w: 105,
+      h: 43,
+      heavy: true,
+      color: "#ec4c34",
+    },
+  );
+  inherit(
+    "saw",
+    "hacksaw|hack saw|metal saw|band cutter|angle grinder|grinder|plasma cutter|cutting torch|blowtorch|welding torch",
+    {
+      cuts: ["metal"],
+      color: "#5187ba",
+    },
+  );
+  inherit(
+    "saw",
+    "axe|ax|hatchet|wood axe|lumber axe|felling axe|fire axe|battle axe|hand axe|tomahawk|cleaver|adze|maul|splitting maul",
+    {
+      tool: "axe",
+      w: 52,
+      h: 87,
+      color: "#cb7033",
+    },
+  );
+  inherit(
+    "axe",
+    "pickaxe|pickax|pick axe|pick|mining pick|ice pick|ice axe|ice ax|mattock|rock pick|prospector pick|rock hammer",
+    {
+      tool: "pick",
+      cuts: ["stone", "ice"],
+      w: 66,
+      h: 82,
+    },
+  );
+  inherit("pickaxe", "shovel|spade|snow shovel|entrenching tool|garden spade|trowel|hoe|scoop", {
+    tool: "shovel",
+    cuts: ["ice"],
+    w: 40,
+    h: 97,
+    color: "#ab693d",
+  });
+  inherit(
+    "axe",
+    "hammer|claw hammer|ball peen hammer|mallet|gavel|tack hammer|mason hammer|brick hammer|chisel|stone chisel",
+    {
+      tool: "hammer",
+      cuts: ["glass", "ice"],
+      w: 48,
+      h: 70,
+      color: "#eab335",
+    },
+  );
+  inherit(
+    "hammer",
+    "sledgehammer|sledge hammer|jackhammer|jack hammer|pneumatic hammer|demolition hammer|battering ram|wrecking hammer",
+    {
+      cuts: ["glass", "ice", "stone"],
+      w: 73,
+      h: 103,
+      heavy: true,
+    },
+  );
+  inherit(
+    "saw",
+    "drill|power drill|electric drill|cordless drill|hand drill|auger|drill bit|wood drill|brace and bit|screw gun",
+    {
+      tool: "drill",
+      cuts: ["wood", "ice"],
+      w: 73,
+      h: 47,
+      color: "#f6ab23",
+    },
+  );
+  inherit(
+    "drill",
+    "rock drill|hammer drill|impact drill|pneumatic drill|tunnel borer|boring machine|concrete drill|masonry drill|diamond drill",
+    {
+      cuts: ["stone", "ice"],
+      w: 94,
+      h: 55,
+      heavy: true,
+      color: "#db6842",
+    },
+  );
+  inherit(
+    "saw",
+    "scissors|scissor|pair of scissors|shears|garden shears|hedge clippers|pruners|clippers|fabric scissors|sewing scissors|hair scissors|snips|secateurs",
+    {
+      tool: "shears",
+      cuts: ["fabric"],
+      w: 68,
+      h: 35,
+      color: "#eb4258",
+    },
+  );
+  inherit(
+    "scissors",
+    "wire cutters|wire cutter|bolt cutter|bolt cutters|tin snips|metal shears|pliers|cutting pliers|nippers|cable cutters|diagonal cutters",
+    {
+      cuts: ["metal"],
+      w: 77,
+      h: 38,
+      color: "#4b9adb",
+    },
+  );
+  inherit(
+    "saw",
+    "knife|blade|pocket knife|utility knife|razor|razor blade|box cutter|scalpel|kitchen knife|craft knife|paring knife|bread knife|dagger|sickle|paper cutter",
+    {
+      tool: "blade",
+      cuts: ["fabric"],
+      w: 66,
+      h: 18,
+      color: "#83482b",
+    },
+  );
+  inherit(
+    "knife",
+    "machete|sword|saber|sabre|rapier|cutlass|broadsword|longsword|katana|scythe|falchion|garden knife|brush cutter|hedge trimmer",
+    {
+      cuts: ["fabric", "wood"],
+      w: 108,
+      h: 24,
+    },
+  );
+
+  inherit(
+    "plank",
+    "lumber|timber|wood beam|wooden beam|floorboard|floor board|hardwood|softwood|plywood|particle board|chipboard|balsa wood|driftwood|firewood|rail|pole|branch|tree branch|bough|oar|paddle",
+    { w: 158, h: 18 },
+  );
+  inherit(
+    "board",
+    "fence|picket fence|barricade|barrier|gate|garden gate|palisade|fence panel|wood fence|fence post|railing|wooden gate|shutter|screen",
+    { w: 119, h: 88 },
+  );
+  inherit(
+    "gate",
+    "bookshelf|bookcase|shelf|cabinet|cupboard|wardrobe|dresser|closet|locker door|hut|shed|cabin|doghouse|treehouse|barn",
+    { w: 112, h: 135 },
+  );
+  inherit(
+    "box",
+    "pallet|shipping pallet|wood pallet|workbench|desk|stool|bench|chair|wooden chair|coffee table|nightstand|drawer|coffin|trunk|treasure chest|cask|bucket|basket|picnic basket",
+    { w: 91, h: 57 },
+  );
+  inherit(
+    "stick",
+    "toothpick|matchstick|twig|skewer|chopstick|pencil|paintbrush|ruler|broom|broomstick|baton|wand|baseball bat|club|handle|dowel|staff|walking stick",
+    { w: 84, h: 12, lure: undefined },
+  );
+
+  inherit(
+    "block",
+    "fabric|cloth|cotton|wool|linen|silk|felt|velvet|canvas|denim|leather|textile|burlap|nylon|polyester|rag|towel|napkin|handkerchief|bandana|flag|banner|sheet|blanket|quilt|duvet|curtain|tapestry|rug|carpet|tablecloth|bedsheet|sail|tarpaulin|tarp",
+    {
+      material: "fabric",
+      flammable: true,
+      w: 117,
+      h: 30,
+      color: "#ad7cc5",
+    },
+  );
+  inherit(
+    "cloth",
+    "rope|string|thread|twine|yarn|cord|line|fishing line|shoelace|lace|ribbon|strap|belt|lasso|leash|lead rope|harness|hammock|net|fishing net|safety net|spider web|web",
+    { w: 195, h: 11, color: "#e0b875" },
+  );
+  inherit(
+    "cloth",
+    "pillow|cushion|pillowcase|stuffed animal|plush toy|beanbag|bean bag|beanbag chair|seat cushion|sleeping bag|air mattress|airbag|air bag",
+    { w: 89, h: 49, bouncy: true, color: "#ffa7b5" },
+  );
+  inherit(
+    "cloth",
+    "bag|sack|backpack|rucksack|knapsack|school bag|handbag|purse|satchel|duffel bag|tote bag|shopping bag|laundry basket|tent|canopy|awning|umbrella|parasol",
+    { w: 65, h: 69 },
+  );
+  inherit(
+    "paper",
+    "cardboard|cardboard sheet|poster|newspaper|magazine|notebook|diary|journal|comic book|textbook|map|scroll|blueprint|drawing|photograph|picture|painting|ticket|receipt|stamp|playing card|paper plate|paper bag",
+    { w: 54, h: 20 },
+  );
+
+  inherit(
+    "stone",
+    "granite|basalt|slate|sandstone|limestone|quartzite|obsidian|flint|gravel|cobblestone|concrete|cement|masonry|rubble|ore|coal|clay|shale|chalk|pumice|pebble|meteorite|fossil|cinder block|concrete block|paving stone",
+    { w: 66, h: 49 },
+  );
+  inherit(
+    "wall",
+    "fort|castle|fortress|turret|chimney|column|obelisk|monument|statue|sculpture|tombstone|gravestone|headstone|ruins|mountain|cliff|crag|mesa|hill|pyramid|arch|dam|levee|breakwater",
+    { w: 132, h: 143, heavy: true, art: "stone", color: "#89989e" },
+  );
+  inherit(
+    "steel block",
+    "metal|steel|iron|aluminum|aluminium|copper|zinc|lead|tin|bronze|brass|nickel|silver|gold|platinum|titanium|scrap|scrap metal|sheet metal|sheet of metal|metal plate|toolbox|tool chest|tool kit|cash register|filing cabinet|locker",
+    { w: 76, h: 45, color: "#8796a8" },
+  );
+  inherit(
+    "steel block",
+    "wire|chain|cable|steel cable|pipe|tube|rod|rebar|girder|railroad track|railway track|crowbar|screwdriver|wrench|spanner|socket wrench|ratchet|file|metal file|spike|spear|fork|spoon|ladle|rake",
+    { w: 118, h: 16, heavy: false, color: "#95a8bb" },
+  );
+  inherit(
+    "wire",
+    "nail|screw|bolt|pin|needle|sewing needle|safety pin|thumbtack|pushpin|paper clip|staple|hook|fish hook|key|keyring|coin|washer|hinge|latch|lock|padlock|ring|chain link",
+    { w: 32, h: 12 },
+  );
+}

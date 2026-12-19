@@ -396,7 +396,31 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     return prop.speed;
   }
 
+  function cutObstacles() {
+    // Resolve simultaneous touches before releasing any cargo or destroying colliders.
+    const cuts = new Map<Prop, Prop>();
+    for (const tool of props) {
+      if (!tool.cuts) continue;
+      for (const target of props) {
+        if (
+          tool === target ||
+          target.reinforced ||
+          !target.material ||
+          !tool.cuts.includes(target.material)
+        )
+          continue;
+        if (tool.body.collider(0).contactCollider(target.body.collider(0), 0.5)) {
+          cuts.set(target, tool);
+        }
+      }
+    }
+    for (const target of cuts.keys()) remove(target);
+    const first = cuts.entries().next().value;
+    if (first) return { tool: first[1].word, target: first[0].word, material: first[0].material };
+  }
+
   function contacts() {
+    const cut = cutObstacles();
     // Accumulate before removing any bodies. A pair can have multiple contact points.
     const broken = props.filter((prop) => {
       if (!prop.fragile) return false;
@@ -411,7 +435,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     });
     for (const prop of broken) remove(prop);
     const growth = watering();
-    return heatStep() ?? growth ?? (broken.length ? "shattered" : undefined);
+    return heatStep() ?? growth ?? cut ?? (broken.length ? "shattered" : undefined);
   }
 
   function blow(source: Prop) {
