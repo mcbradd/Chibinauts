@@ -161,6 +161,7 @@ export type Traits = {
     | "fan"
     | "gust"
     | "carpet"
+    | "car"
     | "vehicle"
     | "apple"
     | "pizza"
@@ -318,6 +319,7 @@ refine("football|soccer ball", {
 refine("tennis ball", { ballStyle: "tennis", color: "#c5eb39" });
 refine("beach ball", { ballStyle: "panels", color: "#38bce3", w: 66, h: 66 });
 refine("bowling ball", { ballStyle: "bowling", color: "#8961ce" });
+refine("car", { art: "car" });
 refine("raft", { art: "raft", color: "#ba8245" });
 refine("speedboat|motorboat", { art: "speedboat", color: "#e95243" });
 refine("dolphin", { art: "dolphin", color: "#55adce" });
@@ -537,12 +539,12 @@ for (const group of [
   "clockwise",
   "counterclockwise anticlockwise counter-clockwise anti-clockwise",
   "nonspinning non-spinning nonrotating non-rotating",
-  "wheeled rolling wheely wheeling",
+  "wheeled rolling wheely wheeling four-wheeled motor-driven",
   "wheel-less wheelless",
   "conveying conveyor-powered",
   "triggered manual switched-off",
   "activated switched-on",
-  "stopped halted motionless",
+  "stopped halted motionless parked braked",
   "fast speedy motorized powered moving racing",
   "slow sluggish",
   "left leftward backwards reversed westward westbound",
@@ -1302,6 +1304,7 @@ export function describe(text: string, selected?: Existing) {
     edible,
     pickupOnly: false,
     waterRide: false,
+    roadRide: false,
     flavor,
     diet,
     meal: diet ? mealNames[diet] : "food",
@@ -1472,7 +1475,8 @@ function raceNoun(base: Traits) {
     courseFood(base) ||
     courseAnimal(base) ||
     courseFlier(base) ||
-    riverCraft(base)
+    riverCraft(base) ||
+    (!!base.wheels && !base.thrust && !base.respondsToFire)
   );
 }
 const animalTraits = new Set([
@@ -1548,14 +1552,17 @@ export function coursePiece(
     const anchor = modifiers.indexOf("stationary");
     const mobile =
       anchor < 0 ||
-      ["flying", "winged", "floating", "swimming"].some((t) => modifiers.indexOf(t) > anchor);
+      ["flying", "winged", "floating", "swimming", "wheeled"].some(
+        (t) => modifiers.indexOf(t) > anchor,
+      );
     const airborne = piece.flying && mobile;
     const afloat =
       !piece.flying &&
       mobile &&
       !piece.diving &&
       (riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming"));
-    if ((airborne || afloat) && anchor >= 0) {
+    const rolling = mobile && piece.wheels && !airborne && !afloat;
+    if ((airborne || afloat || rolling) && anchor >= 0) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
       return coursePiece([...next, piece.word].join(" "));
     }
@@ -1564,7 +1571,8 @@ export function coursePiece(
       const trait = traits.get(mod) ?? "";
       if (trait === "flying" || trait === "winged") continue;
       if (trait === "floating" || trait === "swimming") continue;
-      if ((airborne || afloat) && beltTraits.has(trait)) continue;
+      if (trait === "wheeled" || trait === "wheel-less") continue;
+      if ((airborne || afloat || rolling) && beltTraits.has(trait)) continue;
       if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
@@ -1572,7 +1580,7 @@ export function coursePiece(
     // Animals and balls can bounce without being switchable devices.
     // An explicit mechanism anchors the piece instead.
     const passive =
-      (!piece.fixed || airborne || afloat) &&
+      (!piece.fixed || airborne || afloat || rolling) &&
       !piece.magnetic &&
       !piece.hasBelt &&
       !wind &&
@@ -1580,6 +1588,16 @@ export function coursePiece(
       !piece.modifiers.some((m) =>
         ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
       );
+    if (rolling) {
+      if (!passive || piece.pinned || piece.outputs.thrust) return;
+      return {
+        ...piece,
+        fixed: false,
+        handling: "push" as const,
+        trigger: undefined,
+        roadRide: true,
+      };
+    }
     if (afloat) {
       if (!passive) return;
       const powered =

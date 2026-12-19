@@ -17,6 +17,12 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "car",
+    "left taxi",
+    "school bus",
+    "race car",
+    "bike",
+    "wheeled crate",
     "raft",
     "left ferry",
     "speedboat",
@@ -409,7 +415,7 @@ export async function play() {
       const support = scene.racers[i].standing;
       const riding =
         phase === "race" &&
-        (support?.flying || support?.waterRide) &&
+        (support?.flying || support?.waterRide || support?.roadRide) &&
         !support.fixed &&
         support.friction;
       const prompt =
@@ -808,7 +814,13 @@ export async function play() {
     edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
-    if (idea.waterRide)
+    if (idea.roadRide)
+      status.textContent = !idea.friction
+        ? "Slippery wheels have no grip. Try sticky."
+        : idea.speed
+          ? "Wheels need a road. Jump on the roof and release left or right to ride."
+          : "Parked. Add fast or slow to drive.";
+    else if (idea.waterRide)
       status.textContent = idea.speed
         ? "Place over water. Ride to the far bank and jump ashore. Everyone can board."
         : "Drifts with the current. Add swimming to move between banks.";
@@ -999,8 +1011,8 @@ export async function play() {
           ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
           : scene.props.some((p) => p.edible)
             ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-            : scene.props.some((p) => p.waterRide)
-              ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump ashore."
+            : scene.props.some((p) => p.waterRide || p.roadRide)
+              ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
               : scene.props.some((p) => p.flying && !p.fixed)
                 ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
                 : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
