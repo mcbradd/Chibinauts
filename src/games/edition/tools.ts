@@ -288,6 +288,7 @@ export function workshop(inherit: Inherit) {
     "block",
     "conveyor|conveyer|conveyor belt|conveyer belt|belt conveyor|roller conveyor|roller bed|conveyor system|assembly line|production line|factory belt|baggage carousel|luggage carousel|baggage claim|checkout belt|checkout counter|sorting belt|airport conveyor",
     {
+      courseSurface: true,
       conveyor: 165,
       w: 275,
       h: 32,

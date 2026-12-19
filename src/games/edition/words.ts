@@ -1319,9 +1319,11 @@ export function describe(text: string, selected?: Existing) {
   };
 }
 
-// Shared races support passive geometry, traction and launch surfaces. Resolve
+// Shared races support terrain, traction, launch surfaces and belts. Resolve
 // aliases through the same dictionary and reject unsupported active effects.
+const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
+  "conveying",
   "stationary",
   "tiny",
   "giant",
@@ -1348,8 +1350,12 @@ export function coursePiece(text: string) {
   try {
     const piece = describe(text);
     if (!lookup(piece.word)?.courseSurface) return;
-    if (!piece.modifiers.every((mod) => colors.has(mod) || courseTraits.has(traits.get(mod) ?? "")))
-      return;
+    // Direction and speed act on the belt, never on its anchored body.
+    for (const mod of piece.modifiers) {
+      const trait = traits.get(mod) ?? "";
+      if (piece.hasBelt && beltTraits.has(trait)) continue;
+      if (!colors.has(mod) && !courseTraits.has(trait)) return;
+    }
     return piece.fixed ? piece : describe("fixed", piece);
   } catch {
     // Incomplete input has no preview. The maker keeps the original draft.
