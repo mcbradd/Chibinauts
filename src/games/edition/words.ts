@@ -3,6 +3,9 @@ import { extendLibrary } from "./lexicon.ts";
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Traits = {
+  grows?: string;
+  rain?: boolean;
+  waterDrop?: boolean;
   airflow?: number;
   outlet?: "up" | "down" | "left" | "right";
   fragile?: boolean;
@@ -24,7 +27,22 @@ export type Traits = {
   flame: boolean;
   cold: boolean;
   color?: string;
-  art?: "fan" | "gust" | "carpet" | "vehicle" | "magnet" | "plane" | "stone" | "ladder";
+  art?:
+    | "tree"
+    | "leaf"
+    | "pine"
+    | "flower"
+    | "fruit"
+    | "cactus"
+    | "mushroom"
+    | "fan"
+    | "gust"
+    | "carpet"
+    | "vehicle"
+    | "magnet"
+    | "plane"
+    | "stone"
+    | "ladder";
 };
 const defaults = {
   speed: 0,
@@ -141,11 +159,14 @@ refine("fish|goldfish|tuna|salmon", { lure: "fish" });
 refine("apple|orange|melon|pumpkin", { lure: "produce" });
 refine("egg|bubble", { fragile: true });
 extendLibrary(nouns);
-
 // A plural still names one placement. Keep these forms out of prefix suggestions.
 const forms = new Map<string, Traits>();
 const irregular = new Map(
   Object.entries({
+    cactus: "cacti",
+    fungus: "fungi",
+    leaf: "leaves",
+    bush: "bushes",
     goose: "geese",
     mouse: "mice",
     sheep: "sheep",
@@ -234,7 +255,9 @@ for (const group of [
   "down downward downwards descending",
   "windy blowing gusty breezy windblown",
   "calm still windless inactive",
-  "stationary fixed anchored immovable frozen static",
+  "stationary fixed rooted anchored immovable frozen static",
+  "rainy raining drizzling pouring",
+  "dry arid",
   "slippery slick",
   "icy cold freezing frosty",
   "burning flaming fiery hot blazing fire",
@@ -324,6 +347,7 @@ for (const group of [
   "fast slow",
   "left right up down",
   "windy calm",
+  "rainy dry",
   "floating sinking",
   "slippery sticky",
   "long short",
@@ -377,6 +401,8 @@ export function describe(text: string, selected?: Existing) {
   const color = colors.get(modifiers.get("color") ?? "");
   const applied = Array.from(modifiers.values());
   const resolved = [...applied, word].join(" ");
+  if (base.grows && [...applied, "rooted", base.grows].join(" ").length > 64)
+    throw Error("Remove a word to leave room for the grown plant.");
   if (resolved.length > 64) throw Error("Remove a word to keep the phrase within 64 characters.");
   const mods = new Set(applied.map((w) => traits.get(w)));
   const has = (key: string) => mods.has(key);
@@ -410,6 +436,9 @@ export function describe(text: string, selected?: Existing) {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
+    grows: base.grows,
+    waterDrop: !!base.waterDrop,
+    rain: !has("dry") && (has("rainy") || !!base.rain),
     airflow,
     outlet,
     animal: base.animal,

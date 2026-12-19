@@ -177,7 +177,18 @@ export function painter(c: CanvasRenderingContext2D) {
     time: number,
     selected = false,
     burning = o.flame,
+    rainDistance?: (source: Prop, x: number) => number,
   ) {
+    if (o.rain) {
+      c.save();
+      c.translate(p.x, p.y);
+      for (let i = 0; i < o.w; i += 11) {
+        const limit = rainDistance?.(o as Prop, p.x + i - o.w / 2) ?? 480 - p.y;
+        for (let y = o.h / 2 + ((time * 0.29 + i * 13) % 56); y + 10 < limit; y += 56)
+          box(i - o.w / 2, y, 2, 10, "#3585d8", 1);
+      }
+      c.restore();
+    }
     if (o.airflow) {
       const jet = outlet(o);
       const lengths = (o as Partial<Prop>).streams;
@@ -286,6 +297,62 @@ export function painter(c: CanvasRenderingContext2D) {
       box(3 - w / 2, 3 - h / 2, w - 6, h - 6, color, 6);
       path(cream, 5 - w / 2, -h / 4, -w / 4, 5 - h / 2, 2, 5 - h / 2, 5 - w / 2, 3);
       box(-w / 2 + 6, h / 2 - 9, w - 12, 4, "#56bcd7", 2);
+      c.restore();
+      return;
+    }
+    if (
+      o.art &&
+      ["tree", "fruit", "pine", "flower", "leaf", "cactus", "mushroom"].includes(o.art)
+    ) {
+      c.scale(w / 100, h / 100);
+      const wood = o.art === "tree" || o.art === "fruit" || o.art === "pine";
+      const stem = wood ? "#985531" : o.art === "mushroom" ? cream : "#409d53";
+      box(-12, -12, 24, 62, ink, 5);
+      box(-9, -10, 18, 57, stem, 4);
+      if (o.art === "pine") {
+        for (const y of [-50, -22]) {
+          path(ink, 0, y, -50, y + 52, 50, y + 52);
+          path(color, 0, y + 6, -42, y + 49, 42, y + 49);
+        }
+      } else if (o.art === "mushroom") {
+        box(-50, -50, 100, 56, ink, 28);
+        box(-46, -46, 92, 48, color, 24);
+        for (const x of [-28, 0, 28]) disk(x, x ? -17 : -32, 8, cream);
+      } else if (o.art === "flower") {
+        path(ink, -6, 39, -39, 16, -16, 18, -6, 28);
+        path("#50a949", 6, 42, 39, 19, 16, 21, 6, 31);
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const x = Math.cos(a) * 34,
+            y = Math.sin(a) * 22 - 14;
+          disk(x, y, 14, ink);
+          disk(x, y, 11, color);
+        }
+        disk(0, -14, 21, ink);
+        disk(0, -14, 17, "#ffbb27");
+      } else if (o.art === "cactus") {
+        for (const [x, y] of [
+          [-40, -16],
+          [0, -50],
+          [40, -24],
+        ]) {
+          box(x - 10, y, 20, 30 - y, ink, 10);
+          box(x - 7, y + 3, 14, 24 - y, color, 7);
+        }
+        box(-42, 15, 84, 16, ink, 7);
+        box(-39, 18, 78, 10, color, 5);
+      } else {
+        for (const [x, y, r] of [
+          [-26, -6, 24],
+          [26, -6, 24],
+          [0, -19, 31],
+          [0, 1, 22],
+        ]) {
+          disk(x, y, r, ink);
+          disk(x, y, r - 3, color);
+        }
+        if (o.art === "fruit") for (const x of [-27, 1, 29]) disk(x, x === 1 ? -24 : -8, 7, red);
+      }
       c.restore();
       return;
     }
@@ -469,6 +536,7 @@ export function painter(c: CanvasRenderingContext2D) {
         time,
         prop === selected,
         prop.burning,
+        scene.rainDistance,
       );
     if (route) {
       const first = route.start;

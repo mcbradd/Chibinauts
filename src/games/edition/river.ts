@@ -28,6 +28,7 @@ export function outlet(idea: Idea) {
   };
 }
 export type Prop = Idea & {
+  hydrated?: boolean;
   streams?: number[];
   body: R.RigidBody;
   heat: number;
@@ -200,6 +201,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       prop.heat = 0;
       prop.fuel = 4;
     }
+    if (prop.word !== idea.word) prop.hydrated = false;
     Object.assign(prop, idea);
     prop.streams = undefined;
     for (const carrier of props) {
@@ -220,6 +222,78 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     configure(body, idea);
     props.push({ ...idea, body, heat: 0, burning: idea.flame, fuel: 4 });
   }
+  function rainHit(source: Prop, x: number) {
+    const y = source.body.translation().y;
+    return world.castRay(
+      new R.Ray({ x, y }, { x: 0, y: 1 }),
+      Math.max(0, 480 - y),
+      true,
+      undefined,
+      undefined,
+      undefined,
+      source.body,
+    );
+  }
+  function watering() {
+    const wet = new Set<Prop>();
+    const spent = new Set<Prop>();
+    const sources = props.filter((p) => p.rain || p.waterDrop);
+    for (const target of props) {
+      if (!target.burning && !target.grows) continue;
+      const collider = target.body.collider(0);
+      if (target.grows && target.hydrated) wet.add(target);
+      if (collider.intersectsShape(riverWater, { x: 500, y: water + 150 }, 0)) wet.add(target);
+      for (const source of sources) {
+        if (source === target) continue;
+        if (source.waterDrop && collider.contactCollider(source.body.collider(0), 2)) {
+          if (target.grows) target.hydrated = true;
+          spent.add(source);
+          wet.add(target);
+        }
+        if (!source.rain) continue;
+        const point = target.body.translation();
+        const cloud = source.body.translation();
+        if (point.y <= cloud.y || Math.abs(point.x - cloud.x) > source.w / 2) continue;
+        const hit = rainHit(source, point.x);
+        if (hit?.collider.handle === collider.handle) wet.add(target);
+      }
+    }
+    for (const drop of spent) {
+      wet.delete(drop);
+      remove(drop);
+    }
+    let event: "sprouted" | "watered" | undefined;
+    for (const seed of wet) {
+      if (seed.burning) {
+        seed.burning = false;
+        seed.heat = 0;
+        event = "watered";
+      }
+      if (!seed.grows || seed.grip) continue;
+      const here = seed.body.translation();
+      const bottom = here.y + seed.h / 2;
+      const inWater = bottom >= water && here.x > 500 - gap / 2 && here.x < 500 + gap / 2;
+      // A falling seed waits for a resting surface. The river itself can anchor roots.
+      if (!inWater && !seed.fixed) {
+        if (Math.abs(seed.body.linvel().y) > 12) continue;
+        const ground = world.castRay(
+          new R.Ray(here, { x: 0, y: 1 }),
+          seed.h / 2 + 2,
+          true,
+          undefined,
+          undefined,
+          undefined,
+          seed.body,
+        );
+        if (!ground) continue;
+      }
+      const words = [...seed.modifiers, "rooted", seed.grows];
+      const plant = describe(words.join(" "));
+      const base = inWater ? water : bottom;
+      if (edit(seed, plant, { x: here.x, y: base - plant.h / 2 - 0.5 })) event = "sprouted";
+    }
+    return event;
+  }
   function heatStep() {
     // Resolve cooling before taking the list of heat sources. Fire spreads one contact at a time.
     const fires = props.filter((p) => p.burning);
@@ -230,14 +304,13 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     const melting = new Set<Prop>();
     for (const fire of fires) {
       const collider = fire.body.collider(0);
-      const wet = collider.intersectsShape(riverWater, { x: 500, y: water + 150 }, 0);
       for (const coolant of props) {
         if (coolant.cold && collider.contactCollider(coolant.body.collider(0), 1)) {
           melting.add(coolant);
           fire.burning = false;
         }
       }
-      if (wet) fire.burning = false;
+
       if (!fire.burning) fire.heat = 0;
     }
     const active = fires.filter((p) => p.burning);
@@ -294,7 +367,8 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       return impulse > prop.w * prop.h * 210;
     });
     for (const prop of broken) remove(prop);
-    return heatStep() ?? (broken.length ? "shattered" : undefined);
+    const growth = watering();
+    return heatStep() ?? growth ?? (broken.length ? "shattered" : undefined);
   }
 
   function blow(source: Prop) {
@@ -479,6 +553,10 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     },
     freeze,
     routeError,
+    rainDistance(source: Prop, x: number) {
+      const limit = (Math.abs(x - 500) < gap / 2 ? water : 480) - source.body.translation().y;
+      return Math.min(limit, rainHit(source, x)?.timeOfImpact ?? limit);
+    },
     get flag() {
       return flag;
     },

@@ -168,17 +168,22 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     color: "#f5cd56",
   });
 
-  inherit("apple", "seed|grain|birdseed|sunflower seed|kernel|pea|lentil|pip", {
+  inherit("apple", "seed|grain|birdseed|kernel|pea|lentil|pip", {
+    grows: "plant",
     w: 10,
     h: 10,
     color: "#d9bb68",
   });
-  inherit("seed", "nut|acorn|walnut|hazelnut|chestnut|almond|peanut|pecan", {
+  inherit("seed", "nut|walnut|hazelnut|chestnut|almond|peanut|pecan", {
     w: 18,
     h: 18,
     color: "#ac673b",
   });
-  inherit("nut", "berry|cherry|cranberry|raspberry|strawberry", { color: "#ec3b43" });
+  inherit("apple", "berry|cherry|cranberry|raspberry|strawberry", {
+    w: 18,
+    h: 18,
+    color: "#ec3b43",
+  });
   inherit("berry", "blueberry|blackberry|grape|plum", { color: "#75408f" });
   inherit("apple", "peach|apricot|nectarine|mango|persimmon|tangerine", { color: "#ff9962" });
   inherit("apple", "lemon|grapefruit|pear|quince", { color: "#ffe546" });
@@ -534,4 +539,130 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     },
   );
   inherit("updraft", "downdraft|downdraught|downburst|microburst", { outlet: "down" });
+
+  // Mature plants share flammability and attract grazers. Only seeds can sprout.
+  inherit(
+    "box",
+    "plant|sapling|sprout|seedling|houseplant|potted plant|fern|herb|mint|basil|parsley|sage|cilantro|coriander|thyme|rosemary|oregano|dill|aloe|succulent|ivy|shrub|bush",
+    {
+      art: "leaf",
+      lure: "produce",
+      w: 70,
+      h: 68,
+      color: "#69bc48",
+    },
+  );
+  inherit(
+    "plant",
+    "tree|oak|oak tree|elm|elm tree|ash tree|beech|birch|birch tree|aspen|chestnut tree|hickory|sycamore|poplar|walnut tree|magnolia|olive tree|eucalyptus|acacia|baobab",
+    {
+      art: "tree",
+      w: 130,
+      h: 144,
+      color: "#439953",
+    },
+  );
+  inherit("tree", "maple|maple tree|red maple|autumn tree|sugar maple", { color: "#eb703b" });
+  inherit("tree", "willow|weeping willow|willow tree|banyan|fig tree|mangrove|mangrove tree", {
+    w: 176,
+    h: 128,
+    color: "#69ac41",
+  });
+  inherit(
+    "tree",
+    "pine|pine tree|fir|fir tree|spruce|cedar|conifer|evergreen|cypress|juniper|christmas tree",
+    { art: "pine", w: 100, h: 166, color: "#16815d" },
+  );
+  inherit("pine", "redwood|giant sequoia|sequoia|redwood tree", { w: 128, h: 232 });
+  inherit(
+    "tree",
+    "apple tree|pear tree|cherry tree|plum tree|peach tree|fruit tree|pomegranate tree",
+    { art: "fruit", w: 119, h: 118 },
+  );
+  inherit(
+    "fruit tree",
+    "orange tree|lemon tree|lime tree|citrus tree|mango tree|banana tree|coconut tree|palm|palm tree|date palm",
+    { w: 98, h: 134, color: "#84b532" },
+  );
+  inherit("tree", "cherry blossom|cherry blossom tree|flowering tree|dogwood", {
+    color: "#ff9ac4",
+  });
+  inherit(
+    "plant",
+    "hedge|hedgerow|bramble|thicket|rose bush|blackberry bush|berry bush|tea bush|blueberry bush|boxwood",
+    { w: 156, h: 65 },
+  );
+  inherit(
+    "plant",
+    "vine|creeper|grapevine|grape vine|bean plant|beanstalk|bean stalk|magic beanstalk|bamboo|bamboo stalk|reed|rush|sugar cane|sugarcane|corn stalk|cornstalk",
+    { w: 46, h: 178, color: "#87b934" },
+  );
+  inherit("plant", "cactus|prickly pear|saguaro|barrel cactus|agave", {
+    art: "cactus",
+    w: 66,
+    h: 110,
+    color: "#559e69",
+  });
+  inherit(
+    "plant",
+    "flower|rose|poppy|tulip|carnation|hibiscus|amaryllis|geranium|poinsettia|camellia|petunia",
+    { art: "flower", w: 61, h: 74, color: "#ed4d51" },
+  );
+  inherit("flower", "sunflower|dandelion|daffodil|buttercup|marigold|goldenrod", {
+    h: 107,
+    color: "#ffc732",
+  });
+  inherit("flower", "daisy|lily|orchid|snowdrop|jasmine|chamomile|gardenia|edelweiss", {
+    color: "#fff7e5",
+  });
+  inherit("flower", "violet|lavender|lilac|iris|bluebell|hyacinth|pansy|aster|crocus|hydrangea", {
+    color: "#ac74fb",
+  });
+  inherit("flower", "lotus|water lily|lotus flower", {
+    floating: true,
+    w: 102,
+    h: 46,
+    color: "#fa96cf",
+  });
+  inherit("plant", "seaweed|kelp|algae|seagrass|eelgrass|waterweed|pondweed|duckweed", {
+    floating: true,
+    w: 124,
+    h: 42,
+    color: "#349875",
+  });
+  inherit(
+    "plant",
+    "mushroom|fungus|toadstool|fly agaric|red mushroom|puffball|morel|shiitake|portobello|chanterelle|truffle",
+    { art: "mushroom", bouncy: true, w: 94, h: 64, color: "#f05b38" },
+  );
+
+  inherit("seed", "sunflower seed|flower seed|sunflower kernel", { grows: "sunflower" });
+  inherit("seed", "acorn|oak seed", { grows: "oak", w: 18, h: 18, color: "#ad6733" });
+  inherit("seed", "pinecone|pine cone|pine nut|pine seed", {
+    grows: "pine",
+    w: 23,
+    h: 23,
+    color: "#905434",
+  });
+  inherit("seed", "apple seed|apple pip|fruit seed", { grows: "apple tree" });
+  inherit(
+    "seed",
+    "bean|magic bean|bean seed|kidney bean|soybean|soy bean|green bean|lima bean|broad bean|magic seed",
+    { grows: "beanstalk", w: 17, h: 17, color: "#9ad442" },
+  );
+  inherit("seed", "spore|mushroom spore|fungal spore", { grows: "mushroom", color: "#ee8760" });
+  inherit("seed", "bulb|flower bulb|tulip bulb", { grows: "tulip", w: 19, h: 19 });
+  inherit("seed", "lotus seed|water lily seed", { grows: "lotus" });
+  inherit("seed", "cactus seed", { grows: "cactus" });
+  inherit("seed", "bamboo seed|bamboo shoot", { grows: "bamboo" });
+  inherit(
+    "cloud",
+    "rain|rain cloud|rainstorm|rain shower|downpour|storm cloud|monsoon|shower|drizzle|sprinkler|watering can",
+    { rain: true, w: 152, color: "#62afd9" },
+  );
+  inherit(
+    "orb",
+    "water|water drop|droplet|drop of water|raindrop|rain drop|water balloon|water ball|snowmelt|dew|dewdrop|splash|fresh water|salt water|seawater",
+    { waterDrop: true, w: 36, h: 36, color: "#47bbff" },
+  );
 }

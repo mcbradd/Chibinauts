@@ -8,6 +8,27 @@ import "@fontsource/bangers/latin-400.css";
 import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
+function placementHint(idea: Idea) {
+  if (idea.flame) return "Fire spreads to wood. Try rain, water or ice to put it out.";
+  if (idea.grows) return "Drop it into the river or add rain above it. Leave room to grow.";
+  if (idea.rain || idea.waterDrop) return "Water grows seeds and puts out fires.";
+  if (idea.airflow)
+    return "Wind pushes you and loose objects. Aim with left, right, up or down. Walls block it.";
+  if (idea.sleeping) return "Select it and write awake to wake it up.";
+  if (idea.fixed) return;
+  if (idea.seeks) {
+    const lure = {
+      toy: "a tennis ball",
+      fish: "a salmon",
+      produce: "an apple",
+      meat: "a steak",
+      cheese: "cheese",
+    }[idea.seeks];
+    return `Try ${lure} to lead the ${idea.word}, or make any object irresistible.`;
+  }
+  if (idea.lift) return "Birds pick up light objects as they fly over them. Try a light crate.";
+}
+
 export async function play() {
   await R.init();
   const scene = river((carrier, cargo) => {
@@ -290,19 +311,7 @@ export async function play() {
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
       turns.tried(idea.name);
-      clearDraft(
-        idea.flame
-          ? "Fire spreads to wood. Try ice to quench it or metal to resist it."
-          : idea.airflow
-            ? "Wind pushes you and loose objects. Aim with left, right, up or down. Walls block it."
-            : idea.sleeping
-              ? "Select it and write awake to wake it up."
-              : idea.seeks && !idea.fixed
-                ? `Try ${{ toy: "a tennis ball", fish: "a salmon", produce: "an apple", meat: "a steak", cheese: "cheese" }[idea.seeks]} to lead the ${idea.word}, or make any object irresistible.`
-                : idea.lift && !idea.fixed
-                  ? "Birds pick up light objects as they fly over them. Try a light crate."
-                  : undefined,
-      );
+      clearDraft(placementHint(idea));
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
       if (!selected) return clearDraft();
@@ -527,6 +536,8 @@ export async function play() {
       banked -= scene.dt;
       if (event === "burned") say("Too hot! Jump over the fire or cool it with ice.");
       if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
+      if (event === "sprouted") say("It grew! Try landing on top.");
+      if (event === "watered") say("Water put out the fire.");
       if (event === "quenched") say("The ice melted and put out the fire.");
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
       if (event === "won") {
