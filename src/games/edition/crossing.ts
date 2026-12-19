@@ -148,12 +148,13 @@ export async function play() {
   input.oninput = () => {
     idea = undefined;
     matches.replaceChildren();
-    for (const name of suggestions(input.value)) {
+    for (const name of suggestions(input.value, !!selected)) {
       const choice = document.createElement("button");
+      choice.type = "button";
       choice.textContent = name;
       choice.onclick = () => {
         input.value = name;
-        prepare();
+        input.form!.requestSubmit();
       };
       matches.append(choice);
     }

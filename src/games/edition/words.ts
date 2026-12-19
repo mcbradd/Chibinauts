@@ -239,27 +239,67 @@ for (const group of [
   const names = group.split(" ");
   for (const name of names) traits.set(name, names[0]);
 }
-export function suggestions(text: string) {
-  const draft = text.trimStart().toLowerCase();
-  if (!draft || lookup(draft)) return [];
-  const parts = draft.split(/\s+/);
-  const options: string[] = [];
-  while (parts.length) {
-    const tail = parts.join(" ");
-    const prefix = draft.slice(0, draft.length - tail.length);
-    for (const key of nouns.keys()) {
-      if (key.startsWith(tail) && key !== tail) options.push(prefix + key);
-      if (options.length === 4) return options;
-    }
-    if (
-      !traits.has(parts[0]) &&
-      !colors.has(parts[0]) &&
-      !["a", "an", "and", "the"].includes(parts[0])
-    )
-      break;
-    parts.shift();
+// One substitution, missing/extra letter or adjacent transposition.
+function near(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  if (a.length !== b.length)
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+
+const modifierNames = [...traits.keys(), ...colors.keys()];
+export function suggestions(text: string, editing = false) {
+  const draft = text
+    .toLowerCase()
+    .replace(/[,\s]+/g, " ")
+    .trimStart();
+  if (!draft || lookup(draft.trimEnd())) return [];
+  const words = draft.split(" ");
+  const options = new Set<string>();
+  function offer(name: string) {
+    if (name.length <= 64 && options.size < 4) options.add(name);
   }
-  return options;
+  for (let i = 0; i < words.length; i++) {
+    const tail = words.slice(i).join(" ");
+    const prefix = draft.slice(0, draft.length - tail.length);
+    if (lookup(tail)) return [...options];
+    const start = tail.replaceAll("-", " ");
+    for (const key of nouns.keys()) {
+      if (key.startsWith(start)) offer(prefix + key);
+      if (options.size === 4) return [...options];
+    }
+    const token = words[i];
+    if (category(token) || token === "and" || (i === 0 && ["a", "an", "the"].includes(token)))
+      continue;
+    if (tail.length >= 4) {
+      for (const key of nouns.keys()) {
+        if (near(tail, key)) offer(prefix + key);
+      }
+    }
+    // Fix a modifier only if the rest can be applied unchanged.
+    let next = i + 1;
+    while (
+      next < words.length &&
+      !lookup(words.slice(next).join(" ")) &&
+      (category(words[next]) || words[next] === "and")
+    )
+      next++;
+    if (
+      token.length >= 4 &&
+      (lookup(words.slice(next).join(" ")) || (editing && next === words.length))
+    ) {
+      for (const key of modifierNames) {
+        if (near(token, key)) offer(prefix + key + tail.slice(token.length));
+      }
+    }
+    break;
+  }
+  return [...options];
 }
 const categories = new Map<string, string>();
 for (const group of [
