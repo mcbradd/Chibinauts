@@ -9,7 +9,16 @@
 
 <p align="center"><strong>The chaotic party game where your imagination<br>is the difference between victory and humiliation!</strong></p>
 
-Six players share one screen and take turns building the course. Type `bouncy crate` to give yourself a shortcut, then watch all five friends take it. You've got 20 seconds to beat them to the flag. Miss it on your own course and you lose five points.
+You’ve built the perfect trap for your five friends. The race starts. One of them turns it into a shortcut. The other four follow.
+
+**Guess who’s still stuck in it?**
+
+You take turns dreaming up challenges that all six of you race through together. And everyone you just messed with gets a shot at payback.
+
+<p align="center"><strong><a href="https://mcbradd.github.io/GTFM_Party/?party">Race together</a></strong> · <a href="https://mcbradd.github.io/GTFM_Party/">Challenge a friend</a> · <a href="https://mcbradd.github.io/GTFM_Party/?solo">Practice solo</a></p>
+
+<details>
+<summary>How to play the six-player race and two-player handoff</summary>
 
 **[Race together](https://mcbradd.github.io/GTFM_Party/?party)** · Six seats, one screen · Proof of concept
 
@@ -31,9 +40,11 @@ Reloading the same tab at a handoff or score screen restores the locked challeng
 
 After locking in a challenge, choose **Copy challenge link**. Anyone with the link can see your starting objects and try the setup in a fresh local match. Scores and solver drafts stay out of the link. Physics and word changes in later builds may change how older challenges play.
 
+</details>
+
 **Played together?** [Tell us about one turn](https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md). Which creation changed the other player’s plan? Feedback is public. You choose what to include.
 
-[Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Proof of concept plan](docs/production2/production.md)
+[Controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Proof of concept plan](docs/production2/production.md)
 
 ## Classic obstacle race
 
