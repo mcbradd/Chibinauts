@@ -10,9 +10,11 @@ Use WASD, choose **Add arrows** for a second keyboard player and press a button 
 
 All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
 
+Drag a piece to reposition it, or select it and click a destination. To change the starter bridge, select it, type `slippery` and press **Enter**. Use **Cancel** to keep the original or **Undo** to reverse the last edit. An attached parcel follows the edited piece.
+
 ### Building with a controller
 
-On your gamepad turn, press **Start** to build. Aim with either stick, cycle pieces with **LB/RB**, place with **A**, undo with **B**, and use **X** to place or remove a parcel. Press **Y** for the word wheel. Aim at a group and press the face button matching the letter's position. **Start** closes the wheel. Press **Start** on the course to race.
+On your gamepad turn, press **Start** to build. Aim with either stick, cycle pieces with **LB/RB**, select or place with **A**, cancel or undo with **B**, and use **X** to place or remove a parcel. Press **Y** for the word wheel. Aim at a group and press the face button matching the letter's position. **Start** closes the wheel. Press **Start** on the course to race.
 
 ### Parcels, crates and switches
 

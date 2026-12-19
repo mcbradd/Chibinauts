@@ -2210,6 +2210,26 @@ export function painter(c: CanvasRenderingContext2D) {
       scene.fits(preview, pos, selected, angle)
     )
       beam(preview, pos, angle, selected);
+    if (scene.racers.length) {
+      const field = (origin: Point, source?: Prop) => {
+        for (const { point } of scene.magneticTargets(origin, source)) {
+          c.beginPath();
+          c.moveTo(point.x, point.y);
+          c.lineTo(origin.x, origin.y);
+          c.stroke();
+        }
+      };
+      c.save();
+      c.lineWidth = 3;
+      c.strokeStyle = "#8a36ba";
+      c.setLineDash([7, 8]);
+      c.lineDashOffset = -(time / 18) % 15;
+      for (const magnet of scene.props) {
+        if (magnet.magnetic) field(magnet.body.translation(), magnet);
+      }
+      if (preview?.magnetic && pos) field(pos);
+      c.restore();
+    }
     for (const carrier of scene.props) {
       if (
         !carrier.grip &&

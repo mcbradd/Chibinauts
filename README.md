@@ -19,7 +19,7 @@ You take turns dreaming up challenges that all six of you race through together.
 
 1. Choose **Play the race** above. It opens in your browser. No download or GitHub account needed.
 2. Share one screen. Use **WASD**, choose **Add arrows** for a second player, or press a button on a controller to join. Computer players fill empty spots.
-3. Pick an obstacle, click to place it, then choose **Race!** You’ve got 20 seconds to reach the flag. Press **W** to jump.
+3. Click above the bridge to place a crate, then choose **Race!** You’ve got 20 seconds to reach the flag. Press **W** to jump.
 
 [Full instructions](docs/play.md) · [Challenge a friend on one keyboard](https://mcbradd.github.io/GTFM_Party/) · [Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Play Classic on separate devices](https://mcbradd.github.io/GTFM_Party/?classic)
 
@@ -29,7 +29,7 @@ You take turns dreaming up challenges that all six of you race through together.
 
 Design a maze or choose obstacles for a computer player in Classic. You’ll get credit and a link to share when your design goes live. You only need a [free GitHub account](https://github.com/signup). No coding required.
 
-Try an example below, then copy the command next to it.
+Try an example, then copy its command.
 
 | Make something | Try it | Copy this |
 | --- | --- | --- |

@@ -240,7 +240,16 @@ export function workshop(inherit: Inherit) {
   inherit(
     "wire",
     "nail|screw|bolt|pin|needle|sewing needle|safety pin|thumbtack|pushpin|paper clip|staple|hook|fish hook|coin|washer|hinge|latch|ring|chain link",
-    { w: 32, h: 12 },
+    { w: 32, h: 12, courseCargo: true },
+  );
+  inherit(
+    "paper clip",
+    "paperclip|binder clip|bulldog clip|split pin|cotter pin|thumb tack|push pin|drawing pin|drawing tack|thumb screw|machine screw|wood screw|set screw|hex bolt|carriage bolt|eye bolt|eyebolt|u-bolt|u bolt|rivet|metal fastener|flat washer|lock washer|split washer|spring washer|key link|carabiner|snap hook|fishhook|stapler pin",
+  );
+  inherit(
+    "washer",
+    "hex nut|wing nut|wingnut|lock nut|locknut|cap nut|lug nut|wheel nut|nut and bolt|nuts and bolts",
+    { w: 25, h: 22 },
   );
 
   inherit(

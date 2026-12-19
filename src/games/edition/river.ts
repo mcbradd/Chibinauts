@@ -633,6 +633,13 @@ export function river(
       else if (!flagTask(idea)) openFlag(prop, "removed", []);
     }
     if (idea.handling !== "carry") loseCargo(prop);
+    // Changing a course noun keeps the same body and parcel reference, but a
+    // trait unique to the previous noun (e.g. a ball's artwork) must not survive.
+    if (racers.length && moveTo && prop.word !== idea.word) {
+      for (const key of Object.keys(describe(prop.name))) {
+        if (!(key in idea)) Reflect.deleteProperty(prop, key);
+      }
+    }
     Object.assign(prop, idea);
     prop.streams = undefined;
     prop.sprayTime = 0;
@@ -1296,6 +1303,27 @@ export function river(
       target.setLinvel({ x: v.x + limit(v.x, x), y: v.y + limit(v.y, y) }, true);
     }
   }
+  // Use the same targets for the pull and its visible direction. Race grabs
+  // resolve first, so a pickup shields cargo immediately and a drop releases it.
+  function* magneticTargets(origin: Point, source?: Prop) {
+    for (const target of props) {
+      if (target === source || target.fixed || !target.metal) continue;
+      if (racers.some((r) => r.cargo?.item === target)) continue;
+      const point = target.body.translation();
+      const dx = origin.x - point.x,
+        dy = origin.y - point.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= 300 || distance < 1) continue;
+      yield { target, point, dx, dy, distance };
+    }
+  }
+  function attract(source: Prop) {
+    for (const { target, dx, dy, distance } of magneticTargets(source.body.translation(), source)) {
+      const force = ((1 - distance / 300) * 3800 * world.timestep) / distance;
+      const v = target.body.linvel();
+      target.body.setLinvel({ x: v.x + dx * force, y: v.y + dy * force }, true);
+    }
+  }
   function convey(source: Prop) {
     const belt = source.body.collider(0);
     const angle = source.body.rotation();
@@ -1599,7 +1627,7 @@ export function river(
     return props.filter(
       (p) =>
         p.trigger === "device" &&
-        (p.switchedOff || p.bouncy || p.launchSpeed || p.conveyor || p.airflow),
+        (p.switchedOff || p.bouncy || p.launchSpeed || p.conveyor || p.airflow || p.magnetic),
     );
   }
   // Resolve a shared switch once from the inputs for this tick, before anyone moves.
@@ -1695,6 +1723,7 @@ export function river(
     });
     platforms();
     for (const source of props) {
+      if (source.magnetic) attract(source);
       if (source.airflow) blow(source);
       if (source.launchSpeed) launchCargo(source);
       if (source.conveyor && source.friction) convey(source);
@@ -1764,20 +1793,7 @@ export function river(
         remove(prop);
         continue;
       }
-      if (prop.magnetic) {
-        const origin = body.translation();
-        for (const target of props) {
-          if (target === prop || target.fixed || !target.metal) continue;
-          const point = target.body.translation();
-          const dx = origin.x - point.x,
-            dy = origin.y - point.y;
-          const distance = Math.hypot(dx, dy);
-          if (distance >= 300 || distance < 1) continue;
-          const force = ((1 - distance / 300) * 3800 * world.timestep) / distance;
-          const v = target.body.linvel();
-          target.body.setLinvel({ x: v.x + dx * force, y: v.y + dy * force }, true);
-        }
-      }
+      if (prop.magnetic) attract(prop);
       if (prop.fixed || hand?.handle === body.handle) continue;
       const inWater = y + prop.h / 2 > water;
       if (prop.swimming && inWater && !prop.mood && !prop.interest) {
@@ -2080,6 +2096,7 @@ export function river(
     racers,
     lineUp,
     raceDevices,
+    magneticTargets,
     refreshRaceWind() {
       for (const source of props) {
         if (!source.airflow) continue;

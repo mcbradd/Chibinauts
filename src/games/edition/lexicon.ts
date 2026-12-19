@@ -244,7 +244,27 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     w: 48,
     h: 22,
   });
-  inherit("cannonball", "ball bearing|bearing", { w: 28, h: 28 });
+  inherit(
+    "magnet",
+    "horse shoe magnet|u magnet|u-shaped magnet|bar magnet|button magnet|disc magnet|disk magnet|ring magnet|permanent magnet|fridge magnet|refrigerator magnet|rare earth magnet|rare-earth magnet|neodymium magnet|ferrite magnet|ceramic magnet|magnetite|loadstone|compass magnet",
+  );
+  inherit(
+    "electromagnet",
+    "electro magnet|electro-magnet|electric magnet|lifting magnet|scrap magnet|junkyard magnet|crane magnet|industrial magnet|magnetic crane|wrecking magnet",
+    { w: 74, h: 54, color: "#566dc3" },
+  );
+  inherit("cannonball", "ball bearing|bearing", {
+    w: 28,
+    h: 28,
+    courseCargo: true,
+    heavy: false,
+    color: "#8f9bac",
+  });
+  inherit(
+    "ball bearing",
+    "steel ball|iron ball|metal ball|steelie|steel marble|metal marble|iron marble|steel bearing|roller bearing|bearing ball|ballbearing|steel ball bearing|metal ball bearing|pinball|pin ball",
+    { w: 38, h: 38 },
+  );
   inherit("ball bearing", "pellet|bb|shot", { w: 12, h: 12 });
 
   // Lures work by category, so a new breed inherits its parent's interests.
