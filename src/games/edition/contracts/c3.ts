@@ -31,7 +31,7 @@ const byte = integer(0, 255);
 const marks = ["G", "L", "S"] as const;
 const mark = choice(...marks);
 const service = choice("flag", "Switch", "Depot", "Workshop", "Dispatch", "none");
-const site = shape({ id: label, mark, service });
+const site = shape({ id: label, district: label, mark, service });
 const lane = shape({
   id: shortId,
   from: label,
@@ -119,6 +119,15 @@ const comparison = shape({
   ),
 });
 const high = choice("M", "O", "B", "T", "C", "F", "Y", "S");
+const receiver = shape({
+  id,
+  contact: flag,
+  threshold: id,
+  measured: signed,
+  holdTicks: u32,
+  requiredTicks: id,
+  eligible: flag,
+});
 const schema = shape({
   evidence,
   packet: choice("C3.v1"),
@@ -155,15 +164,9 @@ const schema = shape({
   previous: nullable(override),
   played: family,
   pending: nullable(override),
-  receiver: shape({
-    id,
-    contact: flag,
-    threshold: id,
-    measured: signed,
-    holdTicks: u32,
-    requiredTicks: id,
-    eligible: flag,
-  }),
+  receiver,
+  otherReceivers: list(receiver, 0, 5),
+  workshops: list(shape({ site: label, receiver: id, winner: override }), 0, 6),
   receipts: list(receipt),
   opening,
   openingDigest: hash,
@@ -321,11 +324,58 @@ function checkOpening(o: Opening) {
   );
 }
 
+// The seal gives priority within a district. A bid in another district
+// cannot consume this receiver or supply its pending override.
+function workshops(p: AtlasPacket, sites: ReturnType<typeof graph>["sites"]) {
+  const services = p.sites.filter((s) => s.service === "Workshop");
+  travel(unique(services.map((s) => s.district)), "district Workshop");
+  const bySite = new Map<string, TravelOrder[]>();
+  for (const seat of p.seal) {
+    const bid = p.orders[seat - 1];
+    if (!bid.claim || bid.claim === "flag") continue;
+    const offers = bySite.get(bid.endpoint) ?? [];
+    offers.push(bid);
+    bySite.set(bid.endpoint, offers);
+  }
+  settle(
+    bySite.size === p.workshops.length && unique(p.workshops.map((w) => w.site)),
+    "Workshop coverage",
+  );
+  const measured = [p.receiver, ...p.otherReceivers];
+  const available = new Map(measured.map((r) => [r.id, r]));
+  requireThat(
+    available.size === measured.length && measured.length === Math.max(1, bySite.size),
+    "receiver",
+    "inventory",
+  );
+  for (const r of measured) {
+    const valid = r.contact && r.measured >= r.threshold && r.holdTicks >= r.requiredTicks;
+    requireThat(r.eligible === valid, "receiver", "measured response");
+  }
+  const visited = sites.get(p.opening.site);
+  settle(visited && visited.district === p.opening.world, "opening district");
+  let pending: AtlasPacket["pending"] = null;
+  for (const w of p.workshops) {
+    const bids = bySite.get(w.site);
+    settle(bids && w.winner.seat === bids[0].seat && w.winner.family === bids[0].claim, "priority");
+    requireThat(
+      available.get(w.receiver)?.eligible && available.delete(w.receiver),
+      "receiver",
+      "Workshop measurement",
+    );
+    if (sites.get(w.site)?.district === visited.district) pending = w.winner;
+  }
+  settle(
+    pending
+      ? p.pending?.seat === pending.seat && p.pending.family === pending.family
+      : p.pending === null,
+    "new override",
+  );
+  return bySite.values();
+}
+
 function settlement(p: AtlasPacket, { sites, charges }: ReturnType<typeof graph>) {
-  const { verdict: v, opening: o, receiver: r } = p;
-  const valid = r.contact && r.measured >= r.threshold && r.holdTicks >= r.requiredTicks;
-  const offers = p.seal.map((s) => p.orders[s - 1]).filter((o) => o.claim && o.claim !== "flag");
-  requireThat(r.eligible === valid && (valid || !offers.length), "receiver", "measured response");
+  const { verdict: v, opening: o } = p;
   const totals = marks.map(
     (m) => p.orders.filter((o) => o.mark === m).length + (p.cargo?.mark === m ? 2 : 0),
   );
@@ -335,11 +385,7 @@ function settlement(p: AtlasPacket, { sites, charges }: ReturnType<typeof graph>
   settle(same(totals, p.votes) && p.winner === winner && o.kit === winner, "vote");
   settle(p.played === (p.previous?.family ?? p.base) && o.encounter === p.played, "old override");
   settle(o.board === p.board && o.site === p.orders[p.maker - 1].endpoint, "opening");
-  const first = offers[0];
-  settle(
-    first ? p.pending?.seat === first.seat && p.pending.family === first.claim : p.pending === null,
-    "new override",
-  );
+  const groups = workshops(p, sites);
   const { initial, off, on } = o.gauge;
   const active = v.value >= on || (v.value > off && initial >= on);
   const successor = active ? { A: "B", B: "C", C: "A" } : { A: "C", B: "A", C: "B" };
@@ -379,9 +425,9 @@ function settlement(p: AtlasPacket, { sites, charges }: ReturnType<typeof graph>
     if (depot) need("depot", seat, seat, order.endpoint);
     if (finished[i]) need("fare", seat, seat, "finish");
   }
-  if (first) {
+  for (const [first, ...others] of groups) {
     need("pending", first.seat, null, `fan-${first.claim}`);
-    for (const lost of offers.slice(1)) need("lost", lost.seat, first.seat, `seal-${first.seat}`);
+    for (const lost of others) need("lost", lost.seat, first.seat, `seal-${first.seat}`);
   }
   // The gauge event label is supplied by the plate, checked at the Atlas handoff.
   need("successor", null, null, null);

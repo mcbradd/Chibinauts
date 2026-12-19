@@ -67,7 +67,7 @@ export function integer(min: number, max: number): Rule<number> {
 /** A single evidence revision spans all six families and their manifest.
  * Family tags identify the source contracts, not a promise to accept a
  * rejected prefreeze record with missing proof. */
-export const evidenceRevision = 2;
+export const evidenceRevision = 3;
 export const evidence = choice(evidenceRevision);
 export const flag = choice(true, false);
 export const u32 = integer(0, 0xffffffff);

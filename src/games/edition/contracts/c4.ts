@@ -1,4 +1,4 @@
-import { canonical } from "./bytes.ts";
+import { canonical, snapshot as detached } from "./bytes.ts";
 import {
   choice,
   evidence,
@@ -76,6 +76,8 @@ const intent = tagged("kind", {
       to: entity,
       fromSocket: id,
       toSocket: id,
+      fromRevision: id,
+      toRevision: id,
     }),
   }),
   settings: shape({ kind: choice("settings"), rounds: integer(2, 4), board: id }),
@@ -322,6 +324,11 @@ function checkTransfer(t: Parsed<typeof transfer>) {
       t.deck.ref.contest === c.contest &&
       matches(e.subject, i.target) &&
       matches(e.emitter.entity, e.subject) &&
+      (e.receiver.slot !== e.subject.slot || e.receiver.generation === e.subject.generation) &&
+      (t.deck.sampleTick !== key.tick ||
+        [e.subject, e.receiver].every(
+          (ref) => ref.slot !== t.deck.ref.slot || matches(ref, t.deck.ref),
+        )) &&
       e.emitter.socket === i.socket,
     "cause",
     "event",
@@ -703,6 +710,30 @@ const simulation = tagged("kind", {
   bell,
 });
 export type SimulationPacket = Parsed<typeof simulation>;
+const liveEndpoint = shape({ ref: entity, revision: id, socket: id });
+const joinTargets = shape({ from: liveEndpoint, to: liveEndpoint });
+export type JoinTargets = Parsed<typeof joinTargets>;
+
+/** Admission checks both live endpoints atomically. The two expected
+ * revisions refer to independently editable placements. */
+export async function verifyJoin(value: unknown, targets: JoinTargets) {
+  const packet = readSimulation(detached(value));
+  requireThat(packet.kind === "command", "command", "Join envelope");
+  const intent = packet.command.intent;
+  requireThat(intent.kind === "stamp" && intent.action === "join", "command", "Join intent");
+  const { from, to } = joinTargets(detached(targets), "targets");
+  requireThat(
+    matches(intent.from, from.ref) &&
+      intent.fromSocket === from.socket &&
+      intent.fromRevision === from.revision &&
+      matches(intent.to, to.ref) &&
+      intent.toSocket === to.socket &&
+      intent.toRevision === to.revision,
+    "receipt",
+    "Join targets",
+  );
+  return packet;
+}
 export function readSimulation(value: unknown): SimulationPacket {
   const p = simulation(value, "C4");
   switch (p.kind) {

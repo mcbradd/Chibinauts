@@ -29,7 +29,7 @@ export {
 } from "./c1.ts";
 export type { CueSignal, RecipePacket } from "./c2.ts";
 export type { AtlasPacket, Opening, TravelOrder } from "./c3.ts";
-export type { SeatCommand, SimulationPacket } from "./c4.ts";
+export { type JoinTargets, type SeatCommand, type SimulationPacket, verifyJoin } from "./c4.ts";
 export type { AuthorityPacket, SaveRecord, StopRecord } from "./c5.ts";
 export { type DecisionPacket, type Terms, verifyDecision } from "./c6.ts";
 export type { Observation, Published } from "./manifest.ts";

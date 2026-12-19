@@ -161,7 +161,22 @@ const lane = shape({
   toll: integer(0, 1),
   waived: flag,
 });
+// An authorized list of concrete offers. Labels can be localized,
+// so use the action kind and the site's service to resolve legality.
+const action = shape({
+  site: label,
+  kind: choice("Set", "Keep", "Workshop", "Dispatch"),
+  target: id,
+  generation: id,
+  offer: label,
+  condition: label,
+  forecast: label,
+  goal: label,
+  threat: label,
+});
 const atlas = shape({
+  actions: list(action, 1),
+  words: shape({ timeout: label, expiry: label, none: label, flag: label }),
   board: label,
   origin: label,
   sites: list(site, 2, 64),
@@ -189,6 +204,55 @@ export type DecisionPacket = Parsed<typeof decision>;
 export type Terms = Parsed<typeof quote>;
 
 const marks = ["Gear", "Leaf", "Sail"];
+function checkAction(p: DecisionPacket, sites: Map<string, Parsed<typeof site>>) {
+  const { atlas, view, quote } = p;
+  const labels = new Set<string>();
+  const versions = new Map<number, number>();
+  for (const a of atlas.actions) {
+    const service = a.kind === "Set" || a.kind === "Keep" ? "Switch" : a.kind;
+    const labelKey = canonical([a.site, a.offer]);
+    requireThat(
+      sites.get(a.site)?.service === service &&
+        !labels.has(labelKey) &&
+        (!versions.has(a.target) || versions.get(a.target) === a.generation),
+      "quote",
+      "action inventory",
+    );
+    labels.add(labelKey);
+    versions.set(a.target, a.generation);
+  }
+  const destination = quote.route.at(-1);
+  const selected = atlas.actions.find((a) => a.site === destination && a.offer === quote.offer);
+  requireThat(
+    selected &&
+      selected.target === quote.target &&
+      selected.generation === quote.generation &&
+      selected.condition === quote.condition &&
+      selected.forecast === view.forecast &&
+      selected.goal === view.goal &&
+      selected.threat === view.threat &&
+      view.scrollKey === destination,
+    "quote",
+    "offered action",
+  );
+}
+
+// The authority publishes the locale's field order and punctuation. All
+// values come from the checked route, including the origin and zero price.
+function render(pattern: string, values: Record<string, string>) {
+  const missing = new Set(Object.keys(values));
+  const result = pattern.replace(/\{([^{}]+)\}/g, (_, key: string) => {
+    requireThat(missing.delete(key), "fallback", "unknown or repeated label field");
+    return values[key];
+  });
+  requireThat(
+    !missing.size && !/[{}]/.test(pattern.replace(/\{[^{}]+\}/g, "")),
+    "fallback",
+    "incomplete label",
+  );
+  return result;
+}
+
 function checkRoads(p: DecisionPacket) {
   const { atlas: a, quote: q, fallback: f } = p;
   const sites = new Map(a.sites.map((s) => [s.id, s]));
@@ -205,6 +269,7 @@ function checkRoads(p: DecisionPacket) {
     "quote",
     "survey",
   );
+  checkAction(p, sites);
   function check(r: Terms | Parsed<typeof fallback>, code: "quote" | "fallback") {
     const path = r.route;
     requireThat(path[0] === a.origin && path.length > 1 && unique(path), code, "movement");
@@ -255,7 +320,8 @@ function checkRoads(p: DecisionPacket) {
         r.board === a.board &&
           same(a.free, path) &&
           steps === r.steps &&
-          r.claim === (service === "flag" ? "Automatic flag" : "No claim"),
+          a.words.flag !== a.words.none &&
+          r.claim === (service === "flag" ? a.words.flag : a.words.none),
         code,
         "published move",
       );
@@ -367,8 +433,14 @@ function checkFallback(p: DecisionPacket) {
     "fallback",
     "timeout",
   );
+  const { words, sites, origin } = p.atlas;
+  const start = sites.find((s) => s.id === origin);
+  const common = { arrival: f.arrival, mark: f.mark, claim: f.claim };
   requireThat(
-    [f.arrival, f.mark, f.claim].every((s) => e.public.includes(s) && v.timeout.includes(s)),
+    start &&
+      e.public === render(words.expiry, common) &&
+      v.timeout ===
+        render(words.timeout, { ...common, origin: start.name, price: String(f.priceFare) }),
     "fallback",
     "forecast",
   );
