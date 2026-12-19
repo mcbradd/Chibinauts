@@ -1,6 +1,6 @@
 import { localTurns } from "./turns";
 import { controller } from "./controller";
-import { suggestions } from "./words";
+import { suggestions, UnknownWord } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { painter } from "./draw";
 import { type Idea, type Point, type Prop, describe as parse, river } from "./river";
@@ -117,6 +117,7 @@ export async function play() {
   let highlighted: HTMLButtonElement | undefined;
   let stickReady = false;
   function clearMatches() {
+    input.removeAttribute("aria-invalid");
     matches.replaceChildren();
     highlighted = undefined;
     input.removeAttribute("aria-activedescendant");
@@ -256,8 +257,16 @@ export async function play() {
       say(selected ? editing : `Click to drop your ${idea.name}. Esc cancels.`);
     } catch (e) {
       idea = undefined;
-      say((e as Error).message);
       input.focus();
+      if (e instanceof UnknownWord) {
+        input.setSelectionRange(e.start, e.end);
+        input.setAttribute("aria-invalid", "true");
+        say(
+          matches.childElementCount
+            ? `${e.message} Type a replacement or pick a suggestion with ↑ / ↓ and Enter.`
+            : `${e.message} Type over the selection to try another word.`,
+        );
+      } else say((e as Error).message);
     }
   }
   document.querySelector("form")!.onsubmit = (e) => {
@@ -282,6 +291,12 @@ export async function play() {
   input.oninput = () => {
     unpin();
     idea = undefined;
+    if (input.hasAttribute("aria-invalid"))
+      say(
+        turns.inspecting
+          ? "Prepare your first creation or start when ready."
+          : "Press Enter to try your phrase.",
+      );
     clearMatches();
     for (const name of suggestions(input.value, !!selected)) {
       const choice = document.createElement("button");

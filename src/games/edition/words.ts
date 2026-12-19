@@ -521,6 +521,24 @@ function category(word: string) {
   const key = traits.get(word);
   return key && (categories.get(key) ?? key);
 }
+// Map the rejected suffix back to the original input only on a miss. Accepted
+// phrases can contain articles, comma separators and multiword modifiers.
+export class UnknownWord extends Error {
+  readonly start: number;
+  readonly end: number;
+  constructor(text: string, remaining: string[], modifier = false) {
+    const tail = remaining.join(" ");
+    const token = [...text.matchAll(/[^,\s]+/g)].find(
+      (part) => normalize(text.slice(part.index)).trimEnd() === tail,
+    );
+    const start = token?.index ?? 0;
+    const end = modifier && token ? start + token[0].length : text.replace(/[,\s]+$/, "").length;
+    super(`I don’t know “${text.slice(start, end)}” yet.`);
+    this.start = start;
+    this.end = end;
+  }
+}
+
 type Existing = { word: string; modifiers: string[] };
 export function describe(text: string, selected?: Existing) {
   const name = normalize(text).trimEnd();
@@ -547,14 +565,14 @@ export function describe(text: string, selected?: Existing) {
     if (category(word)) add(word);
     else if (word !== "and") {
       if (words.slice(1).some((_, i) => lookup(words.slice(i + 1).join(" "))))
-        throw Error(`I don't know “${word}”. Try giant, flying, fast or bouncy.`);
+        throw new UnknownWord(text, words, true);
       break;
     }
     words.shift();
   }
   const word = words.join(" ");
   const base = lookup(word);
-  if (!base) throw Error(`I don’t know “${word}” yet. Try a raft, eagle, magnet or cloud.`);
+  if (!base) throw new UnknownWord(text, words);
   const color = colors.get(modifiers.get("color") ?? "");
   const applied = Array.from(modifiers.values());
   const resolved = [...applied, word].join(" ");
