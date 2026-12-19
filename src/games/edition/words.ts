@@ -6,6 +6,7 @@ export type Material = "wood" | "metal" | "stone" | "fabric" | "glass" | "ice";
 export type Traits = {
   material?: Material;
   cuts?: Material[];
+  conveyor?: number;
   tool?: "saw" | "axe" | "hammer" | "pick" | "drill" | "shears" | "blade" | "shovel";
   pattern?: "striped" | "spotted" | "checked" | "rainbow";
   glow?: number;
@@ -349,6 +350,8 @@ for (const group of [
   "sinking sunken",
   "bouncy springy elastic rubber rubbery bouncing",
   "flying hovering airborne levitating magical anti-gravity weightless",
+  "conveying conveyor-powered",
+  "stopped halted motionless",
   "fast speedy motorized powered moving racing",
   "slow sluggish",
   "left leftward backwards reversed westward westbound",
@@ -466,7 +469,7 @@ for (const group of [
   "sharp blunt",
   "fragile sturdy",
   "giant tiny",
-  "fast slow",
+  "fast slow stopped",
   "left right up down",
   "windy calm",
   "rainy dry",
@@ -549,7 +552,7 @@ export function describe(text: string, selected?: Existing) {
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
   const airflow =
-    has("calm") || has("sleeping")
+    has("calm") || has("sleeping") || has("stopped")
       ? 0
       : (base.airflow ?? (has("windy") ? 1 : 0)) * (has("fast") ? 1.5 : has("slow") ? 0.55 : 1);
   const outlet = has("left")
@@ -561,13 +564,30 @@ export function describe(text: string, selected?: Existing) {
         : has("down")
           ? "down"
           : (base.outlet ?? "right");
+  const belt = base.conveyor ?? (has("conveying") ? 160 : 0);
+  const stopped = has("sleeping") || has("stopped");
+  const conveyor =
+    !belt || stopped
+      ? 0
+      : (has("left") ? -1 : has("right") ? 1 : Math.sign(belt)) *
+        (has("fast") ? 360 : has("slow") ? 60 : Math.abs(belt));
   const speed =
-    has("sleeping") || base.airflow ? 0 : has("fast") ? 210 : has("slow") ? 36 : base.speed;
+    stopped || base.airflow
+      ? 0
+      : belt
+        ? base.speed
+        : has("fast")
+          ? 210
+          : has("slow")
+            ? 36
+            : base.speed;
   return {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
     tool: base.tool,
+    conveyor,
+    hasBelt: !!belt,
     material,
     cuts:
       has("blunt") || has("sleeping")
@@ -629,7 +649,7 @@ export function describe(text: string, selected?: Existing) {
     lift: flying && !has("sleeping") ? base.lift * w * h : 0,
     magnetic: has("magnetic") || base.magnetic,
     speed: speed * (has("left") ? -1 : 1),
-    fixed: has("stationary") || base.art === "gust",
+    fixed: has("stationary") || base.art === "gust" || !!base.conveyor,
     friction: has("sticky") ? 3 : has("slippery") || cold ? 0 : 0.85,
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || has("wooden") || base.floating),

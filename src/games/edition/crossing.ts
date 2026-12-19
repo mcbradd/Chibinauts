@@ -11,6 +11,9 @@ declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
   if (idea.glow) return "This light reveals nearby hidden objects. Try an invisible bridge.";
+  if (idea.hasBelt && !idea.friction) return "The belt has no grip. Make it sticky to carry cargo.";
+  if (idea.hasBelt && !idea.conveyor) return "The belt is stopped. Try fast or slow to restart it.";
+  if (idea.conveyor) return "Ride on top or drop cargo. Try left, right, fast or stopped.";
   if (idea.cuts)
     return `Cuts ${new Intl.ListFormat("en").format(idea.cuts)} on contact. Reinforced objects resist it.`;
   if (idea.flame) return "Fire spreads to wood. Try rain, water or ice to put it out.";

@@ -483,8 +483,30 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       target.setLinvel({ x: v.x + limit(v.x, x), y: v.y + limit(v.y, y) }, true);
     }
   }
+  function convey(source: Prop) {
+    const belt = source.body.collider(0);
+    const angle = source.body.rotation();
+    const dx = Math.cos(angle),
+      dy = Math.sin(angle);
+    const speed = source.conveyor;
+    const velocity = source.body.linvel();
+    for (const cargo of props) {
+      if (cargo === source || cargo.fixed || !cargo.friction) continue;
+      const contact = belt.contactCollider(cargo.body.collider(0), 0.6);
+      if (!contact || contact.normal1.x * dy - contact.normal1.y * dx < 0.8) continue;
+      const v = cargo.body.linvel();
+      const relative = (v.x - velocity.x) * dx + (v.y - velocity.y) * dy;
+      const change =
+        (speed - relative) * Math.min(0.7, (0.45 * cargo.friction) / Math.sqrt(cargo.density));
+      cargo.body.setLinvel({ x: v.x + dx * change, y: v.y + dy * change }, true);
+    }
+  }
+
   function advance() {
-    for (const prop of props) if (prop.airflow) blow(prop);
+    for (const prop of props) {
+      if (prop.airflow) blow(prop);
+      if (prop.conveyor && prop.friction) convey(prop);
+    }
     world.step();
     return contacts();
   }
@@ -581,7 +603,13 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       }
     }
     const ride = support && v.y >= -10 && support.friction ? support.body.linvel().x : 0;
-    const target = direction * 280 + ride;
+    const surface =
+      support?.conveyor && v.y >= -10 && Math.cos(support.body.rotation()) > 0.8
+        ? support.conveyor *
+          Math.min(1, support.friction / 0.85) *
+          Math.cos(support.body.rotation())
+        : 0;
+    const target = direction * 280 + ride + surface;
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     const heatEvent = advance();

@@ -228,4 +228,47 @@ export function workshop(inherit: Inherit) {
     "nail|screw|bolt|pin|needle|sewing needle|safety pin|thumbtack|pushpin|paper clip|staple|hook|fish hook|key|keyring|coin|washer|hinge|latch|lock|padlock|ring|chain link",
     { w: 32, h: 12 },
   );
+
+  // A built-in belt stays anchored. A conveying object can still drift or fly.
+  inherit(
+    "block",
+    "conveyor|conveyer|conveyor belt|conveyer belt|belt conveyor|roller conveyor|roller bed|conveyor system|assembly line|production line|factory belt|baggage carousel|luggage carousel|baggage claim|checkout belt|checkout counter|sorting belt|airport conveyor",
+    {
+      conveyor: 165,
+      w: 275,
+      h: 32,
+      metal: true,
+      color: "#446f87",
+    },
+  );
+  inherit(
+    "conveyor",
+    "moving walkway|moving sidewalk|moving pavement|travelator|travellator|autowalk|people mover|moving path|escalator|moving stairs|moving staircase",
+    {
+      conveyor: 140,
+      w: 394,
+      h: 24,
+      color: "#387e73",
+    },
+  );
+  inherit(
+    "conveyor",
+    "treadmill|running machine|running belt|exercise machine|walking pad|treadwheel",
+    {
+      conveyor: -210,
+      w: 157,
+      h: 26,
+      color: "#c45142",
+    },
+  );
+  inherit(
+    "conveyor",
+    "launch belt|speed strip|boost pad|speed pad|booster pad|accelerator|catapult belt|launch track",
+    {
+      conveyor: 395,
+      w: 128,
+      h: 22,
+      color: "#cc7832",
+    },
+  );
 }

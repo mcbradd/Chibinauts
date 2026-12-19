@@ -260,6 +260,35 @@ export function painter(c: CanvasRenderingContext2D) {
       c.fillRect(p.x - o.glow, p.y - o.glow, o.glow * 2, o.glow * 2);
     }
     drawBody(o, p, angle, time, selected, burning);
+    if (o.hasBelt) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      c.scale(Math.sign(o.conveyor) || 1, 1);
+      const h = Math.min(16, o.h);
+      const y = -o.h / 2;
+      box(-o.w / 2, y, o.w, h, ink, 4);
+      const step = Math.min(25, o.w);
+      const phase = o.friction ? ((time * Math.abs(o.conveyor)) / 1000) % step : 0;
+      for (let x = -o.w / 2 + phase; x + 11 < o.w / 2; x += step) {
+        path(
+          o.conveyor ? (o.friction ? "#ffdb4c" : "#9feeff") : "#b9b8ac",
+          x,
+          y + 2,
+          x + 5,
+          y + 2,
+          x + 11,
+          y + h / 2,
+          x + 5,
+          y + h - 2,
+          x,
+          y + h - 2,
+          x + 6,
+          y + h / 2,
+        );
+      }
+      c.restore();
+    }
     if (o.sparkle) {
       for (let i = 0; i < 5; i++) {
         const x = p.x + Math.sin(9 * i + time / 1200) * o.w * 0.48;
