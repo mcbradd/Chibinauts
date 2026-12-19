@@ -30,6 +30,7 @@ export function localTurns(
     if (prop.flammable && !prop.burning) effects.push("can catch fire");
     if (prop.magnetic) effects.push("pulls metal");
     if (prop.metal) effects.push("metal");
+    if (prop.fragile) effects.push("breaks on hard impact");
     if (prop.bouncy) effects.push("launches you");
     if (prop.fixed) effects.push("fixed in place");
     else {

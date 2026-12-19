@@ -217,6 +217,12 @@ a {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+#matches button[aria-selected="true"] {
+  color: #fff6dc;
+  background: #18524e;
+  outline: 2px solid #18524e;
+  outline-offset: 1px;
+}
 #matches:not(:empty) + #examples {
   display: none;
 }

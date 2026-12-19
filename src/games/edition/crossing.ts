@@ -31,10 +31,10 @@ export async function play() {
       <section>
         <div id="handoff" hidden><strong></strong><span></span><button id="inspect" hidden>Inspect</button><button id="next"></button><button id="remix" hidden></button></div>
         <fieldset><form>
-          <input aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
+          <input role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="matches" aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
-        <div id="matches"></div>
+        <div id="matches" role="listbox" aria-label="Matching phrases"></div>
         <div id="examples"><button id="route">Set start &amp; flag</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
       </section>
@@ -50,6 +50,7 @@ export async function play() {
   let writing = false;
   function dismissWheel() {
     writing = false;
+    stickReady = false;
     padControl.close();
   }
   window.addEventListener(
@@ -69,6 +70,23 @@ export async function play() {
     true,
   );
   const matches = document.getElementById("matches")!;
+  let highlighted: HTMLButtonElement | undefined;
+  let stickReady = false;
+  function clearMatches() {
+    matches.replaceChildren();
+    highlighted = undefined;
+    input.removeAttribute("aria-activedescendant");
+    input.setAttribute("aria-expanded", "false");
+  }
+  function moveHighlight(direction: number) {
+    const choices = Array.from(matches.querySelectorAll("button"));
+    if (!choices.length) return;
+    const current = highlighted ? choices.indexOf(highlighted) : direction > 0 ? -1 : 0;
+    highlighted?.setAttribute("aria-selected", "false");
+    highlighted = choices[(current + direction + choices.length) % choices.length];
+    highlighted.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", highlighted.id);
+  }
   const status = document.querySelector("p")!;
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const keys = new Set<string>();
@@ -87,7 +105,7 @@ export async function play() {
   function clearDraft(message?: string) {
     dismissWheel();
     aim.hidden = true;
-    matches.replaceChildren();
+    clearMatches();
     route = undefined;
     selected = undefined;
     idea = undefined;
@@ -138,8 +156,9 @@ export async function play() {
     route = undefined;
     if ((turns.paused && !turns.inspecting) || !button("again").hidden) return;
     try {
+      if (highlighted) input.value = highlighted.value;
       idea = parse(input.value, selected);
-      matches.replaceChildren();
+      clearMatches();
       input.blur();
       pos = undefined;
       if (turns.inspecting) {
@@ -174,17 +193,24 @@ export async function play() {
   };
   input.oninput = () => {
     idea = undefined;
-    matches.replaceChildren();
+    clearMatches();
     for (const name of suggestions(input.value, !!selected)) {
       const choice = document.createElement("button");
       choice.type = "button";
+      choice.tabIndex = -1;
+      choice.id = "match-" + matches.childElementCount;
+      choice.setAttribute("role", "option");
+      choice.setAttribute("aria-selected", "false");
+      choice.value = name;
       choice.textContent = name;
       choice.onclick = () => {
+        highlighted = choice;
         input.value = name;
         input.form!.requestSubmit();
       };
       matches.append(choice);
     }
+    if (matches.childElementCount) input.setAttribute("aria-expanded", "true");
     if (selected) say(editing);
   };
   input.onfocus = () => {
@@ -197,6 +223,7 @@ export async function play() {
     "#examples button:not(#route)",
   )) {
     example.onclick = () => {
+      clearMatches();
       input.value = example.textContent;
       prepare();
     };
@@ -302,6 +329,16 @@ export async function play() {
     keys.add(key);
   }
   window.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (
+      e.target === input &&
+      matches.childElementCount &&
+      (e.key === "ArrowDown" || e.key === "ArrowUp")
+    ) {
+      e.preventDefault();
+      moveHighlight(e.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
     if (turns.paused) {
       if (turns.inspecting && e.key === "Escape") {
         clearDraft("Opening phrase cleared. Start when ready.");
@@ -366,7 +403,7 @@ export async function play() {
       } else if (turns.inspecting && (pressed[15] || pressed[3])) {
         writing = true;
         input.focus();
-        say("Shoulders erase / space · Start confirms · Select cancels");
+        say("Shoulders erase / space · Right stick picks a word · Start confirms · Select cancels");
       } else if (turns.inspecting && (pressed[4] || pressed[5])) turns.cycle(pressed[4] ? -1 : 1);
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;
@@ -376,6 +413,11 @@ export async function play() {
       return 0;
     }
     if (writing) {
+      if (Math.abs(rx) < 0.25) stickReady = true;
+      else if (stickReady && Math.abs(rx) > 0.6) {
+        stickReady = false;
+        moveHighlight(Math.sign(rx));
+      }
       if (pressed[6] && selected) {
         button("undo").click();
         return 0;
@@ -427,7 +469,7 @@ export async function play() {
       writing = true;
       input.focus();
       aim.hidden = true;
-      say("Shoulders erase / space · Start confirms · Select cancels");
+      say("Shoulders erase / space · Right stick picks a word · Start confirms · Select cancels");
       return 0;
     }
     if (document.activeElement === input) return 0;
