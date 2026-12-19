@@ -27,3 +27,7 @@ The first 2.0 product and technology papers are superseded before voting. A six-
 ## Controls commission for 2.1
 
 **Controls** · GPT-6.3 Astra high · input systems and accessibility lead. Own controls.md including current platform evidence, action mappings, input modality state and transitions, labels and focus, word composition, disconnects, mobile landscape and integrated test matrix. Cover all three complete schemes and hybrid use throughout the game. Reserve independent tests of parity for the jury.
+
+## Integration boundary
+
+During preproduction main gained the Wordway community contribution system, workflows, links and tests. Preserve them. The Wild Press owns the default public game and new menus. Isolate the historical Wordway runtime for existing board links and a clearly labeled direct legacy route. Do not let a contributed grid, invalid board ID, old CSS, runtime, legacy room prefix, old dependency bundle or historic test alter the new game. Keep compatibility with the published contribution instructions, including existing unknown-board fallback, and continue validating newly accepted community boards without editing their data. An archival game is outside the Wild Press offer. Re-fetch main before freezing implementation and again before release.
