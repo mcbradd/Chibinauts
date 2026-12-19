@@ -22,6 +22,7 @@ export function localTurns(
   scene: ReturnType<typeof river>,
   clear: (message: string) => void,
   prepareRun: () => boolean,
+  beforeResume: () => void,
 ) {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const mode = button("mode"),
@@ -180,6 +181,7 @@ export function localTurns(
           }[prop.mood],
         );
       else if (prop.kitchen === "chef" && prop.cookRange) effects.push("seeks ingredients");
+      else if (prop.interest) effects.push("seeks " + prop.interest);
       else if (prop.seeks)
         effects.push(
           "follows " +
@@ -328,10 +330,13 @@ export function localTurns(
     motion.setAttribute("aria-pressed", String(stop));
     if (turn === "build")
       objective.textContent = stop
-        ? "Motion paused · The build clock still runs. Both attempts start moving from this position."
+        ? "Motion paused · Clock still runs. Resume to test, then Undo motion to rewind."
         : `Round ${round} of 2 · Make a challenge you can beat. Only you score this round.`;
   }
-  motion.onclick = () => stopMotion(!stopped);
+  motion.onclick = () => {
+    if (stopped && scene.props.length) beforeResume();
+    stopMotion(!stopped);
+  };
   function change(phase: Turn, message: string) {
     turn = phase;
     showPaths(false);
@@ -640,6 +645,7 @@ export function localTurns(
     get building() {
       return turn === "build";
     },
+    stopMotion,
     get motionStopped() {
       return stopped;
     },

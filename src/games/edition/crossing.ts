@@ -316,13 +316,13 @@ export async function play() {
     return true;
   }
   // Only makers can rewind the scene. The turn deadline lives outside these snapshots.
-  type Restore = ReturnType<typeof scene.freeze>;
+  type Restore = { layout: ReturnType<typeof scene.freeze>; paused?: boolean };
   const undo: Restore[] = [],
     redo: Restore[] = [];
   function snapshot() {
-    return turns.building ? scene.freeze() : undefined;
+    return turns.building ? { layout: scene.freeze() } : undefined;
   }
-  function recordEdit(previous = snapshot()) {
+  function recordEdit(previous: Restore | undefined = snapshot()) {
     if (!previous) return;
     undo.push(previous);
     if (undo.length > 32) undo.shift();
@@ -333,8 +333,17 @@ export async function play() {
     if (!turns.building) return;
     const restore = (back ? undo : redo).pop();
     if (!restore) return;
-    (back ? redo : undo).push(scene.freeze());
-    restore();
+    const motion = restore.paused !== undefined;
+    (back ? redo : undo).push({
+      layout: scene.freeze(),
+      paused: motion ? turns.motionStopped : undefined,
+    });
+    restore.layout();
+    if (restore.paused !== undefined) {
+      turns.stopMotion(restore.paused);
+      clearDraft(back ? "Back to the paused setup." : "Restored the result of the motion.");
+      return;
+    }
     clearDraft(back ? "Undid your last change." : "Restored your change.");
   }
   const turns = localTurns(
@@ -349,6 +358,7 @@ export async function play() {
       clearDraft(message);
     },
     beginRun,
+    () => recordEdit({ layout: scene.freeze(), paused: true }),
   );
   button("parcel").onclick = () => {
     if (route?.parcel) return clearDraft();
@@ -882,6 +892,10 @@ export async function play() {
         button("again").hidden = false;
         clearDraft("You made it! Can you cross with a different idea?");
       }
+    }
+    if (!selected) {
+      const label = turns.building && undo.at(-1)?.paused !== undefined ? "Undo motion" : "Undo";
+      if (button("undo").textContent !== label) button("undo").textContent = label;
     }
     button("undo").disabled = turns.building
       ? !selected && !undo.length
