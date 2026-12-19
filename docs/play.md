@@ -38,6 +38,8 @@ Place a `light tiny crate` just above the bridge. Grab or drop it with **F**, **
 
 When several objects are in reach, your card shows the target number for cargo and the letter for a device. Cycle cargo with **Q**, **comma** or **LB**. Cycle devices with **R**, **period** or **RB**. These choices are independent for each player. Your selection stays on that object until it leaves reach. Grab and activate still use separate buttons.
 
+Place food such as an apple, pizza and a carrot. Choose **Require snacks** or click the right stick to cycle the goal from one pickup through all of them and back to optional. Take any route to touch that many different food pickups before reaching the flag. Each snack counts once per runner, even across splashes. Edible platforms still boost speed and do not count toward the goal.
+
 Choose **Require switch** (maker gamepad RT) with a switchable device on the course. Each runner must start or stop any device before reaching the flag. Simultaneous presses count for everyone who pressed. A splash keeps credit. If there is a parcel, collect it in either order with the switch. Each seat shows its next goal.
 
 Try a shared switch. Undo the starter bridge, type `triggered conveying plank` and place it across the water level with the banks. Start the race and use **E**, **Enter** or **gamepad X** when your seat shows **Start A**. Every runner on the belt gets the boost. Switch it off before a rival catches up. Simultaneous presses change the device once.

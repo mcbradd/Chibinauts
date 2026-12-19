@@ -713,6 +713,7 @@ export function river(
     const carriesFlag = flagCarrier === item;
     const carriesParcel = parcelCarrier === item;
     const required = requireSwitch;
+    const priorGoal = snackGoal;
     if (carriesFlag) {
       const spot = flagSpot(item);
       if (routeError(spot, start, item)) return;
@@ -720,6 +721,7 @@ export function river(
     }
     remove(item);
     if (!raceDevices().length) requireSwitch = false;
+    snackGoal = Math.min(snackGoal, snackCount());
     return () => {
       item.body = createPropBody(item, at, angle);
       props.splice(index, 0, item);
@@ -732,6 +734,7 @@ export function river(
         parcelCarrier = item;
       }
       requireSwitch = required;
+      snackGoal = priorGoal;
     };
   }
   function rainHit(source: Prop, x: number) {
@@ -1787,10 +1790,27 @@ export function river(
     stageRace();
   }
   let requireSwitch = false;
+  let snackGoal = 0;
+  const isSnack = (item: Prop) => item.fixed && item.pickupOnly && item.edible;
+  function snackCount(r?: Racer) {
+    let count = 0;
+    for (const item of props) if (isSnack(item) && (!r || r.snacks.has(item))) count++;
+    return count;
+  }
+  function nextSnack(at: Point, r?: Racer) {
+    if (!snackGoal || (r && snackCount(r) >= snackGoal)) return;
+    return nearestPoint(
+      at,
+      props.filter((item) => isSnack(item) && !r?.snacks.has(item)),
+    );
+  }
   function nearestDevice(at: Point) {
+    return nearestPoint(at, raceDevices());
+  }
+  function nearestPoint(at: Point, items: Prop[]) {
     let nearest: Point | undefined;
     let best = Infinity;
-    for (const device of raceDevices()) {
+    for (const device of items) {
       const pos = device.body.translation();
       const distance = Math.hypot(pos.x - at.x, pos.y - at.y);
       if (distance < best) {
@@ -1801,7 +1821,12 @@ export function river(
     return nearest;
   }
   function openingGoal() {
-    return (requireSwitch ? nearestDevice(start) : undefined) ?? pickup() ?? finishPoint();
+    return (
+      (requireSwitch ? nearestDevice(start) : undefined) ??
+      nextSnack(start) ??
+      pickup() ??
+      finishPoint()
+    );
   }
   function raceDevices() {
     return props.filter(
@@ -2039,6 +2064,7 @@ export function river(
         r.collected = true;
       }
       if (requireSwitch && !r.switched) continue;
+      if (snackGoal && snackCount(r) < snackGoal) continue;
       const tagged =
         flagCarrier &&
         !flagCarrier.fixed &&
@@ -2364,6 +2390,14 @@ export function river(
     lineUp,
     raceDevices,
     nearestDevice,
+    nextSnack,
+    snackCount,
+    get snackGoal() {
+      return snackGoal;
+    },
+    set snackGoal(n: number) {
+      snackGoal = Math.min(n, snackCount());
+    },
     openingGoal,
     get requireSwitch() {
       return requireSwitch;

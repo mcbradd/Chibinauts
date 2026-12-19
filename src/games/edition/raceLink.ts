@@ -4,6 +4,7 @@ import { coursePiece } from "./words";
 type Scene = ReturnType<typeof river>;
 const prefix = "#race=1.";
 const switchPrefix = "#race=2.";
+const snackPrefix = "#race=3.";
 type XY = [number, number];
 export type RaceLayout = [
   start: XY,
@@ -26,7 +27,11 @@ export function raceLink(scene: Scene) {
     marker(scene.parcel, scene.parcelCarrier),
     scene.props.map((p) => [p.name, ...pair(p.body.translation())]),
   ];
-  return location.origin + location.pathname + courseHash(layout, scene.requireSwitch);
+  const hash = scene.snackGoal
+    ? snackPrefix +
+      encodeURIComponent(JSON.stringify([...layout, scene.requireSwitch, scene.snackGoal]))
+    : courseHash(layout, scene.requireSwitch);
+  return location.origin + location.pathname + hash;
 }
 
 function point(value: unknown): Point {
@@ -37,11 +42,14 @@ function point(value: unknown): Point {
 
 // Only call on a fresh world. Discard the whole world on any rejected row.
 export function openRace(scene: Scene, hash: string) {
-  const switches = hash.startsWith(switchPrefix);
-  if ((!switches && !hash.startsWith(prefix)) || hash.length > 8192) return false;
+  const snacks = hash.startsWith(snackPrefix);
+  if ((!snacks && !hash.startsWith(switchPrefix) && !hash.startsWith(prefix)) || hash.length > 8192)
+    return false;
   try {
     const layout = JSON.parse(decodeURIComponent(hash.slice(prefix.length)));
-    if (!Array.isArray(layout) || layout.length !== 4) return false;
+    if (!Array.isArray(layout) || layout.length !== (snacks ? 6 : 4)) return false;
+    const switches = snacks ? layout[4] : hash.startsWith(switchPrefix);
+    if (typeof switches !== "boolean") return false;
     const [origin, goal, parcel, rows] = layout;
     if (!Array.isArray(rows) || rows.length > 8) return false;
     const start = point(origin);
@@ -76,6 +84,11 @@ export function openRace(scene: Scene, hash: string) {
       const at = item ? scene.parcelSpot(item) : point(parcel);
       if (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296) return false;
       scene.setParcel(at, item);
+    }
+    if (snacks) {
+      const count = layout[5];
+      if (!Number.isInteger(count) || count < 1 || count > scene.snackCount()) return false;
+      scene.snackGoal = count;
     }
     scene.requireSwitch = switches;
     if (switches && !scene.requireSwitch) return false;

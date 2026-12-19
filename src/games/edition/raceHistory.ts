@@ -23,7 +23,18 @@ function validRound(round: RoundRecord) {
     six(round.finishes) &&
     round.finishes.every((t) => t === null || (Number.isInteger(t) && t > 0 && t <= 2400)) &&
     six(round.missed) &&
-    round.missed.every((m) => ["flag", "switch", "parcel", "switch + parcel"].includes(m))
+    round.missed.every((m) =>
+      [
+        "flag",
+        "switch",
+        "parcel",
+        "switch + parcel",
+        "snacks",
+        "switch + snacks",
+        "parcel + snacks",
+        "switch + parcel + snacks",
+      ].includes(m),
+    )
   );
 }
 

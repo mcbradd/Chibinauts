@@ -148,7 +148,7 @@ export async function play() {
  <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="removePiece" hidden>Remove</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="snackRule" hidden>Require snacks</button><button id="switchRule" hidden>Require switch</button><button id="removePiece" hidden>Remove</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -399,6 +399,28 @@ export async function play() {
       }
     }
   }
+  const snackRule = get<HTMLButtonElement>("#snackRule");
+  function snackBriefing() {
+    const n = scene.snackGoal;
+    return (
+      "Collect " +
+      n +
+      " of " +
+      scene.snackCount() +
+      " snacks" +
+      (scene.requireSwitch ? ", use a switch" : "") +
+      (scene.parcel ? ", touch the parcel" : "") +
+      " then reach the flag. Each runner collects separately."
+    );
+  }
+  snackRule.onclick = () => {
+    if (snackRule.hidden) return;
+    const prior = scene.snackGoal;
+    edits.push(() => (scene.snackGoal = prior));
+    scene.snackGoal = (prior + 1) % (scene.snackCount() + 1);
+    remaining ||= 35;
+    status.textContent = scene.snackGoal ? snackBriefing() : "Snacks grant speed only.";
+  };
   const switchRule = get<HTMLButtonElement>("#switchRule");
   switchRule.onclick = () => {
     if (switchRule.hidden) return;
@@ -419,6 +441,13 @@ export async function play() {
   function hud() {
     if (phase === "result") return;
     const devices = scene.raceDevices();
+    snackRule.hidden = phase !== "build" || !scene.snackCount() || seats[maker].control === "CPU";
+    if (!snackRule.hidden) {
+      const label = scene.snackGoal
+        ? "Collect " + scene.snackGoal + " of " + scene.snackCount()
+        : "Require snacks";
+      if (snackRule.textContent !== label) snackRule.textContent = label;
+    }
     switchRule.hidden = phase !== "build" || !devices.length || seats[maker].control === "CPU";
     if (!switchRule.hidden) {
       const label = scene.requireSwitch ? "Switch required" : "Require switch";
@@ -431,6 +460,8 @@ export async function play() {
     if (phase === "race") {
       const finished = seats.filter((s) => s.finish !== null).length;
       const objectives = [];
+      if (scene.snackGoal && scene.racers.some((r) => scene.snackCount(r) < scene.snackGoal))
+        objectives.push("Collect " + scene.snackGoal + " of " + scene.snackCount());
       if (scene.requireSwitch) {
         const count = scene.racers.filter((r) => r.switched).length;
         if (count < 6) objectives.push("Switch " + count + "/6");
@@ -504,12 +535,16 @@ export async function play() {
             ? "Reconnect · Start"
             : [grab, prompt].filter(Boolean).join(" / ");
       const task =
-        (scene.requireSwitch || scene.parcel) && phase !== "build" && finish === null
-          ? scene.requireSwitch && !scene.racers[i].switched
-            ? "Switch"
-            : scene.parcel && !scene.racers[i].collected
-              ? "Parcel"
-              : "Flag"
+        (scene.snackGoal || scene.requireSwitch || scene.parcel) &&
+        phase !== "build" &&
+        finish === null
+          ? scene.snackGoal && scene.snackCount(scene.racers[i]) < scene.snackGoal
+            ? "Snacks " + scene.snackCount(scene.racers[i]) + "/" + scene.snackGoal
+            : scene.requireSwitch && !scene.racers[i].switched
+              ? "Switch"
+              : scene.parcel && !scene.racers[i].collected
+                ? "Parcel"
+                : "Flag"
           : "";
       const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
       const glide = phase === "race" && finish === null && scene.racers[i].glide;
@@ -557,6 +592,7 @@ export async function play() {
       routeButton.hidden =
       parcel.hidden =
       undo.hidden =
+      snackRule.hidden =
       switchRule.hidden =
         true;
     rounds.push(...saved.rounds);
@@ -612,7 +648,8 @@ export async function play() {
       " of " +
       rounds.length +
       (display.requireSwitch ? " + switch" : "") +
-      (display.parcel ? " + parcel" : "");
+      (display.parcel ? " + parcel" : "") +
+      (display.snackGoal ? " + snacks " + display.snackGoal + "/" + display.snackCount() : "");
     copy.hidden = false;
     const next = (maker + 1) % 6;
     remix.hidden = seats[next].control === "CPU";
@@ -682,22 +719,25 @@ export async function play() {
           to.y !== scene.flag.y
         )
           edits.push(() => scene.setRoute(from, to));
+        if (scene.snackGoal) edits.push(() => (scene.snackGoal = 0));
         if (scene.requireSwitch) edits.push(() => (scene.requireSwitch = false));
         if (scene.parcel) edits.push(() => scene.setParcel());
         parcelMode(false);
-        status.textContent = reuse
-          ? "Remixing P" +
-            (viewed + 1) +
-            "'s course. Edit or undo before racing." +
-            (scene.requireSwitch ? " Switch required." : "") +
-            (scene.parcel ? " Collect the parcel." : "")
-          : scene.requireSwitch
-            ? "Shared course. Each runner must use a switch" +
-              (scene.parcel ? " and collect the parcel" : "") +
-              " before the flag."
-            : scene.parcel
-              ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
-              : "Shared course. Join now, edit the course or race to the flag.";
+        status.textContent = scene.snackGoal
+          ? snackBriefing()
+          : reuse
+            ? "Remixing P" +
+              (viewed + 1) +
+              "'s course. Edit or undo before racing." +
+              (scene.requireSwitch ? " Switch required." : "") +
+              (scene.parcel ? " Collect the parcel." : "")
+            : scene.requireSwitch
+              ? "Shared course. Each runner must use a switch" +
+                (scene.parcel ? " and collect the parcel" : "") +
+                " before the flag."
+              : scene.parcel
+                ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
+                : "Shared course. Join now, edit the course or race to the flag.";
         hud();
         return;
       }
@@ -741,6 +781,7 @@ export async function play() {
     const flag = scene.flagCarrier === item;
     const parcelAttached = scene.parcelCarrier === item;
     const required = scene.requireSwitch;
+    const goal = scene.snackGoal;
     const restore = scene.removeRacePiece(item);
     if (!restore) {
       status.textContent = "The flag needs open space. Cancel and set a new finish first.";
@@ -760,6 +801,7 @@ export async function play() {
       (flag ? " Flag stays here." : "") +
       (parcelAttached ? " Parcel stays here." : "") +
       (required && !scene.requireSwitch ? " Switch requirement cleared." : "") +
+      (goal !== scene.snackGoal ? " Updated snack goal " + scene.snackGoal + "." : "") +
       " Undo to restore.";
   };
   undo.onclick = () => {
@@ -781,11 +823,13 @@ export async function play() {
     if (last) {
       last();
       parcelMode(false);
-      status.textContent = scene.requireSwitch
-        ? "Use a switch before finishing."
-        : scene.parcel
-          ? "Touch the parcel, then reach the flag."
-          : "Reach the red flag.";
+      status.textContent = scene.snackGoal
+        ? snackBriefing()
+        : scene.requireSwitch
+          ? "Use a switch before finishing."
+          : scene.parcel
+            ? "Touch the parcel, then reach the flag."
+            : "Reach the red flag.";
       scene.refreshRaceWind();
       remaining ||= 35;
     }
@@ -934,20 +978,25 @@ export async function play() {
         return;
       }
       const required = scene.requireSwitch;
+      const priorGoal = scene.snackGoal;
+      scene.snackGoal = priorGoal;
       if (!scene.raceDevices().length) scene.requireSwitch = false;
       edits.push(() => {
         scene.edit(item, original, from);
         scene.requireSwitch = required;
+        scene.snackGoal = priorGoal;
       });
       deselect();
       scene.refreshRaceWind();
       remaining ||= 35;
       status.textContent =
-        required && !scene.requireSwitch
-          ? "Last device removed. Switch requirement cleared."
-          : "Updated " +
-            item.name +
-            (scene.parcelCarrier === item ? ". Parcel still attached." : ".");
+        priorGoal !== scene.snackGoal
+          ? "Updated snack goal " + scene.snackGoal + "."
+          : required && !scene.requireSwitch
+            ? "Last device removed. Switch requirement cleared."
+            : "Updated " +
+              item.name +
+              (scene.parcelCarrier === item ? ". Parcel still attached." : ".");
       return;
     }
     if (scene.props.length >= 8) {
@@ -1076,6 +1125,7 @@ export async function play() {
     help.textContent =
       seat.control +
       " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race" +
+      (snackRule.hidden ? "" : " · R3 snack goal") +
       (switchRule.hidden ? "" : " · RT switch rule") +
       (selected ? " · LT remove" : "");
     if (!resume.hidden) {
@@ -1106,6 +1156,7 @@ export async function play() {
     }
     if (edge[1]) undo.click();
     if (edge[2]) parcel.click();
+    if (edge[11]) snackRule.click();
     if (edge[7]) switchRule.click();
     if (edge[8]) routeButton.click();
     if (edge[4] || edge[5]) {
@@ -1200,6 +1251,7 @@ export async function play() {
               : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
                 ? "Hold Down to dive. Release to glide."
                 : "Hold an arrow to run. Tap Jump to leap or Down to drop through.";
+    if (scene.snackGoal) status.textContent = snackBriefing();
   }
   function advance(reuse?: string) {
     if (phase !== "result") return;
@@ -1247,6 +1299,7 @@ export async function play() {
       const pending = [];
       if (scene.requireSwitch && !r.switched) pending.push("switch");
       if (scene.parcel && !r.collected) pending.push("parcel");
+      if (scene.snackCount(r) < scene.snackGoal) pending.push("snacks");
       return pending.join(" + ") || "flag";
     });
     rounds.push({ url: opening, finishes: seats.map((s) => s.finish), missed });
@@ -1292,7 +1345,7 @@ export async function play() {
           const r = scene.racers[s.i],
             p = r.body.translation();
           const started = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6));
-          const target = r.collected ? undefined : scene.parcel;
+          const target = scene.nextSnack(p, r) ?? (r.collected ? undefined : scene.parcel);
           const needsSwitch = scene.requireSwitch && !r.switched;
           const device = needsSwitch ? scene.nearestDevice(p) : undefined;
           const goal = device ?? target ?? scene.flag;
