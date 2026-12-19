@@ -14,12 +14,13 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - run: node scripts/studio.ts assign
         env:
           GH_TOKEN: ${{ github.token }}
@@ -28,12 +29,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - run: node scripts/studio.ts check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,12 +51,14 @@ jobs:
       issues: write
       actions: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
-      - uses: actions/setup-node@v7
+          # Use the tested base. A concurrent main update must reject the push.
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - if: needs.test.result == 'success'
         run: node scripts/studio.ts publish
         env:
