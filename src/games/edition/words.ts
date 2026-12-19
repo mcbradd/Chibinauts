@@ -1481,22 +1481,38 @@ const animalTraits = new Set([
 ]);
 export function missingObject(name: string) {
   if (lookup(name) || category(name)) return false;
-  try { describe(name); return false; } catch (e) { return e instanceof UnknownWord; }
+  try {
+    describe(name);
+    return false;
+  } catch (e) {
+    return e instanceof UnknownWord;
+  }
 }
 export const communityObjects = new Map<string, Definition>();
 const definitions = import.meta.env?.MODE
   ? import.meta.glob("../../../objects/*.json", { eager: true, import: "default" })
   : {};
 for (const [path, data] of Object.entries(definitions)) {
-  const name=path.split("/").at(-1)!.slice(0,-5).replaceAll("-"," ");
-  if(!missingObject(name)) throw Error("Object already exists: "+name);
-  const spec=objectSpec(data);
-  const {w,h,color,material}=spec;
-  nouns.set(name,{...nouns.get("block")!,w,h,color,material,metal:material==="metal",
-    flammable:material==="wood"||material==="fabric", floating:material==="wood",
-    fragile:material==="glass",heavy:material==="stone",cold:material==="ice",
-    objectSpec:spec,courseSurface:true});
-  communityObjects.set(name,spec);
+  const name = path.split("/").at(-1)!.slice(0, -5).replaceAll("-", " ");
+  if (!missingObject(name)) throw Error("Object already exists: " + name);
+  const spec = objectSpec(data);
+  const { w, h, color, material } = spec;
+  nouns.set(name, {
+    ...nouns.get("block")!,
+    w,
+    h,
+    color,
+    material,
+    metal: material === "metal",
+    flammable: material === "wood" || material === "fabric",
+    floating: material === "wood",
+    fragile: material === "glass",
+    heavy: material === "stone",
+    cold: material === "ice",
+    objectSpec: spec,
+    courseSurface: true,
+  });
+  communityObjects.set(name, spec);
 }
 export const courseNames = [...nouns].filter(([, base]) => raceNoun(base)).map(([name]) => name);
 export function coursePiece(

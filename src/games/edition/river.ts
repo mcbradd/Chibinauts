@@ -1463,7 +1463,7 @@ export function river(
       if (prop.conveyor && prop.friction) convey(prop);
     }
     platforms();
-    if (!hero.isFixed()) react(props,[hero]);
+    if (!hero.isFixed()) react(props, [hero]);
     world.step();
     return contacts();
   }
@@ -1816,7 +1816,10 @@ export function river(
       if (source.launchSpeed) launchCargo(source);
       if (source.conveyor && source.friction) convey(source);
     }
-    react(props,racers.filter(r=>!r.finished).map(r=>r.body));
+    react(
+      props,
+      racers.filter((r) => !r.finished).map((r) => r.body),
+    );
     world.step();
     // Sample once so a carrier dropping or finishing cannot change the goal mid-tick.
     const goal = pickup();

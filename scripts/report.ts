@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { type Change, inventory, manifest, scores, site } from "./audit.ts";
 
 const repo = "mcbradd/GTFM_Party";
@@ -159,6 +159,14 @@ ${groups.map((g) => `| ${g.title} | ${g.count} | ${g.total} | ${g.total - g.coun
 ## Latest changes
 
 ${table}${changes.slice(0, 5).join("\n")}
+
+## Object library
+
+${readdirSync("objects")
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => f.slice(0, -5))
+  .map((id) => `- [${id}](${site}?object=${id})`)
+  .join("\n")}
 
 ## Play the collection
 

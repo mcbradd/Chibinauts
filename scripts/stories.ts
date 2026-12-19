@@ -95,7 +95,12 @@ export function reservations(comments: Comment[], now = Date.now()) {
     const m = assignment
       ? ["", "claim", assignment[2]]
       : /^\/(claim|release) ([a-z]+(?:-[a-z]+)+)$/.exec(c.body.trim());
-    if (!m || c.updated_at !== c.created_at || (!stories.has(m[2]) && !(m[2].startsWith("object-") && (assignment || m[1]==="release")))) continue;
+    if (
+      !m ||
+      c.updated_at !== c.created_at ||
+      (!stories.has(m[2]) && !(m[2].startsWith("object-") && (assignment || m[1] === "release")))
+    )
+      continue;
     const [, action, key] = m;
     const login = assignment?.[1] ?? c.user.login;
     const at = Date.parse(c.created_at);
