@@ -515,7 +515,9 @@ export async function play() {
     if (goalBar.textContent !== text) goalBar.textContent = text;
     if (racing) {
       const finished = seats.filter((s) => s.finish !== null).length;
-      const heading = "Round " + (maker + 1) + "/6 · " + finished + "/6 finished";
+      const heading = waitingForHost
+        ? "Waiting for P1 to resume"
+        : "Round " + (maker + 1) + "/6 · " + finished + "/6 finished";
       if (title.textContent !== heading) title.textContent = heading;
     }
   }
@@ -808,7 +810,14 @@ export async function play() {
   // their response to return. Late input takes the next open step, never
   // rewinds an awarded finish. Apply the same delay to the host.
   const inputDelay = 10;
-  let displayedTick = 0;
+  // Six-player races use 120 ticks per second. Refresh held inputs every
+  // eighth of a second, and stop after half a second without a fresh sample.
+  const refreshTicks = 15;
+  const staleTicks = 60;
+  let lastHostStep = 0,
+    waitingForHost = false,
+    displayedTick = 0,
+    sentAt = 0;
   const queued = new Map<number, Map<number, number>>();
   const lastSample = Array<number>(6).fill(-1);
   function schedule(seat: number, mask: number, sample: unknown) {
@@ -817,6 +826,7 @@ export async function play() {
       !Number.isInteger(sample) ||
       sample < 0 ||
       sample > ticks ||
+      (mask !== 0 && ticks - sample >= staleTicks) ||
       sample < lastSample[seat]
     )
       return;
@@ -883,7 +893,8 @@ export async function play() {
     if (!room) return;
     const mask = keys[0].reduce((n, code, i) => n | (held(code) || taps.has(code) ? 1 << i : 0), 0);
     taps.clear();
-    if (sent === mask) return;
+    if (sent === mask && (!mask || displayedTick - sentAt < refreshTicks)) return;
+    sentAt = displayedTick;
     sent = mask;
     if (room.seat) room.send(["keys", turn(), mask, displayedTick]);
     else schedule(0, mask, displayedTick);
@@ -948,6 +959,8 @@ export async function play() {
       values.length === 6 &&
       values.every(validMask)
     ) {
+      lastHostStep = performance.now();
+      waitingForHost = false;
       for (let i = 0; i < value && ticks * scene.dt < 20; i++) tick(values);
       remaining = 20 - ticks * scene.dt;
     } else if (
@@ -963,6 +976,8 @@ export async function play() {
     } else if (!host && kind === "next" && phase === "result") advance();
   }
   function launchRace() {
+    lastHostStep = performance.now();
+    waitingForHost = false;
     phase = "race";
     remaining = 20;
     title.textContent = "Reach the red flag!";
@@ -1673,6 +1688,7 @@ export async function play() {
     }
     if ((phase === "race" || phase === "ready") && keys.flat().includes(e.code)) {
       e.preventDefault();
+      if (room && e.repeat && !pressed.has(e.code)) return;
       pressed.add(e.code);
       if (phase === "race" && !e.repeat) taps.add(e.code);
     }
@@ -1680,10 +1696,22 @@ export async function play() {
   window.onkeyup = (e) => {
     pressed.delete(e.code);
   };
-  window.onblur = () => {
+  function releaseInputs() {
     pressed.clear();
     taps.clear();
-  };
+    if (!room?.live) return;
+    touch.clear();
+    // A hidden tab may never get another animation frame to send key-up.
+    if (phase === "ready" || phase === "race") updateControls();
+  }
+  window.onblur = releaseInputs;
+  if (room) {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) releaseInputs();
+    });
+    document.addEventListener("freeze", releaseInputs);
+    window.addEventListener("pagehide", releaseInputs);
+  }
   function finish() {
     const missed = scene.racers.map((r) => {
       const pending = [];
@@ -1851,6 +1879,7 @@ export async function play() {
   }
   let last = performance.now();
   function frame(now: number) {
+    if (room && now - last >= staleTicks * scene.dt * 1000) releaseInputs();
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     if (room && !room.live) return;
@@ -1863,7 +1892,10 @@ export async function play() {
       else reconnect();
       if (phase === "result" || phase === "build") makerControls(dt);
     }
-    if (room && (phase === "race" || phase === "ready")) updateControls();
+    if (room?.seat && phase === "race" && now - lastHostStep >= staleTicks * scene.dt * 1000) {
+      waitingForHost = true;
+      releaseInputs();
+    } else if (room && (phase === "race" || phase === "ready")) updateControls();
     if (phase === "build") {
       if (room && room.seat === maker && !pending && now >= previewTime) {
         previewTime = now + 120;
@@ -1895,6 +1927,13 @@ export async function play() {
         if (changes) {
           for (const [seat, mask] of changes) masks[seat] = mask;
           queued.delete(ticks);
+        }
+        // Even an abrupt suspension with no blur event must release the
+        // runner. Broadcast the neutral controls in the normal step stream.
+        if (room) {
+          for (let i = 0; i < masks.length; i++) {
+            if (ticks - lastSample[i] >= staleTicks) masks[i] = 0;
+          }
         }
         // A render frame can straddle an input change. Split the packet
         // at that physics step so even a short jump survives replay.

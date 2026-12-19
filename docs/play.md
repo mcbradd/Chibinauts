@@ -4,7 +4,7 @@
 
 ## Six-player race
 
-[Play six online](https://mcbradd.github.io/GTFM_Party/?online). One player chooses **Host a match**. The other five open the same page, enter the six-letter code and choose **Join**. Use the same game version and keep all six tabs open. Connections are peer-to-peer. A disconnect ends the match.
+[Play six online](https://mcbradd.github.io/GTFM_Party/?online). One player chooses **Host a match**. The other five open the same page, enter the six-letter code and choose **Join**. Use the same game version and keep all six tabs open. Connections are peer-to-peer. A disconnect ends the match. P1 runs the race clock, so keep the host tab in the foreground. If the race stops receiving controls from a player for half a second, it releases their inputs. Press again after returning.
 
 The sixth arrival starts the first build. The first edit starts a 35-second build clock. All six see the same requirements above the course as the maker edits. During the race, that line shows what you still need to do. Press **Race!** or let the clock expire. Everyone races at once for up to 20 seconds. Use WASD or touch arrows, E to activate, F to grab or drop, Q and R to cycle targets. P1 advances the results after each race. After six rounds everyone has built once.
 
