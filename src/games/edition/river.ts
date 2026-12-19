@@ -15,6 +15,7 @@ export function flagTask(idea: Idea) {
   if (idea.sleeping) return "Wake";
   if (idea.grows) return "Grow";
   if (idea.cooksTo) return "Cook";
+  if (idea.thirsty) return "Hydrate";
   if (idea.hungry) return "Feed";
   if (
     !idea.paint &&
@@ -638,7 +639,7 @@ export function river(
   }
   function serving(food: Idea, live?: Prop) {
     return (
-      food.edible &&
+      !food.thirsty &&
       !food.hungry &&
       !food.fixed &&
       !(live ? live.burning : food.flame) &&
@@ -651,29 +652,45 @@ export function river(
   }
   function canFeed(actor: Idea, target: Idea, live?: Prop) {
     return (
-      actor.hungry && !actor.sleeping && serving(target, live) && accepts(actor.diet, target.flavor)
+      actor.hungry &&
+      !actor.thirsty &&
+      target.edible &&
+      !actor.sleeping &&
+      serving(target, live) &&
+      accepts(actor.diet, target.flavor)
     );
   }
+  function canDrink(actor: Idea, target: Idea, live?: Prop) {
+    return actor.thirsty && !actor.sleeping && target.drinkable && serving(target, live);
+  }
   function feed() {
-    if (!props.some((p) => p.hungry && !p.sleeping)) return;
+    if (!props.some((p) => (p.hungry || p.thirsty) && !p.sleeping)) return;
     // Resolve in placement order and reserve each serving at most once.
-    const meals = props.filter((p) => p.edible);
+    const meals = props.filter((p) => p.edible || p.drinkable);
+    let event: "fed" | "quenched" | undefined;
     const spent = new Set<Prop>();
     for (const eater of props) {
-      if (!eater.hungry || eater.sleeping || eater.burning) continue;
+      if ((!eater.hungry && !eater.thirsty) || eater.sleeping || eater.burning) continue;
+      const drinking = eater.thirsty;
+      const acceptsItem = drinking ? canDrink : canFeed;
       const mouth = eater.body.collider(0);
       const food = meals.find(
         (p) =>
-          !spent.has(p) && canFeed(eater, p, p) && mouth.contactCollider(p.body.collider(0), 1),
+          !spent.has(p) && acceptsItem(eater, p, p) && mouth.contactCollider(p.body.collider(0), 1),
       );
-      if (food && edit(eater, feedPhrase(eater), undefined, undefined, "Feed", food.name))
+      if (!food) continue;
+      const next = drinking ? clearState(eater, "thirsty") : feedPhrase(eater);
+      if (edit(eater, next, undefined, undefined, drinking ? "Hydrate" : "Feed", food.name)) {
         spent.add(food);
+        event = drinking ? "quenched" : "fed";
+      }
     }
     for (const food of spent) remove(food);
-    if (spent.size) return "fed";
+    return event;
   }
   function follows(actor: Idea, target: Idea, live?: Prop) {
     if (actor.kitchen === "chef" && actor.cookRange && !actor.mood) return !!target.cooksTo;
+    if (actor.thirsty) return canDrink(actor, target, live);
     if (actor.hungry) return target.tempting || canFeed(actor, target, live);
     if (actor.respondsToFire) return live ? live.burning : target.flame;
     if (actor.mood === "playful") return target.lure === "toy";
@@ -1422,6 +1439,7 @@ export function river(
       attach(carrier, cargo, length);
       return true;
     },
+    canDrink,
     canFeed,
     pursuit,
     routeError,

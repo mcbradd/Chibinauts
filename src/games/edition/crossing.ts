@@ -11,6 +11,8 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (flagTask(idea) === "Hydrate")
+    return "Offer a loose drink by touch. Try water, lemonade or a drinkable ball.";
   if (idea.diet && idea.hungry && flagTask(idea) === "Feed")
     return "Only eats " + idea.meal + ". Offer it loose food by touch.";
   if (idea.hungry && flagTask(idea) === "Feed")
@@ -118,6 +120,7 @@ function placementHint(idea: Idea) {
       shy: "Backs away from you. Walk toward it to steer it.",
       angry: "Charges toward you. Jump to dodge it.",
       curious: "Follows nearby moving objects.",
+      thirsty: "Follows drinks. Try water or lemonade.",
       hungry: "Follows food. Try an apple, cheese or a fish.",
       playful: "Follows toys. Try a tennis ball.",
     }[idea.mood];
@@ -1257,6 +1260,7 @@ export async function play() {
       if (event === "matched")
         say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
+      if (event === "quenched") say("Thirst quenched! Add thirsty to offer another drink.");
       if (event === "fed") say("Fed! The food is gone. Add hungry to feed it again.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");

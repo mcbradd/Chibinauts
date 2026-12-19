@@ -700,9 +700,10 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   );
   inherit(
     "orb",
-    "water|water drop|droplet|drop of water|raindrop|rain drop|water balloon|water ball|snowmelt|dew|dewdrop|splash|fresh water|salt water|seawater",
-    { waterDrop: true, w: 36, h: 36, color: "#47bbff" },
+    "water|water drop|droplet|drop of water|raindrop|rain drop|water balloon|water ball|snowmelt|dew|dewdrop|splash|fresh water|drinking water|spring water|rainwater|tap water",
+    { waterDrop: true, drinkable: true, w: 36, h: 36, color: "#47bbff" },
   );
+  inherit("water", "salt water|seawater|sea water|saltwater|brine", { drinkable: false });
 
   inherit(
     "block",

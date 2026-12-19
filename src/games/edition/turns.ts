@@ -118,16 +118,20 @@ export function localTurns(
             ? "grow" + purpose
             : prop.cooksTo
               ? "cook" + purpose
-              : prop.hungry
-                ? "offer " + prop.meal + purpose
-                : flagTask(prop) === "Clean"
-                  ? "clean with a sponge" + purpose
-                  : prop.colorChanging
-                    ? "touch with a colored object" + purpose
-                    : "touch with paint or a brush" + purpose,
+              : prop.thirsty
+                ? "offer a loose drink" + purpose
+                : prop.hungry
+                  ? "offer " + prop.meal + purpose
+                  : flagTask(prop) === "Clean"
+                    ? "clean with a sponge" + purpose
+                    : prop.colorChanging
+                      ? "touch with a colored object" + purpose
+                      : "touch with paint or a brush" + purpose,
       );
     }
-    if (prop.hungry && !prop.sleeping) effects.push("eats one loose item of food on contact");
+    if (prop.drinkable && !prop.fixed) effects.push("drinkable");
+    if (prop.thirsty && !prop.sleeping) effects.push("drinks once on contact");
+    else if (prop.hungry && !prop.sleeping) effects.push("eats one loose item of food on contact");
     if (prop.fed) effects.push("full");
     if (prop.edible && !prop.fixed)
       effects.push(prop.flavor ? "edible · " + prop.flavor : "edible");
@@ -253,6 +257,7 @@ export function localTurns(
             shy: "backs away from you",
             angry: "charges at you",
             playful: "chases toys",
+            thirsty: "seeks a drink",
             hungry: "seeks " + prop.meal,
             curious: "chases moving objects",
           }[prop.mood],
@@ -283,7 +288,13 @@ export function localTurns(
     detail.textContent = [prop.name, ...effects].join(" · ");
     if (opening) {
       const interactions = [];
-      if (prop.hungry && !prop.sleeping) {
+      if (prop.thirsty && !prop.sleeping) {
+        interactions.push(
+          scene.canDrink(prop, opening)
+            ? "The " + prop.word + " can drink your " + opening.name + " on contact."
+            : "Try loose water, lemonade or a drinkable object for the " + prop.word + ".",
+        );
+      } else if (prop.hungry && !prop.sleeping) {
         const food = opening.name;
         if (scene.canFeed(prop, opening)) {
           interactions.push("The " + prop.word + " can eat your " + food + " on contact.");
@@ -963,6 +974,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Hydrate":
+          parts.push(target + " drank " + names);
+          break;
         case "Feed":
           parts.push(target + " ate " + names);
           break;

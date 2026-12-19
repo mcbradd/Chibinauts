@@ -429,12 +429,16 @@ export function painter(c: CanvasRenderingContext2D) {
         y - 2,
       );
     }
-    if (o.hungry || o.fed) {
+    if (o.thirsty || o.hungry || o.fed) {
       const x = p.x + (o.powerSource || o.needsPower ? 26 : 0);
       const y = p.y - (Math.abs(Math.cos(angle)) * o.h + Math.abs(Math.sin(angle)) * o.w) / 2 - 16;
       disk(x, y, 13, ink);
       disk(x, y, 11, cream);
-      if (o.fed) {
+      if (o.thirsty) {
+        path("#147db9", x, y - 9, x + 6, y + 1, x - 6, y + 1);
+        disk(x, y + 2, 6, "#147db9");
+        disk(x - 2, y + 2, 2, cream);
+      } else if (o.fed) {
         path(
           "#438240",
           x - 8,

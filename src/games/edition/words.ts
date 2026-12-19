@@ -9,7 +9,7 @@ import { extendLibrary } from "./lexicon.ts";
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Material = "wood" | "metal" | "stone" | "fabric" | "glass" | "ice";
-export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
+export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "thirsty" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
@@ -73,6 +73,7 @@ export type Traits = {
   grows?: string;
   rain?: boolean;
   waterDrop?: boolean;
+  drinkable?: boolean;
   airflow?: number;
   outlet?: "up" | "down" | "left" | "right";
   fragile?: boolean;
@@ -533,6 +534,9 @@ for (const group of [
   "fed full satisfied satiated sated well-fed wellfed stuffed",
   "edible eatable nutritious nourishing snackable",
   "inedible uneatable nonedible non-edible",
+  "thirsty parched dehydrated",
+  "drinkable potable quenching refreshing",
+  "undrinkable unpotable nonpotable non-potable",
   "hungry starving ravenous famished peckish voracious greedy",
   "playful fun-loving frisky energetic sporty mischievous",
   "independent indifferent uninterested passive neutral",
@@ -705,6 +709,7 @@ for (const group of [
   "flammable fireproof",
   "loyal shy angry curious playful independent",
   "hungry fed",
+  "drinkable undrinkable",
   "edible inedible",
   "picky herbivorous carnivorous omnivorous meat-loving fruit-loving fish-loving cheese-loving grain-eating vegetable-loving sweet-toothed",
   "candied cheesy meaty fruity fish-flavored",
@@ -894,11 +899,14 @@ export function describe(text: string, selected?: Existing) {
   const hungry =
     has("hungry") ||
     (!fed && (diet !== undefined || (disposition === "hungry" && resolved.length <= 60)));
-  const mood: Mood | undefined = hungry
-    ? "hungry"
-    : disposition === "hungry"
-      ? undefined
-      : disposition;
+  const thirsty = has("thirsty");
+  const mood: Mood | undefined = thirsty
+    ? "thirsty"
+    : hungry
+      ? "hungry"
+      : disposition === "hungry"
+        ? undefined
+        : disposition;
   const added = mappedTrait(flavors);
   const flavor: Flavor | undefined =
     added ??
@@ -1122,6 +1130,8 @@ export function describe(text: string, selected?: Existing) {
     rain: !has("dry") && (has("rainy") || !!base.rain),
     outlet,
     animal: base.animal,
+    thirsty,
+    drinkable: !has("undrinkable") && (has("drinkable") || !!base.drinkable),
     hungry,
     fed,
     edible,
@@ -1221,7 +1231,7 @@ export function feedPhrase(target: Existing) {
   );
 }
 
-export function clearState(target: Existing, state: "wet" | "smoky") {
+export function clearState(target: Existing, state: "wet" | "smoky" | "thirsty") {
   const remaining = target.modifiers.filter((w) => traits.get(w) !== state);
   return describe([...remaining, target.word].join(" "));
 }
