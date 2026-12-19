@@ -561,8 +561,49 @@ function normalize(text: string) {
     .trimStart()
     .replace(compound, (name) => name.replaceAll(" ", "-"));
 }
+function afterModifiers(words: string[], start: number) {
+  let next = start;
+  while (
+    next < words.length &&
+    !lookup(words.slice(next).join(" ")) &&
+    (category(words[next]) || words[next] === "and")
+  )
+    next++;
+  return next;
+}
+// A trailing space leaves the writer ready for another adjective or a noun.
+function modifierSuggestions(draft: string, editing: boolean) {
+  const words = draft.split(" ");
+  for (let i = 0; i < words.length; i++) {
+    const token = words[i];
+    if (!token || token === "and" || (!i && ["a", "an", "the"].includes(token))) continue;
+    const last = i === words.length - 1;
+    if (!last && category(token)) continue;
+    if (token.length < 2 || (!last && lookup(words.slice(i).join(" ")))) return [];
+    const next = afterModifiers(words, i + 1);
+    if (next < words.length && !lookup(words.slice(next).join(" "))) return [];
+    const more = next === words.length && !editing;
+    const choices: string[] = [];
+    for (const key of modifierNames) {
+      if (!key.startsWith(token)) continue;
+      const phrase =
+        [...words.slice(0, i), key, ...words.slice(i + 1)].join(" ") + (more ? " " : "");
+      if (phrase.length <= 64 && phrase !== draft) choices.push(phrase);
+      if (choices.length === 2) break;
+    }
+    return choices;
+  }
+  return [];
+}
 export function suggestions(text: string, editing = false) {
   const draft = normalize(text);
+  const names = phraseSuggestions(draft, editing);
+  const modifiers = modifierSuggestions(draft, editing);
+  if (!modifiers.length) return names;
+  const first = !editing && names[0]?.startsWith(draft) ? [names[0]] : [];
+  return [...new Set([...first, ...modifiers, ...names])].slice(0, 4);
+}
+function phraseSuggestions(draft: string, editing: boolean) {
   if (!draft || lookup(draft.trimEnd())) return [];
   const words = draft.split(" ");
   const options = new Set<string>();
@@ -587,13 +628,7 @@ export function suggestions(text: string, editing = false) {
       }
     }
     // Fix a modifier only if the rest can be applied unchanged.
-    let next = i + 1;
-    while (
-      next < words.length &&
-      !lookup(words.slice(next).join(" ")) &&
-      (category(words[next]) || words[next] === "and")
-    )
-      next++;
+    const next = afterModifiers(words, i + 1);
     if (
       token.length >= 4 &&
       (lookup(words.slice(next).join(" ")) || (editing && next === words.length))

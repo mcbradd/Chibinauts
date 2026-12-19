@@ -412,7 +412,16 @@ export async function play() {
     route = undefined;
     if ((turns.paused && !turns.inspecting) || !button("again").hidden) return;
     try {
-      if (highlighted) input.value = highlighted.value;
+      if (highlighted) {
+        input.value = highlighted.value;
+        if (input.value.endsWith(" ")) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+          input.dispatchEvent(new Event("input"));
+          say("Add another adjective or type a noun.");
+          return;
+        }
+      }
       idea = parse(input.value, selected);
       clearMatches();
       input.blur();
@@ -489,7 +498,7 @@ export async function play() {
       choice.setAttribute("role", "option");
       choice.setAttribute("aria-selected", "false");
       choice.value = name;
-      choice.textContent = name;
+      choice.textContent = name.endsWith(" ") ? name + "…" : name;
       choice.onclick = () => {
         highlighted = choice;
         input.value = name;
