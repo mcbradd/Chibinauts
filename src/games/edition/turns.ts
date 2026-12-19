@@ -1,5 +1,5 @@
 import { challengeLink, openChallenge } from "./challenge";
-import { canCut, outlet, type Idea, type Prop, type river } from "./river";
+import { canCut, canTurn, outlet, type Point, type Idea, type Prop, type river } from "./river";
 
 type Outcome = "crossed" | "timed out" | "conceded";
 type Turn = "solo" | "build" | "pass" | "race" | "score";
@@ -40,6 +40,21 @@ export function localTurns(
   const inspectButton = button("inspect");
   let inspected: Prop | undefined;
   let opening: Idea | undefined;
+  let planned: Point | undefined;
+  function firstMove(actor: Idea, at: Point) {
+    if (!canTurn(actor) || actor.fixed || !actor.speed || actor.sleeping) return "";
+    const { focus, fleeing, patrol, dx } = scene.pursuit(actor, at, opening, planned);
+    if (!focus)
+      return patrol
+        ? actor.speed > 0
+          ? "patrols right"
+          : "patrols left"
+        : "no target in range yet";
+    const name =
+      focus === "courier" ? "you" : focus === opening ? "your " + focus.name : "the " + focus.name;
+    if (Math.abs(dx) < 5) return "lined up with " + name;
+    return (fleeing ? "flees from " : "heads toward ") + name;
+  }
   const materials = new Intl.ListFormat("en");
   function toolEffect(tool: Idea, target: Idea) {
     if (canCut(tool, target)) return `The ${tool.word} cuts the ${target.word} on contact.`;
@@ -63,7 +78,7 @@ export function localTurns(
       effects.push(
         prop.hydrated ? "watered · needs room to grow" : `water to grow a ${prop.grows}`,
       );
-    if (prop.respondsToFire && prop.speed && !prop.fixed) effects.push("follows fire");
+    if (prop.scary) effects.push("scares nearby creatures");
     if (prop.spray)
       effects.push(prop.respondsToFire ? "sprays nearby fires" : "sprays fires and seeds");
     if (prop.rain) effects.push("waters the area below");
@@ -96,6 +111,19 @@ export function localTurns(
       if (prop.flying) effects.push("flies");
       else if (prop.floating) effects.push("floats");
       if (prop.sleeping) effects.push("asleep");
+      else if (!prop.speed && canTurn(prop)) effects.push("stopped");
+      else if (prop.respondsToFire) effects.push("follows fire");
+      else if (prop.mood)
+        effects.push(
+          {
+            loyal: "follows you",
+            shy: "backs away from you",
+            angry: "charges at you",
+            playful: "chases toys",
+            hungry: "seeks food",
+            curious: "chases moving objects",
+          }[prop.mood],
+        );
       else if (prop.seeks)
         effects.push(
           "follows " +
@@ -107,8 +135,12 @@ export function localTurns(
               cheese: "cheese",
             }[prop.seeks],
         );
-      else if (prop.speed) effects.push(prop.speed > 0 ? "moves right" : "moves left");
+      else if (prop.speed && !canTurn(prop))
+        effects.push(prop.speed > 0 ? "moves right" : "moves left");
       if (prop.heavy) effects.push("heavy");
+      if (prop.brave && canTurn(prop)) effects.push("resists scares");
+      const move = firstMove(prop, prop.body.translation());
+      if (move) effects.push(move);
     }
     if (!prop.friction) effects.push("slippery");
     const index = scene.props.indexOf(prop) + 1;
@@ -116,6 +148,10 @@ export function localTurns(
     detail.textContent = [prop.name, ...effects].join(" · ");
     if (opening) {
       const interactions = [];
+      if (planned) {
+        const move = firstMove(opening, planned);
+        if (move) interactions.push(`Your ${opening.name} ${move}.`);
+      }
       if (opening.cuts) {
         interactions.push(toolEffect(opening, prop));
         if (!canCut(opening, prop) && !prop.reinforced)
@@ -219,6 +255,7 @@ export function localTurns(
       phase === "pass" ? "Optional · Prepare your first creation…" : "Try a giant red balloon…";
     inspected = undefined;
     opening = undefined;
+    planned = undefined;
     inspectButton.hidden = phase !== "pass";
     inspectButton.textContent = "Inspect objects";
     advance.hidden = phase !== "build" && phase !== "race";
@@ -392,9 +429,10 @@ export function localTurns(
     },
     inspect,
     cycle,
-    preview(idea?: Idea) {
-      if (turn !== "pass" || opening === idea) return;
+    preview(idea?: Idea, at?: Point) {
+      if (turn !== "pass" || (opening === idea && planned === at)) return;
       opening = idea;
+      planned = at;
       if (inspected) inspect(inspected);
     },
     get inspecting() {

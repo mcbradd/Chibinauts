@@ -668,7 +668,7 @@ export async function play() {
     const routeLabel = route && !route.parcel ? "Cancel route" : "Set start & flag";
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
-    turns.preview(idea);
+    turns.preview(idea, planned);
     draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected);
     requestAnimationFrame(animate);
   }

@@ -387,21 +387,26 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     }
     if (melting.size) return "quenched";
   }
-  function follows(actor: Prop, target: Prop) {
-    if (actor.respondsToFire) return target.burning;
+  function follows(actor: Idea, target: Idea, live?: Prop) {
+    if (actor.respondsToFire) return live ? live.burning : target.flame;
     if (actor.mood === "playful") return target.lure === "toy";
     if (actor.mood === "hungry") return target.tempting || (!!target.lure && target.lure !== "toy");
-    if (actor.mood === "curious")
-      return !target.fixed && target.body.linvel().x ** 2 + target.body.linvel().y ** 2 > 400;
+    if (actor.mood === "curious") {
+      if (!live || target.fixed) return false;
+      const velocity = live.body.linvel();
+      return velocity.x ** 2 + velocity.y ** 2 > 400;
+    }
     return target.tempting || (!!actor.seeks && target.lure === actor.seeks);
   }
 
-  function follow(prop: Prop) {
-    const here = prop.body.translation();
+  // A planned drop competes with the real targets without adding a body to the frozen scene.
+  function pursuit(prop: Idea, here: Point, opening?: Idea, at?: Point) {
+    let focus: Idea | "courier" | undefined;
     const player = hero.translation();
     const offset = player.x - here.x;
     const playerDistance = Math.hypot(offset, player.y - here.y);
-    const patrol = !prop.mood && (prop.noun === "bird" || prop.noun === "fish");
+    const patrol =
+      !prop.respondsToFire && !prop.mood && (prop.noun === "bird" || prop.noun === "fish");
     const watchesPlayer = prop.mood === "shy" || prop.mood === "loyal" || prop.mood === "angry";
     let dx = 0;
     let nearest = 500;
@@ -413,15 +418,18 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
         if (playerDistance < threat) {
           threat = playerDistance;
           dx = -offset;
+          focus = "courier";
         }
-      } else if (prop.mood === "angry" || Math.abs(offset) > prop.w / 2 + 35) dx = offset;
+      } else if (prop.mood === "angry" || Math.abs(offset) > prop.w / 2 + 35) {
+        dx = offset;
+        focus = "courier";
+      }
     }
-    for (const target of props) {
-      if (target === prop) continue;
-      const there = target.body.translation();
+    function consider(target: Idea, there: Point, live?: Prop) {
       const range = Math.hypot(there.x - here.x, there.y - here.y);
       if (target.scary && !prop.brave && !prop.respondsToFire && range < threat) {
         threat = range;
+        focus = target;
         dx = here.x - there.x;
       }
       if (
@@ -429,13 +437,23 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
         threat < fearRadius ||
         (watchesPlayer && !prop.respondsToFire) ||
         range >= nearest ||
-        !follows(prop, target)
+        !follows(prop, target, live)
       )
-        continue;
+        return;
       nearest = range;
+      focus = target;
       dx = there.x - here.x;
     }
-    if (patrol && threat === fearRadius) return prop.speed;
+    for (const target of props) {
+      if (target !== prop) consider(target, target.body.translation(), target);
+    }
+    if (opening && at && opening !== prop) consider(opening, at);
+    return { dx, focus, fleeing: threat < fearRadius, patrol };
+  }
+
+  function follow(prop: Prop) {
+    const { dx, patrol, fleeing } = pursuit(prop, prop.body.translation());
+    if (patrol && !fleeing) return prop.speed;
     if (Math.abs(dx) < 5) return 0;
     prop.speed = Math.sign(dx) * Math.abs(prop.speed);
     return prop.speed;
@@ -721,6 +739,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       attach(carrier, cargo, length);
       return true;
     },
+    pursuit,
     routeError,
     get parcel() {
       return parcel;
