@@ -12,7 +12,8 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   const panel = document.getElementById("handoff")!;
   const report = panel.querySelector("strong")!;
   const detail = panel.querySelector("span")!;
-  const next = button("next");
+  const next = button("next"),
+    remix = button("remix");
   const form = document.querySelector("fieldset")!;
   let turn: Turn = "solo",
     maker = 0,
@@ -49,6 +50,7 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
           ? "Reach the flag. Add your own creations to get past the maker’s obstacles."
           : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
+    remix.hidden = phase !== "score" || round !== 1;
     panel.hidden = phase !== "pass" && phase !== "score";
     form.disabled = !panel.hidden;
     advance.hidden = phase !== "build" && phase !== "race";
@@ -58,8 +60,10 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     button("again").hidden = true;
     clear(message);
   }
-  function build() {
-    scene.reset();
+  function build(reuse = false) {
+    if (reuse) restore();
+    else scene.reset();
+    protectedProps.clear();
     scene.hold(true);
     runner = maker;
     crossed.fill(false);
@@ -67,8 +71,11 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     title.textContent = `P${maker + 1} builds for P${2 - maker}`;
     change(
       "build",
-      "Type a phrase, press Enter and click to place it. Your 35 seconds start with the first creation.",
+      reuse
+        ? "Select a creation to change its words, move it or remove it. You have 35 seconds."
+        : "Type a phrase, press Enter and click to place it. Your 35 seconds start with the first creation.",
     );
+    if (reuse) stopMotion(true);
   }
   mode.onclick = () => {
     if (turn === "solo") {
@@ -122,20 +129,28 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
       report.textContent = `${result} · P1 ${scores[0]} / P2 ${scores[1]}`;
       detail.textContent += ` · Maker ${delta > 0 ? "+1" : delta < 0 ? "−1" : "0"}`;
       next.textContent = "Rematch · Swap starting player";
-    } else next.textContent = "Swap roles · Player " + (runner + 1) + " builds";
+    } else {
+      next.textContent = `Player ${runner + 1} · Build from scratch`;
+      remix.textContent = `Player ${runner + 1} · Remix this challenge`;
+    }
     next.focus({ preventScroll: true });
   }
+  function swap(reuse: boolean) {
+    if (round === 2) {
+      round = 1;
+      scores.fill(0);
+    } else {
+      round = 2;
+      maker = 1 - maker;
+    }
+    build(reuse);
+  }
+  remix.onclick = () => {
+    if (turn === "score" && round === 1) swap(true);
+  };
   next.onclick = () => {
-    if (turn === "score") {
-      if (round === 2) {
-        round = 1;
-        scores.fill(0);
-      } else {
-        round = 2;
-        maker = 1 - maker;
-      }
-      build();
-    } else if (turn === "pass") {
+    if (turn === "score") swap(false);
+    else if (turn === "pass") {
       deadline = performance.now() + 20000;
       change("race", "A / D or arrows to move · Space to jump · Enter to write");
     }

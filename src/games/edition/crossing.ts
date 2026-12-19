@@ -22,7 +22,7 @@ export async function play() {
       <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
-        <div id="handoff" hidden><strong></strong><span></span><button id="next"></button></div>
+        <div id="handoff" hidden><strong></strong><span></span><button id="next"></button><button id="remix" hidden></button></div>
         <div id="aim" hidden></div>
         <button id="again" hidden>Delivered! Try another way ↻</button>
         <div class="pad"><button data-key="arrowleft" aria-label="Left">◀</button>
@@ -311,6 +311,7 @@ export async function play() {
     const { pressed, x, rx, ry, dx } = pad;
     if (turns.paused) {
       if (pressed[0]) button("next").click();
+      else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;
     }
     if (!button("again").hidden) {

@@ -15,7 +15,7 @@ Take turns creating a minigame challenge for each other. Choose **Set start & fl
 
 Lock in the challenge. You go first, then your rival gets the same starting scene. Each player has 20 seconds to reach the red flag. Walk with A/D or arrows and jump with Space. Write new objects as you go. You can push the maker’s objects or affect them with other creations.
 
-**Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles and compare totals after both players have built. A rematch swaps who builds first.
+**Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles. The second maker can build from scratch or remix the original setup, including the route and moving objects. Compare totals after both players have built. A rematch swaps who builds first.
 
 [Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Proof of concept plan](docs/production2/production.md)
 
