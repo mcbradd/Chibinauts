@@ -196,7 +196,7 @@ export async function play() {
           <button data-key="arrowdown" aria-label="Down - drop through or step down">&#9660;</button>
         </div>
         <div id="actions" hidden>
-          <span id="nearby"></span>
+          <button type="button" id="nearby" aria-keyshortcuts="R Shift+R" title="Cycle nearby objects with R or left stick click" disabled></button>
           <button id="take" aria-keyshortcuts="F">Pick up</button>
           <button id="use" aria-keyshortcuts="E">Activate</button>
         </div>
@@ -340,7 +340,7 @@ export async function play() {
   let focusObject: Prop | undefined;
   const padButtons = document.querySelector<HTMLElement>(".pad")!;
   const actions = document.getElementById("actions")!;
-  const nearby = document.getElementById("nearby")!;
+  const nearby = button("nearby");
   const take = button("take"),
     use = button("use");
   const controls = "Arrows or WASD · Up jumps · Down drops · F carry · E use";
@@ -1071,22 +1071,39 @@ export async function play() {
           : "F to pick up";
     return item.name + " - " + move + (item.trigger ? " - E to toggle" : "");
   }
-  function targetForAction() {
-    if (selected) return selected;
-    if (focusObject && scene.props.includes(focusObject) && scene.reachable(focusObject))
-      return focusObject;
-    const carried = scene.held();
+  // Keep the target on the same object while it remains in reach. The held
+  // object always owns Drop, independently of the selected activation target.
+  let actionTarget: Prop | undefined;
+  let choices: Prop[] = [];
+  function cycleTarget(step: number) {
+    if (!canAct() || selected || choices.length < 2) return;
+    const index = choices.indexOf(actionTarget!);
+    focusObject = choices[(index + step + choices.length) % choices.length];
+    showActions();
+  }
+  nearby.onclick = () => cycleTarget(1);
+  function nearbyObjects(carried?: Prop) {
+    const objects = scene.props.filter(
+      (item) =>
+        (item === carried || item.trigger || (!carried && item.handling === "carry")) &&
+        scene.reachable(item),
+    );
+    if (focusObject && !objects.includes(focusObject)) focusObject = undefined;
+    return objects;
+  }
+  function preferred(objects: Prop[], carried?: Prop) {
+    if (selected || focusObject) return selected ?? focusObject;
     if (carried?.trigger) return carried;
-    if (!carried && scene.requiredCargo && scene.reachable(scene.requiredCargo))
+    if (!carried && scene.requiredCargo && objects.includes(scene.requiredCargo))
       return scene.requiredCargo;
     const p = scene.hero.translation();
     let closest: Prop | undefined,
       best = Infinity;
-    for (const item of scene.props) {
-      if (carried === item || (!item.trigger && item.handling !== "carry")) continue;
+    for (const item of objects) {
+      if (item === carried) continue;
       const at = item.body.translation(),
         distance = Math.hypot(at.x - p.x, at.y - p.y);
-      if (distance < best && scene.reachable(item)) {
+      if (distance < best) {
         closest = item;
         best = distance;
       }
@@ -1099,17 +1116,27 @@ export async function play() {
   function showActions() {
     const visible = canAct();
     padButtons.hidden = actions.hidden = !visible;
-    if (!visible) return;
-    const target = targetForAction(),
-      carried = scene.held();
-    const close = target && scene.reachable(target);
+    if (!visible) {
+      choices = [];
+      actionTarget = undefined;
+      return;
+    }
+    const carried = scene.held();
+    choices = nearbyObjects(carried);
+    const target = preferred(choices, carried);
+    actionTarget = target;
+    const close = target && (choices.includes(target) || scene.reachable(target));
+    const switching = !selected && choices.length > 1;
     const label = target
-      ? (target === scene.requiredCargo ? "Marked " : "") +
+      ? (target === carried ? "Holding " : "") +
+        (target === scene.requiredCargo ? (target === carried ? "marked " : "Marked ") : "") +
         target.word +
-        (close ? "" : " - move closer")
+        (close ? "" : " - move closer") +
+        (switching ? ` · ${choices.indexOf(target) + 1}/${choices.length} · Next (R)` : "")
       : scene.standing
         ? "On " + scene.standing.word + " · Down to drop"
         : "Move near an object";
+    if (nearby.disabled === switching) nearby.disabled = !switching;
     if (nearby.textContent !== label) nearby.textContent = label;
     const takeLabel = carried ? "Drop " + carried.word : "Pick up";
     if (take.textContent !== takeLabel) take.textContent = takeLabel;
@@ -1126,7 +1153,7 @@ export async function play() {
   take.onclick = () => {
     if (!canAct()) return;
     const carried = scene.held(),
-      item = targetForAction();
+      item = actionTarget;
     if (carried) {
       turns.action("Dropped " + carried.word);
       scene.letGo();
@@ -1137,7 +1164,7 @@ export async function play() {
     } else say("Stand beside a loose, light object with room to lift it.");
   };
   use.onclick = () => {
-    const item = targetForAction();
+    const item = actionTarget;
     if (!canAct() || !item) return;
     try {
       if (!scene.activate(item)) return say("Stand closer to a device to activate it.");
@@ -1231,6 +1258,10 @@ export async function play() {
       return;
     }
     const k = e.key.toLowerCase();
+    if (!e.repeat && k === "r" && canAct()) {
+      cycleTarget(e.shiftKey ? -1 : 1);
+      return;
+    }
     if (!e.repeat && (k === "f" || k === "e") && canAct()) {
       (k === "f" ? take : use).click();
       return;
@@ -1360,6 +1391,7 @@ export async function play() {
       return 0;
     }
     if (canAct()) {
+      if (pressed[10]) cycleTarget(1);
       if (pressed[6]) take.click();
       if (pressed[11]) use.click();
       if (pressed[12] || (y < -0.65 && !stickUp)) jump = 14;
@@ -1577,8 +1609,29 @@ export async function play() {
     canvas.style.cursor = idea || route ? "crosshair" : "default";
     turns.preview(idea, planned);
     tilt.hidden = !idea;
-    draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected, angle);
     showActions();
+    draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected, angle);
+    if (
+      actionTarget &&
+      !selected &&
+      (focusObject || (choices.length > 1 && actionTarget.opacity > 0))
+    ) {
+      const p = actionTarget.body.translation();
+      context.save();
+      context.translate(p.x, p.y);
+      context.rotate(actionTarget.body.rotation());
+      const w = actionTarget.w + 10,
+        h = actionTarget.h + 10;
+      context.beginPath();
+      context.roundRect(-w / 2, -h / 2, w, h, actionTarget.round ? w / 2 : 7);
+      context.lineWidth = 5;
+      context.strokeStyle = "#152e38";
+      context.stroke();
+      context.lineWidth = 3;
+      context.strokeStyle = "#98f7cd";
+      context.stroke();
+      context.restore();
+    }
     const paths = turns.comparison;
     if (paths) drawPaths(context, paths);
     requestAnimationFrame(animate);

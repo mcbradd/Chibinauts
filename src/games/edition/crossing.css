@@ -210,7 +210,12 @@ a {
   max-width: 55%;
   font-size: clamp(11px, 1.6vw, 15px);
 }
-#nearby {
+#actions #nearby {
+  color: #fff6dc;
+  height: auto;
+  min-height: 29px;
+  border: 1px solid transparent;
+  opacity: 1;
   grid-column: 1 / -1;
   background: #152e38e6;
   padding: 4px 8px;
@@ -221,6 +226,13 @@ a {
 #actions button:disabled {
   background: #dae6e4;
   opacity: 0.8;
+}
+#actions #nearby:enabled {
+  border-color: #98f7cd;
+  color: #98f7cd;
+}
+#actions #nearby:disabled {
+  pointer-events: none;
 }
 #use:enabled {
   background: #98f7cd;
