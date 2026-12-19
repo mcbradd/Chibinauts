@@ -314,6 +314,27 @@ export async function play() {
   const modifiers = document.getElementById("modifiers")!;
   function showModifiers(prop: Prop) {
     modifiers.replaceChildren();
+    if (turns.building) {
+      const protect = document.createElement("button");
+      protect.type = "button";
+      protect.textContent =
+        scene.protectedObject === prop
+          ? "Stop protecting"
+          : scene.protectedObject
+            ? "Protect this instead"
+            : "Protect this";
+      protect.onclick = () => {
+        if (selected !== prop) return;
+        recordEdit();
+        scene.protectedObject = scene.protectedObject === prop ? undefined : prop;
+        clearDraft(
+          scene.protectedObject
+            ? `Keep the ${prop.name} intact. Losing it forces a retry while the clock runs.`
+            : "Protection removed.",
+        );
+      };
+      modifiers.append(protect);
+    }
     if (turns.building && prop.sensing) {
       const lock = document.createElement("button");
       lock.type = "button";
@@ -880,6 +901,7 @@ export async function play() {
     }
     if (!button("again").hidden) {
       if (pressed[0]) button("again").click();
+      else if (pressed[7] && !button("advance").hidden) button("advance").click();
       return 0;
     }
     if (writing) {
@@ -1003,7 +1025,7 @@ export async function play() {
     const dt = Math.min(0.05, (time - last) / 1000);
     turns.tick(time);
     const stick = gamepad(dt);
-    banked = turns.paused || turns.motionStopped ? 0 : banked + dt;
+    banked = turns.paused || turns.motionStopped || scene.lostObject ? 0 : banked + dt;
     last = time;
     const direction =
       stick ||
@@ -1013,6 +1035,12 @@ export async function play() {
       const carrier = scene.flagCarrier;
       const locked = scene.flagSwitch;
       const event = scene.step(direction, jump > 0);
+      if (scene.lostObject) {
+        banked = 0;
+        clearDraft(`Lost the ${scene.lostObject}. Try a different approach.`);
+        turns.protectionFailed();
+        break;
+      }
       if (carrier && !scene.flagCarrier) turns.flagReturned();
       if (locked && !scene.flagSwitch) turns.unlocked();
       turns.track(event);
@@ -1041,6 +1069,7 @@ export async function play() {
           banked = 0;
           break;
         }
+        button("again").textContent = "Delivered! Try another way ↻";
         button("again").hidden = false;
         clearDraft("You made it! Can you cross with a different idea?");
       }

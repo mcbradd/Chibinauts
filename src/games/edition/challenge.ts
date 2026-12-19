@@ -46,6 +46,7 @@ export function challengeLink(scene: Scene) {
     location.pathname +
     (carrier ? moving : parcel ? delivery : prefix) +
     encodeURIComponent(JSON.stringify(data)) +
+    (scene.protectedObject ? ".keep" + scene.props.indexOf(scene.protectedObject) : "") +
     (scene.flagCarrier ? ".chase" + scene.props.indexOf(scene.flagCarrier) : "") +
     (scene.flagSwitch ? ".switch" + scene.props.indexOf(scene.flagSwitch) : "") +
     (scene.singleCreation ? single : "")
@@ -66,6 +67,8 @@ export function openChallenge(scene: Scene, hash: string) {
   if (gate) hash = hash.slice(0, gate.index);
   const chase = /\.chase(\d{1,2})$/.exec(hash);
   if (chase) hash = hash.slice(0, chase.index);
+  const keep = /\.keep(\d{1,2})$/.exec(hash);
+  if (keep) hash = hash.slice(0, keep.index);
   const version = [prefix, delivery, moving].find((v) => hash.startsWith(v));
   check(version && hash.length <= 8192);
   const data: unknown = JSON.parse(decodeURIComponent(hash.slice(version.length)));
@@ -114,6 +117,11 @@ export function openChallenge(scene: Scene, hash: string) {
       check(Number.isInteger(cargo) && cargo >= 0 && cargo < objects.length);
       grips.push([scene.props.length - 1, cargo, number(length, 10, 500)]);
     }
+  }
+  if (keep) {
+    const target = scene.props[Number(keep[1])];
+    check(target);
+    scene.protectedObject = target;
   }
   const finish = chase ? scene.props[Number(chase[1])] : undefined;
   check(!chase || finish);

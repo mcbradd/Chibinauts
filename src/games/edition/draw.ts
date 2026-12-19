@@ -1859,6 +1859,19 @@ export function painter(c: CanvasRenderingContext2D) {
       lockMark(overlap ? p.x + (p.x > 500 ? -42 : 42) : p.x, y);
       lockMark(scene.flag.x + (scene.flag.x > 925 ? -20 : 20), scene.flag.y - 36);
     }
+    if (scene.protectedObject) {
+      const item = scene.protectedObject;
+      const at = item.body.translation();
+      c.save();
+      c.translate(
+        Math.max(16, Math.min(984, at.x + item.w / 2)),
+        Math.max(17, Math.min(461, at.y)),
+      );
+      path(ink, -14, -13, 14, -13, 14, 2, 10, 10, 0, 17, -10, 10, -14, 2);
+      path("#6ffabb", -11, -10, 11, -10, 11, 2, 7, 8, 0, 13, -7, 8, -11, 2);
+      path(ink, -7, 0, -4, -3, -1, 0, 5, -6, 8, -3, -1, 6);
+      c.restore();
+    }
     const vx = scene.hero.linvel().x;
     if (vx) facing = Math.sign(vx);
     else if (scene.hero.isFixed()) facing = scene.flag.x > scene.hero.translation().x ? 1 : -1;

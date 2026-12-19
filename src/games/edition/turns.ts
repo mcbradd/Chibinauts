@@ -187,6 +187,7 @@ export function localTurns(
     if (prop.cuts) effects.push("cuts " + materials.format(prop.cuts) + " on contact");
     else if (prop.tool) effects.push("cutting disabled");
     if (prop.fragile) effects.push("breaks on hard impact");
+    if (prop === scene.protectedObject) effects.push("must survive until the finish");
     if (prop === scene.flagCarrier) effects.push("carries the red flag");
     if (prop.launchSpeed) effects.push("launches objects and the courier");
     else if (prop.bouncy) effects.push("launches you");
@@ -353,6 +354,7 @@ export function localTurns(
     const heading = "Round " + (index + 1);
     const rules = [
       scene.parcel ? "Collect the parcel and reach the flag" : "Reach the flag",
+      scene.protectedObject ? "protect " + scene.protectedObject.name : "",
       scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
       scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
       scene.singleCreation ? "one creation at a time" : "",
@@ -458,9 +460,10 @@ export function localTurns(
         : action;
     if (scene.flagSwitch)
       target = trigger(scene.flagSwitch) + " the marked " + scene.flagSwitch.word + ". " + target;
+    if (scene.protectedObject) target = `Protect the ${scene.protectedObject.word}. ${target}`;
     if (scene.singleCreation)
       return target + " One creation at a time. Edit or remove yours to switch.";
-    return scene.parcel || scene.flagSwitch || scene.flagCarrier
+    return scene.parcel || scene.flagSwitch || scene.flagCarrier || scene.protectedObject
       ? target
       : target + " Add your own creations to get past the maker’s obstacles.";
   }
@@ -597,14 +600,20 @@ export function localTurns(
         trigger(scene.flagSwitch) +
         " the marked " +
         scene.flagSwitch.word +
-        " or break it to unlock the flag. " +
+        (scene.flagSwitch === scene.protectedObject
+          ? " to unlock the flag. "
+          : " or break it to unlock the flag. ") +
         detail.textContent;
+    if (scene.protectedObject)
+      detail.textContent = `Keep the ${scene.protectedObject.name} intact or retry on the same clock. ${detail.textContent}`;
     if (scene.singleCreation) report.textContent += " · One creation at a time";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
   function progressReport() {
     const parts: string[] = [];
+    if (scene.lostObject) parts.push("Lost " + scene.lostObject);
+    else if (scene.protectedObject) parts.push("Kept " + scene.protectedObject.name + " intact");
     const opened = scene.unlock;
     if (opened) {
       const counts = new Map<string, number>();
@@ -864,7 +873,19 @@ export function localTurns(
       return !panel.hidden;
     },
 
+    protectionFailed() {
+      const retry = button("again");
+      retry.textContent = "Creation lost · Retry ↻";
+      retry.hidden = false;
+      form.disabled = true;
+      objective.textContent =
+        turn === "race"
+          ? "Retry before time runs out. The clock is still running."
+          : "Retry to restore the original challenge.";
+      retry.focus({ preventScroll: true });
+    },
     retry() {
+      form.disabled = false;
       if (isAttempt(turn)) {
         restartAttempt();
         if (turn === "race") trace(paths[runner], scene.hero.translation(), "start");

@@ -149,6 +149,8 @@ export function river(
   let singleCreation = false;
   let flagSwitch: Prop | undefined;
   let flagCarrier: Prop | undefined;
+  let protectedObject: Prop | undefined;
+  let lostObject: string | undefined;
   function flagSpot(carrier: Prop) {
     const spot = parcelSpot(carrier);
     return { x: spot.x, y: Math.max(72, spot.y) };
@@ -277,8 +279,15 @@ export function river(
     carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
+    if (prop === protectedObject) {
+      if (!hero.isFixed()) lostObject = prop.name;
+      protectedObject = undefined;
+    }
     if (prop === flagCarrier) flagCarrier = undefined;
-    if (flagSwitch === prop) openFlag("removed", []);
+    if (flagSwitch === prop) {
+      if (lostObject) flagSwitch = undefined;
+      else openFlag("removed", []);
+    }
     if (prop === parcelCarrier) {
       parcel = parcelSpot(prop);
       parcelCarrier = undefined;
@@ -707,7 +716,7 @@ export function river(
       }
     }
     for (const [target, tool] of cuts) {
-      if (target === flagSwitch) openFlag("cut", [tool.name]);
+      if (target === flagSwitch && target !== protectedObject) openFlag("cut", [tool.name]);
       remove(target);
     }
     const first = cuts.entries().next().value;
@@ -896,7 +905,7 @@ export function river(
     }
   }
   function step(direction: number, jump: boolean) {
-    if (won) return;
+    if (won || lostObject) return;
     refreshCircuits(!hero.isFixed());
     wakeNearby();
     for (const prop of [...props]) {
@@ -1060,6 +1069,7 @@ export function river(
       home();
       return "splash";
     }
+    if (lostObject) return;
     const goal = pickup();
     if (goal && !collected) {
       if (Math.abs(x - goal.x) < 30 && Math.abs(y - goal.y) < 38) {
@@ -1182,6 +1192,7 @@ export function river(
       singleCreation,
       unlock,
     };
+    const protectedIndex = protectedObject ? props.indexOf(protectedObject) : -1;
     const finishIndex = flagCarrier ? props.indexOf(flagCarrier) : -1;
     const switchIndex = flagSwitch ? props.indexOf(flagSwitch) : -1;
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
@@ -1212,6 +1223,8 @@ export function river(
         singleCreation,
         unlock,
       } = state);
+      lostObject = undefined;
+      protectedObject = props[protectedIndex];
       flagCarrier = props[finishIndex];
       flagSwitch = props[switchIndex];
       parcelCarrier = props[carrierIndex];
@@ -1302,6 +1315,15 @@ export function river(
     get flagAnchor() {
       return flag;
     },
+    get protectedObject() {
+      return protectedObject;
+    },
+    set protectedObject(prop: Prop | undefined) {
+      protectedObject = prop;
+    },
+    get lostObject() {
+      return lostObject;
+    },
     get flagCarrier() {
       return flagCarrier;
     },
@@ -1324,6 +1346,7 @@ export function river(
     reset() {
       for (const prop of [...props]) remove(prop);
       unlock = undefined;
+      lostObject = undefined;
       singleCreation = false;
       start = initialStart;
       parcel = undefined;
