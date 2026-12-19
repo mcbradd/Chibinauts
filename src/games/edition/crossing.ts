@@ -629,11 +629,13 @@ export async function play() {
       );
     }
     if (route) {
-      const error = scene.routeError(at, route.start);
+      const carrier = route.start ? scene.carrierAt(at) : undefined;
+      const marker = carrier ? scene.flagSpot(carrier) : at;
+      const error = scene.routeError(marker, route.start, carrier);
       if (error) return say(error);
       if (!route.start) {
         route.start = at;
-        say("Place the red flag. Set it high for a jumping challenge.");
+        say("Place the flag in open space or tap a creation to carry it.");
       } else {
         const blocked = scene.routeError(route.start);
         if (blocked) {
@@ -641,8 +643,12 @@ export async function play() {
           return say("The start is blocked. Choose a new start.");
         }
         recordEdit();
-        scene.setRoute(route.start, at);
-        clearDraft("Route set. Add creations for both players to face.");
+        scene.setRoute(route.start, marker, carrier);
+        clearDraft(
+          carrier
+            ? `The flag follows the ${carrier.name}. If it disappears, the flag returns here.`
+            : "Route set. Add creations for both players to face.",
+        );
       }
       return;
     }
@@ -1002,8 +1008,10 @@ export async function play() {
       Number(keys.has("d") || keys.has("arrowright")) -
         Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
+      const carrier = scene.flagCarrier;
       const locked = scene.flagSwitch;
       const event = scene.step(direction, jump > 0);
+      if (carrier && !scene.flagCarrier) turns.flagReturned();
       if (locked && !scene.flagSwitch) turns.unlocked();
       turns.track(event);
       if (selected && !scene.props.includes(selected))

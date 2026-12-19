@@ -121,7 +121,7 @@ export function localTurns(
     else if (prop.metal && !prop.acceptsPower) effects.push("insulated");
     if (prop === scene.parcelCarrier) effects.push("carries the parcel");
     const tilt = Math.round((prop.body.rotation() * 180) / Math.PI);
-    if (tilt && prop.noun !== "ball")
+    if (tilt && !prop.round)
       effects.push(`${Math.abs(tilt)}° ${tilt < 0 ? "counterclockwise" : "clockwise"}`);
     if (prop.cooksTo && !prop.burning) effects.push(`cooks into ${prop.cooksTo}`);
     if (prop.cookRange) effects.push("cooks nearby ingredients");
@@ -187,9 +187,14 @@ export function localTurns(
     if (prop.cuts) effects.push("cuts " + materials.format(prop.cuts) + " on contact");
     else if (prop.tool) effects.push("cutting disabled");
     if (prop.fragile) effects.push("breaks on hard impact");
-    if (prop.bouncy) effects.push("launches you");
+    if (prop === scene.flagCarrier) effects.push("carries the red flag");
+    if (prop.launchSpeed) effects.push("launches objects and the courier");
+    else if (prop.bouncy) effects.push("launches you");
     if (prop.fixed) effects.push("fixed in place");
     else {
+      if (prop.jumpSpeed) effects.push("jumps from a surface");
+      if (prop.thrust)
+        effects.push("thrust " + direction(prop.body.rotation() + outlet(prop).angle));
       if (prop.lift) effects.push("lifts cargo");
       if (prop.fallSpeed) effects.push("slows descent");
       if (prop.flying) effects.push("flies");
@@ -348,6 +353,7 @@ export function localTurns(
     const heading = "Round " + (index + 1);
     const rules = [
       scene.parcel ? "Collect the parcel and reach the flag" : "Reach the flag",
+      scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
       scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
       scene.singleCreation ? "one creation at a time" : "",
     ]
@@ -435,17 +441,26 @@ export function localTurns(
   function isAttempt(phase: Turn) {
     return phase === "race" || phase === "practice";
   }
+  function finishInstruction() {
+    const carrier = scene.flagCarrier;
+    if (!carrier) return "reach the red flag";
+    return carrier.fixed
+      ? "reach the flag on the " + carrier.name
+      : "tag the " + carrier.name + " carrying the flag";
+  }
   function raceGoal(pickedUp = false) {
+    const finish = finishInstruction();
+    const action = finish[0].toUpperCase() + finish.slice(1) + ".";
     let target = pickedUp
-      ? "Parcel collected! Reach the red flag."
+      ? "Parcel collected! " + action
       : scene.parcel
-        ? "Collect the gold parcel, then reach the red flag."
-        : "Reach the flag.";
+        ? "Collect the gold parcel, then " + finish + "."
+        : action;
     if (scene.flagSwitch)
       target = trigger(scene.flagSwitch) + " the marked " + scene.flagSwitch.word + ". " + target;
     if (scene.singleCreation)
       return target + " One creation at a time. Edit or remove yours to switch.";
-    return scene.parcel || scene.flagSwitch
+    return scene.parcel || scene.flagSwitch || scene.flagCarrier
       ? target
       : target + " Add your own creations to get past the maker’s obstacles.";
   }
@@ -567,11 +582,16 @@ export function localTurns(
     );
     title.textContent = "Pass the keyboard";
     report.textContent = "Player " + (runner + 1) + (runner === maker ? " · Maker" : " · Rival");
-    detail.textContent = scene.parcelCarrier
-      ? `Catch the parcel above the ${scene.parcelCarrier.name}, then reach the flag in 20 seconds.`
+    const finish = finishInstruction();
+    const mission = scene.parcelCarrier
+      ? `Catch the parcel above the ${scene.parcelCarrier.name}, then ${finish}`
       : scene.parcel
-        ? "Touch the gold parcel, then reach the red flag in 20 seconds."
-        : "Reach the flag in 20 seconds. You can add your own creations.";
+        ? "Touch the gold parcel, then " + finish
+        : finish[0].toUpperCase() + finish.slice(1);
+    detail.textContent =
+      mission +
+      " in 20 seconds." +
+      (scene.parcel || scene.flagCarrier ? "" : " You can add your own creations.");
     if (scene.flagSwitch)
       detail.textContent =
         trigger(scene.flagSwitch) +
@@ -873,6 +893,11 @@ export function localTurns(
       const text =
         "P" + (runner + 1) + (turn === "build" ? " builds" : " crosses") + " · " + left + "s";
       if (title.textContent !== text) title.textContent = text;
+    },
+    flagReturned() {
+      if (isAttempt(turn))
+        objective.textContent =
+          "Carrier gone! The flag returned to its original spot. " + raceGoal(scene.collected);
     },
     unlocked() {
       if (isAttempt(turn)) objective.textContent = "Flag unlocked! " + raceGoal(scene.collected);

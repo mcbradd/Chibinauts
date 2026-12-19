@@ -140,6 +140,14 @@ export function river(
     flag = initialFlag;
   let singleCreation = false;
   let flagSwitch: Prop | undefined;
+  let flagCarrier: Prop | undefined;
+  function flagSpot(carrier: Prop) {
+    const spot = parcelSpot(carrier);
+    return { x: spot.x, y: Math.max(72, spot.y) };
+  }
+  function finishPoint() {
+    return flagCarrier ? flagSpot(flagCarrier) : flag;
+  }
   let unlock:
     | { target: string; method: "lit" | "loaded" | "cut" | "removed"; sources: string[] }
     | undefined;
@@ -173,13 +181,15 @@ export function river(
     won = false;
   }
   home();
-  function routeError(at: Point, from?: Point) {
+  function routeError(at: Point, from?: Point, carrier?: Prop) {
     if (!from && at.x > 325 && at.x < 675)
       return "Start above either bank so a splash is recoverable.";
     if (from && Math.abs(at.x - from.x) < 250) return "Move the flag farther away from the start.";
     if (at.x < 16 || at.x > 984 || at.y < (from ? 72 : 28) || at.y > bank - 24)
       return "Keep the marker in view and above the ground.";
-    if (props.some((p) => p.body.collider(0).intersectsShape(courier.shape, at, 0)))
+    if (
+      props.some((p) => p !== carrier && p.body.collider(0).intersectsShape(courier.shape, at, 0))
+    )
       return "Choose an open spot clear of creations.";
     return "";
   }
@@ -259,6 +269,7 @@ export function river(
     carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
+    if (prop === flagCarrier) flagCarrier = undefined;
     if (flagSwitch === prop) openFlag("removed", []);
     if (prop === parcelCarrier) {
       parcel = parcelSpot(prop);
@@ -1026,7 +1037,10 @@ export function river(
       }
       return heatEvent;
     }
-    if (!flagSwitch && Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
+    const finish = finishPoint();
+    const tagged =
+      flagCarrier && !flagCarrier.fixed && courier.contactCollider(flagCarrier.body.collider(0), 1);
+    if (!flagSwitch && (tagged || (Math.abs(x - finish.x) < 30 && Math.abs(y - finish.y) < 54))) {
       won = true;
       return "won";
     }
@@ -1128,6 +1142,7 @@ export function river(
       singleCreation,
       unlock,
     };
+    const finishIndex = flagCarrier ? props.indexOf(flagCarrier) : -1;
     const switchIndex = flagSwitch ? props.indexOf(flagSwitch) : -1;
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
     const bytes = world.takeSnapshot();
@@ -1157,6 +1172,7 @@ export function river(
         singleCreation,
         unlock,
       } = state);
+      flagCarrier = props[finishIndex];
       flagSwitch = props[switchIndex];
       parcelCarrier = props[carrierIndex];
     };
@@ -1239,10 +1255,18 @@ export function river(
       const limit = (Math.abs(x - 500) < gap / 2 ? water : 480) - source.body.translation().y;
       return Math.min(limit, rainHit(source, x)?.timeOfImpact ?? limit);
     },
+    flagSpot,
     get flag() {
+      return finishPoint();
+    },
+    get flagAnchor() {
       return flag;
     },
-    setRoute(from: Point, to: Point) {
+    get flagCarrier() {
+      return flagCarrier;
+    },
+    setRoute(from: Point, to: Point, carrier?: Prop) {
+      flagCarrier = carrier;
       start = from;
       flag = to;
       home();

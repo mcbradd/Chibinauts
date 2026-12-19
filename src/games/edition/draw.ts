@@ -1813,8 +1813,10 @@ export function painter(c: CanvasRenderingContext2D) {
       const first = route.start;
       if (first) courier(first, first.x < 500 ? 1 : -1, time, false);
       if (pos) {
-        c.globalAlpha = scene.routeError(pos, first) ? 0.3 : 0.85;
-        if (first) flag(pos, time);
+        const carrier = first ? scene.carrierAt(pos) : undefined;
+        const marker = carrier ? scene.flagSpot(carrier) : pos;
+        c.globalAlpha = scene.routeError(marker, first, carrier) ? 0.3 : 0.85;
+        if (first) flag(marker, time);
         else courier(pos, pos.x < 500 ? 1 : -1, time, false);
         c.globalAlpha = 1;
       }
