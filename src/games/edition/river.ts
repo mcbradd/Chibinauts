@@ -159,7 +159,7 @@ export function river(
     return flagCarrier ? flagSpot(flagCarrier) : flag;
   }
   let unlock:
-    | { target: string; method: "lit" | "loaded" | "cut" | "removed"; sources: string[] }
+    | { target: string; method: "blown" | "lit" | "loaded" | "cut" | "removed"; sources: string[] }
     | undefined;
   function openFlag(method: NonNullable<typeof unlock>["method"], sources: string[]) {
     if (!flagSwitch) return;
@@ -767,7 +767,20 @@ export function river(
     return heatStep() ?? growth ?? coating ?? cut ?? (broken.length ? "shattered" : undefined);
   }
 
-  function blow(source: Prop) {
+  // A restored challenge has collider transforms before the first physics
+  // step populates the world's spatial index. Inspect those shapes directly.
+  function windHit(source: Prop, ray: R.Ray, reach: number, restored: boolean) {
+    if (!restored)
+      return world.castRay(ray, reach, true, undefined, undefined, undefined, source.body);
+    let hit: { collider: R.Collider; timeOfImpact: number } | undefined;
+    world.forEachCollider((collider) => {
+      if (collider.parent()?.handle === source.body.handle) return;
+      const timeOfImpact = collider.castRay(ray, hit?.timeOfImpact ?? reach, true);
+      if (timeOfImpact >= 0) hit = { collider, timeOfImpact };
+    });
+    return hit;
+  }
+  function traceWind(source: Prop, restored = false) {
     const { angle, offset, count, side, reach } = outlet(source);
     const heading = angle + source.body.rotation();
     const dx = Math.cos(heading),
@@ -781,22 +794,19 @@ export function river(
         x: origin.x + dx * offset - dy * cross,
         y: origin.y + dy * offset + dx * cross,
       };
-      const hit = world.castRay(
-        new R.Ray(start, { x: dx, y: dy }),
-        reach,
-        true,
-        undefined,
-        undefined,
-        undefined,
-        source.body,
-      );
+      const hit = windHit(source, new R.Ray(start, { x: dx, y: dy }), reach, restored);
       streams[i] = hit?.timeOfImpact ?? reach;
       const target = hit?.collider.parent();
-      if (!target?.isDynamic()) continue;
+      if (!target) continue;
       // Wider objects intercept several streams but receive one push.
       targets.set(target, Math.min(targets.get(target) ?? reach, streams[i]));
     }
+    return { targets, dx, dy, reach };
+  }
+  function blow(source: Prop) {
+    const { targets, dx, dy, reach } = traceWind(source);
     for (const [target, distance] of targets) {
+      if (!target.isDynamic()) continue;
       const player = target.handle === hero.handle;
       const density = player ? 1 : target.collider(0).density();
       const strength = (source.airflow * (1 - distance / reach)) / Math.sqrt(density);
@@ -1136,7 +1146,21 @@ export function river(
     }
     return { origin, points, revealed, illuminated };
   }
-  function refreshCircuits(running = false) {
+  function refreshCircuits(running = false, restored = false) {
+    // A turbine cannot bootstrap its own fan. Share the fan's first hits
+    // with the thrust calculation, including stationary receivers.
+    const turbines = props.filter((p) => p.sensing && p.windPowered);
+    for (const turbine of turbines) turbine.powerSource = false;
+    if (turbines.length)
+      for (const fan of props) {
+        if (fan.needsPower || !fan.airflow) continue;
+        const { targets } = traceWind(fan, restored);
+        for (const turbine of turbines) {
+          if (!targets.has(turbine.body)) continue;
+          turbine.powerSource = true;
+          if (running && turbine === flagSwitch) openFlag("blown", [fan.name]);
+        }
+      }
     // Independent lights only. A wired lamp cannot keep its own switch lit after handoff.
     const dials = props.filter((p) => p.sensing && p.sensor === "sundial");
     for (const dial of dials) dial.powerSource = false;
@@ -1160,7 +1184,7 @@ export function river(
         }
       }
     for (const pad of props) {
-      if (!pad.sensing || pad.sensor === "sundial") continue;
+      if (!pad.sensing || pad.sensor === "sundial" || pad.windPowered) continue;
       const angle = pad.body.rotation();
       const top = (other: R.Collider) => {
         const hit = pad.body.collider(0).contactCollider(other, 1);
@@ -1249,7 +1273,7 @@ export function river(
     },
     syncPositions() {
       world.propagateModifiedBodyPositionsToColliders();
-      refreshCircuits();
+      refreshCircuits(false, true);
     },
     restoreGrip(carrier: Prop, cargo: Prop, length: number) {
       const a = carrier.body.translation(),

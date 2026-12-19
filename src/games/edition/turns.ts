@@ -97,6 +97,7 @@ export function localTurns(
     ];
   }
   function trigger(prop: Prop) {
+    if (prop.sensor === "wind") return "Aim an unwired fan at";
     if (prop.sensor === "sundial") return "Shine an unwired light on";
     if (prop.sensor === "abacus") return "Put two loads side by side on";
     return "Stand or drop a loose object on";
@@ -111,10 +112,14 @@ export function localTurns(
           " this switch" +
           (scene.flagSwitch === prop ? " to unlock the flag" : " to supply power"),
       );
-      if (prop.sensor !== "sundial")
+      if (prop.sensor === "plate" || prop.sensor === "abacus")
         effects.push("loads " + prop.readingCount + "/" + (prop.sensor === "abacus" ? 2 : 1));
     }
     if (prop.powerSource) effects.push("supplies power");
+    else if (prop.solar || prop.windPowered)
+      effects.push(
+        prop.sensing ? (prop.solar ? "waiting for light" : "waiting for wind") : "switch off",
+      );
     else if (prop.needsPower)
       effects.push(
         !prop.acceptsPower
@@ -474,9 +479,11 @@ export function localTurns(
     if (scene.protectedObject) goals.push(["protect", "Protect " + scene.protectedObject.word]);
     if (gate) {
       const action =
-        gate.sensor === "sundial"
-          ? "Light the " + gate.word
-          : `Load ${gate.word} · ${gate.readingCount}/${gate.sensor === "abacus" ? 2 : 1}`;
+        gate.sensor === "wind"
+          ? "Aim wind at the " + gate.word
+          : gate.sensor === "sundial"
+            ? "Light the " + gate.word
+            : `Load ${gate.word} · ${gate.readingCount}/${gate.sensor === "abacus" ? 2 : 1}`;
       goals.push(["active", action]);
     } else if (scene.unlock) goals.push(["done", "✓ Flag unlocked"]);
     const parcelNeeded = !scene.collected && (scene.parcelCarrier || scene.parcel);
@@ -681,6 +688,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "blown":
+          parts.push(`${target} caught wind from ${names}`);
+          break;
         case "lit":
           parts.push(`${target} lit by ${names}`);
           break;

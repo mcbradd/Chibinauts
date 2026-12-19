@@ -11,6 +11,10 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.windPowered)
+    return idea.sensing
+      ? "Aim a fan at it to power it and nearby wired objects. Walls block wind."
+      : "Wind switch off. Remove stopped or insulated to use wind.";
   if (idea.solar && !idea.sensing)
     return "Solar switch off. Remove stopped or insulated to use light.";
   if (idea.solar) return "Aim a beam at it or add a sun to power it and nearby wired objects.";

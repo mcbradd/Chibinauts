@@ -36,9 +36,10 @@ export function electrical(inherit: Inherit) {
   );
   inherit(
     "generator",
-    "windmill|wind turbine|wind generator|wind farm|wind pump|wind powered generator|windmill generator",
+    "windmill|wind turbine|wind generator|wind farm|wind pump|windmill generator|wind power plant|offshore wind turbine|offshore wind farm|wind energy converter|wind charger|wind engine|windmill pump|wind rotor|wind sensor|wind switch|wind gauge|wind speed meter|anemometer|cup anemometer|wind meter|airflow sensor|air flow sensor|airflow switch|air flow switch|wind catcher|windcatcher|windmill tower|wind turbine generator",
     {
       electrical: "windmill",
+      powerSource: false,
       w: 94,
       h: 136,
       color: "#f3ecd3",
@@ -109,7 +110,8 @@ export function distributePower(props: Prop[]) {
   const waiting = new Set<Prop>();
   for (const p of props) {
     if (p.powerSource) live.add(p);
-    else if (!p.solar && p.acceptsPower && (p.conductive || p.needsPower)) waiting.add(p);
+    else if (!p.solar && !p.windPowered && p.acceptsPower && (p.conductive || p.needsPower))
+      waiting.add(p);
   }
   for (const source of live) {
     if (!source.powerSource && !source.conductive) continue;

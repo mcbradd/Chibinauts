@@ -10,7 +10,7 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
-  sensor?: "plate" | "abacus" | "sundial";
+  sensor?: "plate" | "abacus" | "sundial" | "wind";
   optic?: "scope" | "camera" | "giant" | "eye";
   beam?: number;
   aquatic?: "rod" | "sub" | "scope" | "mermaid" | "squid";
@@ -493,6 +493,7 @@ for (const group of [
   "insulated nonconductive disconnected",
   "conductive conducting connected",
   "unpowered discharged depleted",
+  "wind-powered wind-driven wind-operated wind-activated air-powered air-driven",
   "solar-powered solar sun-powered sunlight-powered light-powered photovoltaic photoelectric",
   "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
@@ -689,7 +690,7 @@ for (const group of [
   "noisy silent",
   "sleeping awake",
   "caffeinated decaf",
-  "electric wired unpowered solar-powered",
+  "electric wired unpowered solar-powered wind-powered",
   "conductive insulated",
   "flying parachuting",
   "winged wingless",
@@ -875,19 +876,25 @@ export function describe(text: string, selected?: Existing) {
   const coating = (["oily", "gluey", "muddy"] as const).find(has);
   const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
   const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
-  const solar =
-    has("solar-powered") ||
-    (base.electrical === "panel" && !has("electric") && !has("wired") && !has("unpowered"));
-  const sensor: Traits["sensor"] = solar ? "sundial" : base.sensor;
+  const nativePower =
+    !has("electric") &&
+    !has("wired") &&
+    !has("unpowered") &&
+    !has("solar-powered") &&
+    !has("wind-powered");
+  const solar = has("solar-powered") || (nativePower && base.electrical === "panel");
+  const windPowered = has("wind-powered") || (nativePower && base.electrical === "windmill");
+  const generator = solar || windPowered;
+  const sensor: Traits["sensor"] = solar ? "sundial" : windPowered ? "wind" : base.sensor;
   const powerSource =
-    !solar &&
+    !generator &&
     connected &&
     !stopped &&
     !has("unpowered") &&
     !has("wired") &&
     (has("electric") || !!base.powerSource);
   const needsPower =
-    solar || has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
+    generator || has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
     thrust:
       stopped || has("self-propelled")
@@ -922,7 +929,8 @@ export function describe(text: string, selected?: Existing) {
     needsPower,
     sensor,
     solar,
-    sensing: !!sensor && connected && !stopped && (solar || !needsPower) && !powerSource,
+    windPowered,
+    sensing: !!sensor && connected && !stopped && (generator || !needsPower) && !powerSource,
     readingCount: 0,
     lightAngle: 0,
     electrical: base.electrical,
