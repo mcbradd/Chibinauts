@@ -569,7 +569,13 @@ export async function play() {
         button("next").focus({ preventScroll: true });
         return;
       }
-      say(selected ? editing : `Click to drop your ${idea.name}. Esc cancels.`);
+      say(
+        selected
+          ? editing
+          : idea.plural
+            ? `One object per drop. Click to place one of your ${idea.name}. Esc cancels.`
+            : `Click to drop your ${idea.name}. Esc cancels.`,
+      );
     } catch (e) {
       idea = undefined;
       input.focus();

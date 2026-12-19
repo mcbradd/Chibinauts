@@ -1,6 +1,7 @@
 import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
 import { offline } from "./power.ts";
+import { invalidDraft, nounForms, searchKey } from "./spellings.ts";
 import { readings } from "./meanings.ts";
 import { extendLibrary } from "./lexicon.ts";
 
@@ -315,82 +316,7 @@ refine(
 );
 refine("firefly|lightning bug|light bulb|lightbulb|moon", { glow: 138 });
 // A plural still names one placement. Keep these forms out of prefix suggestions.
-const forms = new Map<string, string>();
-const irregular = new Map(
-  Object.entries({
-    cactus: "cacti",
-    fungus: "fungi",
-    leaf: "leaves",
-    bush: "bushes",
-    cyclops: "cyclopes",
-    giantess: "giantesses",
-    child: "children",
-    person: "people",
-    man: "men",
-    woman: "women",
-    fisherman: "fishermen",
-    fisherwoman: "fisherwomen",
-    thief: "thieves",
-    hero: "heroes",
-    superhero: "superheroes",
-    policeman: "policemen",
-    policewoman: "policewomen",
-    businessman: "businessmen",
-    businesswoman: "businesswomen",
-    fireman: "firemen",
-    firewoman: "firewomen",
-    elf: "elves",
-    werewolf: "werewolves",
-    knife: "knives",
-    shelf: "shelves",
-    bookshelf: "bookshelves",
-    staff: "staves",
-    scissors: "scissors",
-    shears: "shears",
-    pliers: "pliers",
-    goose: "geese",
-    mouse: "mice",
-    sheep: "sheep",
-    deer: "deer",
-    wolf: "wolves",
-    calf: "calves",
-    ox: "oxen",
-    moose: "moose",
-    buffalo: "buffalo",
-    tomato: "tomatoes",
-    potato: "potatoes",
-    fish: "fish",
-    bass: "bass",
-    salmon: "salmon",
-    trout: "trout",
-    cod: "cod",
-    tuna: "tuna",
-    mosquito: "mosquitoes",
-    wood: "",
-    ice: "",
-    snow: "",
-    lava: "",
-    mail: "",
-    freight: "",
-    birdseed: "",
-  }),
-);
-for (const word of nouns.keys()) {
-  const tail = word.split(" ").at(-1)!;
-  const plural =
-    irregular.get(tail) ??
-    (/[^aeiou]y$/.test(tail)
-      ? tail.slice(0, -1) + "ies"
-      : /(?:s|x|z|ch|sh)$/.test(tail)
-        ? tail + "es"
-        : tail + "s");
-  const names = [word];
-  if (plural) names.push(word.slice(0, -tail.length) + plural);
-  for (const name of names) {
-    forms.set(name, word);
-    forms.set(name.replaceAll(" ", ""), word);
-  }
-}
+const { forms, pluralsOnly } = nounForms(nouns);
 function lookup(word: string) {
   return nouns.get(word) ?? nouns.get(forms.get(word.replaceAll("-", " ")) ?? "");
 }
@@ -601,11 +527,7 @@ const compound = new RegExp(
   "g",
 );
 function normalize(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[,\s]+/g, " ")
-    .trimStart()
-    .replace(compound, (name) => name.replaceAll(" ", "-"));
+  return searchKey(text).replace(compound, (name) => name.replaceAll(" ", "-"));
 }
 function afterModifiers(words: string[], start: number) {
   let next = start;
@@ -771,11 +693,11 @@ export class UnknownWord extends Error {
   readonly end: number;
   constructor(text: string, remaining: string[], modifier = false) {
     const tail = remaining.join(" ");
-    const token = [...text.matchAll(/[^,\s]+/g)].find(
+    const token = [...text.matchAll(/[^,，\s]+/g)].find(
       (part) => normalize(text.slice(part.index)).trimEnd() === tail,
     );
     const start = token?.index ?? 0;
-    const end = modifier && token ? start + token[0].length : text.replace(/[,\s]+$/, "").length;
+    const end = modifier && token ? start + token[0].length : text.replace(/[,，\s]+$/, "").length;
     super(`I don’t know “${text.slice(start, end)}” yet.`);
     this.start = start;
     this.end = end;
@@ -784,6 +706,8 @@ export class UnknownWord extends Error {
 
 type Existing = { word: string; modifiers: string[] };
 export function describe(text: string, selected?: Existing) {
+  const invalid = invalidDraft(text);
+  if (invalid) throw Error(invalid);
   const name = normalize(text).trimEnd();
   const words = name.replace(/^(a|an|the) /, "").split(" ");
   if (!name) throw Error("Name something to create.");
@@ -1061,6 +985,7 @@ export function describe(text: string, selected?: Existing) {
     seeks: base.seeks,
     lure: base.lure,
     name: resolved,
+    plural: pluralsOnly.has(word.replaceAll("-", " ")),
     initialAngle: has("upside-down")
       ? Math.PI
       : has("sideways")

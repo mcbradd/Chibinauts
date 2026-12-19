@@ -828,4 +828,39 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   sight(inherit);
   sensors(inherit);
   homonyms(inherit);
+  inherit(
+    "kitchen knife",
+    "chef's knife|chefs knife|chef knife|cook's knife|cooks knife|butcher's knife|butchers knife|butcher knife",
+  );
+  inherit(
+    "pickaxe",
+    "miner's pick|miner's pickaxe|miner pick|miners pick|prospector's pick|mountaineer's pick|climber's pick",
+  );
+  inherit(
+    "sword",
+    "knight's sword|knights sword|pirate's sword|pirates sword|samurai sword|samurai's sword",
+  );
+  inherit("saw", "carpenter's saw|carpenters saw|carpenter saw");
+  inherit(
+    "axe",
+    "woodcutter's axe|woodcutters axe|lumberjack's axe|fireman's axe|firefighter's axe",
+  );
+  inherit(
+    "cafe au lait",
+    "café au lait|café latte|caffè latte|café mocha|café americano|caffè americano|café con leche|cafe con leche",
+  );
+  inherit("crepe", "crêpe|french crêpe|french crepe|crêpe suzette|crepe suzette");
+  inherit(
+    "eclair",
+    "éclair|chocolate éclair|chocolate eclair|crème brûlée|creme brulee|soufflé|souffle",
+  );
+  inherit("t rex", "t. rex|t.rex|t. rex dinosaur|tyrannosaurus-rex");
+  inherit("ufo", "u.f.o.|u.f.o|unidentified flying craft");
+  inherit("atv", "a.t.v.|a.t.v");
+  inherit("bmx", "b.m.x.|b.m.x|b.m.x. bike");
+  inherit(
+    "saber toothed tiger",
+    "sabre toothed tiger|saber tooth tiger|sabre tooth tiger|sabre toothed cat|saber toothed cat",
+    { pattern: "striped" },
+  );
 }
