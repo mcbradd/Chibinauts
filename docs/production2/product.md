@@ -44,12 +44,12 @@ When the basic crossing works, add one living interaction if it makes the same s
 
 ## Party round and scoring
 
-Each player gets a 35-second turn as maker. Lock the starting layout and start one 20-second minigame for all six players. Only the maker's total changes. Compare the maker with each of the five rivals. A win against a rival earns one point, a loss costs one and matching outcomes contribute zero. If three rivals succeed and two fail, the maker earns +2 for succeeding or loses 3 for failing. Rotate the maker after each minigame. After everyone has built once, highest total wins and tied leaders share the win.
+Each player gets a 35-second turn as maker. Lock the layout and start one 20-second minigame for all six. A finisher earns one point for every later or unfinished opponent. Equal finish ticks give no points against each other. Missing earns zero for rivals. The maker gets one extra point for finishing or loses five for missing, including a total wipeout. Add every seat's points once and rotate the maker. After six rounds the highest total wins, with ties shared. See [scoring and timed play](scoring.md).
 
 ## Current prototype and next work
 
-The word-based river prototype currently runs two separate attempts on one keyboard. Use that mode to isolate a mechanic. It leaves simultaneous input, shared physics, player identification, contested interactions and individual finish credit unproven. [Classic](../../README.md) already runs six competitors on a grid. Reuse its match behavior where it fits. Neither mode by itself demonstrates the combined concept.
+[Race together](https://mcbradd.github.io/GTFM_Party/?party) runs six couriers on one word-built river course. Classic uses the same scoring on its grid. The separate two-player handoff keeps its original maker-only comparison for isolating interactions.
 
-The next priority is one playable shared-screen river challenge with six participants. Keep one camera and placeholder art. Defer extra worlds, progression and polish until the competition works and real players want another round.
+Observe six people playing together before drawing conclusions about readability, competition or replay value. Keep one camera and defer extra worlds, progression and polish until the competition works and real players want another round.
 
 [Pre-pivot archive](https://github.com/mcbradd/GTFM_Party/blob/8cb846300122133b1f04493228a928b7b6470d6a/docs/production2/product.md) · Historical reference only.

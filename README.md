@@ -37,7 +37,7 @@ After locking in a challenge, choose **Copy challenge link**. Anyone with the li
 
 **35 seconds to build.** Choose words to place obstacles on the course. A `crate` blocks the path. A `bouncy crate` launches racers forward. Can you hide a shortcut in plain sight?
 
-**20 seconds to race.** Everyone races for the exit. Beat your own course and earn a point for each rival left behind. Run out of time and lose a point for each rival who made it. The highest score after six rounds wins.
+**20 seconds to race.** Finish for one point per opponent behind you, including anyone who misses. Same-tick finishes tie. The maker gets one extra point for finishing or loses five for missing. [Scoring and measured times](docs/production2/scoring.md)
 
 **[Play Classic](https://mcbradd.github.io/GTFM_Party/?classic)** against five computer opponents or invite your friends. No download or account needed.
 
@@ -94,7 +94,7 @@ Find your name on [High Score](https://github.com/mcbradd/GTFM_Party/blob/live-r
 
 1. **Build for 35 seconds.** Place the entrance and exit at least six tiles apart. Type or pick a word, then tap an empty tile. Place up to eight objects and leave a clear path. **Undo** takes back a move. **Go** starts the race early.
 2. **Race for 20 seconds.** Use the arrow keys, WASD or the on-screen pad. Hold to keep moving. Run through other players, dodge spikes and avoid fire. Both hazards send you back to the start. Place water beside fire during the build to put it out.
-3. **Score on your turn.** Only the builder scores. If three rivals finish and two miss, you earn **2 points** if you finish or lose **3 points** if you miss. Everyone builds once. After six races, the highest score wins. Tied players share the win.
+3. **Score every race.** First through sixth earn 5, 4, 3, 2, 1 and 0 with distinct finishes. The maker adds 1 for finishing or takes −5 for missing. Other misses earn zero. After everyone builds once, tied leaders share the win.
 
 ### About this prototype
 

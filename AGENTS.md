@@ -10,7 +10,9 @@ GTFM_Party is a party game. Players take turns creating short minigames for thei
 
 Before proposing or implementing any feature, explain how it works with six active players. If it depends on a private camera, exclusive control of a shared cursor, pausing everyone to type, or taking six separate attempts, redesign it or leave it out. Check what each player sees and controls, who owns a contested object, whose action earns credit, and what happens when actions coincide. Keep the objective readable, the round short and the maker's score understandable.
 
-The existing two-player handoff and solo practice can isolate a mechanic. They cannot prove six-player play. Prioritize getting six identifiable players into the same live minigame over additional solo puzzles, noun lists or recap features. Reuse the working six-player systems in Classic where applicable. Preserve turn-based maker scoring.
+Use [six-player scoring](docs/production2/scoring.md) and `src/core/raceScores.ts` for simultaneous races. Capture each seat's first valid finish tick on the shared clock, including the last legal tick. Pass null for misses. Each finisher scores one per later or unfinished opponent. Ties give neither player credit against the other. The maker adds one for finishing or takes −5 for missing, even when everyone misses. Accumulate all six totals and rotate maker once per seat. Changes to terrain, words, movement, spawns, clocks, bots and input can change who scores. Keep a common start, independent credit, a nonexclusive exit and equal access to the course. Check whether the maker can actually finish and whether a seat, device or update order gets a head start.
+
+Keep the separate two-player handoff and solo practice for isolating mechanics. Their results cannot prove six-player play. Prioritize shared play and reuse Classic systems where applicable.
 
 Follow the [proof of concept plan](docs/production2/production.md) and [game spec](docs/production2/product.md) on #3. They supersede the old assignment lock, work queues and qualification gates. Build one playable interaction at a time. Until Alpha, only run a focused diagnostic when an error occurs.
 
