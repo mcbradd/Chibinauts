@@ -82,6 +82,11 @@ export function localTurns(
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
+    const tilt = Math.round((prop.body.rotation() * 180) / Math.PI);
+    if (tilt && prop.noun !== "ball")
+      effects.push(`${Math.abs(tilt)}° ${tilt < 0 ? "counterclockwise" : "clockwise"}`);
+    if (prop.cooksTo && !prop.burning) effects.push(`cooks into ${prop.cooksTo}`);
+    if (prop.cookRange) effects.push("cooks nearby ingredients");
     if (prop.opacity === 0) effects.push("hidden unless lit or inspected");
     else if (prop.opacity < 1) effects.push("translucent unless lit or inspected");
     if (prop.glow > 0) effects.push("reveals nearby hidden objects");
@@ -105,7 +110,7 @@ export function localTurns(
     if (prop.waterDrop) effects.push("waters on contact");
     if (prop.cold) effects.push("puts out fire and melts");
     if (prop.tempting) effects.push("attracts animals");
-    if (prop.flammable && !prop.burning) effects.push("can catch fire");
+    if (prop.flammable && !prop.burning && !prop.cooksTo) effects.push("can catch fire");
     if (prop.airflow) {
       const angle = outlet(prop).angle + prop.body.rotation();
       effects.push(`wind flows ${direction(angle)}`, "solid objects block wind");
@@ -146,6 +151,7 @@ export function localTurns(
             curious: "chases moving objects",
           }[prop.mood],
         );
+      else if (prop.kitchen === "chef" && prop.cookRange) effects.push("seeks ingredients");
       else if (prop.seeks)
         effects.push(
           "follows " +
