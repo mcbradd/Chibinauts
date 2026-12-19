@@ -154,87 +154,81 @@ async function blocked(n: number) {
     pr.commits.nodes[0].commit.statusCheckRollup?.state !== "SUCCESS"
   );
 }
-async function request(
-  n: number,
-  sha: string,
-  r: Run,
-  comments: Note[],
-  reviews: Review[],
-  reason: string,
-) {
-  const key = `fix-${sha}-${reason}`;
-  if (sent([...comments, ...reviews], key)) return;
-  const body =
-    "Changes requested for `" +
-    sha.slice(0, 7) +
-    "`. " +
-    reason +
-    " [Inspect the failing job](" +
-    r.html_url +
-    "), correct the submission and rerun the full suite.";
-  if ((await api(`pulls/${n}`)).head.sha !== sha) return;
-  try {
-    await api(`pulls/${n}/reviews`, "POST", {
-      commit_id: sha,
-      event: "REQUEST_CHANGES",
-      body: `${body}\n\n${marker(key)}`,
-    });
-    log(`Requested changes on #${n}`);
-  } catch (e) {
-    if (!/HTTP (403|422)/.test(String(e))) throw e;
-    await say(n, key, body, comments);
-  }
-}
-async function review(n: number, main: string, runs: Run[]) {
+export async function review(n: number, main: string, runs: Run[]) {
   const path = `pulls/${n}`;
   const pr = await api(path);
-  if (pr.state !== "open" || pr.base.ref !== "main") return;
+  if (pr.state !== "open") return;
   const sha = pr.head.sha;
-  const files = await list<File>(`${path}/files`);
-  assert.equal(files.length, pr.changed_files);
-  const kind = route(files);
   const comments = await notes(n);
   const reviews = await list<Review>(`${path}/reviews`);
+  // Keep one current CR per revision as independent checks settle.
+  async function reject(reason: string, run?: Run, formal = false) {
+    log(`Rejected #${n} at ${sha}: ${reason}`);
+    const key = `cr-${sha}`;
+    const body = `**Rejected for this pass - Changes requested** at \`${sha.slice(0, 7)}\`. ${reason}\n\n[Inspect checks](${run?.html_url ?? `${url}/pull/${n}/checks`})\n\n${marker(key)}`;
+    const prior = comments.find((c) => sent([c], key));
+    const latest = await api(path);
+    if (latest.state !== "open" || latest.head.sha !== sha || latest.base.ref !== pr.base.ref)
+      return;
+    if (prior?.body !== body) {
+      if (prior) await api(`issues/comments/${prior.id}`, "PATCH", { body });
+      else await api(`issues/${n}/comments`, "POST", { body });
+    }
+    if (!formal || sent(reviews, key)) return;
+    try {
+      await api(`${path}/reviews`, "POST", { commit_id: sha, event: "REQUEST_CHANGES", body });
+    } catch (e) {
+      if (!/HTTP (403|422)/.test(String(e))) throw e;
+      log(`Formal review unavailable for #${n}. CR recorded in the PR conversation.`);
+    }
+  }
+  if (pr.base.ref !== "main") return reject("Retarget this PR to main and rerun Release.");
+  if (pr.draft) return reject("Mark this PR ready for review when the work is complete.");
+  if (pr.mergeable === false)
+    return reject("Resolve the merge conflicts with main and push the updated branch.");
+  const files = await list<File>(`${path}/files`);
+  if (!files.length || files.length !== pr.changed_files)
+    return reject("Split this PR into smaller changes so every file can be reviewed.");
+  const kind = route(files);
   const board = pr.head.ref.startsWith("board/");
   if (board || kind === "community") {
+    if (!board)
+      return reject(
+        "Reserve a story with /join and follow the community delivery instructions on #5.",
+      );
     const submitted = comments.some(
       (c) =>
         c.user.login === pr.user.login && c.body === "/submit" && c.created_at === c.updated_at,
     );
+    if (!submitted)
+      return reject("The PR author must post `/submit` while the board reservation is active.");
     const validation = runs.find(
       (r) =>
         r.path === ".github/workflows/boards.yml" &&
         r.display_title === `Board submission on PR ${n}` &&
         r.conclusion !== "skipped",
     );
-    if (board && submitted && validation?.conclusion === "failure") {
+    if (validation?.conclusion === "failure") {
       const failed = (await jobs(validation)).find(
         (j) => j.name === "validate" && j.conclusion === "failure",
       );
-      if (
-        failed?.steps.some((s) => s.conclusion === "failure" && /accept\.ts|npm test/.test(s.name))
-      )
-        await request(
-          n,
-          sha,
-          validation,
-          comments,
-          reviews,
-          "Board validation failed. Check the reservation, one-file rule and layout.",
-        );
-      else await retry(validation);
-    } else if (!submitted && !pr.draft)
-      await say(
-        n,
-        `intake-${sha}`,
-        board
-          ? "The PR author must post `/submit` while the reservation is active to run Community boards."
-          : "Use [Studio on #5](" +
-              url +
-              "/issues/5) for community JSON. Reserve a story with `/join` and follow the assigned delivery instructions.",
-        comments,
+      const invalid = failed?.steps.some(
+        (s) => s.conclusion === "failure" && /accept\.ts|npm test/.test(s.name),
       );
-    return;
+      await reject(
+        "Board delivery failed. Check the reservation, one-file rule and layout, then resubmit.",
+        validation,
+        invalid,
+      );
+      if (!invalid) await retry(validation);
+      return;
+    }
+    return reject(
+      validation && !validation.conclusion
+        ? "Board validation must finish before acceptance. The board workflow will merge a passing submission automatically."
+        : "Renew the reservation if needed and post a fresh `/submit` to validate this board.",
+      validation,
+    );
   }
   const run = (
     await list<Run>(
@@ -242,57 +236,69 @@ async function review(n: number, main: string, runs: Run[]) {
       "workflow_runs",
     )
   ).find((r) => r.display_title.startsWith(`Release PR ${n} base `));
-  if (!run?.conclusion) return;
+  if (!run?.conclusion)
+    return reject(
+      "Release must complete for this revision. Check for pending workflow approval or a missing run. The steward rechecks automatically.",
+      run,
+    );
   const outcome = result(run, await jobs(run));
   if (outcome === "fail")
-    return request(n, sha, run, comments, reviews, "The Release npm test step failed.");
+    return reject("Correct the failing npm test step and push a new revision.", run, true);
+  const owner = pr.user.login === "mcbradd" && pr.head.repo?.full_name === repo;
   if (outcome !== "pass") {
-    if (pr.head.repo?.full_name === repo && pr.user.login === "mcbradd") await retry(run);
-    return;
-  }
-  if (pr.draft) return;
-  if (run.display_title !== `Release PR ${n} base ${main}`) {
-    await say(
-      n,
-      `base-${sha}-${main}`,
-      "Main advanced since the last test. Update this branch from main to test the combined revision before merging.",
-      comments,
+    await reject(
+      "Restore a complete successful Release run including npm test. Check setup errors or cancellations and rerun.",
+      run,
     );
+    if (owner) await retry(run);
     return;
   }
+  if (run.display_title !== `Release PR ${n} base ${main}` || pr.base.sha !== main)
+    return reject("Update this branch from main and test the combined revision.", run);
   const approved = reviews.some(
     (r) => r.state === "APPROVED" && r.commit_id === sha && r.user.login === "mcbradd",
   );
-  const owner = pr.user.login === "mcbradd" && pr.head.repo?.full_name === repo;
-  if (!approved && (!owner || kind === "sensitive")) {
-    await say(
-      n,
-      `hold-${sha}`,
-      "[Release passed](" +
-        run.html_url +
-        ") for `" +
-        sha.slice(0, 7) +
-        "`. A maintainer review is needed before merging this " +
-        (kind === "sensitive" ? "sensitive" : "external") +
-        " change.",
-      comments,
+  if (!approved && (!owner || kind === "sensitive"))
+    return reject(
+      "Release passed. Obtain owner approval for this revision or have a maintainer review and merge it.",
+      run,
     );
-    return;
-  }
-  if (objections(reviews) || pr.mergeable_state !== "clean" || (await blocked(n))) return;
+  if (objections(reviews) || pr.mergeable_state !== "clean" || (await blocked(n)))
+    return reject(
+      "Resolve outstanding reviews and discussions and ensure all checks pass. The steward retries automatically.",
+      run,
+    );
   const fresh = await api(path);
+  if (fresh.head.sha !== sha || fresh.state !== "open") return;
   if (
-    fresh.head.sha !== sha ||
+    fresh.base.ref !== "main" ||
     fresh.base.sha !== main ||
-    fresh.state !== "open" ||
     fresh.draft ||
     fresh.mergeable_state !== "clean"
   )
-    return;
-  const merged = await api(`${path}/merge`, "PUT", { sha, merge_method: "merge" });
-  assert(merged.merged);
+    return reject(
+      "The merge conditions changed. Confirm the target, readiness and checks against current main.",
+      run,
+    );
+  const merged = await api(`${path}/merge`, "PUT", { sha, merge_method: "merge" }).catch(
+    async (e) => {
+      await reject(
+        "GitHub refused the merge. Check branch rules and update this branch from main.",
+        run,
+      );
+      throw e;
+    },
+  );
+  if (!merged.merged)
+    return reject("Update this branch and resolve the merge blockers reported by GitHub.", run);
   log(`Accepted #${n} at ${merged.sha}`);
   await api("actions/workflows/pages.yml/dispatches", "POST", { ref: "main" });
+  await say(
+    n,
+    `accepted-${sha}`,
+    `**Accepted** at \`${merged.sha.slice(0, 7)}\`. Release was dispatched. Public verification is pending.`,
+    comments,
+  );
 }
 
 async function report(file: string) {
@@ -518,7 +524,7 @@ async function follow(i: Issue, live: NonNullable<Release>, main: string) {
     await say(
       i.number,
       "published",
-      "[Published](" +
+      "**Accepted** - [Published](" +
         play +
         ") and [verified by Release](" +
         live.link +

@@ -9,7 +9,7 @@ on:
 permissions: {}
 concurrency:
   group: contribution-steward
-  cancel-in-progress: false
+  queue: max
 jobs:
   reconcile:
     if: github.repository == 'mcbradd/GTFM_Party' && github.ref == 'refs/heads/main'
@@ -35,3 +35,20 @@ jobs:
       - run: node scripts/contributions.ts
         env:
           GH_TOKEN: ${{ github.token }}
+
+      # Merges dispatch their own release. A green PR with outstanding CRs
+      # republishes trusted main only. A main Release cannot trigger this step.
+      - name: Publish current main after a successful PR pass without a merge
+        if: >-
+          always() && github.event_name == 'workflow_run' &&
+          github.event.workflow_run.name == 'Release' &&
+          github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$current" == "$(git rev-parse HEAD)" ]]; then
+            gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
