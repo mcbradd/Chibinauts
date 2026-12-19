@@ -1,0 +1,23 @@
+# Wordway · Production plan 1.0
+
+One prototype #1. Integration owns shared entry, dependencies and release. Separate worktrees off the contract commit per contributor. Tests first per row, scoped commits and integration review. Each row is an epic and a bounded task. Merge only when its named check passes plus style/types, attribution and screenshot for visible work. Sprints are parallelizable within each milestone via typed fixtures.
+
+|Milestone / sprint|Epic and sole file under src/games/wordway|Acceptance test and definition of done|
+|---|---|---|
+|Playable rules / 1|Board maps.ts|Six unique connected layouts, safe defaults, 91 cells each|
+|1 / 1|Words words.ts|Parse catalogue, reject bad text, test each override and water/fire undo|
+|1 / 2|Physics physics.ts|Trace slide, bounce, slow, reset, wall, exit and safe path|
+|1 / 2|Directors bots.ts|Each maker supplies legal challenge, pilots can reach goals|
+|1 / 2|Clock match.ts|All six phases/turns, deadline fallback, input ownership and score truth table|
+|Presentation / 3|Course illustration art.ts|Render gates, walls and every object on phone and desktop|
+|2 / 3|Cast and motion cast.ts|Distinct six, local overlap, finish and reduced motion sample|
+|2 / 3|Sound sound.ts|Silent default, cues after opt-in, mute and cleanup|
+|2 / 4|Maker editor.ts|Place with touch or keyboard text, undo, invalid feedback, close keyboard|
+|2 / 4|Overworld and results panels.ts|Correct maker, totals, ties and explanation on compact viewport|
+|Connected play / 5|Rooms room.ts|Two contexts join, reject full, malformed commands and late joins, replace disconnects|
+|3 / 5|Integrator main.ts and shell|Rotate, input cleanup, complete solo, watch and six clients, leave and restart|
+|3 / 6|Release tests/browser and README|Automate complete 0–6 matrix, capture screens, npm test and public exact artifact|
+
+Host owns pure fixed steps, phase deadlines, authorized seat per connection, complete snapshots to guests. PeerJS signaling with direct WebRTC data channels fits static Pages. No service guarantee on restrictive networks. Mock transport for deterministic tests and independently exercise real signaling. Prefer no persistence, no arbitrary user markup. Track map, turn, timer, doors, stamps, runner state and scores. Reject stale commands across phases. Use local fixtures while other epics build.
+
+Gate 1 all rule tests. Gate 2 visual and sound review on landscape desktop and touch emulation. Gate 3 full npm test, inspect diff and licenses, push branch, green PR, merge main, verify hosted artifact and real room. Revert by PR if broken. Follow-up playtest before marketing spend. Risks include broker outage, host suspension, soft keyboard occlusion, runaway movement, indistinguishable players and idle spectators.
