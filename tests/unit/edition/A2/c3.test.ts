@@ -376,7 +376,7 @@ function contestedFlag(contest: number, challengers: number[], winner: number) {
     Object.assign(order, {
       origin: "EMa",
       endpoint: "EMl",
-      legs: [{ lane: 1, direction: 1 }],
+      legs: [{ direction: 1, lane: 1 }],
       mark: "L",
       claim: "flag",
     });
