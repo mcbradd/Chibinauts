@@ -685,7 +685,12 @@ export async function play() {
   let opening = "";
   const rounds: RoundRecord[] = [];
   const resume = get<HTMLButtonElement>("#resumeMatch");
-  const online = new URLSearchParams(location.search).has("online");
+  // Preserve explicit editor, word preview and course links.
+  const params = new URLSearchParams(location.search);
+  const online =
+    params.has("online") ||
+    (!location.hash.startsWith("#race=") &&
+      !["party", "object", "adjective"].some((key) => params.has(key)));
   const saved = online ? undefined : readMatch();
   if (saved) {
     resume.textContent = "Resume after round " + saved.rounds.length;

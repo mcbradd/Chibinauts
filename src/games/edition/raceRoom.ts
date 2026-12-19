@@ -9,17 +9,25 @@ type Receive = (seat: number, packet: unknown[]) => void;
 export function raceRoom(receive: Receive, begin: () => void) {
   const dialog = document.createElement("dialog");
   dialog.id = "raceRoom";
-  dialog.innerHTML = `<h2>Six online</h2>
-    <p>One maker per round. All six race together.</p>
+  dialog.setAttribute("aria-labelledby", "roomTitle");
+  dialog.innerHTML = `<h2 id="roomTitle">GTFM_Party</h2>
+    <p>Six online players · Six rounds</p>
+    <p>Take turns building with words. All six race your course.<br>
+    Finish your own challenge or lose 5 points.</p>
     <form><button type="button">Host a match</button> or
-    <input aria-label="Room code" maxlength="6" placeholder="CODE" required pattern="[A-Za-z]{6}" autocomplete="off">
+    <input aria-label="Room code" maxlength="6" placeholder="CODE" required pattern="[A-Za-z]{6}" autocapitalize="characters" spellcheck="false" autocomplete="off">
     <button>Join</button></form>
-    <output aria-live="polite"></output><a href="?online" hidden>Try again</a> <a href="?">Leave</a>`;
+    <output aria-live="polite"></output>
+    <p id="roomHelp">One player hosts. The other five enter the six-letter code here.</p>
+    <a id="retryRoom" href="?online" hidden>Try again</a> <a id="leaveRoom" href="?party">Other modes</a>`;
   document.body.append(dialog);
   dialog.oncancel = (e) => e.preventDefault();
   const form = dialog.querySelector("form")!;
   const output = dialog.querySelector("output")!;
   const input = dialog.querySelector("input")!;
+  const help = dialog.querySelector<HTMLElement>("#roomHelp")!;
+  const retry = dialog.querySelector<HTMLElement>("#retryRoom")!;
+  const leave = dialog.querySelector<HTMLAnchorElement>("#leaveRoom")!;
   dialog.showModal();
   const wires = new Map<number, DataConnection>();
   let peer: Peer | undefined,
@@ -33,7 +41,9 @@ export function raceRoom(receive: Receive, begin: () => void) {
     clearTimeout(deadline);
     peer?.destroy();
     output.textContent = reason;
-    dialog.querySelector("a")!.hidden = false;
+    help.hidden = true;
+    retry.hidden = false;
+    leave.hidden = true;
     if (!dialog.open) dialog.showModal();
   }
   function send(packet: unknown[]) {
@@ -47,6 +57,11 @@ export function raceRoom(receive: Receive, begin: () => void) {
   }
   function connect(code: string, host: boolean) {
     form.hidden = true;
+    leave.textContent = "Leave room";
+    leave.href = "?online";
+    help.textContent = host
+      ? "Give the code to five players. Keep this tab active. You build first when all six join."
+      : "Keep this tab active. P1 builds first when all six join.";
     output.textContent = "Connecting…";
     deadline = setTimeout(() => fail("Room unavailable. Check the code or network."), 20000);
     const p = host ? new Peer(address(code)) : new Peer();

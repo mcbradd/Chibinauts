@@ -393,7 +393,24 @@ main:has(.touching) {
   border: 3px solid #ffd66a;
   border-radius: 18px;
   text-align: center;
-  padding: 1.5em;
+  padding: clamp(12px, 4dvh, 28px);
+  max-width: min(94vw, 36em);
+}
+#raceRoom form:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+  align-items: center;
+}
+#raceRoom button {
+  max-width: none;
+}
+#raceRoom button:first-child {
+  background: #ffd66a;
+}
+#roomHelp {
+  color: #cceafa;
 }
 #raceRoom::backdrop {
   background: #071722e8;
@@ -410,9 +427,10 @@ main:has(.touching) {
   text-transform: uppercase;
   text-align: center;
 }
-#raceRoom output {
+#raceRoom output:not(:empty) {
   display: block;
-  margin: 1em 0;
+  font-size: 1.3em;
+  margin: 0.5em 0;
   color: #ffd66a;
 }
 #raceRoom a {

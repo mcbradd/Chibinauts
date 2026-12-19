@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mcbradd.github.io/GTFM_Party/?party"><img src="docs/welcome/race.svg" width="136" alt="Play the six-player race"></a>
+  <a href="https://mcbradd.github.io/GTFM_Party/"><img src="docs/welcome/race.svg" width="136" alt="Play the six-player race"></a>
   <a href="#how-to-play"><img src="docs/welcome/guide.svg" width="136" alt="How to play"></a>
   <a href="#contribute-yourself"><img src="docs/welcome/yourself.svg" width="136" alt="Contribute yourself"></a>
   <a href="#contribute-with-ai"><img src="docs/welcome/agent.svg" width="136" alt="Contribute with AI"></a>
@@ -9,9 +9,9 @@
 
 ## How to play
 
-1. Choose **Play the race** above. It opens in your browser. No download or GitHub account needed.
-2. Share one screen. Use **WASD**, choose **Add arrows** for a second player, or press a button on a controller to join. Computer players fill empty spots.
-3. Click above the bridge to place a crate, then choose **Race!** You’ve got 20 seconds to reach the flag. Press **W** to jump.
+1. Open [GTFM_Party](https://mcbradd.github.io/GTFM_Party/) on six devices. One player chooses **Host a match**. The other five enter the six-letter room code and choose **Join**.
+2. Each player builds once. Type a phrase like `tiny crate` and place it on the course. Your first edit starts a 35-second clock. Choose **Race!** to start early.
+3. All six race for 20 seconds. Use WASD or the touch arrows. Up jumps, Down drops through platforms. Beat rivals for points. Finish your own course for a bonus point or lose five if you miss.
 
 [Full instructions](docs/play.md) · [Challenge a friend on one keyboard](https://mcbradd.github.io/GTFM_Party/?handoff) · [Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Play Classic on separate devices](https://mcbradd.github.io/GTFM_Party/?classic)
 

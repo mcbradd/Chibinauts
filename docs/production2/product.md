@@ -19,7 +19,7 @@ Follow the [critical path](production.md#critical-path). Two-player mode and loc
 
 A courier stands on a riverbank with a visible delivery flag on the far ledge. The maker can move the start above either bank and put the goal up high or across the river. All six runners use the same start, respawn and finish. The maker can place a gold parcel above ground or attach it to a creation. An attached parcel follows the carrier and stays at its last marker position if the carrier disappears. On those routes the courier must touch it before finishing. A splash keeps each runner’s pickup credit until the round ends. The gap defeats an ordinary jump. The water carries loose objects downstream. Falling in returns the courier to the bank quickly. Keep the whole problem in view.
 
-* Open directly on Player 1 building for the six-player race. Show the objective and word field. Start the clock on the first placement.
+* Open the six-player room. Start Player 1’s build turn when the sixth player joins. Show the objective and word field. Start the clock on the first placement.
 * Walk with A/D or Left/Right. Up or W steps onto low ledges or jumps. Space also jumps. Jump through thin platforms from below and land on top. Down or S steps off a ledge or drops through the current support when there is room underneath. Type a phrase, press Enter and click to place its preview anywhere it fits. While typing, letters and Space edit the phrase. Escape cancels. Use continuous coordinates for movement, aiming and collisions. No tiles, snapping, lanes or placement sockets.
 * A printed thing has shape, weight and contacts. Drop it, stand on it, push it or combine it with something already there. Let the player pick an existing object and change its properties in place. Keep the results of previous experiments until the player removes an object or resets.
 * Show which word failed and keep the draft editable. Never silently turn an unknown noun into a box. Offer a few examples without prescribing a solution.
@@ -50,7 +50,7 @@ Each player gets a 35-second turn as maker. Lock the layout and start one 20-sec
 
 ## Current prototype and next work
 
-[Race together](https://mcbradd.github.io/GTFM_Party/?party) runs six couriers on one word-built river course. Classic uses the same scoring on its grid. The existing local race and two-player handoff are extras. Neither is an active development target.
+[Race together](https://mcbradd.github.io/GTFM_Party/) runs six couriers on one word-built river course. Classic uses the same scoring on its grid. The existing local race and two-player handoff are extras. Neither is an active development target.
 
 Observe six people playing together before drawing conclusions about readability, competition or replay value. Keep one camera and defer extra worlds, progression and polish until the competition works and real players want another round.
 
