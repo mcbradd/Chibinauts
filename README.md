@@ -7,14 +7,6 @@
 
 <p align="center"><img src="docs/welcome/banner.svg" width="464" alt="GTFM_Party"></p>
 
-<p align="center"><strong>The chaotic party game where your imagination<br>is the difference between victory and humiliation!</strong></p>
-
-You’ve built the perfect trap for your five friends. The race starts. One of them turns it into a shortcut. The other four follow.
-
-**Guess who’s still stuck in it?**
-
-You take turns dreaming up challenges that all six of you race through together. And everyone you just messed with gets a shot at payback.
-
 ## How to play
 
 1. Choose **Play the race** above. It opens in your browser. No download or GitHub account needed.
