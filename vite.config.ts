@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
-import pkg from "./package.json";
+import pkg from "./package.json" with { type: "json" };
 
 const build = {
   version: pkg.version,
