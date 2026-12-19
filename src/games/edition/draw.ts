@@ -346,7 +346,30 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-6, -8, 5, 16, "#9bbdcc", 2);
       c.restore();
     }
-    if (o.shaped) {
+    if (o.doorway) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const w = o.w,
+        h = o.h;
+      const trim = finish(o, o.color ?? "#8698b2");
+      if (selected) box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce5080", 5);
+      if (!o.passage) {
+        box(-w / 2, -h / 2, w, h, ink, 4);
+        box(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, trim, 2);
+        const n = Math.max(1, Math.floor(h / 16));
+        for (let i = 1; i < n; i++) box(-w / 2 + 2, -h / 2 + (h * i) / n, w - 4, 3, ink);
+      } else {
+        c.setLineDash([5, 6]);
+        c.strokeStyle = "#237961";
+        c.lineWidth = 2;
+        c.strokeRect(-w / 2, -h / 2, w, h);
+      }
+      box(-w / 2 - 3, -h / 2 - 2, w + 6, 12, ink, 3);
+      box(-w / 2, -h / 2 + 1, w, 6, o.passage ? "#65ee9e" : trim, 2);
+      if (burning) flames(w, h, time);
+      c.restore();
+    } else if (o.shaped) {
       c.save();
       c.translate(p.x, p.y);
       c.rotate(angle);
@@ -431,7 +454,7 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     if (o.locked || o.open) {
       const x = p.x,
-        y = p.y + 2;
+        y = p.y + (o.passage ? -o.h / 2 + 4 : 2);
       const shackle = o.locked ? x : x + 12;
       box(shackle - 9, y - 17, 18, 20, ink, 8);
       box(shackle - 5, y - 13, 10, 15, cream, 5);

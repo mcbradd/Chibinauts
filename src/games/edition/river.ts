@@ -151,6 +151,7 @@ function configure(body: R.RigidBody, idea: Idea) {
     body.setLinvel({ x: idea.sleeping ? 0 : body.linvel().x, y: 0 }, true);
   }
   const collider = body.collider(0);
+  collider.setEnabled(!idea.passage);
   collider.setDensity(idea.density);
   collider.setFriction(idea.friction);
   collider.setRestitution(idea.bouncy ? 0.85 : 0.03);
@@ -257,7 +258,10 @@ export function river(
     if (at.x < 16 || at.x > 984 || at.y < (from ? 72 : 28) || at.y > bank - 24)
       return "Keep the marker in view and above the ground.";
     if (
-      props.some((p) => p !== carrier && p.body.collider(0).intersectsShape(courier.shape, at, 0))
+      props.some(
+        (p) =>
+          p !== carrier && !p.passage && p.body.collider(0).intersectsShape(courier.shape, at, 0),
+      )
     )
       return "Choose an open spot clear of creations.";
     return "";
@@ -373,7 +377,12 @@ export function river(
     const ignored = selected?.body.collider(0).handle;
     let open = true;
     world.forEachCollider((collider) => {
-      if (open && collider.handle !== ignored && collider.intersectsShape(shape, pos, angle))
+      if (
+        open &&
+        collider.isEnabled() &&
+        collider.handle !== ignored &&
+        collider.intersectsShape(shape, pos, angle)
+      )
         open = false;
     });
     return open;
@@ -389,6 +398,8 @@ export function river(
     const { body } = prop;
     const resize = idea.round !== prop.round || idea.w !== prop.w || idea.h !== prop.h;
     if (!moveTo && prop.name === idea.name) return true;
+    if (prop.passage && !idea.passage && !fits(idea, moveTo ?? body.translation(), prop, angle))
+      return false;
     if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) {
       // A new, taller shape may need to rise off its support. Never shift a manual placement.
       if (moveTo || (prop.shaped === idea.shaped && prop.round === idea.round)) return false;
@@ -957,7 +968,7 @@ export function river(
       return world.castRay(ray, reach, true, undefined, undefined, undefined, source.body);
     let hit: { collider: R.Collider; timeOfImpact: number } | undefined;
     world.forEachCollider((collider) => {
-      if (collider.parent()?.handle === source.body.handle) return;
+      if (!collider.isEnabled() || collider.parent()?.handle === source.body.handle) return;
       const timeOfImpact = collider.castRay(ray, hit?.timeOfImpact ?? reach, true);
       if (timeOfImpact >= 0) hit = { collider, timeOfImpact };
     });
@@ -1300,7 +1311,7 @@ export function river(
     const blockers: R.Collider[] = [];
     const smoke: { at: Point; shape: R.Ball }[] = [];
     for (const p of props) {
-      if (p === source || p === ignore) continue;
+      if (p === source || p === ignore || p.passage) continue;
       if (p.smoky) {
         const at = plume(p, p.body.translation(), p.body.rotation());
         smoke.push({ at, shape: new R.Ball(at.radius) });
@@ -1453,9 +1464,11 @@ export function river(
     traceBeam,
     canRestore(idea: Idea, at: Point, angle: number) {
       world.propagateModifiedBodyPositionsToColliders();
+      if (idea.passage) return true;
       const shape = geometry(idea);
       let clear = true;
       world.forEachCollider((collider) => {
+        if (!collider.isEnabled()) return;
         // Resting contacts can overlap slightly after a solver step.
         const contact = collider.contactShape(shape, at, angle, 0);
         if (contact && contact.distance < -2) clear = false;

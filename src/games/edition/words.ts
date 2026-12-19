@@ -75,6 +75,7 @@ export type Traits = {
   waterDrop?: boolean;
   drinkable?: boolean;
   hasLock?: boolean;
+  doorway?: boolean;
   keyType?: "regular" | "master" | "card";
   airflow?: number;
   outlet?: "up" | "down" | "left" | "right";
@@ -280,6 +281,7 @@ refine("piano", {
 });
 refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine("door|gate|garden gate|wooden gate|locker door|shutter", { doorway: true });
 refine("cash box|strongbox|strong box", { hasLock: true });
 refine(
   "cotton candy|candy floss|fairy floss|marshmallow|meringue|whipped cream|sugar|honey|caramel|maple syrup|syrup|jam|jelly|jello|french toast|waffle|pancake|crepe|crêpe",
@@ -877,6 +879,7 @@ export function describe(text: string, selected?: Existing) {
   const wet = has("wet");
   const flame = !wet && !cold && !has("fireproof") && (has("burning") || base.flame);
   const locked = has("locked");
+  const doorway = !!base.doorway && (locked || has("open"));
   const stopped = locked || has("sleeping") || has("stopped");
   const airflow =
     has("calm") || stopped
@@ -1166,6 +1169,8 @@ export function describe(text: string, selected?: Existing) {
         has("glass") ||
         (!!base.fragile && !has("metal") && !has("wooden") && !has("stone") && !has("fabric"))),
     tempting: has("irresistible"),
+    doorway,
+    passage: doorway && has("open"),
     locked,
     open: has("open"),
     keyType: base.keyType,
@@ -1199,7 +1204,7 @@ export function describe(text: string, selected?: Existing) {
         : 0,
 
     speed: speed * (has("left") ? -1 : 1),
-    fixed: !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor,
+    fixed: doorway || !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor,
     friction:
       coating === "oily"
         ? 0

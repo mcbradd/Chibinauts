@@ -103,8 +103,15 @@ export function openChallenge(scene: Scene, hash: string) {
       row;
     check(typeof phrase === "string" && phrase.length > 0 && phrase.length <= 64);
     const idea = describe(phrase);
+    // Older links used the plain noun before these objects gained a default lock.
+    const legacyLock =
+      ["lock", "padlock", "cash box", "strongbox"].includes(idea.word) &&
+      idea.modifiers.at(-1) === "locked" &&
+      phrase === [...idea.modifiers.slice(0, -1), idea.word].join(" ");
     check(
-      idea.name === phrase && typeof lit === "boolean" && (!lit || idea.flame || idea.flammable),
+      (idea.name === phrase || legacyLock) &&
+        typeof lit === "boolean" &&
+        (!lit || idea.flame || idea.flammable),
     );
     const position = { x: number(x, 0, 1000), y: number(y, -480, 650) };
     const rotation = number(angle, -3.142, 3.142);

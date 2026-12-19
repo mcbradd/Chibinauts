@@ -19,6 +19,8 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.passage) return "Open passage. The courier and cargo can pass through.";
+  if (idea.doorway) return "Touch with " + lockHint(idea) + " to clear the way.";
   if (idea.locked) return "Touch with " + lockHint(idea) + " to unlock.";
   if (idea.unlocks)
     return idea.keyType === "master"

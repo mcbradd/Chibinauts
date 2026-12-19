@@ -133,6 +133,8 @@ export function localTurns(
                         : "touch with paint or a brush" + purpose,
       );
     }
+    if (prop.doorway)
+      effects.push(prop.passage ? "open passage" : "opens a path for the courier and cargo");
     if (prop.locked && !scene.pending(prop)) effects.push("opens with " + lockHint(prop));
     if (prop.unlocks)
       effects.push(prop.keyType === "master" ? "opens every lock" : "opens matching locks");

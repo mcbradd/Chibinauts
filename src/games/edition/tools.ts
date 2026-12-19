@@ -254,8 +254,17 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "gate",
-    "security gate|prison gate|castle gate|portcullis|iron gate|jail door|cell door|security door|bank door|iron door|steel door|airlock|air lock",
-    { hasLock: true, metal: true, material: "metal", flammable: false, w: 35, h: 142 },
+    "security gate|prison gate|castle gate|portcullis|iron gate|jail door|cell door|security door|bank door|iron door|steel door|airlock|air lock|prison door|fortress gate|draw gate|floodgate|flood gate|sluice gate|garage door|rolling door|roller door|sliding door|sliding gate|elevator door|hangar door|toll gate|tollgate|border gate|turnpike gate|barrier gate|blast door|blast gate|safety gate|baby gate|dog gate|pet gate|farm gate|ranch gate|front gate|back gate|city gate|main gate|factory gate|wrought iron gate|metal gate|metal door|emergency exit|fire door",
+    {
+      hasLock: true,
+      doorway: true,
+      pinned: true,
+      metal: true,
+      material: "metal",
+      flammable: false,
+      w: 35,
+      h: 142,
+    },
   );
 
   // A built-in belt stays anchored. A conveying object can still drift or fly.
