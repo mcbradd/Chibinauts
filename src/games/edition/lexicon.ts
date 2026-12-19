@@ -1,4 +1,5 @@
 import type { Traits } from "./words";
+import { aquatic } from "./aquatic.ts";
 import { motion } from "./motion.ts";
 import { roles } from "./roles.ts";
 import { surfaces } from "./surfaces.ts";
@@ -810,4 +811,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   surfaces(inherit);
   roles(inherit);
   motion(inherit);
+  aquatic(inherit);
 }

@@ -18,6 +18,7 @@ export function ropeOffset(carrier: Prop) {
 }
 export function canTurn(idea: Idea) {
   return !!(
+    idea.swimming ||
     idea.returns ||
     idea.role ||
     idea.kitchen === "chef" ||
@@ -173,7 +174,7 @@ export function river(
   }
   function canLift(carrier: Prop, cargo: Prop) {
     return (
-      !carrier.fixed &&
+      (carrier.fishing ? cargo.noun === "fish" : !carrier.fixed) &&
       !cargo.fixed &&
       !cargo.flying &&
       !cargo.lift &&
@@ -184,16 +185,7 @@ export function river(
     const body = carrier.body;
     const position = body.translation();
     if (carrier.grip) return;
-    // Only reach through open air directly under the feet.
-    const hit = world.castRay(
-      new R.Ray(position, { x: 0, y: 1 }),
-      ropeOffset(carrier) + 52,
-      true,
-      undefined,
-      undefined,
-      undefined,
-      body,
-    );
+    const hit = cargoBelow(carrier);
     if (!hit) return;
     const target = hit.collider.parent();
     if (!target) return;
@@ -202,9 +194,35 @@ export function river(
       return;
     const center = target.translation();
     if (Math.abs(center.x - position.x) > carrier.w * 0.35) return;
-    const length = Math.max(10, center.y - position.y - hit.timeOfImpact + 10);
+    const length = carrier.fishing
+      ? Math.max(10, Math.hypot(center.x - position.x, center.y - position.y - ropeOffset(carrier)))
+      : Math.max(10, center.y - position.y - hit.timeOfImpact + 10);
     attach(carrier, cargo, length);
     onLift?.(carrier, cargo);
+  }
+  function cargoBelow(carrier: Prop) {
+    const body = carrier.body;
+    const position = body.translation();
+    return world.castRay(
+      new R.Ray(position, { x: 0, y: 1 }),
+      ropeOffset(carrier) + (carrier.fishing ? 260 : 52),
+      true,
+      undefined,
+      undefined,
+      undefined,
+      body,
+    );
+  }
+  // Pull toward the rod at a bounded speed. Obstacles still collide with the catch.
+  function reel(rod: Prop) {
+    if (!rod.grip) return;
+    const fish = props.find((p) => p.body.handle === rod.grip?.cargo);
+    if (!fish) return;
+    const tip = rod.body.translation(),
+      at = fish.body.translation();
+    const dy = tip.y + ropeOffset(rod) + fish.h / 2 + 12 - at.y;
+    const limit = (delta: number) => Math.max(-150, Math.min(150, delta * 9));
+    fish.body.setLinvel({ x: limit(tip.x - at.x), y: limit(dy) - 1300 * world.timestep }, true);
   }
   function attach(carrier: Prop, cargo: Prop, length: number) {
     const body = carrier.body,
@@ -534,7 +552,10 @@ export function river(
     const patrol =
       !prop.respondsToFire &&
       !prop.mood &&
-      (prop.returns || prop.noun === "bird" || prop.noun === "fish");
+      (prop.returns ||
+        (prop.swimming && !prop.interest) ||
+        prop.noun === "bird" ||
+        prop.noun === "fish");
     const watchesPlayer = prop.mood === "shy" || prop.mood === "loyal" || prop.mood === "angry";
     let dx = 0;
     let nearest = 500;
@@ -724,6 +745,10 @@ export function river(
   }
   function advance() {
     for (const prop of props) {
+      if (prop.fishing && prop.lift && (!prop.needsPower || prop.energized)) {
+        carry(prop);
+        reel(prop);
+      }
       if (prop.outputs.spin) {
         // Pinned arms push other bodies but keep their axle in place.
         if (prop.fixed) prop.body.setLinvel({ x: 0, y: 0 }, true);
@@ -777,13 +802,28 @@ export function river(
         }
       }
       if (prop.fixed) continue;
+      const inWater = y + prop.h / 2 > water;
+      if (prop.swimming && inWater && !prop.mood && !prop.interest) {
+        const x = body.translation().x,
+          edge = Math.min(gap / 2 - 10, prop.w / 2 + 6);
+        if (
+          (prop.speed < 0 && x < 500 - gap / 2 + edge) ||
+          (prop.speed > 0 && x > 500 + gap / 2 - edge)
+        )
+          prop.speed *= -1;
+      }
       if (prop.lift || prop.returns) {
         const x = body.translation().x;
         if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
           prop.speed *= -1;
         if (prop.lift) carry(prop);
       }
-      if ((!prop.needsPower || prop.energized) && !prop.sleeping && (prop.flying || prop.speed)) {
+      if (
+        (!prop.needsPower || prop.energized) &&
+        !prop.sleeping &&
+        (!prop.swimming || inWater || prop.flying) &&
+        (prop.flying || prop.speed)
+      ) {
         const v = body.linvel();
         const pursues =
           prop.role || prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
@@ -801,10 +841,11 @@ export function river(
         }
       }
       // A floating body displaces water. Extra mass lowers the waterline.
-      if (!prop.flying && prop.floating && y + prop.h / 2 > water) {
+      if (!prop.flying && prop.floating && inWater) {
         const v = body.linvel();
-        const depth = y + prop.h / 2 - water;
-        const lift = Math.min(3, depth / (prop.h * 0.35)) * (prop.heavy ? 0.45 : 1);
+        const dive = prop.diving && !prop.sleeping && (!prop.needsPower || prop.energized);
+        const depth = y + prop.h / 2 - water - (dive ? 44 : 0);
+        const lift = Math.max(0, Math.min(3, depth / (prop.h * 0.35))) * (prop.heavy ? 0.45 : 1);
         body.setLinvel(
           { x: v.x + (18 - v.x) * 0.02, y: v.y + (-1300 * lift - 12 * v.y) * world.timestep },
           true,
@@ -968,6 +1009,10 @@ export function river(
       parcelCarrier = carrier;
       parcel = carrier ? undefined : at;
       collected = false;
+    },
+    castLength(rod: Prop) {
+      const hit = cargoBelow(rod);
+      return hit ? Math.max(0, hit.timeOfImpact - ropeOffset(rod)) : 260;
     },
     rainDistance(source: Prop, x: number) {
       const limit = (Math.abs(x - 500) < gap / 2 ? water : 480) - source.body.translation().y;

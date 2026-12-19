@@ -516,6 +516,64 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.aquatic) {
+      c.scale(w / 100, h / 60);
+      if (o.speed < 0) c.scale(-1, 1);
+      switch (o.aquatic) {
+        case "rod":
+          path(ink, -49, -30, 49, -21, 49, -7, -49, 0);
+          box(-49, -23, 95, 12, color, 3);
+          box(-47, -25, 23, 20, ink, 4);
+          box(-5, -19, 10, 26, ink);
+          disk(0, 10, 16, ink);
+          disk(0, 10, 11, cream);
+          disk(0, 10, 6, "#3984aa");
+          break;
+        case "scope":
+          box(-20, -29, 40, 58, ink, 8);
+          box(-12, -23, 24, 47, color, 5);
+          box(0, -27, 43, 13, ink, 2);
+          box(-42, 14, 44, 12, ink, 2);
+          box(35, -25, 8, 9, "#9aefff");
+          break;
+        case "sub":
+          box(-8, -28, 9, 19, ink);
+          box(-7, -29, 17, 7, ink);
+          box(-17, -20, 36, 16, ink, 5);
+          box(-49, -13, 14, 39, ink, 7);
+          box(-42, -13, 91, 42, ink, 21);
+          box(-39, -10, 85, 36, color, 18);
+          for (const x of [-18, 2, 22]) {
+            disk(x, 6, 9, ink);
+            disk(x, 6, 6, "#69bad9");
+            disk(x - 2, 4, 2, cream);
+          }
+          break;
+        case "mermaid":
+          path(ink, 29, -4, 9, 22, -22, 14, -48, 27, -41, 4, -49, -10, -22, 2, 5, 3, 19, -13);
+          path(color, 24, -4, 7, 18, -23, 10, -43, 21, -36, 4, -43, -5, -22, 6, 7, 7, 19, -8);
+          disk(25, -10, 20, ink);
+          disk(26, -10, 17, "#d26446");
+          disk(31, -7, 13, "#f7b87e");
+          disk(36, -9, 3, ink);
+          break;
+        case "squid":
+          for (let i = -3; i <= 3; i++) {
+            const y = 20 + Math.sin(time / 180 + i) * 5;
+            box(i * 13 - 6, -4, 12, y + 8, ink, 5);
+            box(i * 13 - 3, -4, 6, y + 5, color, 3);
+          }
+          box(-43, -30, 86, 43, ink, 21);
+          box(-40, -27, 80, 37, color, 20);
+          for (const x of [-15, 15]) {
+            disk(x, -9, 9, cream);
+            disk(x + 2, -9, 5, ink);
+          }
+          break;
+      }
+      c.restore();
+      return;
+    }
     if (o.rotor) {
       if (o.rotor === "toy") {
         c.scale(w / 60, h / 60);
@@ -1453,6 +1511,27 @@ export function painter(c: CanvasRenderingContext2D) {
   ) => {
     landscape(time);
     for (const carrier of scene.props) {
+      if (
+        !carrier.grip &&
+        carrier.fishing &&
+        carrier.lift &&
+        (!carrier.needsPower || carrier.energized)
+      ) {
+        const at = carrier.body.translation();
+        const start = at.y + ropeOffset(carrier);
+        const end = start + scene.castLength(carrier);
+        c.save();
+        c.globalAlpha = carrier.opacity;
+        c.strokeStyle = ink;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(at.x, start);
+        c.lineTo(at.x, end - 5);
+        c.arc(at.x + 4, end - 5, 4, Math.PI, 0, true);
+        c.stroke();
+        disk(at.x, end - 14, 5, red);
+        c.restore();
+      }
       if (!carrier.grip) continue;
       const cargo = scene.props.find((p) => p.body.handle === carrier.grip!.cargo);
       if (!cargo) continue;

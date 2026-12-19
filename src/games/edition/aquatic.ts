@@ -1,0 +1,126 @@
+import type { Inherit } from "./lexicon";
+
+export function aquatic(inherit: Inherit) {
+  inherit(
+    "stick",
+    "fishing rod|fishing pole|fly rod|fly fishing rod|fishing tackle|fishing reel|rod and reel|reel|fish trap|fish net|landing net|cast net|trawl|trawl net|lobster trap|crab trap|fish catcher|angler rod",
+    {
+      aquatic: "rod",
+      pinned: true,
+      lure: undefined,
+      w: 108,
+      h: 23,
+      lift: 2.6,
+      color: "#c58043",
+    },
+  );
+  inherit(
+    "fishing rod",
+    "industrial fishing net|trawler net|whale net|giant fishing net|deep sea fishing rod",
+    { w: 154, h: 32, lift: 5.6, metal: true, color: "#7299b5" },
+  );
+  inherit(
+    "boat",
+    "submarine|sub|submersible|mini submarine|midget submarine|yellow submarine|research submarine|underwater vehicle|deep sea submersible|bathyscaphe|bathysphere|diving bell|underwater drone|undersea explorer|torpedo|u boat",
+    {
+      aquatic: "sub",
+      material: "metal",
+      metal: true,
+      flammable: false,
+      swimming: true,
+      diving: true,
+      speed: 84,
+      w: 114,
+      h: 51,
+      color: "#ffcc45",
+    },
+  );
+  inherit(
+    "submarine",
+    "periscope|snorkel|diving mask|snorkeling mask|scuba mask|goggles|swimming goggles|scuba gear|scuba tank|diving helmet|oxygen tank",
+    {
+      aquatic: "scope",
+      speed: 0,
+      swimming: false,
+      diving: false,
+      w: 42,
+      h: 65,
+      color: "#83b6c4",
+    },
+  );
+  inherit(
+    "dolphin",
+    "mermaid|merman|merfolk|merperson|sea princess|sea fairy|water nymph|selkie|water spirit|sea spirit|nereid|naiad",
+    {
+      aquatic: "mermaid",
+      swimming: true,
+      glow: 98,
+      w: 84,
+      h: 54,
+      color: "#30c19e",
+      speed: 121,
+    },
+  );
+  inherit(
+    "octopus",
+    "squid|cuttlefish|calamari|giant squid|blue ringed octopus|dumbo octopus|colossal squid|vampire squid|giant octopus|cephalopod",
+    {
+      aquatic: "squid",
+      w: 84,
+      h: 64,
+      swimming: true,
+      color: "#cb699d",
+    },
+  );
+  inherit(
+    "squid",
+    "kraken|sea beast|sea serpent|sea dragon|lake monster|river monster|sea horror|tentacle monster|deep sea monster",
+    {
+      scary: true,
+      diving: true,
+      w: 157,
+      h: 93,
+      speed: 69,
+      color: "#8551aa",
+    },
+  );
+  inherit(
+    "trout",
+    "sea bass|striped bass|bluegill|walleye|arctic char|grayling|brown trout|lake trout|brook trout|steelhead|king salmon|sockeye salmon|chinook salmon|pink salmon|salmon trout|bluefish|redfish|red snapper|pollock|grouper|mahi mahi|dorado|hake|mullet|bream|pompano|yellowtail|tarpon|rockfish|dogfish|mudskipper|flying fish|lionfish|stonefish|triggerfish|sturgeon|paddlefish|sawfish|arowana|piranha|arapaima|lungfish|coelacanth",
+    {
+      swimming: true,
+      color: "#5fadc3",
+    },
+  );
+  inherit(
+    "minnow",
+    "tetra|neon tetra|golden shiner|zebrafish|danio|molly|discus fish|angelfish|butterflyfish|parrotfish|blue tang|tang|surgeonfish|wrasse|goby|loach|barb|platy|killifish|zebra danio|damselfish|golden fish|seahorse|sea horse|pipefish|leafy sea dragon",
+    {
+      swimming: true,
+      w: 46,
+      h: 26,
+      color: "#f8a440",
+    },
+  );
+  inherit(
+    "fish",
+    "lanternfish|lantern fish|anglerfish|angler fish|viperfish|gulper eel|dragonfish|deep sea fish|hatchetfish|barreleye|oarfish|blobfish|abyssal fish",
+    {
+      swimming: true,
+      diving: true,
+      glow: 128,
+      color: "#5266b4",
+    },
+  );
+  inherit(
+    "shark",
+    "reef shark|nurse shark|lemon shark|basking shark|goblin shark|thresher shark|sand shark|blacktip shark|blue shark|cookiecutter shark|greenland shark|megalodon|prehistoric shark",
+    {
+      swimming: true,
+      scary: true,
+      w: 155,
+      h: 66,
+      color: "#52677b",
+    },
+  );
+}

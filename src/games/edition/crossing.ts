@@ -12,6 +12,11 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.fishing && idea.lift)
+    return "Place over the river. Reels in fish below. Edit with sleeping to release.";
+  if (idea.diving && !idea.flying)
+    return "Dives under the surface. Edit with floating to bring it up.";
+  if (idea.swimming && !idea.flying) return "Moves in water. Try diving to swim deeper.";
   if (idea.spin && idea.fixed)
     return "Rotates around its center. Try slow, counterclockwise or stopped.";
   if (idea.returns) return "Turns back at the edges. Try fast or playful.";
@@ -92,7 +97,8 @@ export async function play() {
   const scene = river(
     (carrier, cargo) => {
       if (!selected && !input.value && !writing) {
-        if (carrier.fallSpeed) say(`The ${carrier.name} caught the ${cargo.name}.`);
+        if (carrier.fallSpeed || carrier.fishing)
+          say(`The ${carrier.name} caught the ${cargo.name}.`);
         else
           say(`The ${carrier.name} lifted the ${cargo.name}. Edit the cargo to change its weight.`);
       }

@@ -10,6 +10,9 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  aquatic?: "rod" | "sub" | "scope" | "mermaid" | "squid";
+  swimming?: boolean;
+  diving?: boolean;
   rotor?: "arm" | "toy" | "boomerang" | "racket";
   spin?: number;
   pinned?: boolean;
@@ -249,6 +252,12 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine("fishing line|fishing net", { aquatic: "rod", pinned: true, lift: 2.5, w: 108, h: 23 });
+refine("octopus", { aquatic: "squid", swimming: true });
+refine("diver|scuba diver|deep sea diver|free diver|freediver|deep diver", {
+  swimming: true,
+  diving: true,
+});
 refine(
   "treasure chest|gold|silver|gold ingot|gold bar|coin|ring|gem|gemstone|diamond|ruby|emerald|sapphire|amethyst|topaz|garnet|jade|peridot",
   { treasure: true },
@@ -451,6 +460,8 @@ for (const group of [
   "fragile breakable brittle delicate flimsy cracked frail",
   "sturdy reinforced unbreakable tough durable shatterproof indestructible",
   "sinking sunken",
+  "swimming aquatic amphibious paddling",
+  "diving submerged underwater submersible subaquatic",
   "bouncy springy elastic rubber rubbery bouncing",
   "electric electrified electrical charged live sparking",
   "wired plug-in battery-operated battery-powered",
@@ -618,7 +629,7 @@ for (const group of [
   "left right up down",
   "windy calm",
   "rainy dry",
-  "floating sinking",
+  "floating sinking swimming diving",
   "slippery sticky",
   "oily gluey muddy clean",
   "waterproof absorbent",
@@ -715,7 +726,10 @@ export function describe(text: string, selected?: Existing) {
               : base.material;
   const metal = material === "metal";
   const heavy = !has("light") && (has("heavy") || has("metal") || has("stone") || base.heavy);
-  const flying = has("flying") || (!has("parachuting") && !heavy && base.flying);
+  const swimming = has("swimming") || has("diving") || (!!base.swimming && !has("sinking"));
+  const diving =
+    has("diving") || (!!base.diving && !has("swimming") && !has("floating") && !has("sinking"));
+  const flying = has("flying") || (!has("parachuting") && !swimming && !heavy && base.flying);
   const descent = !flying && !has("sleeping") && (base.canopy || has("parachuting"));
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
@@ -736,7 +750,7 @@ export function describe(text: string, selected?: Existing) {
     ? undefined
     : ((["loyal", "shy", "angry", "curious", "hungry", "playful"] as const).find(has) ?? base.mood);
   const wheels = has("wheeled") || (!!base.wheels && !has("wheel-less"));
-  const pace = (base.wheels && !wheels ? 0 : base.speed) || (mood || wheels ? 105 : 0);
+  const pace = (base.wheels && !wheels ? 0 : base.speed) || (mood || wheels || swimming ? 105 : 0);
   const belt = base.conveyor ?? (has("conveying") ? 160 : 0);
   const stopped = has("sleeping") || has("stopped");
   const conveyor =
@@ -816,6 +830,10 @@ export function describe(text: string, selected?: Existing) {
     wheels,
     mood,
     rotor: base.rotor,
+    aquatic: base.aquatic,
+    fishing: base.aquatic === "rod",
+    swimming,
+    diving,
     pinned: !!base.pinned,
     returns: !!base.returns,
     role: base.role,
@@ -882,7 +900,10 @@ export function describe(text: string, selected?: Existing) {
     heavy,
     flying,
     metal,
-    lift: !spin && (flying || base.canopy) && !has("sleeping") ? base.lift * w * h : 0,
+    lift:
+      !spin && (flying || base.canopy || base.aquatic === "rod") && !has("sleeping")
+        ? base.lift * w * h
+        : 0,
 
     speed: speed * (has("left") ? -1 : 1),
     fixed: !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor,
@@ -899,7 +920,7 @@ export function describe(text: string, selected?: Existing) {
                 ? 0
                 : (base.gripFactor ?? 0.85),
     density: heavy ? 5 : has("light") ? 0.2 : 1,
-    floating: !has("sinking") && (has("floating") || has("wooden") || base.floating),
+    floating: !has("sinking") && (has("floating") || swimming || has("wooden") || base.floating),
     bouncy: has("bouncy") || base.bouncy,
   };
 }
