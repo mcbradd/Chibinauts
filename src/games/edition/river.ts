@@ -1245,9 +1245,15 @@ export function river(
       };
       const ray = new R.Ray(start, { x: dx, y: dy });
       if (racers.length) {
-        // Course pieces are anchored. Clip each visible stream at scenery,
-        // then sample every courier independently, even when seats overlap.
+        // Only anchored scenery clips the stream. Sample loose objects and
+        // runners independently so overlapping players receive equal wind.
         streams[i] ??= windHit(source, ray, reach, true)?.timeOfImpact ?? reach;
+        for (const item of props) {
+          if (item.fixed || racers.some((r) => r.cargo?.item === item)) continue;
+          const distance = item.body.collider(0).castRay(ray, streams[i], true);
+          if (distance >= 0)
+            targets.set(item.body, Math.min(targets.get(item.body) ?? reach, distance));
+        }
         for (const r of racers) {
           if (r.finished) continue;
           const distance = r.shape.castRay(ray, streams[i], true);
@@ -1268,7 +1274,8 @@ export function river(
     const { targets, dx, dy, reach } = traceWind(source);
     for (const [target, distance] of targets) {
       if (!target.isDynamic()) continue;
-      const player = racers.length > 0 || target.handle === hero.handle;
+      const player =
+        target.handle === hero.handle || racers.some((r) => r.body.handle === target.handle);
       const density = player ? 1 : target.collider(0).density();
       const strength = (source.airflow * (1 - distance / reach)) / Math.sqrt(density);
       const v = target.linvel();
@@ -1289,7 +1296,13 @@ export function river(
     const speed = source.conveyor;
     const velocity = source.body.linvel();
     for (const cargo of props) {
-      if (cargo === source || cargo.fixed || !cargo.friction) continue;
+      if (
+        cargo === source ||
+        cargo.fixed ||
+        !cargo.friction ||
+        racers.some((r) => r.cargo?.item === cargo)
+      )
+        continue;
       const contact = belt.contactCollider(cargo.body.collider(0), 0.6);
       if (!contact || contact.normal1.x * dy - contact.normal1.y * dx < 0.8) continue;
       const v = cargo.body.linvel();
@@ -1328,7 +1341,8 @@ export function river(
       dy = -Math.cos(angle);
     const surface = pad.body.collider(0);
     for (const item of props) {
-      if (item === pad || item.fixed || item.flying) continue;
+      if (item === pad || item.fixed || item.flying || racers.some((r) => r.cargo?.item === item))
+        continue;
       const hit = surface.contactCollider(item.body.collider(0), 0.8);
       if (!hit || hit.normal1.x * dx + hit.normal1.y * dy < 0.8) continue;
       const v = item.body.linvel();
@@ -1673,7 +1687,11 @@ export function river(
       );
     });
     platforms();
-    for (const source of props) if (source.airflow) blow(source);
+    for (const source of props) {
+      if (source.airflow) blow(source);
+      if (source.launchSpeed) launchCargo(source);
+      if (source.conveyor && source.friction) convey(source);
+    }
     world.step();
     for (const r of racers) {
       if (r.finished) continue;

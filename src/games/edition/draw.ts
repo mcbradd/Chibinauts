@@ -2334,6 +2334,20 @@ export function painter(c: CanvasRenderingContext2D) {
     if (!scene.racers.length) courier(person, facing, time, Math.abs(vx) > 5);
     else {
       const tags: Point[] = [];
+      const loose = scene.props.filter((p) => p.handling === "carry");
+      if (loose.length > 1)
+        loose.forEach((item, i) => {
+          if (scene.racers.some((r) => r.cargo?.item === item)) return;
+          const p = item.body.translation();
+          c.save();
+          box(p.x - 10, p.y - 10, 20, 20, ink, 4);
+          c.font = "bold 15px system-ui";
+          c.fillStyle = cream;
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(String(i + 1), p.x, p.y);
+          c.restore();
+        });
       scene.racers.forEach((r, i) => {
         if (!r.cargo) return;
         const p = r.body.translation();

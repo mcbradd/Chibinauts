@@ -116,6 +116,7 @@ export async function play() {
   }
   function hud() {
     const devices = scene.raceDevices();
+    const loose = scene.props.filter((p) => p.handling === "carry");
     seats.forEach(({ card, control, i, score }) => {
       const target = scene.racers[i].target;
       const key =
@@ -130,7 +131,11 @@ export async function play() {
               ? "CPU"
               : "LT";
       const grab =
-        phase === "race" && (cargo || nearby) ? grabKey + (cargo ? " Drop" : " Grab") : "";
+        phase === "race" && (cargo || nearby)
+          ? grabKey +
+            (cargo ? " Drop" : " Grab") +
+            (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "")
+          : "";
       const prompt =
         phase === "race" && target
           ? key +
