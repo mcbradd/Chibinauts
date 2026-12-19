@@ -46,8 +46,8 @@ export function electrical(inherit: Inherit) {
   );
   inherit(
     "solar panel",
-    "solar cell|solar array|solar battery|solar collector|photovoltaic panel|photovoltaic cell|solar generator",
-    { electrical: "panel", powerSource: true },
+    "solar cell|solar array|solar battery|solar collector|photovoltaic panel|photovoltaic cell|solar generator|solar farm|solar power plant|solar power station|solar charger|solar phone charger|solar roof|solar tile|solar module|photovoltaic array|photovoltaic module|pv panel|pv cell|pv array|sun panel|solar battery charger|solar charging station",
+    { electrical: "panel" },
   );
   inherit(
     "wire",
@@ -109,7 +109,7 @@ export function distributePower(props: Prop[]) {
   const waiting = new Set<Prop>();
   for (const p of props) {
     if (p.powerSource) live.add(p);
-    else if (p.acceptsPower && (p.conductive || p.needsPower)) waiting.add(p);
+    else if (!p.solar && p.acceptsPower && (p.conductive || p.needsPower)) waiting.add(p);
   }
   for (const source of live) {
     if (!source.powerSource && !source.conductive) continue;

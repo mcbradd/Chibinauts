@@ -396,6 +396,17 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.powerSource || o.needsPower || o.energized) {
       const y =
         p.y - (Math.abs(Math.cos(angle)) * o.h) / 2 - (Math.abs(Math.sin(angle)) * o.w) / 2 - 13;
+      if (o.solar) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          disk(
+            p.x + Math.cos(a) * 12,
+            y + Math.sin(a) * 12,
+            2,
+            o.energized ? "#ffe347" : "#62869b",
+          );
+        }
+      }
       disk(p.x, y, 10, ink);
       const x = p.x;
       path(
@@ -618,7 +629,7 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
-    if (o.sensor) {
+    if (o.sensor && !o.solar) {
       const indicator = o.powerSource ? "#ffec5d" : "#56717f";
       c.scale(w / 100, h / 44);
       if (o.sensor === "sundial") {

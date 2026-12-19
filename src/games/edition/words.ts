@@ -287,7 +287,7 @@ refine("witch|warlock", { flying: true, color: "#684f91" });
 refine("cowboy|cowgirl", { color: "#b96832" });
 refine("towel|rag|broom|napkin|handkerchief", { cleaner: true });
 refine("cooking oil|olive oil|vegetable oil", { applies: "oily" });
-refine("solar panel", { electrical: "panel", powerSource: true });
+refine("solar panel", { electrical: "panel" });
 refine("wire|cable|steel cable", { electrical: "cable" });
 refine("electric eel", { powerSource: true });
 refine("umbrella|parasol", { canopy: "umbrella", w: 82, h: 54, color: "#ffbe3f" });
@@ -493,6 +493,7 @@ for (const group of [
   "insulated nonconductive disconnected",
   "conductive conducting connected",
   "unpowered discharged depleted",
+  "solar-powered solar sun-powered sunlight-powered light-powered photovoltaic photoelectric",
   "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
   "winged feather-winged bat-winged",
@@ -688,7 +689,7 @@ for (const group of [
   "noisy silent",
   "sleeping awake",
   "caffeinated decaf",
-  "electric wired unpowered",
+  "electric wired unpowered solar-powered",
   "conductive insulated",
   "flying parachuting",
   "winged wingless",
@@ -874,13 +875,19 @@ export function describe(text: string, selected?: Existing) {
   const coating = (["oily", "gluey", "muddy"] as const).find(has);
   const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
   const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
+  const solar =
+    has("solar-powered") ||
+    (base.electrical === "panel" && !has("electric") && !has("wired") && !has("unpowered"));
+  const sensor: Traits["sensor"] = solar ? "sundial" : base.sensor;
   const powerSource =
+    !solar &&
     connected &&
     !stopped &&
     !has("unpowered") &&
     !has("wired") &&
     (has("electric") || !!base.powerSource);
-  const needsPower = has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
+  const needsPower =
+    solar || has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
     thrust:
       stopped || has("self-propelled")
@@ -913,8 +920,9 @@ export function describe(text: string, selected?: Existing) {
     outputs,
     powerSource,
     needsPower,
-    sensor: base.sensor,
-    sensing: !!base.sensor && connected && !stopped && !needsPower && !powerSource,
+    sensor,
+    solar,
+    sensing: !!sensor && connected && !stopped && (solar || !needsPower) && !powerSource,
     readingCount: 0,
     lightAngle: 0,
     electrical: base.electrical,

@@ -11,6 +11,9 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.solar && !idea.sensing)
+    return "Solar switch off. Remove stopped or insulated to use light.";
+  if (idea.solar) return "Aim a beam at it or add a sun to power it and nearby wired objects.";
   if (idea.wet) return "Waters seeds and puts out flames by touch. A stove dries it.";
   if (idea.smoky) return "The plume blocks beams. Wash it away with rain or water.";
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
