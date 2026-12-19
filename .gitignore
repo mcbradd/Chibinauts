@@ -8,3 +8,4 @@ playwright-report/
 .idea/
 *.local
 report/
+.impeccable/config.local.json
