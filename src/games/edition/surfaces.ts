@@ -3,6 +3,83 @@ import type { Inherit } from "./lexicon";
 export type Coating = "oily" | "gluey" | "muddy";
 
 export function surfaces(inherit: Inherit) {
+  // Anchored scenery has no owner. Thin decks use each runner's own
+  // drop-through mask. A thick pier or causeway blocks ascent from below.
+  inherit(
+    "plank",
+    "boardwalk|board walk|wooden walkway|wooden footbridge|timber bridge|plank bridge|wooden bridge|wood bridge|covered bridge|trestle bridge|railway bridge|railroad bridge",
+    {
+      courseSurface: true,
+      w: 370,
+      h: 16,
+      pinned: true,
+      color: "#c77f43",
+    },
+  );
+  inherit(
+    "boardwalk",
+    "gangplank|gang plank|gangway|boarding plank|scaffold plank|scaffolding plank|scaffolding|scaffold|runway plank|wooden platform|treetop platform|tree platform|observation deck|deck|patio deck|balcony|porch|veranda",
+    { w: 151, h: 14, color: "#db9956" },
+  );
+  inherit(
+    "boardwalk",
+    "dock|jetty|landing stage|boat dock|boat landing|fishing dock|fishing pier|pontoon bridge|pontoon dock|pier|wharf|quay",
+    { w: 190, h: 46, color: "#915731" },
+  );
+  inherit(
+    "boardwalk",
+    "balance beam|gymnastics beam|gymnastic beam|tightrope|tight rope|slackline|slack line|rope bridge|rope walkway|high wire|highwire",
+    { w: 224, h: 10, color: "#e2b469" },
+  );
+  inherit(
+    "boardwalk",
+    "catwalk|cat walk|skywalk|sky walk|skybridge|sky bridge|metal walkway|metal platform|steel platform|steel bridge|iron bridge|grating|metal grating|service platform|pedestrian bridge|pedestrian overpass|overpass|viaduct",
+    { w: 280, h: 16, material: "metal", metal: true, flammable: false, color: "#6f8dad" },
+  );
+  inherit(
+    "boardwalk",
+    "stepping stone|steppingstone|stone step|step stone|step|stair|stair tread|curb|kerb|ledge|rock ledge|foothold|paver|flagstone|cobble|floor tile|stone tile",
+    { w: 64, h: 16, material: "stone", heavy: true, flammable: false, color: "#968d92" },
+  );
+  inherit(
+    "stepping stone",
+    "stone slab|slab|stone platform|stone ledge|rock shelf|outcrop|outcropping|cliff ledge|window ledge|windowsill|window sill|sill|sidewalk|pavement|concrete slab|concrete platform|landing|stair landing",
+    { w: 132, h: 26, color: "#938b78" },
+  );
+  inherit(
+    "stepping stone",
+    "causeway|stone bridge|stone arch bridge|concrete bridge|road bridge|land bridge|aqueduct|embankment|sea wall|seawall",
+    { w: 316, h: 56, color: "#807981" },
+  );
+  inherit(
+    "stepping stone",
+    "pedestal|plinth|stone pedestal|column base|podium|starting block|starting blocks|starting platform|jumping block|bollard|mooring post",
+    { w: 56, h: 66, color: "#64647d" },
+  );
+  inherit(
+    "boardwalk",
+    "ice bridge|frozen bridge|ice rink|skating rink|ice skating rink|ice track|ice road|ice runway|ice path|ice slide|ice shelf|sheet of ice|ice sheet|ice platform",
+    { w: 288, h: 16, material: "ice", cold: true, flammable: false, color: "#81d5ff" },
+  );
+  inherit(
+    "ice bridge",
+    "ice floe|ice raft|ice slab|ice patch|patch of ice|black ice|ice step|frozen puddle|frozen platform",
+    { w: 98, h: 19 },
+  );
+  inherit(
+    "boardwalk",
+    "spring deck|spring platform|bounce platform|bounce deck|rebound platform|trampoline platform|trampoline bed|jump platform|springboard platform|jumping platform|rebound mat|vaulting board|vault board|vaulting springboard",
+    {
+      w: 99,
+      h: 21,
+      material: undefined,
+      flammable: false,
+      bouncy: true,
+      launchSpeed: 570,
+      color: "#f66184",
+    },
+  );
+
   inherit(
     "block",
     "oil|oil slick|oil spill|oil drop|drop of oil|puddle of oil|motor oil|machine oil|engine oil|crude oil|petroleum|lubricant|lubricating oil|grease|axle grease|lard|butter pat|wax|paraffin",

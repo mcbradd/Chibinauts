@@ -79,6 +79,7 @@ export type Traits = {
   rain?: boolean;
   waterDrop?: boolean;
   drinkable?: boolean;
+  courseSurface?: boolean;
   repairs?: boolean;
   repairTool?: "kit" | "driver" | "wrench";
   hasLock?: boolean;
@@ -356,6 +357,11 @@ refine(
 );
 refine("firefly|lightning bug|light bulb|lightbulb|moon", { glow: 138 });
 nursery(nouns);
+// Opt in after inheritance so moving descendants of e.g. plank stay out.
+refine(
+  "plank|board|beam|bridge|walkway|log|tree trunk|platform|footbridge|diving board|crate|box|block|cube|brick|barrel|wall|pillar|rock|stone|boulder|ice|ice cube|ice block|spring|trampoline|launch pad|bounce pad|jump pad|springboard|bouncy castle|rubber mat|foam pad|crash mat|sandbag",
+  { courseSurface: true },
+);
 // A plural still names one placement. Keep these forms out of prefix suggestions.
 const { forms, pluralsOnly } = nounForms(nouns);
 function lookup(word: string) {
@@ -1311,6 +1317,44 @@ export function describe(text: string, selected?: Existing) {
     floating: !has("sinking") && (has("floating") || swimming || has("wooden") || base.floating),
     bouncy: !broken && !switchedOff && (has("bouncy") || base.bouncy),
   };
+}
+
+// Shared races support passive geometry, traction and launch surfaces. Resolve
+// aliases through the same dictionary and reject unsupported active effects.
+const courseTraits = new Set([
+  "stationary",
+  "tiny",
+  "giant",
+  "long",
+  "short",
+  "flat",
+  "tall",
+  "square",
+  "round",
+  "bouncy",
+  "spring-loaded",
+  "slippery",
+  "icy",
+  "striped",
+  "spotted",
+  "checked",
+  "rainbow",
+  "plain",
+]);
+export const courseNames = [...nouns]
+  .filter(([, base]) => base.courseSurface)
+  .map(([name]) => name);
+export function coursePiece(text: string) {
+  try {
+    const piece = describe(text);
+    if (!lookup(piece.word)?.courseSurface) return;
+    if (!piece.modifiers.every((mod) => colors.has(mod) || courseTraits.has(traits.get(mod) ?? "")))
+      return;
+    return piece.fixed ? piece : describe("fixed", piece);
+  } catch {
+    // Incomplete input has no preview. The maker keeps the original draft.
+    return;
+  }
 }
 
 // Separate a transferred color from the noun so e.g. painting a fox red
