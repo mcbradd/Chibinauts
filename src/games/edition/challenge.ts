@@ -25,6 +25,7 @@ export function challengeLink(scene: Scene) {
       p.fuel,
       cargo,
       p.grip?.length ?? 0,
+      !!p.hydrated,
     ];
   });
   const data = [start.x, start.y, scene.flag.x, scene.flag.y, ...objects];
@@ -49,8 +50,9 @@ export function openChallenge(scene: Scene, hash: string) {
   scene.setRoute(start, flag);
   const grips: [number, number, number][] = [];
   for (const row of objects) {
-    check(Array.isArray(row) && row.length === 13);
-    const [phrase, x, y, angle, vx, vy, spin, direction, lit, heat, fuel, cargo, length] = row;
+    check(Array.isArray(row) && row.length === 14);
+    const [phrase, x, y, angle, vx, vy, spin, direction, lit, heat, fuel, cargo, length, hydrated] =
+      row;
     check(typeof phrase === "string" && phrase.length > 0 && phrase.length <= 64);
     const idea = describe(phrase);
     check(
@@ -69,6 +71,8 @@ export function openChallenge(scene: Scene, hash: string) {
         (idea.lift > 0 && direction === -Math.sign(idea.speed)),
     );
     prop.speed = Math.abs(prop.speed) * direction;
+    check(typeof hydrated === "boolean" && (!hydrated || idea.grows));
+    prop.hydrated = hydrated;
     prop.burning = lit;
     prop.heat = number(heat, 0, 1);
     prop.fuel = number(fuel, 0, 4);

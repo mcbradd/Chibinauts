@@ -17,6 +17,8 @@ Lock in the challenge. You go first, then your rival gets the same starting scen
 
 **Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles. The second maker can build from scratch or remix the original setup, including the route and moving objects. Compare totals after both players have built. A rematch swaps who builds first.
 
+After locking in a challenge, choose **Copy challenge link**. Anyone with the link can see your starting objects and try the setup in a fresh local match. Scores and solver drafts stay out of the link. Physics and word changes in later builds may change how older challenges play.
+
 [Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Proof of concept plan](docs/production2/production.md)
 
 ## Classic obstacle race

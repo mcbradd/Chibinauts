@@ -44,6 +44,12 @@ export function localTurns(
     const effects: string[] = [];
     if (prop.burning) effects.push("burning");
     else if (prop.flame) effects.push("extinguished");
+    if (prop.grows)
+      effects.push(
+        prop.hydrated ? "watered · needs room to grow" : `water to grow a ${prop.grows}`,
+      );
+    if (prop.rain) effects.push("waters the area below");
+    if (prop.waterDrop) effects.push("waters on contact");
     if (prop.cold) effects.push("puts out fire and melts");
     if (prop.tempting) effects.push("attracts animals");
     if (prop.flammable && !prop.burning) effects.push("can catch fire");
