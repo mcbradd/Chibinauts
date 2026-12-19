@@ -420,6 +420,7 @@ main:has(#handoff:not([hidden])) .pad {
 }
 #practice,
 #paths,
+#trial,
 #motion {
   padding: 4px 10px;
   background: #c8e7df;

@@ -146,7 +146,7 @@ export async function play() {
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
-      <div class="instructions"><div id="objective" aria-live="polite" aria-atomic="true" hidden></div><button id="motion" hidden>Pause motion</button><button id="practice" hidden>Practice round</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
+      <div class="instructions"><div id="objective" aria-live="polite" aria-atomic="true" hidden></div><button id="trial" hidden disabled>Try challenge</button><button id="motion" hidden>Pause motion</button><button id="practice" hidden>Practice round</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="aim" hidden></div>
@@ -357,6 +357,7 @@ export async function play() {
         if (selected !== prop || flagTask(prop) !== task) return;
         recordEdit();
         scene.flagSwitch = scene.flagSwitch === prop ? undefined : prop;
+        if (scene.flagSwitch) turns.stopMotion(true);
         clearDraft(
           scene.flagSwitch
             ? `${task} the marked ${prop.word} to unlock the flag. ${scene.protectedObject === prop ? "Keep it intact." : "Breaking it also works."}`
@@ -373,6 +374,7 @@ export async function play() {
         recordEdit();
         scene.flagSwitch = prop;
         scene.taskFinish = enable;
+        turns.stopMotion(true);
         clearDraft(
           enable
             ? `${task} the ${prop.word}${scene.parcel ? " and collect the parcel" : ""} to win. Destroying it first forces a retry.`
@@ -488,13 +490,15 @@ export async function play() {
   }
   const turns = localTurns(
     scene,
-    (message) => {
+    (message, preserveEdits) => {
       keys.clear();
       jump = 0;
-      undo.length = 0;
-      redo.length = 0;
-      phrases.length = 0;
-      recent.replaceChildren();
+      if (!preserveEdits) {
+        undo.length = 0;
+        redo.length = 0;
+        phrases.length = 0;
+        recent.replaceChildren();
+      }
       clearDraft(message);
     },
     beginRun,
