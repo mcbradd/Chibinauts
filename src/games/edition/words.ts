@@ -453,6 +453,12 @@ refine(
   "plank|board|beam|bridge|walkway|log|tree trunk|platform|footbridge|diving board|crate|box|block|cube|brick|barrel|wall|pillar|rock|stone|boulder|ice|ice cube|ice block|spring|trampoline|launch pad|bounce pad|jump pad|springboard|bouncy castle|rubber mat|foam pad|crash mat|sandbag",
   { courseSurface: true },
 );
+// Opt in inert metal cargo after inheritance. Powered tools and locks
+// also descend from steel block, but have different activation rules.
+refine(
+  "steel block|anvil|cannonball|metal|steel|iron|scrap|scrap metal|sheet metal|sheet of metal|metal plate|ingot|iron ingot|steel ingot|iron bar|rebar|girder|crowbar|chain|pipe",
+  { courseCargo: true },
+);
 // A plural still names one placement. Keep these forms out of prefix suggestions.
 const { forms, pluralsOnly } = nounForms(nouns);
 // Parentheses distinguish a painted panda from the species "red panda".
@@ -1735,16 +1741,29 @@ export function coursePiece(
       piece.hasBelt ||
       wind ||
       modifiers.some((t) => t === "activated" || t === "triggered" || t === "spring-loaded");
+    const movableLoad = (base.courseSurface || base.courseCargo) && !piece.pinned && !mechanism;
+    const metalLoad = movableLoad && piece.metal && !piece.launchSpeed;
+    // A material edit releases ordinary terrain. Preserve explicit anchors in
+    // typed phrases and saved courses, including old "fixed metal" layouts.
+    const metalEdit =
+      metalLoad &&
+      anchor >= 0 &&
+      selected?.word === piece.word &&
+      !selected.modifiers.some((m) => traits.get(m) === "metal") &&
+      modifiers.includes("metal") &&
+      !normalize(text)
+        .split(" ")
+        .some((m) => traits.get(m) === "stationary");
     const weighted =
+      movableLoad &&
       (modifiers.includes("heavy") ||
+        (metalLoad && piece.heavy) ||
         (modifiers.includes("light") &&
           !piece.fixed &&
-          (piece.handling === "push" || piece.launchSpeed))) &&
-      (base.courseSurface || base.courseCargo) &&
-      !piece.pinned &&
-      !mechanism;
+          (piece.handling === "push" || piece.launchSpeed)));
     if (
-      (airborne ||
+      (metalEdit ||
+        airborne ||
         afloat ||
         rolling ||
         (mobile && (weighted || piece.fallSpeed || piece.thrust))) &&
