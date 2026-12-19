@@ -1319,11 +1319,13 @@ export function describe(text: string, selected?: Existing) {
   };
 }
 
-// Shared races support terrain, traction, launch surfaces and belts. Resolve
+// Shared races support terrain, traction, launch surfaces, belts and wind. Resolve
 // aliases through the same dictionary and reject unsupported active effects.
+const windTraits = new Set(["left", "right", "up", "down", "fast", "slow"]);
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
   "conveying",
+  "windy",
   "triggered",
   "activated",
   "stationary",
@@ -1352,10 +1354,12 @@ export function coursePiece(text: string) {
   try {
     const piece = describe(text);
     if (!lookup(piece.word)?.courseSurface) return;
-    // Direction and speed act on the belt, never on its anchored body.
+    // Direction and speed affect the outlet or belt, never the anchored body.
+    const wind =
+      !!lookup(piece.word)?.airflow || piece.modifiers.some((m) => traits.get(m) === "windy");
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
-      if (piece.hasBelt && beltTraits.has(trait)) continue;
+      if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
     }
     const fixed = piece.fixed ? piece : describe("fixed", piece);
@@ -1363,7 +1367,7 @@ export function coursePiece(text: string) {
       // Both switch states must fit the phrase budget before the race starts.
       const off = fixed.switchedOff ? fixed : describe("triggered", fixed);
       const active = describe("activated", off);
-      if (!active.bouncy && !active.launchSpeed && !active.conveyor) return;
+      if (!active.bouncy && !active.launchSpeed && !active.conveyor && !active.airflow) return;
     }
     return fixed;
   } catch {

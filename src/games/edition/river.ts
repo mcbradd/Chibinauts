@@ -1215,6 +1215,7 @@ export function river(
     let hit: { collider: R.Collider; timeOfImpact: number } | undefined;
     world.forEachCollider((collider) => {
       if (!collider.isEnabled() || collider.parent()?.handle === source.body.handle) return;
+      if (racers.length && collider.parent()?.isDynamic()) return;
       const timeOfImpact = collider.castRay(ray, hit?.timeOfImpact ?? reach, true);
       if (timeOfImpact >= 0) hit = { collider, timeOfImpact };
     });
@@ -1234,7 +1235,19 @@ export function river(
         x: origin.x + dx * offset - dy * cross,
         y: origin.y + dy * offset + dx * cross,
       };
-      const hit = windHit(source, new R.Ray(start, { x: dx, y: dy }), reach, restored);
+      const ray = new R.Ray(start, { x: dx, y: dy });
+      if (racers.length) {
+        // Course pieces are anchored. Clip each visible stream at scenery,
+        // then sample every courier independently, even when seats overlap.
+        streams[i] ??= windHit(source, ray, reach, true)?.timeOfImpact ?? reach;
+        for (const r of racers) {
+          if (r.finished) continue;
+          const distance = r.shape.castRay(ray, streams[i], true);
+          if (distance >= 0) targets.set(r.body, Math.min(targets.get(r.body) ?? reach, distance));
+        }
+        continue;
+      }
+      const hit = windHit(source, ray, reach, restored);
       streams[i] = hit?.timeOfImpact ?? reach;
       const target = hit?.collider.parent();
       if (!target) continue;
@@ -1247,7 +1260,7 @@ export function river(
     const { targets, dx, dy, reach } = traceWind(source);
     for (const [target, distance] of targets) {
       if (!target.isDynamic()) continue;
-      const player = target.handle === hero.handle;
+      const player = racers.length > 0 || target.handle === hero.handle;
       const density = player ? 1 : target.collider(0).density();
       const strength = (source.airflow * (1 - distance / reach)) / Math.sqrt(density);
       const v = target.linvel();
@@ -1555,7 +1568,9 @@ export function river(
   }
   function raceDevices() {
     return props.filter(
-      (p) => p.trigger === "device" && (p.switchedOff || p.bouncy || p.launchSpeed || p.conveyor),
+      (p) =>
+        p.trigger === "device" &&
+        (p.switchedOff || p.bouncy || p.launchSpeed || p.conveyor || p.airflow),
     );
   }
   // Resolve a shared switch once from the inputs for this tick, before anyone moves.
@@ -1593,6 +1608,7 @@ export function river(
       );
     });
     platforms();
+    for (const source of props) if (source.airflow) blow(source);
     world.step();
     for (const r of racers) {
       if (r.finished) continue;
@@ -1948,6 +1964,13 @@ export function river(
     racers,
     lineUp,
     raceDevices,
+    refreshRaceWind() {
+      for (const source of props) {
+        if (!source.airflow) continue;
+        source.streams = undefined;
+        traceWind(source);
+      }
+    },
     startRace() {
       for (const r of racers) {
         r.spawn = { ...initialStart };

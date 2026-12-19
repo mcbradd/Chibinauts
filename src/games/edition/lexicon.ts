@@ -509,6 +509,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     "fan|electric fan|desk fan|table fan|box fan|cooling fan|oscillating fan|ventilator|air circulator",
     {
       art: "fan",
+      courseSurface: true,
       w: 62,
       h: 62,
       metal: true,
@@ -551,6 +552,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     "wind|gust|gust of wind|wind gust|draft|draught|tailwind|air current|crosswind|jet stream",
     {
       art: "gust",
+      courseSurface: true,
       w: 28,
       h: 94,
       airflow: 1,

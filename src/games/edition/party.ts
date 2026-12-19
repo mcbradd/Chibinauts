@@ -24,6 +24,10 @@ const pieces = [
     "stepping stone",
     "tiny ice bridge",
     "red spring deck",
+    "updraft",
+    "triggered up fan",
+    "windy upward boardwalk",
+    "left conveyor",
     "triggered spring deck",
     "triggered conveying plank",
     "triggered bouncy plank",
@@ -174,6 +178,7 @@ export async function play() {
     const last = scene.props.at(-1);
     if (last) {
       scene.remove(last);
+      scene.refreshRaceWind();
       remaining ||= 35;
     }
   };
@@ -232,6 +237,7 @@ export async function play() {
       return;
     }
     scene.drop(idea, pos);
+    scene.refreshRaceWind();
     remaining ||= 35;
     status.textContent = idea.switchedOff
       ? "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone."
