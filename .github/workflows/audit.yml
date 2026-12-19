@@ -1,7 +1,5 @@
 name: Live drift audit
 on:
-  schedule:
-    - cron: '37 9 * * *'
   workflow_dispatch:
 permissions:
   contents: read

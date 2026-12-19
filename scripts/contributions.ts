@@ -46,16 +46,16 @@ export function route(files: File[]) {
   return "ordinary";
 }
 export function result(run: Run | undefined, jobs: Job[]) {
-  const test = jobs.find((j) => j.name === "test");
+  const test = jobs.find((j) => j.name === "build");
   if (
     run?.conclusion === "success" &&
     test?.conclusion === "success" &&
-    test.steps.some((s) => s.name === "Run npm test" && s.conclusion === "success")
+    test.steps.some((s) => s.name === "Run npm run build" && s.conclusion === "success")
   )
     return "pass";
   if (
     run?.conclusion === "failure" &&
-    test?.steps.some((s) => s.name === "Run npm test" && s.conclusion === "failure")
+    test?.steps.some((s) => s.name === "Run npm run build" && s.conclusion === "failure")
   )
     return "fail";
   return "wait";
@@ -213,7 +213,7 @@ export async function review(n: number, main: string, runs: Run[]) {
         (j) => j.name === "validate" && j.conclusion === "failure",
       );
       const invalid = failed?.steps.some(
-        (s) => s.conclusion === "failure" && /accept\.ts|npm test/.test(s.name),
+        (s) => s.conclusion === "failure" && /accept\.ts/.test(s.name),
       );
       await reject(
         "Board delivery failed. Check the reservation, one-file rule and layout, then resubmit.",
@@ -243,11 +243,11 @@ export async function review(n: number, main: string, runs: Run[]) {
     );
   const outcome = result(run, await jobs(run));
   if (outcome === "fail")
-    return reject("Correct the failing npm test step and push a new revision.", run, true);
+    return reject("Correct the failing npm run build step and push a new revision.", run, true);
   const owner = pr.user.login === "mcbradd" && pr.head.repo?.full_name === repo;
   if (outcome !== "pass") {
     await reject(
-      "Restore a complete successful Release run including npm test. Check setup errors or cancellations and rerun.",
+      "Restore a complete successful Release run including npm run build. Check setup errors or cancellations and rerun.",
       run,
     );
     if (owner) await retry(run);
@@ -343,7 +343,7 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
       failed?.steps.some(
         (s) =>
           s.conclusion === "failure" &&
-          /npm test|npm run live|scripts\/(audit|report)\.ts/.test(s.name),
+          /npm run build|Confirm public revision/.test(s.name),
       )
     ) {
       await change(
@@ -359,7 +359,7 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
     return;
   }
   assert(
-    ["test", "deploy", "verify", "publish-report"].every((name) =>
+    ["build", "deploy"].every((name) =>
       checks.some((j) => j.name === name && j.conclusion === "success"),
     ),
   );
@@ -369,7 +369,7 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
     ["CHANGELOG.md", "HIGH_SCORE.md", "README.md"].map(report),
   );
   for (const doc of [changes, score, collection])
-    assert(doc.includes(`/commit/${main})`), "Report revision mismatch");
+    if (!doc.includes(`/commit/${main})`)) return; // Credit publication may still be queued.
   log(
     "Verified [Release](" +
       latest.html_url +
@@ -468,7 +468,7 @@ async function studio(runs: Run[], issues: Issue[], live: Release) {
     if (
       !shipped &&
       (!delivery || held.get(name)?.login === c.user.login) &&
-      !failed?.name.match(/studio.ts check|npm test/) &&
+      !failed?.name.match(/studio.ts check/) &&
       run.run_attempt < 3
     ) {
       await retry(run);
@@ -624,7 +624,7 @@ async function triage(i: Issue, issues: Issue[], live: Release) {
       await say(
         i.number,
         `checks-${sha}-${state}`,
-        `[Release](${run.html_url}) ${state === "pass" ? "passed" : "failed"} for #${item.number} at \`${sha.slice(0, 7)}\`. ${state === "pass" ? "Public verification is pending." : "Correct the failing suite and push a new revision."}`,
+        `[Release](${run.html_url}) ${state === "pass" ? "passed" : "failed"} for #${item.number} at \`${sha.slice(0, 7)}\`. ${state === "pass" ? "Public verification is pending." : "Correct the failing build and push a new revision."}`,
         comments,
       );
   }

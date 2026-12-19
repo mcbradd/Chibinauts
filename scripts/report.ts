@@ -1,29 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { chromium } from "@playwright/test";
 import { type Change, inventory, manifest, scores, site } from "./audit.ts";
 
 const repo = "mcbradd/GTFM_Party";
 const github = `https://github.com/${repo}`;
 const branch = `${github}/blob/live-report`;
 const build = JSON.parse(readFileSync("dist/build.json", "utf8"));
-assert.equal(build.sha, process.env.GITHUB_SHA);
+assert.equal(build.sha, process.env.RELEASE_SHA);
 const catalog = inventory();
 const shipped = catalog.filter((item) => item.live);
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
-  for (const { id, kind } of shipped) {
-    await page.goto(`${site}?${kind}=${id}`);
-    await page
-      .getByRole("button", { name: kind === "board" ? "Play board" : "Watch bot" })
-      .click({ timeout: 10000 });
-    await page.locator("#status").filter({ hasText: id }).waitFor({ timeout: 10000 });
-  }
-} finally {
-  await browser.close();
-}
 
 const history: Change[] = execFileSync(
   "gh",
@@ -73,7 +59,7 @@ const points = scores(history);
 const link = (sha: string) => `[${sha.slice(0, 7)}](${github}/commit/${sha})`;
 const header = `[Play GTFM_Party](${site}) · [Release report](${branch}/README.md) · [High Score](${branch}/HIGH_SCORE.md) · [Change log](${branch}/CHANGELOG.md) · [Remaining work](${branch}/TODO.md)
 
-Verified **v${build.version}** · ${link(build.sha)} · [Release run](${github}/actions/runs/${process.env.GITHUB_RUN_ID}) · Built ${build.time}`;
+Verified **v${build.version}** · ${link(build.sha)} · [Release run](${github}/actions/runs/${process.env.RELEASE_ID}) · Built ${build.time}`;
 mkdirSync("report", { recursive: true });
 function save(file: string, body: string) {
   writeFileSync(`report/${file}`, `${body}\n`);
@@ -155,7 +141,7 @@ save("manifest.json", JSON.stringify(files, null, 2));
 page(
   "README",
   "GTFM_Party · Live release",
-  `Release compared all ${Object.keys(files.files).length} [published files](${branch}/manifest.json) with the tested build, ran desktop and phone Chromium scenarios and opened every listed community entry on Pages.
+  `Release confirmed the public build revision. The [artifact manifest](${branch}/manifest.json) lists the files in that build. Gameplay and community links are untested.
 
 ## Project progress
 

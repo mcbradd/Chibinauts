@@ -1,7 +1,7 @@
 // Run only from trusted main. Never check out a contributor's tree.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { claims } from "./join.ts";
 import { layout } from "./stories.ts";
 
@@ -46,6 +46,10 @@ assert(git("ls-tree", sha, file).startsWith("100644 blob "));
 assert(Number(git("cat-file", "-s", `${sha}:${file}`)) <= 512);
 const raw = execFileSync("git", ["cat-file", "blob", `${sha}:${file}`], { encoding: "utf8" });
 assert(/^[[\]",.# \r\n\t]+$/.test(raw));
-layout(key, JSON.parse(raw));
+const board = JSON.parse(raw);
+layout(key, board);
+for (const name of readdirSync("boards").filter((n) => n.endsWith(".json"))) {
+  assert.notDeepEqual(board, JSON.parse(readFileSync(`boards/${name}`, "utf8")), "Duplicate board");
+}
 writeFileSync(file, raw, { flag: "wx" });
 appendFileSync(process.env.GITHUB_OUTPUT ?? "", `sha=${sha}\n`);

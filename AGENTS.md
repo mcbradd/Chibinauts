@@ -1,6 +1,8 @@
 # Working together
 
-Claim one issue per prototype. Record the intended behavior, paths you own, shared interfaces, and a test that shows success. Give each developer or agent a separate checkout. For example, in PowerShell from the main checkout
+Follow the [pre-Alpha plan](docs/production2/production.md) and [game spec](docs/production2/product.md) on #3. They supersede the old assignment lock, work queues and qualification gates. Build one playable interaction at a time. Until Alpha, only run a focused diagnostic when an error occurs.
+
+Claim one issue per prototype. Record the intended behavior, paths you own and shared interfaces. Give each developer or agent a separate checkout. For example, in PowerShell from the main checkout
 
 ```powershell
 git fetch origin
@@ -25,6 +27,6 @@ Use different port pairs for concurrent work. Keep node_modules, dist and test-r
 
 For a new minigame, use src/games/<slug>/ with its own scene, rules and imported assets. Keep source art under art/<slug>/ and record authorship and redistribution terms alongside it. Only publish runtime exports. Agree on event names and payload types before editing shared code. Assign one integrator for dependency updates and workflow changes.
 
-Run npm test, review git diff and push your topic branch. Include test results, any new asset licenses and screenshots for UI changes. A change is delivered only after main deploys and the public verification passes for the expected revision.
+Review the diff and push the topic branch. Maintainers can fast-forward main directly. Include new asset licenses. Confirm Pages serves the expected revision. Share the URL and the action to try.
 
-For the README prompt, follow [Comment delivery](CONTRIBUTING.md#comment-delivery). The reservation on issue #5 is the issue claim. Each story owns one JSON file under boards/ or tactics/. The studio runs tests, commits and publishes on the contributor's behalf.
+For the README prompt, follow [Comment delivery](CONTRIBUTING.md#comment-delivery). The reservation on issue #5 is the issue claim. Each story owns one JSON file under boards/ or tactics/. The studio validates the submitted data, commits and publishes on the contributor's behalf.

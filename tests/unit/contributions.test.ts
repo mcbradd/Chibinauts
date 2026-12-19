@@ -25,10 +25,10 @@ const run = {
   html_url: "",
   conclusion: "success",
 };
-const suite = (conclusion: string, name = "Run npm test") => [
-  { name: "test", conclusion, steps: [{ name, conclusion }] },
+const suite = (conclusion: string, name = "Run npm run build") => [
+  { name: "build", conclusion, steps: [{ name, conclusion }] },
 ];
-test("only an executed, successful suite and run can pass", () => {
+test("only an executed, successful build and run can pass", () => {
   assert.equal(result(run, suite("success")), "pass");
   assert.equal(result(run, []), "wait");
   assert.equal(result({ ...run, conclusion: null }, suite("success")), "wait");
@@ -187,7 +187,7 @@ test("each pass updates a CR or merges the tested head and dispatches live publi
   await cr(/owner approval/);
   filename = "src/game.ts";
   release.conclusion = "failure";
-  await cr(/failing npm test/);
+  await cr(/failing npm run build/);
   assert(writes.includes("pulls/7/reviews"));
   release.conclusion = "cancelled";
   await cr(/cancellations/);

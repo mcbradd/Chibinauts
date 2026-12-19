@@ -31,24 +31,39 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: node --test tests/unit/contributions.test.ts
-      - run: node scripts/contributions.ts
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      # Merges dispatch their own release. A green PR with outstanding CRs
-      # republishes trusted main only. A main Release cannot trigger this step.
-      - name: Publish current main after a successful PR pass without a merge
+      # Only the trusted main release can supply the Pages archive. PRs never publish.
+      - name: Refresh community credit after deployment
         if: >-
-          always() && github.event_name == 'workflow_run' &&
+          github.event_name == 'workflow_run' &&
           github.event.workflow_run.path == '.github/workflows/pages.yml' &&
-          github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'main' &&
+          (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
           github.event.workflow_run.conclusion == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          RELEASE_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ "$current" == "$(git rev-parse HEAD)" ]]; then
-            gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          [[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]] || exit 0
+          gh run download "$RELEASE_ID" -n github-pages -D "$RUNNER_TEMP/pages"
+          mkdir dist
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C dist
+          node scripts/report.ts
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$RELEASE_SHA" ]] || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f report
+          tree=$(git write-tree --prefix=report/)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/live-report; then
+            git fetch --depth=1 origin refs/heads/live-report
+            parent=(-p FETCH_HEAD)
           fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Verified GTFM_Party $RELEASE_SHA")
+          gh auth setup-git
+          git push origin "$commit:refs/heads/live-report"
+      - run: node scripts/contributions.ts
+        env:
+          GH_TOKEN: ${{ github.token }}

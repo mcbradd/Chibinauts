@@ -31,9 +31,6 @@ jobs:
         run: node scripts/accept.ts
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm test
   publish:
     needs: validate
     runs-on: ubuntu-latest
@@ -42,7 +39,7 @@ jobs:
       pull-requests: write
       actions: write
     steps:
-      - name: Squash only the tested commit and dispatch Pages
+      - name: Squash only the validated commit and dispatch Pages
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.issue.number }}

@@ -24,7 +24,7 @@ jobs:
       - run: node scripts/studio.ts assign
         env:
           GH_TOKEN: ${{ github.token }}
-  test:
+  validate:
     if: github.repository == 'mcbradd/GTFM_Party' && github.event.issue.number == 5 && startsWith(github.event.comment.body, '/deliver ')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -39,12 +39,9 @@ jobs:
       - run: node scripts/studio.ts check
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm test
   publish:
-    needs: test
-    if: always() && (needs.test.result == 'success' || needs.test.result == 'failure')
+    needs: validate
+    if: always() && (needs.validate.result == 'success' || needs.validate.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,17 +50,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Use the tested base. A concurrent main update must reject the push.
+          # Use the validated base. A concurrent main update must reject the push.
           ref: ${{ github.sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - if: needs.test.result == 'success'
+      - if: needs.validate.result == 'success'
         run: node scripts/studio.ts publish
         env:
           GH_TOKEN: ${{ github.token }}
-      - if: failure() || needs.test.result == 'failure'
+      - if: failure() || needs.validate.result == 'failure'
         run: node scripts/studio.ts failure
         env:
           GH_TOKEN: ${{ github.token }}
