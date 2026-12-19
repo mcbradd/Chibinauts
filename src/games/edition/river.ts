@@ -687,7 +687,7 @@ export function river(
     }
     return true;
   }
-  function drop(idea: Idea, pos: Point, angle = 0) {
+  function createPropBody(idea: Idea, pos: Point, angle: number) {
     const body = world.createRigidBody(
       R.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y).setRotation(angle).setCcdEnabled(true),
     );
@@ -696,7 +696,43 @@ export function river(
       body,
     );
     configure(body, idea);
+    return body;
+  }
+  function drop(idea: Idea, pos: Point, angle = 0) {
+    const body = createPropBody(idea, pos, angle);
     props.push({ ...idea, body, heat: 0, burning: idea.flame, fuel: 4 });
+  }
+  // Prior editor actions reference this exact object. Rebuild its body on
+  // undo and preserve placement order for device labels and equal reach.
+  function removeRacePiece(item: Prop) {
+    const index = props.indexOf(item);
+    if (!staging || index < 0) return;
+    const at = item.body.translation();
+    const angle = item.body.rotation();
+    const anchor = flag;
+    const carriesFlag = flagCarrier === item;
+    const carriesParcel = parcelCarrier === item;
+    const required = requireSwitch;
+    if (carriesFlag) {
+      const spot = flagSpot(item);
+      if (routeError(spot, start, item)) return;
+      flag = spot;
+    }
+    remove(item);
+    if (!raceDevices().length) requireSwitch = false;
+    return () => {
+      item.body = createPropBody(item, at, angle);
+      props.splice(index, 0, item);
+      if (carriesFlag) {
+        flag = anchor;
+        flagCarrier = item;
+      }
+      if (carriesParcel) {
+        parcel = undefined;
+        parcelCarrier = item;
+      }
+      requireSwitch = required;
+    };
   }
   function rainHit(source: Prop, x: number) {
     const y = source.body.translation().y;
@@ -2534,6 +2570,7 @@ export function river(
     drop,
     step,
     remove,
+    removeRacePiece,
     dt: world.timestep,
     reset() {
       for (const prop of [...props]) remove(prop);

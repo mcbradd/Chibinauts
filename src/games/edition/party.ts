@@ -139,7 +139,7 @@ export async function play() {
  <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="removePiece" hidden>Remove</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -245,12 +245,14 @@ export async function play() {
       ? "The flag follows " + carrier.name + ". Everyone can finish."
       : (marker.x < from.x ? "Race left" : "Race right") + " to the flag. All six start together.";
   }
+  const removePiece = get<HTMLButtonElement>("#removePiece");
   let selected: Prop | undefined;
   const words = courseWordMenu(input, get("#pieces"), status, () => selected);
   let previousDraft = "";
   let drag: { id: number; start: Point; offset: Point } | undefined;
   function selectPiece(item: Prop) {
     selected = item;
+    removePiece.hidden = false;
     draftTarget = undefined;
     previousDraft = input.value;
     input.value = item.name;
@@ -264,6 +266,7 @@ export async function play() {
   function deselect() {
     if (selected) input.value = previousDraft;
     selected = undefined;
+    removePiece.hidden = true;
     drag = undefined;
     undo.textContent = "Undo";
   }
@@ -656,6 +659,33 @@ export async function play() {
     second.textContent = dual ? "Remove arrows" : "Add arrows";
     assign();
   };
+  removePiece.onclick = () => {
+    if (!selected || phase !== "build" || input.hidden || drag) return;
+    const item = selected;
+    const flag = scene.flagCarrier === item;
+    const parcelAttached = scene.parcelCarrier === item;
+    const required = scene.requireSwitch;
+    const restore = scene.removeRacePiece(item);
+    if (!restore) {
+      status.textContent = "The flag needs open space. Cancel and set a new finish first.";
+      return;
+    }
+    edits.push(restore);
+    deselect();
+    closeEditor();
+    pos = undefined;
+    parcelMode(false);
+    scene.refreshRaceWind();
+    remaining ||= 35;
+    status.textContent =
+      "Removed " +
+      item.name +
+      "." +
+      (flag ? " Flag stays here." : "") +
+      (parcelAttached ? " Parcel stays here." : "") +
+      (required && !scene.requireSwitch ? " Switch requirement cleared." : "") +
+      " Undo to restore.";
+  };
   undo.onclick = () => {
     if (route) {
       routeButton.click();
@@ -960,7 +990,8 @@ export async function play() {
     help.textContent =
       seat.control +
       " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race" +
-      (switchRule.hidden ? "" : " · RT switch rule");
+      (switchRule.hidden ? "" : " · RT switch rule") +
+      (selected ? " · LT remove" : "");
     if (edge[9]) {
       go.click();
       return;
@@ -976,6 +1007,10 @@ export async function play() {
       return;
     }
     if (edge.some(Boolean)) words.clear();
+    if (edge[6] && selected) {
+      removePiece.click();
+      return;
+    }
     if (edge[1]) undo.click();
     if (edge[2]) parcel.click();
     if (edge[7]) switchRule.click();
@@ -1068,6 +1103,11 @@ export async function play() {
     else advance();
   };
   window.onkeydown = (e) => {
+    if (e.key === "Delete" && selected && e.target !== input && !e.repeat && !writing) {
+      e.preventDefault();
+      removePiece.click();
+      return;
+    }
     if (phase === "build" && e.key === "Escape" && (route || aiming || selected)) {
       undo.click();
       return;
