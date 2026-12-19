@@ -112,7 +112,7 @@ export async function play() {
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
-      <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
+      <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button><button id="practice" hidden>Practice round</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="aim" hidden></div>
@@ -773,6 +773,7 @@ export async function play() {
         input.focus();
         say("Shoulders erase / space · Right stick picks a word · Start confirms · Select cancels");
       } else if (pressed[4] || pressed[5]) turns.cycle(pressed[4] ? -1 : 1);
+      else if (pressed[1] && !button("practice").hidden) button("practice").click();
       else if (pressed[3] && !button("paths").hidden) button("paths").click();
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;

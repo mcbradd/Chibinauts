@@ -18,7 +18,7 @@ type SavedRound = {
 };
 declare const __BUILD__: { sha: string };
 
-type Turn = "solo" | "build" | "pass" | "race" | "score";
+type Turn = "solo" | "build" | "pass" | "race" | "practice" | "score";
 
 export function localTurns(
   scene: ReturnType<typeof river>,
@@ -120,6 +120,8 @@ export function localTurns(
       effects.push(
         prop.hydrated ? "watered · needs room to grow" : `water to grow a ${prop.grows}`,
       );
+    if (prop.fishing) effects.push("hooks passing fish below");
+    if (prop.swimming) effects.push(prop.diving ? "dives underwater" : "swims in water");
     if (prop.noise) effects.push("wakes sleepers inside the sound waves");
     else if (prop.instrument && !prop.sleeping) effects.push("silent");
     if (prop.sleeping) {
@@ -271,9 +273,11 @@ export function localTurns(
   const scores = [0, 0];
   const recap = document.getElementById("recap")!;
   let paths: Paths = [[], []];
+  const practice = button("practice");
   const compare = button("paths");
   function showPaths(show: boolean) {
-    compare.hidden = turn !== "score" || !paths.every((path) => path.length);
+    compare.hidden =
+      (turn !== "score" && turn !== "practice") || !paths.every((path) => path.length);
     compare.setAttribute("aria-pressed", String(show && !compare.hidden));
     compare.textContent = show && !compare.hidden ? "Hide paths" : "Compare paths";
     if (turn === "score")
@@ -408,6 +412,9 @@ export function localTurns(
     if (stopped && scene.props.length) beforeResume();
     stopMotion(!stopped);
   };
+  function isAttempt(phase: Turn) {
+    return phase === "race" || phase === "practice";
+  }
   function raceGoal(pickedUp = false) {
     const target = pickedUp
       ? "Parcel collected! Reach the red flag."
@@ -423,7 +430,9 @@ export function localTurns(
   function change(phase: Turn, message: string) {
     turn = phase;
     showPaths(false);
-    if (phase !== "pass" && phase !== "score") checkpoint(false);
+    if (phase !== "pass" && phase !== "score" && phase !== "practice") checkpoint(false);
+    practice.hidden = phase !== "score";
+    mode.hidden = phase === "practice";
     document.getElementById("feedback")!.hidden = phase !== "score";
     copy.hidden = phase !== "pass" && phase !== "score";
     copy.textContent = "Copy challenge link";
@@ -432,10 +441,9 @@ export function localTurns(
     stopMotion(false);
     objective.hidden = phase === "solo";
     if (phase !== "build")
-      objective.textContent =
-        phase === "race"
-          ? raceGoal()
-          : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
+      objective.textContent = isAttempt(phase)
+        ? raceGoal()
+        : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
     remix.hidden = phase !== "score";
     recap.hidden = phase !== "score" || round !== 2;
@@ -455,8 +463,9 @@ export function localTurns(
     planned = undefined;
     inspectButton.hidden = phase !== "pass";
     inspectButton.textContent = "Inspect objects";
-    advance.hidden = phase !== "build" && phase !== "race";
-    advance.textContent = phase === "build" ? "Lock in" : "Concede";
+    advance.hidden = phase !== "build" && !isAttempt(phase);
+    advance.textContent =
+      phase === "build" ? "Lock in" : phase === "practice" ? "Back to scores" : "Concede";
     mode.textContent = phase === "solo" ? "2 players" : "Solo";
     reset.disabled = !panel.hidden;
     button("again").hidden = true;
@@ -500,6 +509,32 @@ export function localTurns(
     restore();
     protectedProps.clear();
     for (const prop of scene.props) protectedProps.add(prop);
+  }
+  function showScores() {
+    title.textContent = `P1 ${scores[0]}  ·  P2 ${scores[1]}`;
+  }
+  practice.onclick = () => {
+    if (turn !== "score") return;
+    const overlay = compare.getAttribute("aria-pressed") === "true";
+    restartAttempt();
+    change(
+      "practice",
+      "Try another solution. Reset restores the challenge. Your scores stay the same.",
+    );
+    title.textContent = `Round ${round === 1 ? 1 : reviewing + 1} · Untimed practice`;
+    showPaths(overlay);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+  function endPractice(crossed: boolean) {
+    const overlay = compare.getAttribute("aria-pressed") === "true";
+    restore();
+    change(
+      "score",
+      crossed ? "You crossed in practice! Scores unchanged." : "Practice ended. Scores unchanged.",
+    );
+    showScores();
+    showPaths(overlay);
+    practice.focus({ preventScroll: true });
   }
   function pass() {
     restartAttempt();
@@ -546,7 +581,7 @@ export function localTurns(
         ? `${reason}. Swap roles and create the next challenge.`
         : "Select a round to see its starting layout and both attempts. Use arrows or shoulder buttons to switch.",
     );
-    title.textContent = "P1 " + scores[0] + "  ·  P2 " + scores[1];
+    showScores();
     report.textContent = award;
     const attempts: HTMLElement[] = [];
     for (const seat of [maker, runner]) {
@@ -623,6 +658,7 @@ export function localTurns(
   advance.onclick = () => {
     if (turn === "build") lock();
     else if (turn === "race") finish("conceded");
+    else if (turn === "practice") endPractice(false);
   };
   function resume(saved: { first: number; rounds: SavedRound[]; reviewing: number }) {
     const entries = saved.rounds;
@@ -700,7 +736,8 @@ export function localTurns(
       trace(paths[runner], scene.hero.translation(), mark);
     },
     get comparison() {
-      return turn === "score" && compare.getAttribute("aria-pressed") === "true"
+      return (turn === "score" || turn === "practice") &&
+        compare.getAttribute("aria-pressed") === "true"
         ? paths
         : undefined;
     },
@@ -723,13 +760,13 @@ export function localTurns(
     },
     get atLimit() {
       return (
-        turn === "race" &&
+        isAttempt(turn) &&
         scene.singleCreation &&
         scene.props.some((prop) => !protectedProps.has(prop))
       );
     },
     editable(prop: Prop) {
-      return turn !== "race" || !protectedProps.has(prop);
+      return !isAttempt(turn) || !protectedProps.has(prop);
     },
     get building() {
       return turn === "build";
@@ -743,9 +780,9 @@ export function localTurns(
     },
 
     retry() {
-      if (turn === "race") {
+      if (isAttempt(turn)) {
         restartAttempt();
-        trace(paths[runner], scene.hero.translation(), "start");
+        if (turn === "race") trace(paths[runner], scene.hero.translation(), "start");
         if (scene.parcel) objective.textContent = raceGoal();
       } else scene.reset();
     },
@@ -776,6 +813,10 @@ export function localTurns(
       objective.textContent = raceGoal(true);
     },
     delivered() {
+      if (turn === "practice") {
+        endPractice(true);
+        return true;
+      }
       if (turn !== "race") return false;
       finish("crossed");
       return true;

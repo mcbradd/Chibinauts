@@ -388,6 +388,7 @@ main:has(#handoff:not([hidden])) .pad {
   gap: 10px;
   justify-content: center;
 }
+#practice,
 #paths,
 #motion {
   padding: 4px 10px;
