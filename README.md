@@ -17,6 +17,8 @@ Lock in the challenge. You go first, then your rival gets the same starting scen
 
 **Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles. The second maker can build from scratch or remix the original setup, including the route and moving objects. After both players have built, select either round to review the setup, see how it scored, copy its link or remix it in a new match. A rematch swaps who builds first.
 
+Reloading the same tab at a handoff or score screen restores the locked challenges and completed attempts when browser history is available. Active timed turns and unfinished drafts are not saved.
+
 After locking in a challenge, choose **Copy challenge link**. Anyone with the link can see your starting objects and try the setup in a fresh local match. Scores and solver drafts stay out of the link. Physics and word changes in later builds may change how older challenges play.
 
 **Played together?** [Tell us about one turn](https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md). Which creation changed the other player’s plan? Feedback is public. You choose what to include.

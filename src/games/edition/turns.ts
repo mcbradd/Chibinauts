@@ -2,6 +2,10 @@ import { challengeLink, openChallenge } from "./challenge";
 import { canCut, canTurn, outlet, type Point, type Idea, type Prop, type river } from "./river";
 
 type Outcome = "crossed" | "timed out" | "conceded";
+type SavedRound = {
+  layout: string;
+  attempts: { outcome: Outcome; words: string[] }[];
+};
 type Turn = "solo" | "build" | "pass" | "race" | "score";
 
 export function localTurns(
@@ -198,10 +202,33 @@ export function localTurns(
     restore: () => void;
     attempts: HTMLElement[];
   }[] = [];
+  // Keep only locked challenges and finished attempts in this navigation entry.
+  // A refresh must never restart a running clock or carry a private draft to a rival.
+  const savedRounds: SavedRound[] = [];
+  let recovering = false;
+  function checkpoint(save: boolean) {
+    if (recovering) return;
+    try {
+      const state = { ...history.state };
+      if (save)
+        state.partyMatch = {
+          url: location.href,
+          first: round === 1 ? maker : 1 - maker,
+          rounds: savedRounds,
+          reviewing,
+        };
+      else if (state.partyMatch) delete state.partyMatch;
+      else return;
+      history.replaceState(state, "");
+    } catch {
+      // The match can still run when the browser restricts history writes.
+    }
+  }
   let reviewing = 0;
   function review(index: number) {
     const result = rounds[index];
     reviewing = index;
+    checkpoint(true);
     link = result.link;
     restore = result.restore;
     restore();
@@ -228,6 +255,7 @@ export function localTurns(
   motion.onclick = () => stopMotion(!stopped);
   function change(phase: Turn, message: string) {
     turn = phase;
+    if (phase !== "pass" && phase !== "score") checkpoint(false);
     document.getElementById("feedback")!.hidden = phase !== "score";
     copy.hidden = phase !== "pass" && phase !== "score";
     copy.textContent = "Copy challenge link";
@@ -246,6 +274,7 @@ export function localTurns(
     remix.hidden = phase !== "score";
     recap.hidden = phase !== "score" || round !== 2;
     if (phase === "solo" || (phase === "build" && round === 1)) {
+      savedRounds.length = 0;
       rounds.length = 0;
       recap.replaceChildren();
     }
@@ -307,6 +336,7 @@ export function localTurns(
   }
   function pass() {
     restartAttempt();
+    checkpoint(true);
     change(
       "pass",
       "Tap a creation or use ← / → or the shoulder buttons to inspect. The clock starts when you begin.",
@@ -320,6 +350,7 @@ export function localTurns(
     next.focus({ preventScroll: true });
   }
   function finish(outcome: Outcome) {
+    savedRounds[round - 1].attempts.push({ outcome, words: [...creations[runner]] });
     outcomes[runner] = outcome;
     if (runner === maker) {
       runner = 1 - maker;
@@ -376,6 +407,7 @@ export function localTurns(
 
       next.textContent = `Rematch · P${maker + 1} starts`;
     } else {
+      checkpoint(true);
       detail.replaceChildren(...attempts);
       next.textContent = `Player ${runner + 1} · Build from scratch`;
       remix.textContent = `Player ${runner + 1} · Remix this challenge`;
@@ -403,21 +435,74 @@ export function localTurns(
       change("race", "Reach the flag!");
     }
   };
+  function lock() {
+    scene.hold(false);
+    link = challengeLink(scene);
+    savedRounds.push({ layout: new URL(link).hash, attempts: [] });
+    restore = scene.freeze();
+    pass();
+  }
   advance.onclick = () => {
-    if (turn === "build") {
-      scene.hold(false);
-      link = challengeLink(scene);
-      restore = scene.freeze();
-      pass();
-    } else if (turn === "race") finish("conceded");
+    if (turn === "build") lock();
+    else if (turn === "race") finish("conceded");
   };
+  function resume(saved: { first: number; rounds: SavedRound[]; reviewing: number }) {
+    const entries = saved.rounds;
+    if (
+      (saved.first !== 0 && saved.first !== 1) ||
+      !Array.isArray(entries) ||
+      ![1, 2].includes(entries.length)
+    )
+      throw Error("Invalid match");
+    maker = saved.first;
+    runner = maker;
+    for (const [index, entry] of entries.entries()) {
+      if (index) swap(false);
+      openChallenge(scene, entry.layout);
+      lock();
+      if (
+        !Array.isArray(entry.attempts) ||
+        entry.attempts.length > 2 ||
+        (index < entries.length - 1 && entry.attempts.length !== 2)
+      )
+        throw Error("Invalid attempts");
+      for (const { outcome, words } of entry.attempts) {
+        if (
+          !["crossed", "conceded", "timed out"].includes(outcome) ||
+          !Array.isArray(words) ||
+          words.length > 1024
+        )
+          throw Error("Invalid outcome");
+        for (const word of words) {
+          if (typeof word !== "string" || word.length > 64) throw Error("Invalid phrase");
+          creations[runner].add(word);
+        }
+        finish(outcome);
+      }
+    }
+    if (rounds.length === 2 && saved.reviewing === 0) review(0);
+  }
   if (!new URLSearchParams(location.search).has("solo")) {
+    const saved = history.state?.partyMatch;
+    recovering = saved?.url === location.href;
     mode.click();
-    if (location.hash.startsWith("#challenge=")) {
+    if (recovering) {
+      try {
+        resume(saved);
+        recovering = false;
+        checkpoint(true);
+      } catch {
+        recovering = false;
+        round = 1;
+        maker = 0;
+        scores.fill(0);
+        build();
+        clear("Could not restore the previous match. Start a new challenge.");
+      }
+    } else if (location.hash.startsWith("#challenge=")) {
       try {
         openChallenge(scene, location.hash);
-        advance.disabled = false;
-        advance.click();
+        lock();
         title.textContent = "Shared challenge · Player 1 starts";
       } catch {
         build();
