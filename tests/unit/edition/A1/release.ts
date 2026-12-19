@@ -56,7 +56,7 @@ test("trusted checks keep the exact event, action pins, cache and deployment cha
     "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
   ]);
   for (const [id, jobs] of Object.entries({
-    pages: 2,
+    pages: 1,
     studio: 3,
     boards: 1,
     contributions: 1,
@@ -71,19 +71,55 @@ test("trusted checks keep the exact event, action pins, cache and deployment cha
   const release = workflow("pages");
   assert.match(release, /^name: Release\n/);
   assert.match(release, /Release PR \{0\} base \{1\}.*pull_request\.base\.sha.*Release \{0\}/);
-  assert.match(release, /workflow_dispatch:[\s\S]*queue: max/);
-  assert.match(release, /test:\n[\s\S]*npm ci[\s\S]*- run: npm test\n[\s\S]*upload-pages-artifact/);
-  assert.match(release, /deploy:[\s\S]*needs: test[\s\S]*deploy-pages@/);
-  assert.match(release, /verify:[\s\S]*needs: deploy[\s\S]*download-artifact@[\s\S]*npm run live/);
-  assert.match(release, /report\.ts[\s\S]*audit\.ts[\s\S]*publish-report:\n +needs: verify/);
+  assert.match(release, /push:\n +branches: \[main\]\n +pull_request:\n +branches: \[main\]/);
+  assert.match(
+    release,
+    /workflow_dispatch:[\s\S]*cancel-in-progress: \$\{\{ github.event_name == 'pull_request' \}\}/,
+  );
+  assert.match(
+    release,
+    /build:\n +if: github.event_name != 'pull_request' \|\| !github.event.pull_request.draft[\s\S]*npm ci [^\n]*\n +- run: npm run build/,
+  );
+  assert.match(
+    release,
+    /upload-pages-artifact@[^\n]*\n +if: github.ref == 'refs\/heads\/main'[\s\S]*path: dist/,
+  );
+  assert.match(
+    release,
+    /deploy:\n +if: github.ref == 'refs\/heads\/main'\n +needs: build[\s\S]*pages: write[\s\S]*deploy-pages@/,
+  );
+  assert.match(
+    release,
+    /Confirm public revision[\s\S]*build\.json\?[\s\S]*--arg sha "\$GITHUB_SHA" '\.sha == \$sha'[\s\S]*exit 1/,
+  );
   const steward = workflow("contributions");
   assert.ok(steward.includes("github.event.workflow_run.path == '.github/workflows/pages.yml'"));
-  assert.ok(steward.includes("github.event.workflow_run.event == 'pull_request'"));
+  assert.ok(
+    steward.includes("github.event.workflow_run.head_repository.full_name == github.repository"),
+  );
+  assert.ok(steward.includes("github.event.workflow_run.head_branch == 'main'"));
+  assert.ok(
+    steward.includes(
+      "github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'",
+    ),
+  );
+  assert.ok(steward.includes("github.event.workflow_run.conclusion == 'success'"));
   assert.match(steward, /Release, Community studio, Community boards, Live drift audit/);
   assert.match(steward, /cron: '2-59\/5 /);
-  assert.ok(steward.includes('if [[ "$current" == "$(git rev-parse HEAD)" ]]'));
+  assert.ok(steward.includes('[[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]] || exit 0'));
+  assert.match(
+    steward,
+    /gh run download "\$RELEASE_ID" -n github-pages[\s\S]*node scripts\/report\.ts[\s\S]*commits\/main[\s\S]*git push origin "\$commit:refs\/heads\/live-report"/,
+  );
+  assert.match(
+    workflow("audit"),
+    /workflow_dispatch:[\s\S]*manifest\.json\?ref=live-report[\s\S]*node scripts\/audit\.ts/,
+  );
   const studio = workflow("studio");
-  assert.match(studio, /npm test[\s\S]*publish:\n +needs: test/);
+  assert.match(
+    studio,
+    /validate:[\s\S]*node scripts\/studio\.ts check[\s\S]*publish:\n +needs: validate[\s\S]*if: needs.validate.result == 'success'\n +run: node scripts\/studio\.ts publish/,
+  );
   assert.ok(studio.includes("ref: ${{ github.sha }}"));
   assert.ok(read("scripts/studio.ts").includes('git("push", "origin", "HEAD:refs/heads/main")'));
 });

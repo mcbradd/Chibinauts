@@ -40,7 +40,7 @@ test("Edition handoff | the isolated production codec interoperates with Node at
   probes.C6.expired.mark = "Millwater";
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("./");
+  await page.goto("./?classic");
   await expect(page.locator("body")).toHaveAttribute("data-scene", "ready");
   expect(new URL(page.url()).pathname).toBe("/GTFM_Party/");
   expect(await page.evaluate(() => "EditionContractProbe" in window)).toBe(false);

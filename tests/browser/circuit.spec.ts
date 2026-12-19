@@ -9,7 +9,7 @@ for (const mode of ["Solo", "Watch"]) {
       window.setInterval = ((fn: TimerHandler, ms: number, ...args: unknown[]) =>
         original(fn, ms === 100 ? 4 : ms, ...args)) as typeof window.setInterval;
     });
-    await page.goto("./");
+    await page.goto("./?classic");
     if (info.project.name === "phone") {
       await expect(page.locator("#rotate")).toBeVisible();
       await page.setViewportSize({ width: 640, height: 360 });
@@ -26,7 +26,7 @@ for (const mode of ["Solo", "Watch"]) {
 }
 test("maker rejects an adjacent exit and survives rotation", async ({ page }, info) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto("./");
+  await page.goto("./?classic");
   await page.locator("#solo").click();
   await expect(page.locator("body")).toHaveAttribute("data-phase", "build");
   const rect = await page.locator("#course").boundingBox();
@@ -51,7 +51,7 @@ test("maker rejects an adjacent exit and survives rotation", async ({ page }, in
 });
 test("holding right can finish and input releases for the next phase", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto("./");
+  await page.goto("./?classic");
   await page.locator("#solo").click();
   await page.waitForSelector('body[data-phase="build"]');
   const box = await page.locator("#course").boundingBox();
@@ -66,7 +66,7 @@ test("holding right can finish and input releases for the next phase", async ({ 
 });
 test("rules teach the maker risk and return to title", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto("./");
+  await page.goto("./?classic");
   await page.getByRole("button", { name: "How to play" }).click();
   await expect(page.locator("#lobby")).toContainText("+1");
   await expect(page.locator("#lobby")).toContainText("−1");

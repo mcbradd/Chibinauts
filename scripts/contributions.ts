@@ -341,9 +341,7 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
     const failed = checks.find((j) => j.conclusion === "failure");
     if (
       failed?.steps.some(
-        (s) =>
-          s.conclusion === "failure" &&
-          /npm run build|Confirm public revision/.test(s.name),
+        (s) => s.conclusion === "failure" && /npm run build|Confirm public revision/.test(s.name),
       )
     ) {
       await change(
@@ -368,8 +366,7 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
   const [changes, score, collection] = await Promise.all(
     ["CHANGELOG.md", "HIGH_SCORE.md", "README.md"].map(report),
   );
-  for (const doc of [changes, score, collection])
-    if (!doc.includes(`/commit/${main})`)) return; // Credit publication may still be queued.
+  for (const doc of [changes, score, collection]) if (!doc.includes(`/commit/${main})`)) return; // Credit publication may still be queued.
   log(
     "Verified [Release](" +
       latest.html_url +

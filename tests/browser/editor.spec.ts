@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("builds a course with typed words and touch shortcuts", async ({ page }, info) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto("./");
+  await page.goto("./?classic");
   await page.getByRole("button", { name: "Solo", exact: true }).click();
   const editor = page.locator("#editor");
   const course = page.locator("#course");

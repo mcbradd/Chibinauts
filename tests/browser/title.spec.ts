@@ -7,7 +7,7 @@ test("renders the released scene and toggles audio", async ({ page, request }, i
   const build = JSON.parse(readFileSync("dist/build.json", "utf8"));
   const query = `?release=${encodeURIComponent(build.time)}`;
   expect(await (await request.get(`build.json${query}`)).json()).toEqual(build);
-  await page.goto(`./${query}`);
+  await page.goto(`./${query}&classic`);
   await expect(page.locator("body")).toHaveAttribute("data-scene", "ready");
   await expect(page).toHaveTitle("GTFM_Party");
   await expect(page.locator("header span")).toHaveText("GTFM_Party • PREVIEW");
@@ -62,7 +62,7 @@ for (const [locale, timezoneId] of [
     test("build time follows the viewer's local timezone", async ({ page }, info) => {
       const build = JSON.parse(readFileSync("dist/build.json", "utf8"));
       await page.setViewportSize({ width: 667, height: 375 });
-      await page.goto(`./?release=${encodeURIComponent(build.time)}`);
+      await page.goto(`./?classic&release=${encodeURIComponent(build.time)}`);
       const expected = new Intl.DateTimeFormat(locale, {
         timeZone: timezoneId,
         dateStyle: "short",
