@@ -3,6 +3,7 @@ import { canTurn, describe, type river } from "./river";
 type Scene = ReturnType<typeof river>;
 const prefix = "#challenge=1.";
 const delivery = "#challenge=2.";
+const moving = "#challenge=3.";
 
 // Only transport the maker's public phrases and starting poses. Rebuild bodies from
 // this build's dictionary, never deserialize an external physics snapshot.
@@ -29,18 +30,20 @@ export function challengeLink(scene: Scene) {
       !!p.hydrated,
     ];
   });
+  const carrier = scene.parcelCarrier;
+  const parcel = scene.parcel;
   const data = [
     start.x,
     start.y,
     scene.flag.x,
     scene.flag.y,
-    ...(scene.parcel ? [scene.parcel.x, scene.parcel.y] : []),
+    ...(carrier ? [scene.props.indexOf(carrier)] : parcel ? [parcel.x, parcel.y] : []),
     ...objects,
   ];
   return (
     location.origin +
     location.pathname +
-    (scene.parcel ? delivery : prefix) +
+    (carrier ? moving : parcel ? delivery : prefix) +
     encodeURIComponent(JSON.stringify(data))
   );
 }
@@ -53,22 +56,22 @@ function number(value: unknown, min: number, max: number): number {
   return value;
 }
 export function openChallenge(scene: Scene, hash: string) {
-  const hasParcel = hash.startsWith(delivery);
-  check((hasParcel || hash.startsWith(prefix)) && hash.length <= 8192);
-  const data: unknown = JSON.parse(
-    decodeURIComponent(hash.slice((hasParcel ? delivery : prefix).length)),
-  );
+  const version = [prefix, delivery, moving].find((v) => hash.startsWith(v));
+  check(version && hash.length <= 8192);
+  const data: unknown = JSON.parse(decodeURIComponent(hash.slice(version.length)));
   check(Array.isArray(data));
   const [sx, sy, fx, fy, ...objects] = data;
-  const parcel = hasParcel
-    ? { x: number(objects.shift(), 20, 980), y: number(objects.shift(), 28, 296) }
-    : undefined;
+  const carrier = version === moving ? number(objects.shift(), 0, 11) : undefined;
+  const parcel =
+    version === delivery
+      ? { x: number(objects.shift(), 20, 980), y: number(objects.shift(), 28, 296) }
+      : undefined;
   check(objects.length >= 1 && objects.length <= 12);
   const start = { x: number(sx, 16, 984), y: number(sy, 28, 296) };
   const flag = { x: number(fx, 16, 984), y: number(fy, 72, 296) };
   check(!scene.routeError(start) && !scene.routeError(flag, start));
   scene.setRoute(start, flag);
-  scene.setParcel(parcel);
+  if (carrier !== undefined) check(Number.isInteger(carrier) && carrier < objects.length);
   const grips: [number, number, number][] = [];
   for (const row of objects) {
     check(Array.isArray(row) && row.length === 14);
@@ -101,6 +104,7 @@ export function openChallenge(scene: Scene, hash: string) {
       grips.push([scene.props.length - 1, cargo, number(length, 10, 500)]);
     }
   }
+  scene.setParcel(parcel, carrier === undefined ? undefined : scene.props[carrier]);
   scene.syncPositions();
   for (const [source, cargo, length] of grips) {
     check(scene.restoreGrip(scene.props[source], scene.props[cargo], length));

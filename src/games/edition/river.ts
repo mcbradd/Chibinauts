@@ -119,6 +119,22 @@ export function river(
   let start = initialStart,
     flag = initialFlag;
   let parcel: Point | undefined;
+  let parcelCarrier: Prop | undefined;
+  function parcelSpot(carrier: Prop) {
+    const { x, y } = carrier.body.translation();
+    const angle = carrier.body.rotation();
+    const height =
+      carrier.noun === "ball"
+        ? carrier.h
+        : Math.abs(Math.sin(angle)) * carrier.w + Math.abs(Math.cos(angle)) * carrier.h;
+    return {
+      x: Math.max(20, Math.min(980, x)),
+      y: Math.max(28, Math.min(296, y - height / 2 - 26)),
+    };
+  }
+  function pickup() {
+    return parcelCarrier ? parcelSpot(parcelCarrier) : parcel;
+  }
   let collected = false;
   function home() {
     hero.setTranslation(start, true);
@@ -197,6 +213,10 @@ export function river(
     carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
+    if (prop === parcelCarrier) {
+      parcel = parcelSpot(prop);
+      parcelCarrier = undefined;
+    }
     release(prop);
     props.splice(props.indexOf(prop), 1);
     world.removeRigidBody(prop.body);
@@ -762,8 +782,9 @@ export function river(
       home();
       return "splash";
     }
-    if (parcel && !collected) {
-      if (Math.abs(x - parcel.x) < 30 && Math.abs(y - parcel.y) < 38) {
+    const goal = pickup();
+    if (goal && !collected) {
+      if (Math.abs(x - goal.x) < 30 && Math.abs(y - goal.y) < 38) {
         collected = true;
         return "collected";
       }
@@ -777,6 +798,7 @@ export function river(
   }
   function freeze() {
     const state = { grace, launchCooldown, won, start, flag, parcel, collected };
+    const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
     const bytes = world.takeSnapshot();
     const layout = props.map(({ body, ...idea }) => ({
       handle: body.handle,
@@ -793,6 +815,7 @@ export function river(
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
       ({ grace, launchCooldown, won, start, flag, parcel, collected } = state);
+      parcelCarrier = props[carrierIndex];
     };
   }
   return {
@@ -831,13 +854,21 @@ export function river(
     pursuit,
     routeError,
     get parcel() {
-      return parcel;
+      return pickup();
+    },
+    get parcelCarrier() {
+      return parcelCarrier;
+    },
+    parcelSpot,
+    carrierAt(at: Point) {
+      return props.findLast((p) => p.body.collider(0).containsPoint(at));
     },
     get collected() {
       return collected;
     },
-    setParcel(at?: Point) {
-      parcel = at;
+    setParcel(at?: Point, carrier?: Prop) {
+      parcelCarrier = carrier;
+      parcel = carrier ? undefined : at;
       collected = false;
     },
     rainDistance(source: Prop, x: number) {
@@ -866,6 +897,7 @@ export function river(
       for (const prop of [...props]) remove(prop);
       start = initialStart;
       parcel = undefined;
+      parcelCarrier = undefined;
       collected = false;
       flag = initialFlag;
       home();

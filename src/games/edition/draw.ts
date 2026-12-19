@@ -1320,8 +1320,12 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
-    if (scene.parcel && !scene.collected) parcel(scene.parcel, time);
-    if (route?.parcel && pos) parcel(pos, time);
+    const target = scene.parcel;
+    if (target && !scene.collected) parcel(target, time);
+    if (route?.parcel && pos) {
+      const carrier = scene.carrierAt(pos);
+      parcel(carrier ? scene.parcelSpot(carrier) : pos, time);
+    }
     if (route && !route.parcel) {
       const first = route.start;
       if (first) courier(first, first.x < 500 ? 1 : -1, time, false);
@@ -1333,7 +1337,7 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       return;
     }
-    if (scene.parcel && !scene.collected) c.globalAlpha = 0.45;
+    if (target && !scene.collected) c.globalAlpha = 0.45;
     flag(scene.flag, time);
     c.globalAlpha = 1;
     const vx = scene.hero.linvel().x;

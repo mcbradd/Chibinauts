@@ -344,7 +344,9 @@ export async function play() {
       scene.setParcel();
       return clearDraft("Parcel removed. Both players can head straight for the flag.");
     }
-    clearDraft("Place the gold parcel. Both players must collect it before reaching the flag.");
+    clearDraft(
+      "Tap a creation to carry the parcel, or place it in open space. Both players must collect it.",
+    );
     route = { parcel: true };
   };
   button("route").onclick = () => {
@@ -488,10 +490,13 @@ export async function play() {
   };
   function interact(at: Point) {
     if (route?.parcel) {
-      if (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296)
+      const carrier = scene.carrierAt(at);
+      if (!carrier && (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296))
         return say("Place the parcel above ground and inside the scene.");
       recordEdit();
-      scene.setParcel(at);
+      scene.setParcel(at, carrier);
+      if (carrier)
+        return clearDraft(`The ${carrier.name} carries the parcel. Catch it before the flag.`);
       return clearDraft(
         "Both players must touch the parcel before the flag. Add a creation or lock in.",
       );

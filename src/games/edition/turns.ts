@@ -82,6 +82,7 @@ export function localTurns(
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
+    if (prop === scene.parcelCarrier) effects.push("carries the parcel");
     const tilt = Math.round((prop.body.rotation() * 180) / Math.PI);
     if (tilt && prop.noun !== "ball")
       effects.push(`${Math.abs(tilt)}° ${tilt < 0 ? "counterclockwise" : "clockwise"}`);
@@ -379,9 +380,11 @@ export function localTurns(
     );
     title.textContent = "Pass the keyboard";
     report.textContent = "Player " + (runner + 1) + (runner === maker ? " · Maker" : " · Rival");
-    detail.textContent = scene.parcel
-      ? "Touch the gold parcel, then reach the red flag in 20 seconds."
-      : "Reach the flag in 20 seconds. You can add your own creations.";
+    detail.textContent = scene.parcelCarrier
+      ? `Catch the parcel above the ${scene.parcelCarrier.name}, then reach the flag in 20 seconds.`
+      : scene.parcel
+        ? "Touch the gold parcel, then reach the red flag in 20 seconds."
+        : "Reach the flag in 20 seconds. You can add your own creations.";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
