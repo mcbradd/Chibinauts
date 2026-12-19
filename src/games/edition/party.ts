@@ -1,4 +1,5 @@
 import R from "@dimforge/rapier2d-deterministic-compat";
+import { courseWordMenu } from "./courseWordMenu";
 import { controller, gamepads } from "./controller";
 import { courseNames, coursePiece } from "./words";
 import { raceScores } from "../../core/raceScores";
@@ -109,7 +110,7 @@ export async function play() {
  <div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div>
  <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
- <nav><input maxlength="64" list="pieces" aria-label="Course piece" value="tiny crate"><datalist id="pieces">${pieces.map((p) => "<option>" + p + "</option>").join("")}</datalist>
+ <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
  <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
@@ -135,6 +136,7 @@ export async function play() {
   let writing = false,
     cursor: Point | undefined;
   function closeEditor() {
+    words.clear();
     makerPad.close();
     writing = false;
     cursor = undefined;
@@ -215,6 +217,7 @@ export async function play() {
       : (marker.x < from.x ? "Race left" : "Race right") + " to the flag. All six start together.";
   }
   let selected: Prop | undefined;
+  const words = courseWordMenu(input, get("#pieces"), status, () => selected);
   let previousDraft = "";
   let drag: { id: number; start: Point; offset: Point } | undefined;
   function selectPiece(item: Prop) {
@@ -465,18 +468,34 @@ export async function play() {
     if (aiming) parcelMode(false);
     if (writing) closeEditor();
     input.select();
+    words.show();
   };
   input.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === "Escape" && words.open) {
+      e.preventDefault();
+      e.stopPropagation();
+      words.clear();
+      return;
+    }
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      if (!words.open) words.show();
+      if (words.cycle(e.key === "ArrowUp" ? -1 : 1)) e.preventDefault();
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
+      words.choose();
+      if (!piece()) {
+        words.explain(true);
+        return;
+      }
       input.blur();
       if (selected) {
         place(selected.body.translation());
         return;
       }
-      status.textContent = piece()
-        ? "Click the course to place " + input.value + "."
-        : "Try an apple, a spring deck or a boardwalk. Choose a suggestion as you type.";
+      status.textContent = "Click the course to place " + input.value + ".";
     }
   };
   const locate = (event: PointerEvent | MouseEvent) => {
@@ -569,9 +588,12 @@ export async function play() {
     const idea = fits(pos);
     if (!idea) {
       const surface = piece();
-      status.textContent = !surface
-        ? "Try a boardwalk, soccer ball, apple or fan. Add tiny, bouncy or edible."
-        : surface.w > 550
+      if (!surface) {
+        words.explain(seats[maker].pad < 0);
+        return;
+      }
+      status.textContent =
+        surface.w > 550
           ? "Too wide for the course. Try short or tiny."
           : "Leave the start, flag and other pieces clear.";
       return;
@@ -651,7 +673,16 @@ export async function play() {
       return;
     }
     if (writing) {
+      if (edge[6] || edge[7]) words.cycle(edge[6] ? -1 : 1);
       if (edge[8] || edge[9]) {
+        if (edge[9]) {
+          words.choose();
+          if (!piece()) {
+            words.explain(false);
+            return;
+          }
+        }
+        words.clear();
         writing = false;
         makerPad.close();
         status.textContent = piece()
@@ -659,7 +690,7 @@ export async function play() {
           : "Choose a course piece or edit the word.";
       } else {
         help.textContent =
-          "Left stick + face buttons type · LB erase · RB space · Start returns to course";
+          "Stick + face type · LB erase · RB space · LT/RT match · Start accept · Back close";
         makerPad.write(pad);
       }
       return;
@@ -678,8 +709,10 @@ export async function play() {
       aim.hidden = true;
       parcelMode(false);
       input.setSelectionRange(0, input.value.length);
+      words.show();
       return;
     }
+    if (edge.some(Boolean)) words.clear();
     if (edge[1]) undo.click();
     if (edge[2]) parcel.click();
     if (edge[8]) routeButton.click();

@@ -1,0 +1,125 @@
+import { coursePiece, describe, raceSuggestions, UnknownWord } from "./words";
+import { painter } from "./draw";
+import type { Prop } from "./river";
+
+export function courseWordMenu(
+  input: HTMLInputElement,
+  list: HTMLElement,
+  status: HTMLElement,
+  target: () => Prop | undefined,
+) {
+  let active = -1;
+  const options: HTMLButtonElement[] = [];
+  function clear() {
+    active = -1;
+    options.length = 0;
+    list.replaceChildren();
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    input.removeAttribute("aria-invalid");
+  }
+  function choose() {
+    const option = options[active];
+    if (!option) return;
+    input.value = option.value;
+    input.setSelectionRange(input.value.length, input.value.length);
+    clear();
+    status.textContent = target()
+      ? "Press Enter to apply or choose a new position."
+      : "Ready to place " + input.value + ".";
+  }
+  function highlight(index: number) {
+    if (!options.length) return;
+    active = (index + options.length) % options.length;
+    options.forEach((button, i) => button.setAttribute("aria-selected", String(i === active)));
+    input.setAttribute("aria-activedescendant", options[active].id);
+  }
+  function cycle(step: number) {
+    if (!options.length) return false;
+    highlight(active === -1 && step < 0 ? options.length - 1 : active + step);
+    return true;
+  }
+  function show() {
+    clear();
+    for (const name of raceSuggestions(input.value, target())) {
+      const index = options.length;
+      const option = document.createElement("button");
+      option.id = "suggestion-" + index;
+      option.type = "button";
+      option.tabIndex = -1;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.textContent = option.value = name;
+      const idea = coursePiece(name, target());
+      if (idea) {
+        const icon = document.createElement("canvas");
+        icon.width = icon.height = 72;
+        icon.setAttribute("aria-hidden", "true");
+        painter(icon.getContext("2d")!).icon(idea);
+        option.prepend(icon);
+      }
+      option.onpointerdown = (e) => e.preventDefault();
+      option.onclick = () => {
+        highlight(index);
+        choose();
+      };
+      options.push(option);
+      list.append(option);
+    }
+    list.hidden = !options.length;
+    input.setAttribute("aria-expanded", String(!list.hidden));
+  }
+  function explain(focus: boolean) {
+    if (focus) input.focus();
+    show();
+    input.setAttribute("aria-invalid", "true");
+    try {
+      const idea = describe(input.value, target());
+      // Preserve the rest of a known phrase if one race-incompatible word can be isolated.
+      if (coursePiece(idea.word)) {
+        for (const part of input.value.matchAll(/[^,\s]+/g)) {
+          const start = part.index,
+            end = start + part[0].length;
+          if (!coursePiece(input.value.slice(0, start) + input.value.slice(end), target()))
+            continue;
+          input.setSelectionRange(start, end);
+          status.textContent =
+            "“" + part[0] + "” doesn’t work in this combination. Replace it or choose a match.";
+          return;
+        }
+      }
+      status.textContent = coursePiece(idea.word)
+        ? "These words don’t work together in the race. Try another modifier."
+        : "“" + idea.word + "” isn’t available in this race. Try a boardwalk, apple or dog.";
+    } catch (error) {
+      if (error instanceof UnknownWord) {
+        input.setSelectionRange(error.start, error.end);
+        status.textContent =
+          error.message +
+          (options.length
+            ? " Pick a match or replace the highlighted word."
+            : " Replace the highlighted word.");
+      } else status.textContent = error instanceof Error ? error.message : "Choose another word.";
+    }
+  }
+  input.addEventListener("input", () => {
+    show();
+    status.textContent = options.length
+      ? "Choose a match or keep typing."
+      : coursePiece(input.value, target())
+        ? "Ready to place " + input.value + "."
+        : "Press Enter to check this phrase.";
+  });
+  input.addEventListener("blur", clear);
+  return {
+    show,
+    clear,
+    choose,
+    cycle,
+    explain,
+    get open() {
+      return !list.hidden;
+    },
+  };
+}

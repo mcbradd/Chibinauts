@@ -148,3 +148,51 @@ nav {
     margin-bottom: 4px;
   }
 }
+
+.word-entry {
+  position: relative;
+}
+#pieces:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 3px;
+  background: #102636;
+  border: 2px solid #ffe9b6;
+  border-radius: 12px;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(75vw, 390px);
+  padding: 5px;
+}
+#pieces button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.3em 0.6em;
+  max-width: 100%;
+  box-shadow: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: #23475c;
+  color: #fff7da;
+  font-size: 0.94em;
+}
+#pieces button:hover,
+#pieces button[aria-selected="true"] {
+  color: #102636;
+  background: #ffd66a;
+}
+.word-entry input[aria-invalid="true"] {
+  outline: 3px solid #ff907d;
+}
+
+#pieces canvas {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: #fff7da;
+  flex: none;
+}

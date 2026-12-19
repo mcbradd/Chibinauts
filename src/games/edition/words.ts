@@ -720,19 +720,24 @@ export function suggestions(text: string, editing = false) {
   const first = !editing && names[0]?.startsWith(draft) ? [names[0]] : [];
   return [...new Set([...first, ...modifiers, ...names])].slice(0, 4);
 }
-function phraseSuggestions(draft: string, editing: boolean) {
+function phraseSuggestions(
+  draft: string,
+  editing: boolean,
+  names?: readonly string[],
+  allowed?: (name: string) => boolean,
+) {
   if (!draft || lookup(draft.trimEnd())) return [];
   const words = draft.split(" ");
   const options = new Set<string>();
   function offer(name: string) {
-    if (name.length <= 64 && options.size < 4) options.add(name);
+    if (name.length <= 64 && options.size < 4 && (!allowed || allowed(name))) options.add(name);
   }
   for (let i = 0; i < words.length; i++) {
     const tail = words.slice(i).join(" ");
     const prefix = draft.slice(0, draft.length - tail.length);
     if (lookup(tail)) return [...options];
     const start = tail.replaceAll("-", " ");
-    for (const key of nouns.keys()) {
+    for (const key of names ?? nouns.keys()) {
       if (key.startsWith(start)) offer(prefix + key);
       if (options.size === 4) return [...options];
     }
@@ -740,7 +745,7 @@ function phraseSuggestions(draft: string, editing: boolean) {
     if (category(token) || token === "and" || (i === 0 && ["a", "an", "the"].includes(token)))
       continue;
     if (tail.length >= 4) {
-      for (const key of nouns.keys()) {
+      for (const key of names ?? nouns.keys()) {
         if (near(tail, key)) offer(prefix + key);
       }
     }
@@ -1509,6 +1514,59 @@ export function coursePiece(text: string, selected?: Existing) {
     // Incomplete input has no preview. The maker keeps the original draft.
     return;
   }
+}
+
+// Search only race nouns before the four-result cutoff. Validate the full
+// phrase, including adjective edits, against the same resolver as placement.
+export function raceSuggestions(text: string, selected?: Existing) {
+  const draft = normalize(text);
+  const candidates = new Set<string>();
+  const add = (name: string) => {
+    if (
+      name &&
+      name.length <= 64 &&
+      candidates.size < 4 &&
+      !candidates.has(name) &&
+      coursePiece(name, selected)
+    )
+      candidates.add(name);
+  };
+  if (!draft) {
+    for (const name of selected
+      ? ["red", "tiny", "slippery", "bouncy"]
+      : ["spring deck", "light tiny crate", "playful dog", "soccer ball"])
+      add(name);
+    return [...candidates];
+  }
+  for (const sense of meanings(text, selected)) add(sense.idea.name);
+  const matches = phraseSuggestions(
+    draft,
+    !!selected,
+    courseNames,
+    (name) => !!coursePiece(name, selected),
+  );
+  for (const name of matches) if (candidates.size < 4) candidates.add(name);
+  for (const name of modifierSuggestions(draft, !!selected)) {
+    if (name.endsWith(" ")) {
+      for (const noun of ["plank", "crate", "dog", "spring deck"]) add(name + noun);
+    } else add(name);
+  }
+  if (!candidates.size && !coursePiece(text, selected)) {
+    try {
+      const idea = describe(text, selected);
+      // Offer the noun without the incompatible modifier, never apply it automatically.
+      for (let i = 0; i < idea.modifiers.length && candidates.size < 4; i++) {
+        add([...idea.modifiers.filter((_, j) => i !== j), idea.word].join(" "));
+      }
+      add(idea.word);
+      for (const noun of ["plank", "dog", "spring deck", "soccer ball"]) {
+        if (idea.modifiers.length) add([...idea.modifiers, noun].join(" "));
+      }
+    } catch {
+      // UnknownWord supplies the exact range to correct on submit.
+    }
+  }
+  return [...candidates];
 }
 
 // Separate a transferred color from the noun so e.g. painting a fox red
