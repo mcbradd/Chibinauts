@@ -246,6 +246,7 @@ export function localTurns(
     if (prop.cuts) effects.push("cuts " + materials.format(prop.cuts) + " on contact");
     else if (prop.tool) effects.push("cutting disabled");
     if (prop.fragile) effects.push("breaks on hard impact");
+    if (prop === scene.requiredCargo) effects.push("must be in your hands at the finish");
     if (prop === scene.protectedObject) effects.push("must survive until the finish");
     if (!scene.taskFinish && prop === scene.flagCarrier) effects.push("carries the red flag");
     if (prop.launchSpeed) effects.push("launches objects and the courier");
@@ -476,6 +477,7 @@ export function localTurns(
       scene.parcel ? "Collect the parcel" : "",
       scene.taskFinish && scene.flagSwitch ? taskInstruction(scene.flagSwitch) : "Reach the flag",
       scene.secondTask ? taskInstruction(scene.secondTask) : "",
+      scene.requiredCargo ? "finish holding " + scene.requiredCargo.name : "",
       scene.protectedObject ? "protect " + scene.protectedObject.name : "",
       !scene.taskFinish && scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
       !scene.taskFinish && scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
@@ -630,11 +632,14 @@ export function localTurns(
       scene.props.some((prop) => !protectedProps.has(prop))
     );
   }
-  type Rule = "protection" | "second" | "task" | "parcel" | "zone" | "limit";
+  type Rule = "carry" | "protection" | "second" | "task" | "parcel" | "zone" | "limit";
   function removeRule(rule: Rule) {
     if (turn !== "build") return;
     beforeRuleChange();
     switch (rule) {
+      case "carry":
+        scene.requiredCargo = undefined;
+        break;
       case "protection":
         scene.protectedObject = undefined;
         break;
@@ -722,6 +727,14 @@ export function localTurns(
         scene.parcelCarrier ? "Catch parcel on " + scene.parcelCarrier.word : "Collect parcel",
         "parcel",
       ]);
+    const cargo = scene.requiredCargo;
+    const haveCargo = cargo && scene.held() === cargo;
+    if (cargo)
+      goals.push([
+        haveCargo ? "done" : "active",
+        (haveCargo ? "Carrying " : "Finish holding ") + cargo.word,
+        "carry",
+      ]);
     const carrier = scene.flagCarrier;
     const finish = carrier
       ? (carrier.fixed ? "Reach flag on " : "Tag ") + carrier.word
@@ -730,7 +743,7 @@ export function localTurns(
         : "Reach red flag";
     if (!scene.taskFinish)
       goals.push(
-        scene.flagSwitch || parcelNeeded
+        scene.flagSwitch || parcelNeeded || (cargo && !haveCargo)
           ? ["pending", "Then " + finish.toLowerCase()]
           : ["active", finish],
       );
@@ -990,6 +1003,9 @@ export function localTurns(
         detail.textContent = `Keep the ${target.name} intact or retry on the same clock. ${detail.textContent}`;
       }
     }
+    if (scene.requiredCargo) {
+      detail.textContent += ` Finish holding the marked ${scene.requiredCargo.name}. Press F nearby to pick it up. Destruction forces a retry.`;
+    }
     if (scene.zoneLeft !== undefined)
       report.textContent += " · Create and edit outside the stripes";
     if (scene.singleCreation) report.textContent += " · One creation at a time";
@@ -999,6 +1015,11 @@ export function localTurns(
   const actions = new Set<string>();
   function progressReport() {
     const parts: string[] = [...actions];
+    if (scene.requiredCargo)
+      parts.push(
+        (scene.held() === scene.requiredCargo ? "Holding marked " : "Missing marked ") +
+          scene.requiredCargo.word,
+      );
     if (scene.lostObject) parts.push("Lost " + scene.lostObject);
     else if (scene.protectedObject) parts.push("Kept " + scene.protectedObject.name + " intact");
     for (const opened of [scene.firstDone, scene.unlock]) {

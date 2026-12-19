@@ -2205,7 +2205,12 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       return;
     }
-    if (scene.flagSwitch || (target && !scene.collected)) c.globalAlpha = 0.45;
+    if (
+      scene.flagSwitch ||
+      (target && !scene.collected) ||
+      (scene.requiredCargo && scene.held() !== scene.requiredCargo)
+    )
+      c.globalAlpha = 0.45;
     if (!scene.taskFinish) flag(scene.flag, time);
     c.globalAlpha = 1;
     for (const goal of [scene.flagSwitch, scene.secondTask]) {
@@ -2216,6 +2221,20 @@ export function painter(c: CanvasRenderingContext2D) {
       lockMark(overlap ? p.x + (p.x > 500 ? -42 : 42) : p.x, y);
       if (!scene.taskFinish)
         lockMark(scene.flag.x + (scene.flag.x > 925 ? -20 : 20), scene.flag.y - 36);
+    }
+    if (scene.requiredCargo) {
+      const item = scene.requiredCargo;
+      const at = item.body.translation();
+      const x = Math.max(35, Math.min(965, at.x));
+      const y = Math.max(24, at.y - item.h / 2 - (scene.pending(item) ? 40 : 14));
+      c.save();
+      const held = scene.held() === item;
+      box(x - 33, y - 12, 66, 23, ink, 6);
+      c.fillStyle = held ? "#6ffabb" : "#ffcf58";
+      c.font = "bold 12px system-ui";
+      c.textAlign = "center";
+      c.fillText(held ? "HELD" : "CARRY", x, y + 4);
+      c.restore();
     }
     if (scene.protectedObject) {
       const item = scene.protectedObject;

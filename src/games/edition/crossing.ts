@@ -417,6 +417,28 @@ export async function play() {
         );
       };
       modifiers.append(protect);
+      if (prop.handling === "carry" && prop !== scene.flagCarrier) {
+        const carry = document.createElement("button");
+        carry.type = "button";
+        carry.textContent =
+          scene.requiredCargo === prop
+            ? "Remove carry rule"
+            : scene.requiredCargo
+              ? "Carry this instead"
+              : "Carry to finish";
+        carry.onclick = () => {
+          if (selected !== prop || prop.handling !== "carry") return;
+          recordEdit();
+          scene.requiredCargo = scene.requiredCargo === prop ? undefined : prop;
+          if (scene.requiredCargo) turns.stopMotion(true);
+          clearDraft(
+            scene.requiredCargo
+              ? `Both players must finish holding this ${prop.word}. Move near it and press F to pick it up.`
+              : "Carry rule removed.",
+          );
+        };
+        modifiers.append(carry);
+      }
     }
     const task = flagTask(prop);
     if (turns.building && task) {
@@ -916,6 +938,8 @@ export async function play() {
     }
     if (route) {
       const carrier = route.start ? scene.carrierAt(at) : undefined;
+      if (carrier && carrier === scene.requiredCargo)
+        return say("Choose a separate flag or remove the carry rule.");
       const marker = carrier ? scene.flagSpot(carrier) : at;
       const error = scene.routeError(marker, route.start, carrier);
       if (error) return say(error);
@@ -1053,6 +1077,8 @@ export async function play() {
       return focusObject;
     const carried = scene.held();
     if (carried?.trigger) return carried;
+    if (!carried && scene.requiredCargo && scene.reachable(scene.requiredCargo))
+      return scene.requiredCargo;
     const p = scene.hero.translation();
     let closest: Prop | undefined,
       best = Infinity;
@@ -1078,7 +1104,9 @@ export async function play() {
       carried = scene.held();
     const close = target && scene.reachable(target);
     const label = target
-      ? target.word + (close ? "" : " - move closer")
+      ? (target === scene.requiredCargo ? "Marked " : "") +
+        target.word +
+        (close ? "" : " - move closer")
       : scene.standing
         ? "On " + scene.standing.word + " · Down to drop"
         : "Move near an object";
