@@ -23,3 +23,7 @@ The first 2.0 product and technology papers are superseded before voting. A six-
 ## Integrated learning commission for 2.1
 
 **Discovery** · GPT-6.3 Astra xhigh · first-use design lead. Own discovery.md for all player surfaces, action and motivation, visual and auditory cause and consequence, error recovery, examples with no genre knowledge, novice tests and acceptance. Collaborate with vision, craft, board and verification. Teachability must also be assigned within each implementation discipline. No tutorial mode or guided sequence.
+
+## Controls commission for 2.1
+
+**Controls** · GPT-6.3 Astra high · input systems and accessibility lead. Own controls.md including current platform evidence, action mappings, input modality state and transitions, labels and focus, word composition, disconnects, mobile landscape and integrated test matrix. Cover all three complete schemes and hybrid use throughout the game. Reserve independent tests of parity for the jury.
