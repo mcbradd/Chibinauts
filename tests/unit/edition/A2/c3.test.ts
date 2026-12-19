@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { api, boundary, digest, hostile, sample, source } from "./oracle.ts";
+import { api, boundary, control, digest, hostile, sample, source } from "./oracle.ts";
 
 boundary(
   "C3",
@@ -297,4 +297,64 @@ test("six Make edits fit, a seventh still fails with a fresh opening digest", as
   const legal = make(6);
   assert.deepEqual(await validatePacket(legal), legal);
   await assert.rejects(validatePacket(make(7)), { code: "range" });
+});
+
+function splitClaims() {
+  const p = sample("C3");
+  p.sites.push(
+    { id: "ESl", district: "S", mark: "L", service: "flag" },
+    { id: "ESw", district: "S", mark: "S", service: "Workshop" },
+  );
+  p.lanes.push({ id: 39, from: "ESl", to: "ESw", oneWay: false, steps: 1, toll: 0 });
+  const second = p.orders[5];
+  second.origin = "ESl";
+  second.endpoint = "ESw";
+  second.legs[0].lane = 39;
+  p.workshops.push({ site: "ESw", receiver: 2, winner: { family: "B", seat: 6 } });
+  Object.assign(p.receipts[5], { effect: "pending", beneficiary: null, cause: "fan-B" });
+  return { ...p, otherReceivers: [{ ...p.receiver, id: 2 }] };
+}
+control(
+  "two independent Workshops",
+  splitClaims(),
+  (p) => {
+    p.workshops.pop();
+  },
+  (p) => {
+    const bids = p.orders.filter((o) => o.claim === "A" || o.claim === "B");
+    assert.deepEqual(
+      p.workshops.map((w) => [w.site, w.winner.seat, w.winner.family]),
+      bids.map((o) => [o.endpoint, o.seat, o.claim]),
+    );
+  },
+);
+test("Workshop priority is local to each receiver, only the visited district sets the next encounter", async () => {
+  const { validatePacket } = await api();
+  const same = sample("C3");
+  assert.deepEqual(await validatePacket(same), same);
+  const two = splitClaims();
+  assert.deepEqual(await validatePacket(two), two);
+  two.workshops.reverse();
+  assert.deepEqual(await validatePacket(two), two);
+  const missing = splitClaims();
+  missing.workshops.pop();
+  missing.receipts[5] = same.receipts[5];
+  await assert.rejects(validatePacket(missing), { code: "settlement" });
+  const crossed = splitClaims();
+  crossed.receipts[5] = same.receipts[5];
+  await assert.rejects(validatePacket(crossed), { code: "settlement" });
+  const overwritten = splitClaims();
+  overwritten.pending = overwritten.workshops[1].winner;
+  overwritten.verdict.next = overwritten.pending.family;
+  await assert.rejects(validatePacket(overwritten), { code: "settlement" });
+  const repeated = splitClaims();
+  repeated.workshops[1].winner = repeated.workshops[0].winner;
+  await assert.rejects(validatePacket(repeated), { code: "settlement" });
+  const noContact = splitClaims();
+  noContact.otherReceivers[0].contact = false;
+  await assert.rejects(validatePacket(noContact), { code: "receiver" });
+  const shared = splitClaims();
+  shared.workshops[1].receiver = 1;
+  await assert.rejects(validatePacket(shared), { code: "receiver" });
+  assert.deepEqual(await validatePacket(splitClaims()), splitClaims());
 });

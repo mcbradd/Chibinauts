@@ -6,7 +6,7 @@
       "source": "synthetic A2",
       "terms": "fixture only"
     },
-    "evidence": 2,
+    "evidence": 3,
     "fileManifest": "30a522c79da03112d1008041ec99a596b3a83c42d05a6c0bd7d8ad1b3a652f4a",
     "packet": "C1.v1",
     "pages": [
@@ -215,7 +215,7 @@
         "visible": "supports rider"
       }
     ],
-    "evidence": 2,
+    "evidence": 3,
     "exclusions": ["blocked head"],
     "form": 9,
     "hulls": [
@@ -435,7 +435,7 @@
       "seat": 3
     },
     "contest": 4,
-    "evidence": 2,
+    "evidence": 3,
     "lanes": [
       {
         "from": "EMa",
@@ -663,6 +663,7 @@
       }
     ],
     "originalStarts": ["EMa", "EFb", "ETw", "ESb", "EYw", "EBb"],
+    "otherReceivers": [],
     "packet": "C3.v1",
     "pending": {
       "family": "A",
@@ -811,46 +812,55 @@
     "seal": [3, 4, 5, 6, 1, 2],
     "sites": [
       {
+        "district": "C",
         "id": "ECa",
         "mark": "G",
         "service": "none"
       },
       {
+        "district": "F",
         "id": "EFa",
         "mark": "G",
         "service": "none"
       },
       {
+        "district": "T",
         "id": "ETp",
         "mark": "L",
         "service": "Dispatch"
       },
       {
+        "district": "S",
         "id": "ESa",
         "mark": "G",
         "service": "none"
       },
       {
+        "district": "M",
         "id": "EMa",
         "mark": "G",
         "service": "none"
       },
       {
+        "district": "M",
         "id": "EMl",
         "mark": "L",
         "service": "flag"
       },
       {
+        "district": "M",
         "id": "EMw",
         "mark": "S",
         "service": "Workshop"
       },
       {
+        "district": "M",
         "id": "EMs",
         "mark": "S",
         "service": "Switch"
       },
       {
+        "district": "M",
         "id": "EMd",
         "mark": "G",
         "service": "Depot"
@@ -869,7 +879,17 @@
       "value": 65
     },
     "votes": [4, 2, 2],
-    "winner": "G"
+    "winner": "G",
+    "workshops": [
+      {
+        "receiver": 1,
+        "site": "EMw",
+        "winner": {
+          "family": "A",
+          "seat": 5
+        }
+      }
+    ]
   },
   "C4": {
     "attacks": [1, 2, 3, 4],
@@ -1009,7 +1029,7 @@
         "slot": 8
       }
     },
-    "evidence": 2,
+    "evidence": 3,
     "kind": "transfer",
     "marks": [1, 2, 3, 4],
     "packet": "C4.v1",
@@ -1167,7 +1187,7 @@
     ],
     "cursor": 119,
     "displacement": 6000,
-    "evidence": 2,
+    "evidence": 3,
     "incident": 21,
     "kind": "stop",
     "lastGrant": 146,
@@ -1308,6 +1328,41 @@
   },
   "C6": {
     "atlas": {
+      "actions": [
+        {
+          "condition": "only on winning priority, next visit",
+          "forecast": "B if awarded",
+          "generation": 3,
+          "goal": "Load the pan on the next visit",
+          "kind": "Workshop",
+          "offer": "pan B",
+          "site": "M.w",
+          "target": 22,
+          "threat": "Earlier claim can win"
+        },
+        {
+          "condition": "only on winning priority, when high",
+          "forecast": "Glove Bench if awarded",
+          "generation": 5,
+          "goal": "Change the Water chute",
+          "kind": "Set",
+          "offer": "Set Glove Bench",
+          "site": "M.s",
+          "target": 23,
+          "threat": "Earlier claim can win"
+        },
+        {
+          "condition": "only on winning priority, when high",
+          "forecast": "Cured Steps if awarded",
+          "generation": 5,
+          "goal": "Keep the Water chute",
+          "kind": "Keep",
+          "offer": "Keep Cured Steps",
+          "site": "M.s",
+          "target": 24,
+          "threat": "Earlier claim can win"
+        }
+      ],
       "board": "The Hanging Line",
       "free": ["B.s", "M.s"],
       "lanes": [
@@ -1349,9 +1404,15 @@
           "name": "Axle Room",
           "service": "Workshop"
         }
-      ]
+      ],
+      "words": {
+        "expiry": "{arrival} · {mark} · {claim}",
+        "flag": "Automatic flag",
+        "none": "No claim",
+        "timeout": "Timeout · {origin} → {arrival} · {price} Fare · {mark} · {claim}"
+      }
     },
-    "atlasDigest": "7e56bf86cc0fc39d1dd735c3793bf0e1c4cfbb525f1a912a2e881adeab45b4ef",
+    "atlasDigest": "0c04f77630d7c32190cc5951ca478bbbe82e4336743d9ad24ba24f4a85aad166",
     "controls": {
       "ack": 899,
       "action": "send",
@@ -1380,7 +1441,7 @@
       "release": 897,
       "sends": 1
     },
-    "evidence": 2,
+    "evidence": 3,
     "exit": {
       "applied": false,
       "close": 90,
@@ -1543,7 +1604,7 @@
     }
   },
   "bell": {
-    "evidence": 2,
+    "evidence": 3,
     "kind": "bell",
     "packet": "C4.v1",
     "result": {
@@ -1668,7 +1729,7 @@
       "sequence": 8,
       "timingEpoch": 4
     },
-    "evidence": 2,
+    "evidence": 3,
     "kind": "command",
     "packet": "C4.v1"
   },
@@ -1678,7 +1739,7 @@
     "debit": 1,
     "editable": false,
     "epoch": 7,
-    "evidence": 2,
+    "evidence": 3,
     "fare": 1,
     "generation": 8,
     "ingress": 45599,
@@ -1708,7 +1769,7 @@
     "cpu": [2, 4, 5, 6],
     "debits": 0,
     "epoch": 7,
-    "evidence": 2,
+    "evidence": 3,
     "fares": 4,
     "host": 3,
     "humans": [1, 3, 5],
@@ -1743,7 +1804,7 @@
     "tick": 0
   },
   "snapshot": {
-    "evidence": 2,
+    "evidence": 3,
     "frame": {
       "ack": 24,
       "bindings": [[1, 4], [2, 5], [3, 6], [4, 7], [5, 8], [6, 9]],

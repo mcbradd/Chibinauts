@@ -343,6 +343,8 @@ test("tagged intents preserve their own data, and no intent can impersonate a di
       to: { ...target, slot: 3 },
       fromSocket: 2,
       toSocket: 3,
+      fromRevision: 4,
+      toRevision: 9,
     },
     { kind: "settings", rounds: 2, board: 1 },
     { kind: "lock", request: 12, revision: 3, quoteDigest: "a".repeat(64) },
@@ -387,7 +389,7 @@ test("all 24 Three Shells trials survive delivery permutations, dual lows and ma
   for (const [i, take] of takes.entries()) {
     const record = {
       packet: "C4.v1",
-      evidence: 2,
+      evidence: 3,
       kind: "bell",
       take,
       result: m.expected.bell.trials[i],
@@ -694,4 +696,94 @@ test("the support reference names a contest, slot and generation independently o
   p.warning.support[0] = p.warning.display.support[0] = p.frame.supports[0][0] = 17;
   for (const event of p.ledger.observed) event[2] = 17;
   assert.deepEqual(await validatePacket(p), p);
+});
+
+function joinStamp() {
+  const v = sample("command");
+  const from = { ref: { contest: 1, slot: 2, generation: 7 }, socket: 2, revision: 4 };
+  const to = { ref: { contest: 1, slot: 3, generation: 7 }, socket: 3, revision: 9 };
+  const intent = {
+    kind: "stamp",
+    action: "join",
+    request: 5,
+    from: from.ref,
+    to: to.ref,
+    fromSocket: from.socket,
+    toSocket: to.socket,
+    fromRevision: from.revision,
+    toRevision: to.revision,
+  };
+  return {
+    packet: { ...v, command: { ...v.command, intent } },
+    targets: structuredClone({ from, to }),
+  };
+}
+control(
+  "Join revision pair",
+  joinStamp(),
+  (v) => {
+    v.packet.command.intent.toRevision++;
+  },
+  (v) => {
+    const { fromRevision, toRevision } = v.packet.command.intent;
+    assert.deepEqual([fromRevision, toRevision], [v.targets.from.revision, v.targets.to.revision]);
+  },
+);
+test("the old unversioned Join is hostile even if slots, generations and sockets still match", async () => {
+  const { encodePacket } = await api();
+  const { packet } = joinStamp();
+  const { fromRevision, toRevision, ...old } = packet.command.intent;
+  for (const intent of [old, { ...old, fromRevision }, { ...old, toRevision }]) {
+    await assert.rejects(encodePacket({ ...packet, command: { ...packet.command, intent } }), {
+      code: "shape",
+    });
+  }
+});
+test("Join binds two distinct current endpoints and their independent revisions", async () => {
+  const { encodePacket, decodePacket, verifyJoin } = await api();
+  const { packet, targets } = joinStamp();
+  const raw = await encodePacket(packet);
+  assert.deepEqual(await verifyJoin(await decodePacket(raw), targets), packet);
+  for (const side of ["from", "to"] as const) {
+    const field = side === "from" ? "fromRevision" : "toRevision";
+    for (const bad of [0, 2 ** 32]) {
+      const v = structuredClone(packet);
+      v.command.intent[field] = bad;
+      await assert.rejects(encodePacket(v), { code: "range" });
+    }
+    for (const n of [1, 0xffffffff, targets[side].revision + 1]) {
+      const v = structuredClone(packet);
+      v.command.intent[field] = n;
+      const updated = structuredClone(targets);
+      updated[side].revision = n;
+      const bytes = await encodePacket(v);
+      assert.notDeepEqual(bytes, raw);
+      assert.deepEqual(await decodePacket(bytes), v);
+      await assert.rejects(verifyJoin(packet, updated), { code: "receipt" });
+      await assert.rejects(verifyJoin(v, targets), { code: "receipt" });
+      assert.deepEqual(await verifyJoin(v, updated), v);
+    }
+    for (const key of ["generation", "slot", "contest", "socket"] as const) {
+      const stale = structuredClone(targets);
+      if (key === "socket") stale[side].socket++;
+      else stale[side].ref[key]++;
+      await assert.rejects(verifyJoin(packet, stale), { code: "receipt" });
+    }
+  }
+  assert.deepEqual(await verifyJoin(packet, targets), packet);
+});
+test("concurrent receiver and emitter cannot read two live generations for one slot", async () => {
+  const { encodePacket, decodePacket, migratePacket } = await api();
+  const p = sample("C4");
+  for (const slot of [9, 10, 8, 9]) {
+    p.event.receiver.slot = slot;
+    for (const s of p.signals) s.receiver.slot = slot;
+    const bytes = Buffer.from(JSON.stringify(p));
+    if (slot === p.event.emitter.entity.slot) {
+      assert.notEqual(p.event.receiver.generation, p.event.emitter.entity.generation);
+      await assert.rejects(encodePacket(p), { code: "cause" });
+      await assert.rejects(decodePacket(bytes), { code: "cause" });
+      await assert.rejects(migratePacket(p, p.packet), { code: "cause" });
+    } else assert.deepEqual(await decodePacket(await encodePacket(p)), p);
+  }
 });

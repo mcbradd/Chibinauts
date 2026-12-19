@@ -233,24 +233,26 @@ test("reader rejects ambiguous or out-of-bounds encodings before accepting a pac
 });
 
 control(
-  "revision 2 evidence",
+  "revision 3 evidence",
   manifest,
   (m) => {
     m.revision = 1;
   },
   (m) => {
-    assert.equal(m.revision, 2, "old evidence cannot be installed as the current inventory");
-    for (const v of Object.values(vectors)) assert.equal(v.evidence, 2);
+    assert.equal(m.revision, 3, "old evidence cannot be installed as the current inventory");
+    for (const v of Object.values(vectors)) assert.equal(v.evidence, 3);
     assert.equal(digest(JSON.stringify(m)), manifestDigest);
   },
 );
 test("changing evidence reopens every consumer and refuses the previous inventory", async () => {
   const { affectedPackets, verifyManifest } = await api();
-  const old = { ...manifest, revision: 1 };
-  assert.deepEqual(affectedPackets(old, manifest), ["C1", "C2", "C3", "C4", "C5", "C6"]);
-  await assert.rejects(verifyManifest(old, { inputs, vectors }, digest(JSON.stringify(old))), {
-    code: "manifest",
-  });
+  for (const revision of [1, 2, 4]) {
+    const old = { ...manifest, revision };
+    assert.deepEqual(affectedPackets(old, manifest), ["C1", "C2", "C3", "C4", "C5", "C6"]);
+    await assert.rejects(verifyManifest(old, { inputs, vectors }, digest(JSON.stringify(old))), {
+      code: "manifest",
+    });
+  }
 });
 test("a locally rehashed sample still has to match the independent consumer and authority observations", async () => {
   const { verifyManifest } = await api();
@@ -307,4 +309,166 @@ test("a locally rehashed sample still has to match the independent consumer and 
       { code: "manifest" },
     );
   }
+});
+
+type Witnesses = typeof vectors;
+// Reissue every local digest after a semantic change. Even a candidate that
+// passes isolated validation still has to agree with its independent source.
+function correspondence(name: string, change: (v: Witnesses) => void) {
+  test(`revision 3 source agreement | ${name}`, async () => {
+    const { validatePacket, verifyManifest } = await api();
+    const changed = structuredClone(vectors);
+    change(changed);
+    const next = structuredClone(manifest);
+    for (const row of next.packets.flatMap((p) => p.fixtures)) {
+      const key = row.name as keyof Witnesses;
+      const value = changed[key];
+      const bytes = JSON.stringify(value);
+      if (row.sha256 === digest(bytes)) continue;
+      assert.deepEqual(await validatePacket(value), value);
+      row.sha256 = digest(bytes);
+      row.bytes = Buffer.byteLength(bytes);
+    }
+    const refreshed = digest(JSON.stringify(next));
+    assert.notEqual(refreshed, manifestDigest);
+    await assert.rejects(verifyManifest(next, { inputs, vectors: changed }, refreshed), {
+      code: "manifest",
+    });
+  });
+}
+function reissue(v: Witnesses) {
+  const c = v.C1;
+  const { credit, fileManifest, refs, registry, sample } = c;
+  c.content = digest(JSON.stringify({ credit, fileManifest, refs, registry, sample }));
+  c.receipt = digest(JSON.stringify([c.content, c.release]));
+  v.save.content = c.content;
+  v.C3.opening.content = c.content;
+  v.C3.openingDigest = digest(JSON.stringify(v.C3.opening));
+}
+correspondence("PressEditor swap relabelled foil", (v) => {
+  v.C1.sample.kind = "foil";
+  reissue(v);
+});
+correspondence("new comparison with a matching local proof", (v) => {
+  const s = v.C1.sample;
+  s.comparison += "|other";
+  s.proof = digest(s.comparison);
+  reissue(v);
+});
+correspondence("rechecked eligibility withdrawn", (v) => {
+  v.C1.sample.eligible = false;
+  reissue(v);
+});
+for (const field of ["sense", "form", "massG"] as const)
+  correspondence(`different Lexicographer base ${field}`, (v) => {
+    v.C2[field]++;
+  });
+correspondence("changed base material", (v) => {
+  v.C2.material = "paper";
+});
+correspondence("channel change makes incidental contact audible", (v) => {
+  v.C2.signals[10].channel = "other material";
+  v.C2.attacks.push(11);
+});
+correspondence("an extra starting Fare surviving through return", (v) => {
+  const seat = v.C3.orders[0];
+  seat.fares++;
+  seat.after++;
+  v.C3.verdict.fares[0]++;
+});
+correspondence("a different origin and landing for Hold", (v) => {
+  v.C3.orders[0].origin = v.C3.orders[0].endpoint = "EMa";
+});
+
+correspondence("missing second low at tick 145", (v) => {
+  const p = v.C4;
+  p.signals.splice(1, 1);
+  p.attacks.splice(1, 1);
+  p.marks.splice(1, 1);
+});
+correspondence("different owner of a scored strike", (v) => {
+  v.C4.event.owner = 6;
+});
+correspondence("rewritten transfer across the complete causal chain", (v) => {
+  const p = v.C4;
+  p.event.parents[0].transfer = p.requiredParents[0] = 84;
+  for (const s of p.signals) s.contributors[0] = 84;
+});
+correspondence("an altered pitch", (v) => {
+  v.C4.signals[1].pitch = "high";
+});
+correspondence("missing carried load", (v) => {
+  v.C4.deck.attached.pop();
+  v.C4.deck.attachments.pop();
+});
+correspondence("later release and recovery", (v) => {
+  const deck = v.C4.deck;
+  deck.releaseTick++;
+  deck.missedFrame++;
+  deck.recoveredAt++;
+});
+correspondence("altered Motion header", (v) => {
+  v.command.command.sequence++;
+});
+correspondence("different acknowledged frame", (v) => {
+  v.snapshot.frame.ack++;
+});
+correspondence("different Bell trial", (v) => {
+  v.bell.take.name = v.bell.result.name = "invented trial";
+});
+correspondence("unpaid guest admission", (v) => {
+  v.C5.requests[1].final = "refused";
+  v.C5.requests[1].delta = 0;
+});
+correspondence("different vote on the quoted route", (v) => {
+  v.lock.mark = "Leaf";
+});
+correspondence("alternate host despite the same registration", (v) => {
+  v.save.host = 1;
+});
+correspondence("different successor branch", (v) => {
+  v.save.branch++;
+});
+correspondence("different pending request throughout all settlements", (v) => {
+  for (const r of v.C6.outcomes) r.request++;
+});
+correspondence("different focus", (v) => {
+  v.C6.view.focus = "Review";
+});
+correspondence("an alternate contingency under a rewritten local survey", (v) => {
+  const p = v.C6;
+  p.atlas.actions[0].forecast = p.view.forecast = "A guaranteed";
+  p.atlasDigest = digest(JSON.stringify(p.atlas));
+});
+test("re-signing local readings admits request permutation and optional prose without changing the producer facts", async () => {
+  const { verifyManifest } = await api();
+  const changed = structuredClone(vectors);
+  changed.C5.requests.reverse();
+  changed.C6.view.optionalProse = true;
+  const next = structuredClone(manifest);
+  for (const f of next.packets.flatMap((p) => p.fixtures)) {
+    const bytes = JSON.stringify(changed[f.name as keyof Witnesses]);
+    f.sha256 = digest(bytes);
+    f.bytes = Buffer.byteLength(bytes);
+  }
+  const result = await verifyManifest(
+    next,
+    { inputs, vectors: changed },
+    digest(JSON.stringify(next)),
+  );
+  assert.deepEqual(
+    result,
+    members.map(({ id, consumer, value }) => ({ id, consumer, value })),
+  );
+});
+
+correspondence("different authorizing actor", (v) => {
+  v.C4.bindingSeat = v.C4.event.parents[0].actor = 5;
+});
+correspondence("different warning incident", (v) => {
+  v.snapshot.warning.incident = v.snapshot.warning.display.incident = 86;
+});
+correspondence("different shared landing price", (v) => {
+  const l = v.lock;
+  l.fare = l.debit = l.reserved = l.balance = 2;
 });

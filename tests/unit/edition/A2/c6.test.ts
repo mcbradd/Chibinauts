@@ -365,3 +365,142 @@ test("the published alarm admits S itself and requires thirty usable ticks plus 
   e.fresh++;
   await assert.rejects(validatePacket(p), { code: "focus" });
 });
+
+function switchVisit(index: number) {
+  const p = sample("C6");
+  const a = p.atlas.actions[index];
+  for (const q of [p.quote, p.travelOnly]) {
+    q.route = p.fallback.route.slice();
+    q.arrival = p.fallback.arrival;
+    q.addedSteps = q.priceFare = 0;
+    q.after = q.before;
+  }
+  Object.assign(p.quote, {
+    target: a.target,
+    generation: a.generation,
+    offer: a.offer,
+    condition: a.condition,
+  });
+  Object.assign(p.view, {
+    forecast: a.forecast,
+    goal: a.goal,
+    threat: a.threat,
+    scrollKey: a.site,
+  });
+  for (const c of [p.controls.presented, p.controls.actual]) {
+    c.target = a.target;
+    c.price = 0;
+  }
+  p.outcomes[1].reserved = p.outcomes[2].delta = 0;
+  return p;
+}
+control(
+  "authorized Switch action",
+  switchVisit(1),
+  (p) => {
+    p.quote.offer = "pan B";
+  },
+  (p) => {
+    const action = p.atlas.actions.find(
+      (a) => a.site === p.quote.route.at(-1) && a.offer === p.quote.offer,
+    );
+    assert(action);
+    assert.equal(action.forecast, p.view.forecast);
+    assert.equal(action.condition, p.quote.condition);
+    assert.equal(action.kind, "Set");
+  },
+);
+test("the same survey supports a Workshop and two distinct Switch actions, never a crossed offer", async () => {
+  const { verifyDecision, encodePacket } = await api();
+  for (const p of [sample("C6"), switchVisit(1), switchVisit(2)]) {
+    assert.deepEqual(await verifyDecision(p, atlasDigest), p);
+    const other = p.atlas.actions[p.quote.offer === "pan B" ? 1 : 0];
+    const mirrored = structuredClone(p);
+    Object.assign(mirrored.quote, {
+      target: other.target,
+      offer: other.offer,
+      condition: other.condition,
+      generation: other.generation,
+    });
+    Object.assign(mirrored.view, {
+      forecast: other.forecast,
+      goal: other.goal,
+      threat: other.threat,
+    });
+    mirrored.controls.presented.target = mirrored.controls.actual.target = other.target;
+    await assert.rejects(verifyDecision(mirrored, atlasDigest), { code: "quote" });
+    const terms = [
+      { offer: other.offer },
+      { condition: "unconditional" },
+      { generation: p.quote.generation + 1 },
+    ];
+    for (const change of terms) {
+      const changed = { ...p, quote: { ...p.quote, ...change } };
+      await assert.rejects(verifyDecision(changed, atlasDigest), { code: "quote" });
+      await assert.rejects(encodePacket(changed), { code: "quote" });
+    }
+    for (const change of [
+      { forecast: "A guaranteed" },
+      { goal: "Unlimited Fares" },
+      { threat: "No competition" },
+    ]) {
+      await assert.rejects(verifyDecision({ ...p, view: { ...p.view, ...change } }, atlasDigest), {
+        code: "quote",
+      });
+    }
+    assert.deepEqual(await verifyDecision(p, atlasDigest), p);
+  }
+});
+test("the full timeout and shorter expiry each disclose exactly the checked movement", async () => {
+  const { verifyDecision, decodePacket } = await api();
+  const p = sample("C6");
+  const { timeout } = p.view;
+  assert.equal(timeout, source("A2.C6.Layout").input.view.timeout);
+  assert.deepEqual(await verifyDecision(p, atlasDigest), p);
+  const misplaced = timeout.replace("Split Hammer → Twin Pipes", "Twin Pipes → Split Hammer");
+  for (const changed of [
+    timeout.replace("0 Fare", "2 Fare"),
+    misplaced,
+    p.expired.public,
+    timeout.replace("0 Fare · ", ""),
+    timeout.replace("Split Hammer → ", ""),
+    `${timeout} · 1 Fare`,
+  ]) {
+    const v = structuredClone(p);
+    v.view.timeout = changed;
+    await assert.rejects(verifyDecision(v, atlasDigest), { code: "fallback" });
+    await assert.rejects(decodePacket(Buffer.from(JSON.stringify(v))), { code: "fallback" });
+  }
+  p.expired.public += " · 2 Fare";
+  await assert.rejects(verifyDecision(p, atlasDigest), { code: "fallback" });
+  p.expired.public = sample("C6").expired.public;
+  assert.deepEqual(await verifyDecision(p, atlasDigest), p);
+});
+test("a different published locale may reorder complete labels, without dropping their facts", async () => {
+  const { verifyDecision } = await api();
+  const p = sample("C6");
+  p.atlas.words.timeout = "Fin du temps · {price} Fare · {origin} → {arrival} · {claim} · {mark}";
+  p.atlas.words.expiry = "{claim} · {mark} · {arrival}";
+  p.view.timeout = "Fin du temps · 0 Fare · Split Hammer → Twin Pipes · No claim · Sail";
+  p.expired.public = "No claim · Sail · Twin Pipes";
+  p.atlasDigest = digest(JSON.stringify(p.atlas));
+  assert.deepEqual(await verifyDecision(p, p.atlasDigest), p);
+  await assert.rejects(verifyDecision(p, atlasDigest), { code: "authority" });
+  p.atlas.words.timeout = p.atlas.words.timeout.replace("{price}", "2");
+  p.atlasDigest = digest(JSON.stringify(p.atlas));
+  p.view.timeout = p.view.timeout.replace("0 Fare", "2 Fare");
+  await assert.rejects(verifyDecision(p, p.atlasDigest), { code: "fallback" });
+});
+
+test("a reissued survey must still resolve an unambiguous service for each action", async () => {
+  const { verifyDecision } = await api();
+  for (const alter of ["wrong service", "ambiguous action", "missing site"]) {
+    const p = sample("C6");
+    const a = p.atlas.actions[0];
+    if (alter === "wrong service") a.kind = "Set";
+    else if (alter === "ambiguous action") p.atlas.actions.push({ ...a, condition: "always" });
+    else a.site = "unlisted";
+    p.atlasDigest = digest(JSON.stringify(p.atlas));
+    await assert.rejects(verifyDecision(p, p.atlasDigest), { code: "quote" });
+  }
+});

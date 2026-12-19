@@ -8,7 +8,7 @@
         {
           "bytes": 2740,
           "name": "C1",
-          "sha256": "1f184ee7428de3030d4f9ab4ee6ecca098ecfade4b90926be4a5efcc5c16cd0d"
+          "sha256": "2662931a60fa1817f93118dd373274b439ae3bf92130d958510afe33ea283374"
         }
       ],
       "members": [
@@ -62,7 +62,7 @@
         {
           "bytes": 3426,
           "name": "C2",
-          "sha256": "2e1dd73f8fbf6121d3903bba29a0e230f1c804c5ce06ef0397791e72c9dbe685"
+          "sha256": "bdd7e021a885db8e9be957c28710e59630653d042a1e1df21dcc8330c94676fd"
         }
       ],
       "members": [
@@ -179,9 +179,9 @@
     {
       "fixtures": [
         {
-          "bytes": 5146,
+          "bytes": 5376,
           "name": "C3",
-          "sha256": "d14e5c37eb8c71c208c66ac2b9d0bfc3eb4cbbd46936a428443167fdd902b81a"
+          "sha256": "9f01e6f22d5abae9354b3866d7140857e2ee0f34e49ba6455149a7fc352312f8"
         }
       ],
       "members": [
@@ -259,22 +259,22 @@
         {
           "bytes": 2985,
           "name": "C4",
-          "sha256": "cce85be5d9aa76bf77dfb9733fec0ceb1cf9afe33b2b1e264167fc6ed7fe35b8"
+          "sha256": "9f87b204449be6f69af5bb5302deb80e590b65ad00a2b4b13aaf89c6e8198ba5"
         },
         {
           "bytes": 1304,
           "name": "bell",
-          "sha256": "99d05241984f43b0c96ab3aad80a50788cf2aae27192bee0bab4f0bb2901f90f"
+          "sha256": "42ceabba7fdc9e627f180a4363532b18f27fe4fcd6c0eb44d8083a098b72f280"
         },
         {
           "bytes": 317,
           "name": "command",
-          "sha256": "61a65a17ebc6ff95c02d33e72c49b68c3764b44f60fede467b8a00c42cdd8b59"
+          "sha256": "e081bc1c63f62537187e7b013d306539c129ca394a82c0fbe1b460e093c5e8be"
         },
         {
           "bytes": 1742,
           "name": "snapshot",
-          "sha256": "9bc9657369e97d82bdeff41b1a17d0732fa933c8dd95636b18c0a6ebe31ec1d6"
+          "sha256": "9d5512b36e6c50f61bce22d820594d0d9239b4db21f3588758403d4c600f2b1b"
         }
       ],
       "members": [
@@ -486,17 +486,17 @@
         {
           "bytes": 2501,
           "name": "C5",
-          "sha256": "ea029a4837e29b3de5dbd1f03551a3aa061f8952b877a7509a316ffb415cc149"
+          "sha256": "44d9b43d7494ceff04a7aa0c0246ff4e7722e1b9330af20d84524127f33f0db5"
         },
         {
           "bytes": 366,
           "name": "lock",
-          "sha256": "42b3465956a87a6ef208783e6ad2f3b14b6a727acb8cf09c908d6b9b45413326"
+          "sha256": "0f0bfdbe5808b5399574a938750f3db24a544916902dc6b3c9a107910493be06"
         },
         {
           "bytes": 800,
           "name": "save",
-          "sha256": "39822c831b67ce36fa4a16643c7f3cfc98582f5056430b25c9e627a0b95cf9ca"
+          "sha256": "b8cad9eefda7e9ed23ee64c93860f0a706379ecda7f16ba64f0014e3dfa99402"
         }
       ],
       "members": [
@@ -657,9 +657,9 @@
     {
       "fixtures": [
         {
-          "bytes": 3431,
+          "bytes": 4310,
           "name": "C6",
-          "sha256": "148e37f5af3422663a0fd9bc146051b173fa009f553c1b1eeebea846c758d379"
+          "sha256": "0344fd5789c0f2e75bd72425f9dd39b23e1c827412f9cc895562eae325d38957"
         }
       ],
       "members": [
@@ -873,7 +873,7 @@
     }
   ],
   "proposals": "0aadce869351648e51b8026e0ebd4e824bd390c235c46456347340d1171830a5",
-  "revision": 2,
+  "revision": 3,
   "sourcePack": "4ad4099bf73978fe6578cae6a53aedd0951d1bfbf3cd4f8faf6173f2ae41ee50",
   "timing": "83c30cdeb948c7083d87f138e61d195ddcbfd7b3e0950b18c5315a495c56c371"
 }

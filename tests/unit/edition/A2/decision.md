@@ -178,3 +178,84 @@ Exercise new evidence with separate planted adverse readings. Version or
 import errors alone earn no disproof. Compare the accepted synthetic
 sources even after recomputing local fixture checksums. Retain the original
 controls, full suite, browser scope and independent review gates above.
+
+## Revision 3 review and acceptance
+
+For F01.r2 retain both rejected readers, including `1ac9fb5` on branch 002.
+Advance the manifest and each of the eleven evidence records to revision 3.
+The 47 independent producers retain their v1 tags and exact original bytes.
+Refuse missing, prior and future evidence at the packet, migration and
+inventory boundaries. Reopen all six families on revision change. Recheck
+trusted manifest, survey and save digests independently.
+
+### Correspondence checklist
+
+Check all 47 individual source paths, bytes, input digests, projections,
+owners, refusal counts and consumers. On top of those readings check the
+following shared observations, even if a replacement inventory rehashes
+every affected witness. Compare only the indicated shared facts. Separate
+exercises retain their own rosters, clocks, identities and local details.
+
+- **C1** carries PressEditor's original reservation, slug, kind, replacement,
+  rechecked proof and eligibility. Integrator's deterministic draws and
+  Librarian's reservation history are independent registry exercises.
+  Opening and save use the current release content.
+- **C2** carries Lexicographer's base physical facts, ordered operations,
+  omit-one readings, signals, attacks, visible and muted marks. Director
+  and Spark agree on their audible sequence. ArtTools, Matter, Session,
+  Mix and Layout retain independent bench, material, attribution, repeat
+  and public-credit readings.
+- **C3** joins Habitat's trip, arrival and verdict to Atlas's ledger,
+  including Hold origins, Fares, legs, offers, prior effects and receipts.
+  Receiver's scoring check remains independent. Survey and Cartographer
+  supply branch and floor examples with their own routes.
+- **C4** carries Session's bound command, receipt and retry, causal event,
+  parent identities, signals, sound and visible marks, deck attachment
+  roles and recovery. The **command** motion case uses the same header,
+  with its own intent. **snapshot** carries Mechanic's frame and ledger.
+  Its warning uses the corresponding incident, separate from Safety's
+  lead and closure exercise. **bell** is one of the shared Matter, Mission
+  and Dispatch-B trials. Compare all 24 input and result pairs. Spark and
+  Director share 40 effects and the direction source pack. Mix, Layout,
+  Rooms, Wire and Animator supply separate audio, support, recovery,
+  timing and pose readings.
+- **C5** compares Rooms and Wire timing, custody, identity, disposition
+  and debits by request and seat. Request order can vary. **lock** uses
+  Decisions' paid route, price and vote and C6 Decisions' preview.
+  **save** uses Session's registration, branch, controller allocation
+  and partial restart, with its own epoch and balance. Vault, Safety,
+  Animator, Spark and Conductor supply separate journey, emergency,
+  motion, archive and restoration exercises.
+- **C6** carries Layout's required view, quote, travel-only alternative,
+  forecast, timeout and request through settlement. Optional prose is
+  local. Decisions, Hands, Session, Rooms, Vault, Conductor, Scribe and
+  Lens retain their own direct input, edge, custody, recovery, switching
+  and expiry examples. Synthetic timing earns no device qualification.
+
+### Additional falsifiers
+
+- Board 335 and 354 and technology 108 key priority by district Workshop.
+  Distinguish two valid offers to one Workshop from two independent wins.
+  Bind each winning bid to its own measured receiver, and keep only the
+  visited district's new override in the current verdict.
+- Technology 47–48 and 134 require two independent endpoint revisions.
+  The previous positive Join in the tagged-intent test lacked both. Keep
+  that exact input as an adverse case, add both positive u32 revisions
+  to the valid command and compare each live endpoint via
+  `verifyJoin(packet, { from, to })`. Each side carries ref, socket and
+  revision. Concurrent references to one slot must agree on generation.
+  A historical refusal may still report a changed current generation.
+- Board 55–57, 160–183 and 423 and production 76, 78 and 90–91 require
+  action and condition to match the actual destination. In the signed
+  slice a Workshop accepts the pan and the Water Switch controls the
+  chute to T.b or C.w. Check presentation against the survey's action
+  and complete ordered locale templates. Preserve the shorter expiry
+  label. Test plausible wrong costs, reversed movement, wrong service,
+  unconditional forecasts, missing fields and valid alternate wording.
+
+Run the retained reader on equivalent revision 2 inputs with neighbors
+and restores. Record narrow behavioral failures independently of newer
+field or version refusals. Plant and reverse failures for new evidence.
+Then rerun focused controls, type checks, the full suite and preview
+interoperability from the production descendant. Keep public consumption
+pending its own release and deployment verification.

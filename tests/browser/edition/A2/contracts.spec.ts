@@ -54,11 +54,14 @@ test("Edition handoff | the isolated production codec interoperates with Node at
       const superseded: string[] = [];
       for (const [id, text] of Object.entries(records)) {
         const fromNode = await codec.decodePacket(new TextEncoder().encode(text));
-        try {
-          await codec.migratePacket({ ...fromNode, evidence: 1 }, fromNode.packet);
-        } catch (error) {
-          superseded.push((error as { code: string }).code);
-        }
+        for (const evidence of [undefined, 1, 2, 4])
+          try {
+            const obsolete: Record<string, unknown> = { ...fromNode, evidence };
+            if (evidence === undefined) delete obsolete.evidence;
+            await codec.migratePacket(obsolete, fromNode.packet);
+          } catch (error) {
+            superseded.push((error as { code: string }).code);
+          }
         reads[id] = new TextDecoder("utf-8", { fatal: true }).decode(
           await codec.encodePacket(fromNode),
         );
@@ -79,7 +82,7 @@ test("Edition handoff | the isolated production codec interoperates with Node at
       attacks: [probes.C1, probes.C2, probes.C3, probes.C4, probes.C5, probes.C6],
     },
   );
-  expect(decoded.superseded).toEqual(Object.values(vectors).map(() => "version"));
+  expect(decoded.superseded).toEqual(Array(4 * Object.keys(vectors).length).fill("version"));
   expect(decoded.denied).toEqual([
     "comparison",
     "recipe",

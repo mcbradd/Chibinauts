@@ -16,10 +16,10 @@ const manifest: Omit<typeof inventory, "packets"> & {
 } = inventory;
 
 export { manifest, vectors };
-export const manifestDigest = "3e4eb693c27cf505a5408460a0e137824ffaae11480fe803bf1bae45676942dc";
+export const manifestDigest = "a6f6aee8d5fbf55088234f2c388664c630f52927aee2f12a5a25c4e7e2b4b2d3";
 // Independent, sorted reference digests. A record cannot authorize itself.
-export const saveDigest = "39822c831b67ce36fa4a16643c7f3cfc98582f5056430b25c9e627a0b95cf9ca";
-export const atlasDigest = "7e56bf86cc0fc39d1dd735c3793bf0e1c4cfbb525f1a912a2e881adeab45b4ef";
+export const saveDigest = "b8cad9eefda7e9ed23ee64c93860f0a706379ecda7f16ba64f0014e3dfa99402";
+export const atlasDigest = "0c04f77630d7c32190cc5951ca478bbbe82e4336743d9ad24ba24f4a85aad166";
 export const digest = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
 export const api = () => import("../../../../src/games/edition/contracts/index.ts");
 export type Example = keyof typeof vectors;
@@ -95,8 +95,8 @@ export function boundary<K extends Example>(
       v,
     );
     const { evidence, ...prior } = v;
-    assert.equal(evidence, 2);
-    for (const obsolete of [prior, { ...prior, evidence: 1 }]) {
+    assert.equal(evidence, 3);
+    for (const obsolete of [prior, ...[1, 2, 4].map((evidence) => ({ ...prior, evidence }))]) {
       await assert.rejects(encodePacket(obsolete), { code: "version" });
       await assert.rejects(decodePacket(Buffer.from(JSON.stringify(obsolete))), {
         code: "version",
