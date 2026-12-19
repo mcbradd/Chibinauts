@@ -10,6 +10,11 @@ export { describe };
 export function audibleAt(source: Idea, from: Point, to: Point) {
   return source.noise > 0 && Math.hypot(from.x - to.x, from.y - to.y) <= source.noise;
 }
+// Lifting bodies keep their chosen tilt. Hang the rope from the lower edge below the center.
+export function ropeOffset(carrier: Prop) {
+  const angle = carrier.body.rotation();
+  return Math.min(carrier.h / Math.abs(Math.cos(angle)), carrier.w / Math.abs(Math.sin(angle))) / 2;
+}
 export function canTurn(idea: Idea) {
   return !!(
     idea.kitchen === "chef" ||
@@ -157,7 +162,7 @@ export function river(
     // Only reach through open air directly under the feet.
     const hit = world.castRay(
       new R.Ray(position, { x: 0, y: 1 }),
-      carrier.h / 2 + 52,
+      ropeOffset(carrier) + 52,
       true,
       undefined,
       undefined,
@@ -179,8 +184,11 @@ export function river(
   function attach(carrier: Prop, cargo: Prop, length: number) {
     const body = carrier.body,
       target = cargo.body;
+    const offset = ropeOffset(carrier);
+    const angle = body.rotation();
+    const anchor = { x: offset * Math.sin(angle), y: offset * Math.cos(angle) };
     const joint = world.createImpulseJoint(
-      R.JointData.rope(length, { x: 0, y: carrier.h / 2 }, { x: 0, y: 0 }),
+      R.JointData.rope(length, anchor, { x: 0, y: 0 }),
       body,
       target,
       true,
@@ -811,7 +819,7 @@ export function river(
         !carrier.lift ||
         !canLift(carrier, cargo) ||
         props.some((p) => p.grip?.cargo === cargo.body.handle) ||
-        Math.hypot(a.x - b.x, a.y + carrier.h / 2 - b.y) > length + 5
+        Math.hypot(a.x - b.x, a.y + ropeOffset(carrier) - b.y) > length + 5
       )
         return false;
       attach(carrier, cargo, length);

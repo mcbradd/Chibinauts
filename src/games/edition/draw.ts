@@ -1,4 +1,14 @@
-import { outlet, bank, gap, type Idea, type Point, type Prop, type river, water } from "./river";
+import {
+  ropeOffset,
+  outlet,
+  bank,
+  gap,
+  type Idea,
+  type Point,
+  type Prop,
+  type river,
+  water,
+} from "./river";
 
 export function painter(c: CanvasRenderingContext2D) {
   function box(x: number, y: number, w: number, h: number, color: string | CanvasPattern, r = 0) {
@@ -1162,7 +1172,7 @@ export function painter(c: CanvasRenderingContext2D) {
       c.lineCap = "round";
       for (const side of [-1, 1]) {
         c.beginPath();
-        c.moveTo(a.x + side * 7, a.y + carrier.h / 2 - 5);
+        c.moveTo(a.x + side * 7, a.y + ropeOffset(carrier) - 5);
         c.lineTo(b.x + side * 4, b.y);
         c.lineWidth = 6;
         c.strokeStyle = ink;
