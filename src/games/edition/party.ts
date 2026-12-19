@@ -131,7 +131,7 @@ export async function play() {
  <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -170,7 +170,6 @@ export async function play() {
       card,
       i,
       score: 0,
-      delta: 0,
       finish: null as number | null,
       control: "",
       pad: -1,
@@ -365,7 +364,14 @@ export async function play() {
       ? "Each runner must start or stop any device with E, Enter or gamepad X before finishing."
       : "Switches are optional again.";
   };
+  function placing(i: number) {
+    const finish = seats[i].finish;
+    if (finish === null) return "";
+    const rank = 1 + seats.filter((s) => s.finish !== null && s.finish < finish).length;
+    return "#" + rank + " " + (finish * scene.dt).toFixed(3) + "s";
+  }
   function hud() {
+    if (phase === "result") return;
     const devices = scene.raceDevices();
     switchRule.hidden = phase !== "build" || !devices.length || seats[maker].control === "CPU";
     if (!switchRule.hidden) {
@@ -429,18 +435,13 @@ export async function play() {
             : riding
               ? control + " · Riding"
               : control;
-      const { finish, delta } = seats[i];
-      const rank =
-        1 + seats.filter((s) => s.finish !== null && finish !== null && s.finish < finish).length;
+      const { finish } = seats[i];
       const state =
-        (finish !== null
-          ? "#" + rank + " " + (finish * scene.dt).toFixed(3) + "s"
-          : phase === "result"
-            ? "Missed"
-            : seats[i].offline
-              ? "Reconnect · Start"
-              : [grab, prompt].filter(Boolean).join(" / ")) +
-        (phase === "result" ? " / " + (delta > 0 ? "+" : "") + delta : "");
+        finish !== null
+          ? placing(i)
+          : seats[i].offline
+            ? "Reconnect · Start"
+            : [grab, prompt].filter(Boolean).join(" / ");
       const task =
         (scene.requireSwitch || scene.parcel) && phase !== "build" && finish === null
           ? scene.requireSwitch && !scene.racers[i].switched
@@ -467,8 +468,13 @@ export async function play() {
   const manual = get<HTMLInputElement>("#manualCourse");
   let cpuBriefing = "";
   let rematches = 0;
-  // Keep only the six opening layouts. The scored world stays untouched while browsing.
-  const layouts: string[] = [];
+  // Store each opening layout with the results awarded on that course.
+  let opening = "";
+  const rounds: {
+    url: string;
+    maker: number;
+    results: { place: string; missed: string; delta: number }[];
+  }[] = [];
   const review = get("#review"),
     courseName = get("#courseName");
   const prior = get<HTMLButtonElement>("#prior"),
@@ -477,15 +483,24 @@ export async function play() {
   let viewed = 0;
   let display: ReturnType<typeof river> | undefined;
   function showCourse(index: number) {
-    viewed = (index + layouts.length) % layouts.length;
+    viewed = (index + rounds.length) % rounds.length;
+    const round = rounds[viewed];
+    const finished = round.results.filter((r) => r.place).length;
+    clock.textContent = finished + "/6 finished";
+    seats.forEach(({ card, score }, i) => {
+      const { place, missed, delta } = round.results[i];
+      const earned = (delta > 0 ? "+" : "") + delta;
+      const outcome = place || "Missed " + missed;
+      card.innerHTML = `P${i + 1}${i === round.maker ? " ★" : ""} · ${score} total<small>${outcome} / ${earned}</small>`;
+    });
     manual.hidden = true;
     copy.textContent = "Copy course";
     review.hidden = false;
-    prior.hidden = later.hidden = layouts.length === 1;
+    prior.hidden = later.hidden = rounds.length === 1;
     display?.dispose();
     display = river();
     display.lineUp();
-    if (!openRace(display, new URL(layouts[viewed]).hash)) {
+    if (!openRace(display, new URL(rounds[viewed].url).hash)) {
       display.dispose();
       display = undefined;
       courseName.textContent = "Course unavailable";
@@ -496,8 +511,9 @@ export async function play() {
       "Course " +
       (viewed + 1) +
       " of " +
-      layouts.length +
-      (display.requireSwitch ? " + switch" : "");
+      rounds.length +
+      (display.requireSwitch ? " + switch" : "") +
+      (display.parcel ? " + parcel" : "");
     copy.hidden = false;
     const next = (maker + 1) % 6;
     remix.hidden = seats[next].control === "CPU";
@@ -507,14 +523,16 @@ export async function play() {
   later.onclick = () => showCourse(viewed + 1);
   copy.onclick = async () => {
     const world = scene;
-    const url = phase === "result" ? layouts[viewed] : raceLink(scene);
+    const url = phase === "result" ? rounds[viewed].url : raceLink(scene);
     try {
       await navigator.clipboard.writeText(url);
-      if (world !== scene || copy.hidden || (phase === "result" && layouts[viewed] !== url)) return;
+      if (world !== scene || copy.hidden || (phase === "result" && rounds[viewed].url !== url))
+        return;
       copy.textContent = "Copied!";
       window.setTimeout(() => (copy.textContent = "Copy course"), 1500);
     } catch {
-      if (world !== scene || copy.hidden || (phase === "result" && layouts[viewed] !== url)) return;
+      if (world !== scene || copy.hidden || (phase === "result" && rounds[viewed].url !== url))
+        return;
       manual.value = url;
       manual.hidden = false;
       manual.select();
@@ -525,7 +543,7 @@ export async function play() {
     review.hidden = remix.hidden = true;
     display?.dispose();
     display = undefined;
-    if (!maker) layouts.length = 0;
+    if (!maker) rounds.length = 0;
     cpuBriefing = "";
     copy.hidden = manual.hidden = true;
     scene.dispose();
@@ -875,7 +893,7 @@ export async function play() {
     if (phase === "result") {
       help.textContent =
         seat.control +
-        (layouts.length > 1 ? " · LB/RB browse" : "") +
+        (rounds.length > 1 ? " · LB/RB browse" : "") +
         (remix.hidden ? "" : " · Y remix") +
         (maker === 5 ? " · Start rematch" : " · Start next round");
       if (edge[4]) prior.click();
@@ -975,7 +993,7 @@ export async function play() {
     return nearest;
   }
   function start() {
-    layouts.push(raceLink(scene));
+    opening = raceLink(scene);
     copy.hidden = manual.hidden = true;
     endRoute();
     deselect();
@@ -1028,7 +1046,7 @@ export async function play() {
     build(reuse);
   }
   remix.onclick = () => {
-    if (!remix.hidden) advance(layouts[viewed]);
+    if (!remix.hidden) advance(rounds[viewed].url);
   };
   go.onclick = () => {
     if (phase === "build") start();
@@ -1059,11 +1077,15 @@ export async function play() {
       maker,
       seats.map((s) => s.finish),
     );
-    seats.forEach((s, i) => {
-      s.delta = changes[i];
-      s.score += s.delta;
+    const results = scene.racers.map((r, i) => {
+      const pending = [];
+      if (scene.requireSwitch && !r.switched) pending.push("switch");
+      if (scene.parcel && !r.collected) pending.push("parcel");
+      return { place: placing(i), missed: pending.join(" + ") || "flag", delta: changes[i] };
     });
-    title.textContent = maker === 5 ? "Final scores" : "Round " + (maker + 1) + " scores";
+    rounds.push({ url: opening, maker, results });
+    seats.forEach((s, i) => (s.score += changes[i]));
+    title.textContent = maker === 5 ? "Final scores" : "Match totals after round " + (maker + 1);
     const best = Math.max(...seats.map((s) => s.score));
     const leaders = seats.filter((s) => s.score === best).map((s) => "P" + (s.i + 1));
     status.textContent =
