@@ -65,6 +65,7 @@ jobs:
         if: steps.plan.outputs.sha
         env:
           PRODUCT_SHA: ${{ steps.plan.outputs.sha }}
+          NEXT: ${{ steps.plan.outputs.upstream }}
         run: |
           node .github/release/test-sync.mjs
           npm ci --no-audit --no-fund
@@ -75,7 +76,7 @@ jobs:
           npx --no-install playwright install chromium --only-shell
           node .github/release/smoke.mjs
           node .github/release/studio.mjs
-          jq -e --arg sha "$PRODUCT_SHA" '.sha == $sha' dist/build.json
+          jq -e --arg sha "$PRODUCT_SHA" --arg upstream "$NEXT" '.sha == $sha and .upstream == $upstream' dist/build.json
           grep -F '/Chibinauts/assets/' dist/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.plan.outputs.sha

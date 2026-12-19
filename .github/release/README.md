@@ -20,7 +20,7 @@ No token shared across repositories is required. Read access to GTFM_Party main 
 
 ## Local worktree
 
-The linked Windows checkout uses `chibinauts/main` in `C:\Projects\Chibinauts`. In that checkout alone, `chibinauts-site/main` tracks the product. Plain `git pull` only fast-forwards, and `git push` targets the product. The original game remains readable as `origin`, with pushes disabled in the product worktree. Other checkouts retain their own settings. To update a clean worktree run the helper before work. It only fast-forwards and leaves uncommitted files alone. Nothing runs persistently on the machine.
+The linked Windows checkout uses `chibinauts/main` in `C:\Projects\Chibinauts`. In that checkout alone, `chibinauts-site/main` tracks the product. Plain `git pull` only fast-forwards, and `git push` targets the product. The original game remains readable as `origin`, with pushes disabled in the product worktree. Other checkouts retain their own settings. To update a clean worktree run the helper before work. It only fast-forwards and leaves uncommitted files alone.
 
 ```powershell
 Set-Location C:\Projects\Chibinauts
@@ -41,17 +41,17 @@ A successful run may add a sync commit. Run the local helper again to pick it up
 
 The linked development machine also has a signed-in, limited Windows task named `Chibinauts - verified sync`. Every ten minutes it checks the two public main branches and the public build. A clean, non-diverged checkout can fast-forward to the deployed revision when both published IDs match. Pending releases, local edits, another checked-out branch, and unpushed commits stop the check. When the upstream pin lags, the task requests the same hosted release workflow via the signed-in GitHub CLI. It records the revision pair to avoid repeating a failed request. After a failure inspect the run, correct the problem, then retry via Actions.
 
-The local task stores no credentials and executes a fixed reviewed script in the linked worktree's private Git directory. Updates fetched from GitHub never replace that script. There is no local install step for other contributors. The repository variable `PAUSE_SYNC=true` pauses the local check as well as hosted upstream incorporation. To inspect or control only the local backup, run the relevant PowerShell commands from the product checkout.
+The local task stores no credentials and executes a fixed reviewed script under the signed-in Windows account in `%LOCALAPPDATA%\Chibinauts`. A local configuration file in that folder scopes the product remote to the linked checkout. Unexpected Git settings or a moved worktree stop the poll until reviewed. Updates fetched from GitHub never replace that script. There is no local install step for other contributors. The repository variable `PAUSE_SYNC=true` pauses the local check as well as hosted upstream incorporation. To inspect or control only the local backup, run the relevant PowerShell commands from the product checkout.
 
 ```powershell
 $name = 'Chibinauts - verified sync'
-$metadata = git rev-parse --absolute-git-dir
+$metadata = Join-Path $env:LOCALAPPDATA 'Chibinauts'
 Get-Content "$metadata/poll.ps1"
 Get-Content "$metadata/poll.log" -Tail 10
 Get-ScheduledTaskInfo -TaskName $name
 ```
 
-To pause locally, run `Disable-ScheduledTask -TaskName 'Chibinauts - verified sync'`. To resume, run `Enable-ScheduledTask -TaskName 'Chibinauts - verified sync'`. To remove the task entirely, run `Unregister-ScheduledTask -TaskName 'Chibinauts - verified sync'` and confirm. The hosted workflow remains active.
+To pause locally, run `Disable-ScheduledTask -TaskName 'Chibinauts - verified sync'`. To resume, run `Enable-ScheduledTask -TaskName 'Chibinauts - verified sync'`. To remove the task entirely, run `Unregister-ScheduledTask -TaskName 'Chibinauts - verified sync'` and confirm. The hosted workflow remains active. Removing the task leaves its script and log available for inspection. Retain `chibinauts.config` so the product remote stays isolated.
 
 ## Recovery
 
