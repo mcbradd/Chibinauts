@@ -155,6 +155,8 @@ export type Traits = {
     | "gust"
     | "carpet"
     | "vehicle"
+    | "apple"
+    | "pizza"
     | "magnet"
     | "plane"
     | "stone"
@@ -308,6 +310,12 @@ refine("tennis ball", { ballStyle: "tennis", color: "#c5eb39" });
 refine("beach ball", { ballStyle: "panels", color: "#38bce3", w: 66, h: 66 });
 refine("bowling ball", { ballStyle: "bowling", color: "#8961ce" });
 extendLibrary(nouns);
+refine("apple|red apple|crabapple|crab apple", { art: "apple" });
+refine("green apple", { art: "apple", color: "#9fd339" });
+refine("pizza|pizza slice|slice of pizza|cheese pizza|pepperoni pizza|cheese pizza slice", {
+  art: "pizza",
+  color: "#ffce4c",
+});
 refine("egg", { hatchesTo: "chick", color: "#ffefbb" });
 refine("workbench", { repairs: true });
 refine("door|gate|garden gate|wooden gate|locker door|shutter", { doorway: true });
@@ -1274,6 +1282,7 @@ export function describe(text: string, selected?: Existing) {
     grownName: maturesTo ? grownName : undefined,
     fed,
     edible,
+    pickupOnly: false,
     flavor,
     diet,
     meal: diet ? mealNames[diet] : "food",
@@ -1354,6 +1363,13 @@ export function describe(text: string, selected?: Existing) {
 const windTraits = new Set(["left", "right", "up", "down", "fast", "slow"]);
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
+  "edible",
+  "inedible",
+  "candied",
+  "cheesy",
+  "meaty",
+  "fruity",
+  "fish-flavored",
   "magnetic",
   "metal",
   "wooden",
@@ -1386,20 +1402,44 @@ const courseTraits = new Set([
   "rainbow",
   "plain",
 ]);
+// Reuse feeding traits, excluding live fish, plants without a food type and spills.
+function courseFood(base: Traits) {
+  return (
+    !!base.lure &&
+    base.lure !== "toy" &&
+    base.noun !== "fish" &&
+    !base.animal &&
+    !base.applies &&
+    !base.speed &&
+    !base.flying &&
+    (base.lure !== "produce" || !!base.flavor || !!base.kitchen)
+  );
+}
 export const courseNames = [...nouns]
-  .filter(([, base]) => base.courseSurface || base.courseCargo)
+  .filter(([, base]) => base.courseSurface || base.courseCargo || courseFood(base))
   .map(([name]) => name);
 export function coursePiece(text: string, selected?: Existing) {
   try {
     const piece = describe(text, selected);
     const base = lookup(piece.word);
-    if (!base?.courseSurface && !base?.courseCargo) return;
+    if (!base || !(base.courseSurface || base.courseCargo || courseFood(base))) return;
     // Direction and speed affect the outlet or belt, never the anchored body.
     const wind = !!base.airflow || piece.modifiers.some((m) => traits.get(m) === "windy");
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
+    }
+    // Plain food is a pass-through pickup. Preserve solid supports, mechanisms
+    // and loose cargo when the maker explicitly asks for them.
+    if (
+      courseFood(base) &&
+      piece.edible &&
+      !piece.fixed &&
+      !piece.trigger &&
+      !piece.modifiers.some((m) => traits.get(m) === "light")
+    ) {
+      return { ...piece, fixed: true, handling: "anchored" as const, pickupOnly: true };
     }
     // Rolling balls and small hardware are loose by default. Passive bounce
     // needs no switch. A powered variant stays anchored to the course.

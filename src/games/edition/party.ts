@@ -14,6 +14,11 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "apple",
+    "pizza",
+    "cookie",
+    "edible boardwalk",
+    "candied spring",
     "magnet",
     "steel ball",
     "triggered electromagnet",
@@ -241,7 +246,8 @@ export async function play() {
             ? "Flag"
             : "Parcel"
           : "";
-      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${state}</small>`;
+      const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
+      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${sprint ? "⚡ " : ""}${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     const label = remaining > 0 ? Math.ceil(remaining) + "s" : phase === "build" ? "35s" : "";
@@ -326,7 +332,7 @@ export async function play() {
       }
       status.textContent = piece()
         ? "Click the course to place " + input.value + "."
-        : "Try " + pieces.join(", ");
+        : "Try an apple, a spring deck or a boardwalk. Choose a suggestion as you type.";
     }
   };
   const locate = (event: PointerEvent | MouseEvent) => {
@@ -415,7 +421,7 @@ export async function play() {
     if (!idea) {
       const surface = piece();
       status.textContent = !surface
-        ? "Use a course surface like a boardwalk, ice bridge or spring deck. Try tiny, slippery or striped."
+        ? "Try a boardwalk, soccer ball, apple or fan. Add tiny, bouncy or edible."
         : surface.w > 550
           ? "Too wide for the course. Try short or tiny."
           : "Leave the start, flag and other pieces clear.";
@@ -448,7 +454,10 @@ export async function play() {
     edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
-    if (idea.handling === "carry")
+    if (idea.pickupOnly)
+      status.textContent =
+        "Run through the snack for a speed boost. Each player gets one per snack.";
+    else if (idea.handling === "carry")
       status.textContent =
         "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab.";
     else if (idea.switchedOff)
@@ -457,6 +466,9 @@ export async function play() {
     else if (idea.magnetic)
       status.textContent =
         "Pulls loose metal. Try a steel ball or light metal crate. Grab it to break the pull.";
+    else if (idea.edible)
+      status.textContent =
+        "Touch this piece for a speed boost. Each player gets one boost from it.";
     else if (idea.coating === "muddy")
       status.textContent = "Mud slows everyone on foot. Jump over it to keep your speed.";
     else if (idea.friction === 0 && idea.hasBelt)
@@ -556,7 +568,9 @@ export async function play() {
       ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
       : scene.raceDevices().length
         ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
-        : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+        : scene.props.some((p) => p.edible)
+          ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
+          : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
   }
   go.onclick = () => {
     if (phase === "build") start();
