@@ -37,6 +37,7 @@ export function flagTask(idea: Idea) {
   if (idea.grows) return "Grow";
   if (idea.cooksTo) return "Cook";
   if (idea.thirsty) return "Hydrate";
+  if (idea.hungry && idea.maturesTo) return "Raise";
   if (idea.hungry) return "Feed";
   if (
     !idea.paint &&
@@ -485,7 +486,7 @@ export function river(
     props.splice(props.indexOf(prop), 1);
     world.removeRigidBody(prop.body);
   }
-  function fits(idea: Idea, pos: Point, selected?: Prop, angle = 0) {
+  function fits(idea: Idea, pos: Point, selected?: Prop, angle = 0, consumed?: Prop) {
     if (idea.round) angle = 0;
     const cos = Math.abs(Math.cos(angle)),
       sin = Math.abs(Math.sin(angle));
@@ -504,12 +505,14 @@ export function river(
     // While the maker pauses motion, the broad phase still reflects the last step.
     // Check the small set of live colliders at their current transforms instead.
     const ignored = selected?.body.collider(0).handle;
+    const meal = consumed?.body.collider(0).handle;
     let open = true;
     world.forEachCollider((collider) => {
       if (
         open &&
         collider.isEnabled() &&
         collider.handle !== ignored &&
+        collider.handle !== meal &&
         collider.intersectsShape(shape, pos, angle)
       )
         open = false;
@@ -523,13 +526,14 @@ export function river(
     angle = moveTo ? 0 : prop.body.rotation(),
     completed?: Transformation,
     sourceWord?: string,
+    consumed?: Prop,
   ) {
     const { body } = prop;
     const resize = idea.round !== prop.round || idea.w !== prop.w || idea.h !== prop.h;
     if (!moveTo && prop.name === idea.name) return true;
     if (prop.passage && !idea.passage && !fits(idea, moveTo ?? body.translation(), prop, angle))
       return false;
-    if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) {
+    if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle, consumed)) {
       // A new, taller shape may need to rise off its support. Never shift a manual placement.
       if (moveTo || (prop.shaped === idea.shaped && prop.round === idea.round)) return false;
       const extent = (o: Idea) =>
@@ -718,6 +722,16 @@ export function river(
     }
     return event;
   }
+  // A larger form rises off its support, even if the original rolled or tipped.
+  function growInPlace(current: Prop, next: Idea, action: "Hatch" | "Raise", meal?: Prop) {
+    const at = current.body.translation();
+    const angle = current.body.rotation();
+    const bottom = current.round
+      ? current.h / 2
+      : (Math.abs(Math.cos(angle)) * current.h + Math.abs(Math.sin(angle)) * current.w) / 2;
+    const pos = { x: at.x, y: at.y - Math.max(0, next.h / 2 - bottom) };
+    return edit(current, next, pos, 0, action, next.name, meal);
+  }
   function heatStep() {
     // Resolve cooling before taking the list of heat sources. Fire spreads one contact at a time.
     const fires = props.filter((p) => p.burning);
@@ -766,15 +780,7 @@ export function river(
         prop.heat = Math.max(0, Math.min(0.75, prop.heat + world.timestep * (warm ? 1 : -2)));
         if (prop.heat < 0.75) continue;
         const young = describe([...prop.modifiers, prop.hatchesTo].join(" "));
-        // Hatch upright, preserving ground clearance even if the egg rolled.
-        const bottom = prop.round
-          ? prop.h / 2
-          : (Math.abs(Math.cos(prop.body.rotation())) * prop.h +
-              Math.abs(Math.sin(prop.body.rotation())) * prop.w) /
-            2;
-        const rise = Math.max(0, young.h / 2 - bottom);
-        if (edit(prop, young, { x: at.x, y: at.y - rise }, 0, "Hatch", young.name))
-          hatch = "hatched";
+        if (growInPlace(prop, young, "Hatch")) hatch = "hatched";
         else if (!ready && !hatch) hatch = "crowded";
         continue;
       }
@@ -835,6 +841,7 @@ export function river(
       (!live ||
         (live !== protectedObject &&
           live !== flagCarrier &&
+          live !== requiredCargo &&
           live !== parcelCarrier &&
           !pending(live)))
     );
@@ -852,11 +859,12 @@ export function river(
   function canDrink(actor: Idea, target: Idea, live?: Prop) {
     return actor.thirsty && !actor.sleeping && target.drinkable && serving(target, live);
   }
+  const awaitingRoom = new WeakSet<Prop>();
   function feed() {
     if (!props.some((p) => (p.hungry || p.thirsty) && !p.sleeping)) return;
     // Resolve in placement order and reserve each serving at most once.
     const meals = props.filter((p) => p.edible || p.drinkable);
-    let event: "fed" | "drank" | undefined;
+    let event: "fed" | "drank" | "raised" | "needsRoom" | undefined;
     const spent = new Set<Prop>();
     for (const eater of props) {
       if ((!eater.hungry && !eater.thirsty) || eater.sleeping || eater.burning) continue;
@@ -867,7 +875,24 @@ export function river(
         (p) =>
           !spent.has(p) && acceptsItem(eater, p, p) && mouth.contactCollider(p.body.collider(0), 1),
       );
-      if (!food) continue;
+      if (!food) {
+        awaitingRoom.delete(eater);
+        continue;
+      }
+      if (!drinking && eater.grownName) {
+        // Reserve the meal only if the adult fits. Its own food can occupy
+        // the new silhouette, but adjacent objects and the courier cannot.
+        const adult = describe(eater.grownName);
+        if (growInPlace(eater, adult, "Raise", food)) {
+          awaitingRoom.delete(eater);
+          spent.add(food);
+          event = "raised";
+        } else if (!awaitingRoom.has(eater)) {
+          awaitingRoom.add(eater);
+          event ??= "needsRoom";
+        }
+        continue;
+      }
       const next = drinking ? clearState(eater, "thirsty") : feedPhrase(eater);
       if (edit(eater, next, undefined, undefined, drinking ? "Hydrate" : "Feed", food.name)) {
         spent.add(food);

@@ -124,6 +124,7 @@ export function localTurns(
         return "cook";
       case "Hydrate":
         return "offer a loose drink";
+      case "Raise":
       case "Feed":
         return "offer " + prop.meal;
       case "Clean":
@@ -149,6 +150,7 @@ export function localTurns(
     if (prop.drinkable && !prop.fixed) effects.push("drinkable");
     if (prop.thirsty && !prop.sleeping) effects.push("drinks once on contact");
     else if (prop.hungry && !prop.sleeping) effects.push("eats one loose item of food on contact");
+    if (prop.maturesTo && prop.hungry) effects.push("adult form · " + prop.maturesTo);
     if (prop.fed) effects.push("full");
     if (prop.edible && !prop.fixed)
       effects.push(prop.flavor ? "edible · " + prop.flavor : "edible");
@@ -290,7 +292,7 @@ export function localTurns(
         );
       else if (prop.kitchen === "chef" && prop.cookRange) effects.push("seeks ingredients");
       else if (prop.interest) effects.push("seeks " + prop.interest);
-      else if (prop.seeks)
+      else if (prop.seeks && !prop.fixed)
         effects.push(
           "follows " +
             {
@@ -625,6 +627,8 @@ export function localTurns(
   function taskInstruction(prop: Prop) {
     if (prop.broken) return "Repair the marked " + prop.word;
     if (prop.locked) return "Unlock the marked " + prop.word + " with " + lockHint(prop);
+    if (flagTask(prop) === "Raise")
+      return "Raise the marked " + prop.word + " by offering " + prop.meal;
     if (flagTask(prop) === "Feed" && prop.diet)
       return "Offer " + prop.meal + " to the marked " + prop.word;
     return (prop.sensing ? trigger(prop) : flagTask(prop)) + " the marked " + prop.word;
@@ -708,7 +712,9 @@ export function localTurns(
           " " +
           gate.word +
           (!gate.broken && gate.locked && gate.sampleColor ? " · " + gate.sampleColor : "") +
-          (flagTask(gate) === "Feed" && gate.diet ? " · " + gate.meal : "")
+          ((flagTask(gate) === "Feed" || flagTask(gate) === "Raise") && gate.diet
+            ? " · " + gate.meal
+            : "")
         : gate.sensor === "wind"
           ? "Aim wind at the " + gate.word
           : gate.sensor === "sundial"
@@ -1050,6 +1056,9 @@ export function localTurns(
           break;
         case "Hydrate":
           parts.push(target + " drank " + names);
+          break;
+        case "Raise":
+          parts.push(target + " grew into " + names);
           break;
         case "Feed":
           parts.push(target + " ate " + names);

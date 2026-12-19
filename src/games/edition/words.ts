@@ -1,6 +1,7 @@
 import { diets, flavors, mealNames, type Diet, type Flavor } from "./food.ts";
 import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
+import { nursery } from "./nursery.ts";
 import { offline } from "./power.ts";
 import { invalidDraft, nounForms, searchKey } from "./spellings.ts";
 import { readings } from "./meanings.ts";
@@ -55,6 +56,7 @@ export type Traits = {
   vessel?: "kettle" | "mug";
   caffeinated?: boolean;
   kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
+  maturesTo?: string;
   hatchesTo?: string;
   broodRange?: number;
   nursery?: "nest" | "heater";
@@ -353,6 +355,7 @@ refine(
   { pattern: "spotted" },
 );
 refine("firefly|lightning bug|light bulb|lightbulb|moon", { glow: 138 });
+nursery(nouns);
 // A plural still names one placement. Keep these forms out of prefix suggestions.
 const { forms, pluralsOnly } = nounForms(nouns);
 function lookup(word: string) {
@@ -445,6 +448,8 @@ for (const group of [
   "long wide stretched elongated",
   "short narrow",
   "giant big huge enormous massive gigantic large colossal",
+  "young baby juvenile newborn junior infantile immature youthful hatchling-sized pint-sized",
+  "grown adult mature grown-up fully-grown full-grown full-sized",
   "tiny little mini small miniature",
   "heavy dense solid",
   "stone stony rocky granite concrete marble",
@@ -750,6 +755,7 @@ for (const group of [
   "metal wooden glass stone fabric",
   "sharp blunt",
   "fragile sturdy",
+  "young grown",
   "giant tiny",
   "fast slow stopped",
   "triggered activated",
@@ -830,7 +836,10 @@ export function describe(text: string, selected?: Existing) {
     }
     words.shift();
   }
-  const word = words.join(" ");
+  const requested = words.join(" ");
+  const age = modifiers.get(category("young")!);
+  const word =
+    age && traits.get(age) === "grown" ? (lookup(requested)?.maturesTo ?? requested) : requested;
   const base = lookup(word);
   if (!base) throw new UnknownWord(text, words);
   // Make the built-in lock explicit so opening it always fits in the phrase budget.
@@ -857,7 +866,8 @@ export function describe(text: string, selected?: Existing) {
   if (resolved.length > 64) throw Error("Remove a word to keep the phrase within 64 characters.");
   const mods = new Set(applied.map((w) => traits.get(w)));
   const has = (key: string) => mods.has(key);
-  const size = has("giant") ? 1.65 : has("tiny") ? 0.55 : 1;
+  const young = has("young") && !base.maturesTo;
+  const size = (has("giant") ? 1.65 : has("tiny") ? 0.55 : 1) * (young ? 0.6 : 1);
   const width = Math.min(960, base.w * size * (has("long") ? 1.5 : has("short") ? 0.6 : 1));
   const height =
     base.noun === "ball"
@@ -928,9 +938,26 @@ export function describe(text: string, selected?: Existing) {
         ? "plants"
         : base.seeks
     : mappedTrait(diets);
+  const adult =
+    has("grown") || base.hatchesTo || base.cooksTo || base.grows
+      ? undefined
+      : (base.maturesTo ?? (young ? word : undefined));
+  const grownName =
+    adult &&
+    [
+      ...applied.filter(
+        (w) => category(w) !== category("young") && category(w) !== category("hungry"),
+      ),
+      "fed",
+      adult,
+    ].join(" ");
+  const maturesTo = grownName && grownName.length <= 64 ? adult : undefined;
   const hungry =
     has("hungry") ||
-    (!fed && (diet !== undefined || (disposition === "hungry" && resolved.length <= 60)));
+    (!fed &&
+      (maturesTo !== undefined ||
+        diet !== undefined ||
+        (disposition === "hungry" && resolved.length <= 60)));
   const thirsty = has("thirsty");
   const mood: Mood | undefined = thirsty
     ? "thirsty"
@@ -1207,6 +1234,8 @@ export function describe(text: string, selected?: Existing) {
     thirsty,
     drinkable: !has("undrinkable") && (has("drinkable") || !!base.drinkable),
     hungry,
+    maturesTo,
+    grownName: maturesTo ? grownName : undefined,
     fed,
     edible,
     flavor,

@@ -512,6 +512,26 @@ export function painter(c: CanvasRenderingContext2D) {
           y + 7,
         );
       } else {
+        if (o.maturesTo) {
+          disk(x + 12, y - 6, 8, ink);
+          path(
+            "#baf688",
+            x + 12,
+            y - 12,
+            x + 17,
+            y - 6,
+            x + 14,
+            y - 6,
+            x + 14,
+            y - 1,
+            x + 10,
+            y - 1,
+            x + 10,
+            y - 6,
+            x + 7,
+            y - 6,
+          );
+        }
         disk(x - 3, y + 2, 5, red);
         disk(x + 3, y + 2, 5, red);
         path("#45863e", x, y - 2, x + 2, y - 8, x + 8, y - 7, x + 5, y - 3);

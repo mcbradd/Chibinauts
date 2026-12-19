@@ -39,6 +39,8 @@ function placementHint(idea: Idea) {
   if (flagTask(idea) === "Hydrate")
     return "Offer a loose drink by touch. Try water, lemonade or a drinkable ball.";
   if (idea.switchedOff) return "Starts off. Move close and press E or tap Activate.";
+  if (flagTask(idea) === "Raise")
+    return "Offer " + idea.meal + " and leave room to grow. Adult form · " + idea.maturesTo;
   if (idea.diet && idea.hungry && flagTask(idea) === "Feed")
     return "Only eats " + idea.meal + ". Offer it loose food by touch.";
   if (idea.hungry && flagTask(idea) === "Feed")
@@ -1533,6 +1535,8 @@ export async function play() {
       if (event === "repaired") say("Repaired! The original settings are back.");
       if (event === "unlocked") say("Unlocked! The key can be used again.");
       if (event === "drank") say("Thirst quenched! Add thirsty to offer another drink.");
+      if (event === "raised") say("Grown up! Select it to see the adult form.");
+      if (event === "needsRoom") say("Make room to grow. The food is still here.");
       if (event === "fed") say("Fed! The food is gone. Add hungry to feed it again.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");
