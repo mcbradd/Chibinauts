@@ -97,6 +97,7 @@ export function localTurns(
   }
   function inspect(prop: Prop) {
     inspected = prop;
+    showGoals();
     const effects: string[] = [];
     if (prop.sensing) {
       effects.push(
@@ -125,6 +126,8 @@ export function localTurns(
       effects.push(`${Math.abs(tilt)}° ${tilt < 0 ? "counterclockwise" : "clockwise"}`);
     if (prop.cooksTo && !prop.burning) effects.push(`cooks into ${prop.cooksTo}`);
     if (prop.cookRange) effects.push("cooks nearby ingredients");
+    if (prop.wet) effects.push("resists fire until dry");
+    if (prop.smoky) effects.push("blocks light beams until washed");
     if (prop.opacity === 0) effects.push("hidden unless lit or inspected");
     else if (prop.opacity < 1) effects.push("translucent unless lit or inspected");
     if (prop.glow > 0) effects.push("reveals nearby hidden objects");
@@ -450,22 +453,61 @@ export function localTurns(
       ? "reach the flag on the " + carrier.name
       : "tag the " + carrier.name + " carrying the flag";
   }
-  function raceGoal(pickedUp = false) {
-    const finish = finishInstruction();
-    const action = finish[0].toUpperCase() + finish.slice(1) + ".";
-    let target = pickedUp
-      ? "Parcel collected! " + action
-      : scene.parcel
-        ? "Collect the gold parcel, then " + finish + "."
-        : action;
-    if (scene.flagSwitch)
-      target = trigger(scene.flagSwitch) + " the marked " + scene.flagSwitch.word + ". " + target;
-    if (scene.protectedObject) target = `Protect the ${scene.protectedObject.word}. ${target}`;
+  function atLimit() {
+    return (
+      isAttempt(turn) &&
+      scene.singleCreation &&
+      scene.props.some((prop) => !protectedProps.has(prop))
+    );
+  }
+  let startedWithCarrier = false;
+  function showGoals() {
+    if (scene.lostObject) return;
+    const goals: [string, string][] = [];
+    const gate = scene.flagSwitch;
+    if (scene.protectedObject) goals.push(["protect", "Protect " + scene.protectedObject.word]);
+    if (gate) {
+      const action =
+        gate.sensor === "sundial"
+          ? "Light the " + gate.word
+          : `Load ${gate.word} · ${gate.readingCount}/${gate.sensor === "abacus" ? 2 : 1}`;
+      goals.push(["active", action]);
+    } else if (scene.unlock) goals.push(["done", "✓ Flag unlocked"]);
+    const parcelNeeded = !scene.collected && (scene.parcelCarrier || scene.parcel);
+    if (scene.collected) goals.push(["done", "✓ Parcel collected"]);
+    else if (parcelNeeded)
+      goals.push([
+        "active",
+        scene.parcelCarrier ? "Catch parcel on " + scene.parcelCarrier.word : "Collect parcel",
+      ]);
+    const carrier = scene.flagCarrier;
+    const finish = carrier
+      ? (carrier.fixed ? "Reach flag on " : "Tag ") + carrier.word
+      : startedWithCarrier
+        ? "Reach returned flag"
+        : "Reach red flag";
+    goals.push(
+      gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
+    );
     if (scene.singleCreation)
-      return target + " One creation at a time. Edit or remove yours to switch.";
-    return scene.parcel || scene.flagSwitch || scene.flagCarrier || scene.protectedObject
-      ? target
-      : target + " Add your own creations to get past the maker’s obstacles.";
+      goals.push(["limit", atLimit() ? "1/1 creation · Edit or remove" : "0/1 creation in play"]);
+    // Only replace the live text when an objective actually changes.
+    if (
+      objective.childElementCount === goals.length &&
+      goals.every(([state, text], i) => {
+        const current = objective.children[i];
+        return current.className === state && current.textContent === text;
+      })
+    )
+      return;
+    objective.replaceChildren(
+      ...goals.map(([state, text]) => {
+        const label = document.createElement("span");
+        label.className = state;
+        label.textContent = text;
+        return label;
+      }),
+    );
   }
   function change(phase: Turn, message: string) {
     turn = phase;
@@ -480,10 +522,10 @@ export function localTurns(
     motion.hidden = phase !== "build";
     stopMotion(false);
     objective.hidden = phase === "solo";
-    if (phase !== "build")
-      objective.textContent = isAttempt(phase)
-        ? raceGoal()
-        : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
+    if (isAttempt(phase)) showGoals();
+    else if (phase !== "build")
+      objective.textContent =
+        "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
     remix.hidden = phase !== "score";
     recap.hidden = phase !== "score" || round !== 2;
@@ -547,6 +589,7 @@ export function localTurns(
   };
   function restartAttempt() {
     restore();
+    startedWithCarrier = !!scene.flagCarrier;
     protectedProps.clear();
     for (const prop of scene.props) protectedProps.add(prop);
   }
@@ -853,11 +896,7 @@ export function localTurns(
       return inspected;
     },
     get atLimit() {
-      return (
-        isAttempt(turn) &&
-        scene.singleCreation &&
-        scene.props.some((prop) => !protectedProps.has(prop))
-      );
+      return atLimit();
     },
     editable(prop: Prop) {
       return !isAttempt(turn) || !protectedProps.has(prop);
@@ -889,10 +928,11 @@ export function localTurns(
       if (isAttempt(turn)) {
         restartAttempt();
         if (turn === "race") trace(paths[runner], scene.hero.translation(), "start");
-        objective.textContent = raceGoal();
+        showGoals();
       } else scene.reset();
     },
     tick(time: number) {
+      if (isAttempt(turn)) showGoals();
       if (turn !== "build" && turn !== "race") return;
       if (turn === "build") {
         advance.disabled = scene.props.length === 0;
@@ -914,17 +954,6 @@ export function localTurns(
       const text =
         "P" + (runner + 1) + (turn === "build" ? " builds" : " crosses") + " · " + left + "s";
       if (title.textContent !== text) title.textContent = text;
-    },
-    flagReturned() {
-      if (isAttempt(turn))
-        objective.textContent =
-          "Carrier gone! The flag returned to its original spot. " + raceGoal(scene.collected);
-    },
-    unlocked() {
-      if (isAttempt(turn)) objective.textContent = "Flag unlocked! " + raceGoal(scene.collected);
-    },
-    collected() {
-      objective.textContent = raceGoal(true);
     },
     delivered() {
       if (turn === "practice") {

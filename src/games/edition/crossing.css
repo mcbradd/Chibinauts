@@ -424,6 +424,31 @@ main:has(#handoff:not([hidden])) .pad {
   font-size: clamp(12px, 1.8vw, 16px);
 }
 
+#objective:has(> span) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  font-size: clamp(12px, 1.6vw, 15px);
+}
+#objective span {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #254956;
+  color: #fff6dc;
+  font-variant-numeric: tabular-nums;
+}
+#objective .active {
+  background: #ffcf58;
+  color: #152e38;
+}
+#objective .done {
+  background: #126050;
+  color: #edfff8;
+}
+#objective .protect {
+  box-shadow: inset 0 0 0 2px #6ffabb;
+}
 #remix {
   background: #9ee6d5;
 }

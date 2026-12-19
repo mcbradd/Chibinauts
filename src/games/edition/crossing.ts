@@ -142,7 +142,7 @@ export async function play() {
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
-      <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button><button id="practice" hidden>Practice round</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
+      <div class="instructions"><div id="objective" aria-live="polite" aria-atomic="true" hidden></div><button id="motion" hidden>Pause motion</button><button id="practice" hidden>Practice round</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="aim" hidden></div>
@@ -1046,8 +1046,6 @@ export async function play() {
       Number(keys.has("d") || keys.has("arrowright")) -
         Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
-      const carrier = scene.flagCarrier;
-      const locked = scene.flagSwitch;
       const event = scene.step(direction, jump > 0);
       if (scene.lostObject) {
         banked = 0;
@@ -1055,8 +1053,6 @@ export async function play() {
         turns.protectionFailed();
         break;
       }
-      if (carrier && !scene.flagCarrier) turns.flagReturned();
-      if (locked && !scene.flagSwitch) turns.unlocked();
       turns.track(event);
       if (selected && !scene.props.includes(selected))
         clearDraft("That creation is gone. Try another.");
@@ -1077,7 +1073,6 @@ export async function play() {
       if (event === "watered") say("Water put out the fire.");
       if (event === "quenched") say("The ice melted and put out the fire.");
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
-      if (event === "collected") turns.collected();
       if (event === "won") {
         if (turns.delivered()) {
           banked = 0;
