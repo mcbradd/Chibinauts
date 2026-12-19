@@ -29,7 +29,9 @@ Give 2–7 distinct rules [trigger,signal,effect]. Always start with near (a
 runner within 110 pixels). Include a second trigger from wind, heat, water,
 charge, sound or metal, or noun:apple for a specific existing nearby noun.
 Signals use wind, heat, water, charge, sound or metal. Nearby objects hear
-them within 150 pixels. Each matching rule emits once per tick. Last matching
+them within 150 pixels. Layers run once in order, near and named objects,
+metal, water, heat, wind, charge, sound. A signal only reaches LATER layers.
+Each matching rule fires once per simulation frame. Last matching
 rule on each object determines movement of ALL nearby runners and loose items.
 Effects are lift (up), glide (slow descent), brake (slow horizontal motion),
 east, west or drop (down). Use at least two different effects. No points or
@@ -55,3 +57,14 @@ Each unedited `/missing sewing-machine` style report on #5 counts once per GitHu
 [Shirt](../objects/shirt.json) shows how a garment catches a fan's wind. Try two shirts in sequence. The first emits wind, the second emits sound, and a nearby sound-sensitive object can respond. With no stimulus a cycle goes quiet. Broken or sleeping sources stay silent. Multiple sources of one effect count once, opposite pushes cancel. Only eligible racers and loose props move. The finish and maker scoring stay independent.
 
 For rules beyond the available vocabulary, keep the assignment and use a reviewed fork PR for the engine extension. Follow AGENTS.md. Document the intended interaction, simultaneous and conflicting triggers, ownership, score impact, animation and physical limits. Include positive, negative and chained tests in scripts/check-objects.mjs and the definition in objects/. Run `npm ci`, `node scripts/check-objects.mjs`, `npm run build` and `node scripts/play-object.mjs local WORD` when available. Otherwise disclose the skipped gates and use hosted checks. Require owner review for new code. After merge use `node scripts/play-object.mjs live WORD` and check the public release. Never disguise an unsupported behavior as a passing test.
+
+## Continuous effects
+
+[Comprehensive Rules §613](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.pdf#page=112) separates base values, ordered effects and conflict resolution. GTFM_Party uses the same idea with its own dependencies and timing. One frame is one 1/120-second physics step. A slow display may draw several steps together.
+
+1. **Snapshot** captures the live bodies after control and native mechanisms. Each source observes other nouns and traits within 150 pixels and unfinished runners within 110. Eligibility is frozen for this pass.
+2. **Direct** resolves racer proximity and specific nouns. **Metal → water → heat → wind → charge → sound** each run once, in that order. Signals travel only to other nearby sources in later layers. Same-layer and backward signals expire. Persistent stimuli start fresh next step. A signal never permanently changes the receiver's material.
+3. **Combine** chooses the last matching rule in each definition for motion. Every matching rule can signal. Sources combine as a set. Brake precedes horizontal drift. Lift and drop cancel before glide. These tie rules replace timestamps so placement and seat order give no advantage.
+4. **Motion** writes each affected dynamic body's velocity once, followed by the physics step and normal finish checks. Animation reads the activation flag without evaluating any rule.
+
+A new dependency belongs in a later layer. Extend the order and its trace tests through review if necessary. Never recursively invoke an earlier stage.

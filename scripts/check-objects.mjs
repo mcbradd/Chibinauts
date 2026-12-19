@@ -151,9 +151,6 @@ try {
         scene.remove(other);
       }
       assert.equal(covered.size, spec.rules.length);
-      // Two placed objects must also agree on an actual output and a downstream effect.
-      const [, , baseEffect] = spec.rules.find((r) => r[0] === "near");
-      assert(baseEffect);
       const silent = { ...source, broken: true };
       assert(!react([silent], bodies).has(silent));
       assert(!silent.reacting);
@@ -162,21 +159,78 @@ try {
       assert(source.reacting);
       const v = bodies[0].linvel();
       for (const b of bodies) assert.deepEqual(b.linvel(), v);
-      // Drive a three-node feedback cycle from a single independent runner.
-      const [, output] = spec.rules.find((r) => r[0] === "near");
+      // Forward cascade, backward signal, same-layer echo and simultaneous pushes.
       for (const x of [640, 780]) scene.drop(piece, { x, y: 230 });
       const [a, b, c] = scene.props;
-      b.metal = c.metal = false;
-      b.objectSpec = { ...spec, rules: [[output, "charge", "east"]] };
-      c.objectSpec = { ...spec, rules: [["charge", output, "west"]] };
+      a.metal = b.metal = c.metal = false;
+      a.objectSpec = {
+        ...spec,
+        rules: [
+          ["near", "wind", "glide"],
+          ["wind", "sound", "lift"],
+        ],
+      };
+      b.objectSpec = {
+        ...spec,
+        rules: [
+          ["wind", "charge", "east"],
+          ["heat", "metal", "brake"],
+        ],
+      };
+      c.objectSpec = {
+        ...spec,
+        rules: [
+          ["charge", "heat", "west"],
+          ["wind", "wind", "brake"],
+        ],
+      };
       for (const order of [
         [a, b, c],
         [c, b, a],
       ]) {
-        const fired = react(order, [bodies[0]]);
-        assert.equal(fired.get(c).length, 1);
-        assert.equal(fired.get(b).length, 1);
+        const trace = [];
+        const fired = react(order, [bodies[0]], (layer) => trace.push(layer));
+        assert.deepEqual(trace, [
+          "snapshot",
+          "direct",
+          "metal",
+          "water",
+          "heat",
+          "wind",
+          "charge",
+          "sound",
+          "combine",
+          "motion",
+        ]);
+        assert.deepEqual(
+          fired.get(a).map((r) => r[0]),
+          ["near"],
+        );
+        assert.deepEqual(
+          fired.get(b).map((r) => r[0]),
+          ["wind"],
+        );
+        assert.deepEqual(
+          fired.get(c).map((r) => r[0]),
+          ["charge"],
+        );
+        react(order, []);
+        assert(
+          order.every((p) => !p.reacting),
+          "no stale signals",
+        );
       }
+      b.objectSpec = { ...spec, rules: [["wind", "wind", "east"]] };
+      react([a, b, c], [bodies[0]]);
+      assert(!c.reacting && b.reacting, "same layer cannot propagate");
+      a.objectSpec = { ...spec, rules: [["near", "wind", "east"]] };
+      b.objectSpec = { ...spec, rules: [["near", "heat", "west"]] };
+      for (const body of bodies) {
+        body.setTranslation({ x: 570, y: 230 }, true);
+        body.setLinvel({ x: 30, y: 0 }, true);
+      }
+      react([b, a], bodies);
+      for (const body of bodies) assert.equal(body.linvel().x, 30);
       console.log(
         name,
         spec.tests.length,

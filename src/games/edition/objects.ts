@@ -2,7 +2,7 @@ import type { Material } from "./words";
 import type { Prop } from "./river";
 import type R from "@dimforge/rapier2d-deterministic-compat";
 
-export const signals = ["wind", "heat", "water", "charge", "sound", "metal"] as const;
+export const signals = ["metal", "water", "heat", "wind", "charge", "sound"] as const;
 export const effects = ["lift", "glide", "brake", "east", "west", "drop"] as const;
 type Signal = (typeof signals)[number];
 type Effect = (typeof effects)[number];
@@ -75,26 +75,42 @@ export function objectSpec(data: unknown): Definition {
   return { material, w, h, color, idle, active, rules, tests };
 }
 
-// Start fresh each tick. Only external stimuli seed a chain. Each rule can
-// fire once, even in feedback loops. Apply forces after the signal graph settles.
+// Each rule belongs to one bucket. Only later buckets receive its signals.
+export const layers = ["snapshot", "direct", ...signals, "combine", "motion"] as const;
+type Layer = (typeof layers)[number];
 type Body = R.RigidBody;
-function close(a: Body, b: Body, radius: number) {
-  const p = a.translation(),
-    q = b.translation();
-  return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= radius ** 2;
-}
-export function react(props: readonly Prop[], runners: readonly Body[]) {
+const rank = new Map<string, number>(layers.map((name, i) => [name, i]));
+export function react(
+  props: readonly Prop[],
+  runners: readonly Body[],
+  trace?: (stage: Layer) => void,
+) {
   if (!props.some((p) => p.objectSpec)) return;
+  trace?.("snapshot");
+  const positions = new Map<Body, { x: number; y: number }>();
+  for (const p of props) positions.set(p.body, p.body.translation());
+  for (const r of runners) positions.set(r, r.translation());
+  function close(a: Body, b: Body, radius: number) {
+    const p = positions.get(a)!,
+      q = positions.get(b)!;
+    return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= radius ** 2;
+  }
   const nodes = props.filter((p) => p.objectSpec);
-
+  const seeds = new Map<Prop, Set<string>>();
+  const neighbors = new Map<Prop, Prop[]>();
+  const buckets = layers.map(() => [] as { p: Prop; rule: Rule }[]);
   const fields = new Map<Prop, Rule[]>();
   for (const p of nodes) {
     p.reacting = false;
     if (p.broken || p.sleeping || p.switchedOff) continue;
     const inputs = new Set<string>();
+    seeds.set(p, inputs);
+    const adjacent: Prop[] = [];
+    neighbors.set(p, adjacent);
     if (runners.some((r) => close(p.body, r, 110))) inputs.add("near");
     for (const q of props) {
       if (q === p || !close(p.body, q.body, 150)) continue;
+      if (q.objectSpec) adjacent.push(q);
       inputs.add("noun:" + q.word);
       if (q.metal) inputs.add("metal");
       if (q.burning || q.flame) inputs.add("heat");
@@ -103,33 +119,33 @@ export function react(props: readonly Prop[], runners: readonly Body[]) {
       if (q.powerSource || q.energized) inputs.add("charge");
       if (q.noise) inputs.add("sound");
     }
-    fields.set(
-      p,
-      p.objectSpec!.rules.filter(([when]) => inputs.has(when)),
-    );
+    fields.set(p, []);
+    for (const rule of p.objectSpec!.rules) buckets[rank.get(rule[0]) ?? 1].push({ p, rule });
   }
-  const queue = Array.from(fields, ([p, rules]) => rules.map((rule) => ({ p, rule }))).flat();
-  for (const { p, rule } of queue) {
-    p.reacting = true;
-    for (const [q, fired] of fields) {
-      if (q === p || !close(p.body, q.body, 150)) continue;
-      const next = q.objectSpec!.rules.find(([when]) => when === rule[1]);
-      if (next && !fired.includes(next)) {
-        fired.push(next);
-        queue.push({ p: q, rule: next });
-      }
+  for (let i = 1; i < rank.get("combine")!; i++) {
+    trace?.(layers[i]);
+    for (const { p, rule } of buckets[i]) {
+      const [trigger, output] = rule;
+      if (!seeds.get(p)!.has(trigger)) continue;
+      fields.get(p)!.push(rule);
+      p.reacting = true;
+      if (rank.get(output)! <= i) continue;
+      for (const q of neighbors.get(p)!) seeds.get(q)?.add(output);
     }
   }
-  for (const body of [...runners, ...props.filter((p) => !p.fixed).map((p) => p.body)]) {
-    if (!body.isDynamic()) continue;
-    const applied = new Set<Effect>();
-    for (const [p, fired] of fields) {
-      if (!fired.length || body === p.body || !close(body, p.body, 110)) continue;
-      // Later rules override earlier ones on this object.
-      const last = p.objectSpec!.rules.findLast((r) => fired.includes(r))!;
-      applied.add(last[2]);
+  trace?.("combine");
+  const moves = new Map<Body, Set<Effect>>();
+  for (const [p, fired] of fields) {
+    if (!fired.length) continue;
+    const effect = p.objectSpec!.rules.findLast((rule) => fired.includes(rule))![2];
+    for (const body of positions.keys()) {
+      if (body === p.body || !close(body, p.body, 110) || !body.isDynamic()) continue;
+      if (!moves.has(body)) moves.set(body, new Set());
+      moves.get(body)!.add(effect);
     }
-    if (!applied.size) continue;
+  }
+  trace?.("motion");
+  for (const [body, applied] of moves) {
     const v = body.linvel();
     const drift = Number(applied.has("east")) - Number(applied.has("west"));
     const push = Number(applied.has("drop")) - Number(applied.has("lift"));

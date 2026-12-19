@@ -1446,6 +1446,11 @@ export function river(
       if (change > 0) item.body.setLinvel({ x: v.x + dx * change, y: v.y + dy * change }, true);
     }
   }
+  // Both modes commit object effects once per fixed physics frame.
+  function integrate(active: readonly R.RigidBody[]) {
+    if (active.length) react(props, active);
+    world.step();
+  }
   function advance() {
     for (const prop of props) if (prop.jumpSpeed) jumpFromSupport(prop);
     for (const prop of props) {
@@ -1463,8 +1468,7 @@ export function river(
       if (prop.conveyor && prop.friction) convey(prop);
     }
     platforms();
-    if (!hero.isFixed()) react(props, [hero]);
-    world.step();
+    integrate(hero.isFixed() ? [] : [hero]);
     return contacts();
   }
   const riverWater = new R.Cuboid(gap / 2, 150);
@@ -1816,11 +1820,7 @@ export function river(
       if (source.launchSpeed) launchCargo(source);
       if (source.conveyor && source.friction) convey(source);
     }
-    react(
-      props,
-      racers.filter((r) => !r.finished).map((r) => r.body),
-    );
-    world.step();
+    integrate(racers.filter((r) => !r.finished).map((r) => r.body));
     // Sample once so a carrier dropping or finishing cannot change the goal mid-tick.
     const goal = pickup();
     const finish = finishPoint();
