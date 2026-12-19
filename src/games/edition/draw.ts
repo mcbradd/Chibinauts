@@ -2503,6 +2503,28 @@ export function painter(c: CanvasRenderingContext2D) {
       disk(handX, handY, 4, cream);
       c.restore();
     }
+    if (scene.staging) {
+      const { x, y } = scene.startPoint;
+      const left = scene.flag.x < x;
+      const labelX = Math.max(56, Math.min(944, x));
+      const labelY = y < 100 ? y + 56 : y - 91;
+      c.save();
+      c.strokeStyle = ink;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(labelX, labelY);
+      c.lineTo(x, y);
+      c.stroke();
+      disk(x, y, 7, ink);
+      disk(x, y, 4, "#ffd66a");
+      box(labelX - 50, labelY - 15, 100, 30, ink, 9);
+      c.font = "bold 17px system-ui";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "#ffd66a";
+      c.fillText(left ? "← START" : "START →", labelX, labelY);
+      c.restore();
+    }
     if (preview && pos) {
       c.globalAlpha =
         !scene.blocked(preview, pos, angle) && scene.fits(preview, pos, selected, angle)

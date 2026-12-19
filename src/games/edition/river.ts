@@ -551,6 +551,14 @@ export function river(
     const inset = selected ? 0.1 : 0;
     const shape = geometry(idea, inset);
     if (
+      staging &&
+      (shape.intersectsShape(pos, angle, courier.shape, start, 0) ||
+        (!flagCarrier && shape.intersectsShape(pos, angle, courier.shape, flag, 0)))
+    )
+      return false;
+    if (staging && selected && selected === flagCarrier && Math.abs(pos.x - start.x) < 250)
+      return false;
+    if (
       pos.x < halfWidth ||
       pos.x > 1000 - halfWidth ||
       pos.y < halfHeight ||
@@ -1610,6 +1618,17 @@ export function river(
     }
     return { grace, launchCooldown, launchDrift, standing, dropping, facing, stride };
   }
+  let staging = false;
+  function stageRace() {
+    staging = true;
+    const direction = Math.sign(flag.x - start.x) || 1;
+    racers.forEach((r, i) => {
+      r.facing = direction;
+      // Show the grid during building. At the gun every seat shares the same origin.
+      r.body.setTranslation({ x: start.x < 500 ? 40 + 43 * i : 980 - 26 * i, y: bank - 26 }, true);
+    });
+    world.propagateModifiedBodyPositionsToColliders();
+  }
   function lineUp() {
     if (racers.length) return;
     for (let i = 0; i < 6; i++) {
@@ -1618,10 +1637,9 @@ export function river(
           ? hero
           : world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
       if (i) world.createCollider(courierShape(), body);
-      body.setTranslation({ x: 40 + i * 43, y: bank - 26 }, true);
       racers.push(runner(body, i));
     }
-    world.propagateModifiedBodyPositionsToColliders();
+    stageRace();
   }
   function raceDevices() {
     return props.filter(
@@ -1731,6 +1749,7 @@ export function river(
     world.step();
     // Sample once so a carrier dropping or finishing cannot change the goal mid-tick.
     const goal = pickup();
+    const finish = finishPoint();
     for (const r of racers) {
       if (r.finished) continue;
       const { x, y } = r.body.translation();
@@ -1745,7 +1764,11 @@ export function river(
         if (!touchesParcel({ x, y }, goal)) continue;
         r.collected = true;
       }
-      if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
+      const tagged =
+        flagCarrier &&
+        !flagCarrier.fixed &&
+        r.shape.contactCollider(flagCarrier.body.collider(0), 1);
+      if (tagged || (Math.abs(x - finish.x) < 30 && Math.abs(y - finish.y) < 54)) {
         releaseCargo(r);
         r.finished = true;
         r.body.setEnabled(false);
@@ -2104,10 +2127,15 @@ export function river(
         traceWind(source);
       }
     },
+    get staging() {
+      return staging;
+    },
     startRace() {
+      staging = false;
+      if (flagCarrier) flag = flagSpot(flagCarrier);
       for (const r of racers) {
-        r.spawn = { ...initialStart };
-        r.body.setTranslation(initialStart, true);
+        r.spawn = { ...start };
+        r.body.setTranslation(start, true);
       }
       world.propagateModifiedBodyPositionsToColliders();
     },
@@ -2238,6 +2266,9 @@ export function river(
     get flag() {
       return finishPoint();
     },
+    get startPoint() {
+      return start;
+    },
     get flagAnchor() {
       return flag;
     },
@@ -2265,7 +2296,8 @@ export function river(
       flagCarrier = carrier;
       start = from;
       flag = to;
-      home();
+      if (racers.length) stageRace();
+      else home();
     },
     hold(active: boolean) {
       hero.setBodyType(active ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);

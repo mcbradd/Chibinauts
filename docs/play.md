@@ -12,9 +12,11 @@ All six players have 20 seconds to reach the flag. Up jumps, Down drops through.
 
 Drag a piece to reposition it, or select it and click a destination. To change the starter bridge, select it, type `slippery` and press **Enter**. Use **Cancel** to keep the original or **Undo** to reverse the last edit. An attached parcel follows the edited piece.
 
+Choose **Set route**. Click above either bank to set the start for all six players, then click open space for the finish or a piece to carry the flag. Try starting on the right and racing left toward a soccer ball. A splash returns you to the shared start. If the flag carrier falls out of play, the flag returns to its position at the start of the race.
+
 ### Building with a controller
 
-On your gamepad turn, press **Start** to build. Aim with either stick, cycle pieces with **LB/RB**, select or place with **A**, cancel or undo with **B**, and use **X** to place or remove a parcel. Press **Y** for the word wheel. Aim at a group and press the face button matching the letter's position. **Start** closes the wheel. Press **Start** on the course to race.
+On your gamepad turn, press **Start** to build. Aim with either stick, cycle pieces with **LB/RB**, select or place with **A**, cancel or undo with **B**, and use **X** to place or remove a parcel. Press **Back/Select** to set a route and **A** to place each marker. Press **Y** for the word wheel. Aim at a group and press the face button matching the letter's position. **Start** closes the wheel. Press **Start** on the course to race.
 
 ### Parcels, crates and switches
 
