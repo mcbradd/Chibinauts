@@ -389,6 +389,22 @@ main:has(#handoff:not([hidden])) .pad {
   display: block;
   line-height: 1.55;
 }
+#handoff button[data-seat] {
+  padding: 2px 7px;
+  margin: 2px 0;
+  font-size: 14px;
+  background: #c8e7df;
+}
+#handoff button[data-seat]::after {
+  content: " · View";
+}
+#handoff button[data-seat][aria-pressed="true"] {
+  background: #18524e;
+  color: #fff6dc;
+}
+#handoff button[data-seat][aria-pressed="true"]::after {
+  content: " · Back";
+}
 #handoff b {
   color: #18524e;
 }

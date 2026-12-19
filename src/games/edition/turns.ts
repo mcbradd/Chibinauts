@@ -332,6 +332,26 @@ export function localTurns(
   const scores = [0, 0];
   const recap = document.getElementById("recap")!;
   let paths: Paths = [[], []];
+  // Final scenes stay in memory, separate from the playable starting layout.
+  type Ending = { show: () => void; summary: string };
+  let endings: (Ending | undefined)[] = [];
+  let viewedSeat: number | undefined;
+  function showEnding(seat?: number) {
+    if (turn !== "score") return;
+    const ending = seat === undefined ? undefined : endings[seat];
+    if (seat !== undefined && !ending) return;
+    if (viewedSeat === undefined && !ending) return;
+    showPaths(false);
+    viewedSeat = seat;
+    if (ending) {
+      ending.show();
+      const objects = scene.props.slice(0, 3).map((prop) => prop.name);
+      if (scene.props.length > 3) objects.push(`+${scene.props.length - 3} more`);
+      objective.textContent = ending.summary + " · " + (objects.join(", ") || "No creations left");
+    } else restore();
+    for (const button of detail.querySelectorAll<HTMLButtonElement>("button[data-seat]"))
+      button.setAttribute("aria-pressed", String(Number(button.dataset.seat) === seat));
+  }
   const practice = button("practice");
   const compare = button("paths");
   function showPaths(show: boolean) {
@@ -345,9 +365,13 @@ export function localTurns(
           ? "Starting layout · P1 solid · P2 dashed · Diamond marks a pickup"
           : "Maker scores +1 for succeeding alone, −1 if only the rival succeeds, 0 for a tie.";
   }
-  compare.onclick = () => showPaths(compare.getAttribute("aria-pressed") !== "true");
+  compare.onclick = () => {
+    showEnding();
+    showPaths(compare.getAttribute("aria-pressed") !== "true");
+  };
   const rounds: {
     paths: Paths;
+    endings: (Ending | undefined)[];
     award: string;
     reason: string;
     link: string;
@@ -383,6 +407,7 @@ export function localTurns(
   const notice = notes.querySelector("div")!;
   const include = button("includeLink");
   button("feedback").onclick = () => {
+    showEnding();
     const index = rounds.length === 1 ? 0 : reviewing;
     const result = rounds[index];
     const heading = "Round " + (index + 1);
@@ -445,6 +470,8 @@ export function localTurns(
   };
   function review(index: number) {
     const result = rounds[index];
+    showEnding();
+    endings = result.endings;
     paths = result.paths;
     showPaths(compare.getAttribute("aria-pressed") === "true");
     reviewing = index;
@@ -616,6 +643,7 @@ export function localTurns(
     );
   }
   function change(phase: Turn, message: string) {
+    viewedSeat = undefined;
     const preserveEdits = phase === "trial" || (turn === "trial" && phase === "build");
     turn = phase;
     showPaths(false);
@@ -675,6 +703,7 @@ export function localTurns(
     scene.hold(true);
     runner = maker;
     paths = [[], []];
+    endings = [];
     outcomes.length = 0;
     for (const ideas of creations) ideas.clear();
     deadline = 0;
@@ -737,6 +766,7 @@ export function localTurns(
   }
   practice.onclick = () => {
     if (turn !== "score") return;
+    showEnding();
     const overlay = compare.getAttribute("aria-pressed") === "true";
     restartAttempt();
     change(
@@ -878,7 +908,13 @@ export function localTurns(
     return scene.taskFinish && outcome === "crossed" ? "succeeded" : outcome;
   }
   function finish(outcome: Outcome, progress = progressReport()) {
-    if (!recovering) trace(paths[runner], scene.hero.translation());
+    if (!recovering) {
+      trace(paths[runner], scene.hero.translation());
+      endings[runner] = {
+        show: scene.freeze(),
+        summary: `P${runner + 1} ${outcomeLabel(outcome)} · Final scene`,
+      };
+    }
     const attemptsThisRound = savedRounds[round - 1].attempts;
     attemptsThisRound.push({ outcome, words: [...creations[runner]], progress });
     outcomes[runner] = outcome;
@@ -911,8 +947,15 @@ export function localTurns(
     const attempts: HTMLElement[] = [];
     for (const seat of [maker, runner]) {
       const row = document.createElement("span");
-      const label = document.createElement("b");
+      const label = document.createElement(endings[seat] ? "button" : "b");
       label.textContent = `P${seat + 1} ${outcomeLabel(outcomes[seat])}`;
+      if (label instanceof HTMLButtonElement) {
+        label.dataset.seat = String(seat);
+        label.setAttribute("aria-pressed", "false");
+        label.setAttribute("aria-label", label.textContent + " · Show final scene");
+        label.title = "Toggle final scene";
+        label.onclick = () => showEnding(viewedSeat === seat ? undefined : seat);
+      }
       const phrases = Array.from(creations[seat]);
       const summary = attemptsThisRound[seat === maker ? 0 : 1].progress;
       row.append(
@@ -922,7 +965,7 @@ export function localTurns(
       );
       attempts.push(row);
     }
-    rounds.push({ award, reason, link, restore, attempts, paths });
+    rounds.push({ award, reason, link, restore, attempts, paths, endings });
     if (round === 2) {
       for (const [i, entry] of rounds.entries()) {
         const choice = document.createElement("button");
@@ -1060,6 +1103,9 @@ export function localTurns(
             ? "pickup"
             : undefined;
       trace(paths[runner], scene.hero.translation(), mark);
+    },
+    toggleEnding(seat: number) {
+      showEnding(viewedSeat === seat ? undefined : seat);
     },
     get comparison() {
       return (turn === "score" || turn === "practice") &&

@@ -1008,6 +1008,7 @@ export async function play() {
         input.focus();
         say("Shoulders erase / space · Right stick picks a word · Start confirms · Select cancels");
       } else if (pressed[4] || pressed[5]) turns.cycle(pressed[4] ? -1 : 1);
+      else if (pressed[14] || pressed[15]) turns.toggleEnding(pressed[14] ? 0 : 1);
       else if (pressed[1] && !button("practice").hidden) button("practice").click();
       else if (pressed[3] && !button("paths").hidden) button("paths").click();
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
