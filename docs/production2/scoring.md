@@ -59,4 +59,4 @@ Choose Watch for six CPU seats. The winning seats in round order were P5, P6, P1
 
 Final totals were 14, 15, 16, 16, 16 and 16. P3–P6 shared the win. The 19.6 s finish and five misses show that the 20 s limit mattered. Three misses in round six removed three pairs from the pool, explaining the 93 points across all seats instead of 96. Keep the current clock for this baseline.
 
-These observations cover automated browser play. Six people sharing a screen, physical controllers, network latency and enjoyment still need observation. The river wipeout was deliberate. The measured completion rates cannot establish a typical player's risk.
+These observations cover automated browser play. Six people competing in the same match, network latency and enjoyment still need observation. The river wipeout was deliberate. The measured completion rates cannot establish a typical player's risk.

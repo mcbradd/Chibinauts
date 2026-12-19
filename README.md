@@ -19,6 +19,8 @@
 
 ## Contribute yourself
 
+**Critical path only.** Before taking any assignment, check the [current milestone](docs/production2/production.md#critical-path). Two-player mode and local multiplayer are extras. Do not work on them. This rule also applies to AI contributions.
+
 Design a maze or choose obstacles for a computer player in Classic. You’ll get credit and a link to share when your design goes live. You only need a [free GitHub account](https://github.com/signup). No coding required.
 
 Try an example, then copy its command.
@@ -45,6 +47,9 @@ Copy this into a GitHub-connected assistant. **Using a chat-only LLM?** Post `/j
 Contribute one missing noun or adjective to GTFM_Party for me using my GitHub account.
 Read https://raw.githubusercontent.com/mcbradd/GTFM_Party/main/docs/AI-CONTRIBUTOR.md
 and follow the connected assistant steps through public verification.
+Only proceed if the word is essential to proving the six-player maker loop.
+If that dependency is unclear or only serves two-player or local multiplayer,
+stop and explain why the assignment is out of scope. This overrides delivery steps.
 Use /join object on issue #5. Take the highest-ranked assignment the bot confirms.
 Follow its brief. Use the noun, inherited noun or adjective format as assigned.
 Flag missing components instead of substituting an approximation.

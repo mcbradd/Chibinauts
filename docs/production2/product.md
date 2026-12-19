@@ -2,11 +2,13 @@
 
 [Issue #3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Build order](production.md)
 
-**Six players share one screen. They take turns designing the minigames they all compete in.** A maker uses nouns, adjectives and placement to set a short challenge. The maker and five opponents then play at the same time. The fun comes from surprising other people, improvising under pressure and sometimes losing to your own invention.
+**Six players see the same playfield. They take turns designing the minigames they all compete in.** A maker uses nouns, adjectives and placement to set a short challenge. The maker and five opponents then play at the same time. The fun comes from surprising other people, improvising under pressure and sometimes losing to your own invention.
 
 Mario Party is the reference for party structure and short competitive minigames. Scribblenauts is a reference for creating and interacting with objects and moving through the scene. Every mechanic must serve the six-player round. The proof of concept remains open.
 
-## Shared-screen requirements
+Follow the [critical path](production.md#critical-path). Two-player mode and local multiplayer are out of scope. The six-player competition must work without requiring players to share a device. Existing control examples below do not authorize local multiplayer work.
+
+## Shared playfield requirements
 
 * Keep six identifiable players, the objective and the clock in one view. Players can tell who is carrying an object, which device they are targeting and who has finished.
 * During the build turn the maker can use the shared editor. During play each seat controls its own movement, targeting and actions. A word entry, selection, failure or retry by one player must leave the other five in control.
@@ -15,13 +17,13 @@ Mario Party is the reference for party structure and short competitive minigames
 
 ## One crossing
 
-A courier stands on a riverbank with a visible delivery flag on the far ledge. The maker can move the start above either bank and put the goal up high or across the river. Both attempts use the same start, respawn and finish. The maker can place a gold parcel above ground or attach it to a creation. An attached parcel follows the carrier and stays at its last marker position if the carrier disappears. On those routes the courier must touch it before finishing. A splash keeps the pickup, while a reset or handoff restores the parcel. The gap defeats an ordinary jump. The water carries loose objects downstream. Falling in returns the courier to the bank quickly. Keep the whole problem in view.
+A courier stands on a riverbank with a visible delivery flag on the far ledge. The maker can move the start above either bank and put the goal up high or across the river. All six runners use the same start, respawn and finish. The maker can place a gold parcel above ground or attach it to a creation. An attached parcel follows the carrier and stays at its last marker position if the carrier disappears. On those routes the courier must touch it before finishing. A splash keeps each runner’s pickup credit until the round ends. The gap defeats an ordinary jump. The water carries loose objects downstream. Falling in returns the courier to the bank quickly. Keep the whole problem in view.
 
-* Open directly on Player 1 building for the six-player race. Keep the two-player handoff available separately. Show the objective and word field. Start the clock on the first placement. Keep solo practice a single action away.
+* Open directly on Player 1 building for the six-player race. Show the objective and word field. Start the clock on the first placement.
 * Walk with A/D or Left/Right. Up or W steps onto low ledges or jumps. Space also jumps. Jump through thin platforms from below and land on top. Down or S steps off a ledge or drops through the current support when there is room underneath. Type a phrase, press Enter and click to place its preview anywhere it fits. While typing, letters and Space edit the phrase. Escape cancels. Use continuous coordinates for movement, aiming and collisions. No tiles, snapping, lanes or placement sockets.
 * A printed thing has shape, weight and contacts. Drop it, stand on it, push it or combine it with something already there. Let the player pick an existing object and change its properties in place. Keep the results of previous experiments until the player removes an object or resets.
 * Show which word failed and keep the draft editable. Never silently turn an unknown noun into a box. Offer a few examples without prescribing a solution.
-* Reaching the flag on foot or riding something counts. Celebrate with a simple visible response. In solo, one action restores the scene. In a match, pass control to the next player.
+* Reaching the flag on foot or riding something counts. Celebrate with a simple visible response. Rotate the maker after all six finish or the shared clock expires.
 
 ## Interacting with objects
 
@@ -40,7 +42,7 @@ Start with **plank**, **crate** and **spring**. Use rough shapes with different 
 
 A long plank can span the banks if it actually rests on both. A floating crate can carry a courier until the current sweeps it away. A bouncy crate can launch a jumper. A long floating plank might catch a drifting crate and form a raft. These are examples of physical consequences. The flag only checks arrival. Never check a phrase or a recipe to award success.
 
-When the basic crossing works, add one living interaction if it makes the same scene more interesting. For example, a bird carrying light objects might drop its cargo when the player makes it heavy. Let that same rule help or hinder either player.
+Consider a living interaction only if it resolves a demonstrated blocker. For example, a bird carrying light objects might drop its cargo when the player makes it heavy. Let that same rule help or hinder any of the six players.
 
 ## Party round and scoring
 
@@ -48,7 +50,7 @@ Each player gets a 35-second turn as maker. Lock the layout and start one 20-sec
 
 ## Current prototype and next work
 
-[Race together](https://mcbradd.github.io/GTFM_Party/?party) runs six couriers on one word-built river course. Classic uses the same scoring on its grid. The separate two-player handoff keeps its original maker-only comparison for isolating interactions.
+[Race together](https://mcbradd.github.io/GTFM_Party/?party) runs six couriers on one word-built river course. Classic uses the same scoring on its grid. The existing local race and two-player handoff are extras. Neither is an active development target.
 
 Observe six people playing together before drawing conclusions about readability, competition or replay value. Keep one camera and defer extra worlds, progression and polish until the competition works and real players want another round.
 

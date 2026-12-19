@@ -1,5 +1,7 @@
 # Deliver one GTFM_Party story
 
+**Mandatory scope check.** Follow the [critical path](docs/production2/production.md#critical-path) before reserving, creating, reviewing or delivering a story. Skip any task whose absence would not block the current milestone. Two-player mode and local multiplayer are excluded. Older instructions below apply only to eligible work.
+
 ## Object library
 
 For the README object prompt, follow [object delivery](docs/AI-CONTRIBUTOR.md). The confirmed `/join object` assignment on #5 reserves one file under `objects/` or `adjectives/`. The Classic instructions below remain separate.
