@@ -1,0 +1,49 @@
+name: Community boards
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  issues: read
+concurrency:
+  group: board-${{ github.event.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.repository == 'mcbradd/GTFM_Party' && startsWith(github.head_ref, 'board/') && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/accept.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm test
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Squash only the tested commit and dispatch Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eo pipefail
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
+            -f sha="$SHA" -f merge_method=squash -f commit_title="Add Wordway community board (#$PR)" -f commit_message="" | jq -e '.merged'
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

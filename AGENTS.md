@@ -26,3 +26,5 @@ Use different port pairs for concurrent work. Keep node_modules, dist and test-r
 For a new minigame, use src/games/<slug>/ with its own scene, rules and imported assets. Keep source art under art/<slug>/ and record authorship and redistribution terms alongside it. Only publish runtime exports. Agree on event names and payload types before editing shared code. Assign one integrator for dependency updates and workflow changes.
 
 Run npm test, review git diff and push your topic branch. Include test results, any new asset licenses and screenshots for UI changes. A change is delivered only after main deploys and the public verification passes for the expected revision.
+
+For a README community contribution, follow [CONTRIBUTING.md](CONTRIBUTING.md). The reservation on issue #5 is the issue claim. Each board owns one JSON file in boards/. The automated workflow integrates validated boards.
