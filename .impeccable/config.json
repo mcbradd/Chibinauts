@@ -1,0 +1,8 @@
+{
+  "detector": {
+    "extensions": [
+      { "ext": ".md", "engine": "html" },
+      { "ext": ".svg", "engine": "text" }
+    ]
+  }
+}
