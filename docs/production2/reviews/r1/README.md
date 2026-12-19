@@ -14,3 +14,7 @@ All heads evaluated 9c6c1273c2ce9f77d5572feb9e54e10e573a836a. These original Git
 | [qa](qa.md) | a5d25e38d3da19d00464b9fd7df66c543ce273bc | 109e230e6b88f4c25f4ff9ddcb467d29318ed33eef17530ce2488169d6c51911 |
 | [marketing](marketing.md) | 5786b61317d3de193ea12c8513977f4805a59a8d | 3c1fef5fa2b71dd0f2e22c635da24f298dd8cf7e490bbaeb73893b7815c8739f |
 | [acquisition](acquisition.md) | 1b2b3a077049745b2688ef848d18b24e0b2b6092 | 58bd2f12c76be56d3c0c32cd1f3bf5e093c21f66d372fb1d2828f33f940ae7ba |
+
+## Checking the original wording
+
+Use the [sealed collection](https://github.com/mcbradd/GTFM_Party/tree/5f55eeb/docs/production2/reviews/r1) for the hashes above. The [project naming update](https://github.com/mcbradd/GTFM_Party/commit/2292ca9) standardized names in working copies. The producer checked that the ten original Git blobs at 5f55eeb and their ten independent submission commits still match the recorded hashes. Review these originals alongside the [decisions](moderation.md) and [coordination record](handoff.md). The second hearing uses GTFM_Party with Classic and Edition modes.
