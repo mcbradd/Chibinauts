@@ -12,6 +12,8 @@ Use WASD, choose **Add arrows** for a second keyboard player and press a button 
 
 All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
 
+After a race, browse the original courses with the arrows or LB/RB. **Copy course** copies the displayed layout. The next human maker can choose **Remix** or press gamepad Y to edit that layout with the current match scores intact. Choose the normal build button or press Start for a fresh course. Remixing after round six opens a new match with scores reset.
+
 CPU makers take turns with five courses. Race left across mud, switch a conveyor, chase a flying flag, jump for a parcel or bring one back across the bridge. Rematching rotates which course each CPU makes. Use **Copy course** to open any of them in the editor as P1.
 
 Type a few letters to see matching race pieces. For example, type `shy do` and choose `shy dog` with a click or the arrow keys and **Enter**. If a word fails, press **Enter** to highlight it and type a replacement. You can keep the rest of the phrase.

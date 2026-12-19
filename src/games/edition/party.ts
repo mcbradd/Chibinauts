@@ -125,7 +125,7 @@ export async function play() {
  <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="undo">Undo</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -461,24 +461,65 @@ export async function play() {
   const manual = get<HTMLInputElement>("#manualCourse");
   let cpuBriefing = "";
   let rematches = 0;
-  let original = "";
+  // Keep only the six opening layouts. The scored world stays untouched while browsing.
+  const layouts: string[] = [];
+  const review = get("#review"),
+    courseName = get("#courseName");
+  const prior = get<HTMLButtonElement>("#prior"),
+    later = get<HTMLButtonElement>("#later");
+  const remix = get<HTMLButtonElement>("#remix");
+  let viewed = 0;
+  let display: ReturnType<typeof river> | undefined;
+  function showCourse(index: number) {
+    viewed = (index + layouts.length) % layouts.length;
+    manual.hidden = true;
+    copy.textContent = "Copy course";
+    review.hidden = false;
+    prior.hidden = later.hidden = layouts.length === 1;
+    display?.dispose();
+    display = river();
+    display.lineUp();
+    if (!openRace(display, new URL(layouts[viewed]).hash)) {
+      display.dispose();
+      display = undefined;
+      courseName.textContent = "Course unavailable";
+      remix.hidden = copy.hidden = true;
+      return;
+    }
+    courseName.textContent =
+      "Course " +
+      (viewed + 1) +
+      " of " +
+      layouts.length +
+      (display.requireSwitch ? " + switch" : "");
+    copy.hidden = false;
+    const next = (maker + 1) % 6;
+    remix.hidden = seats[next].control === "CPU";
+    remix.textContent = next ? "P" + (next + 1) + " remix" : "Remix in rematch";
+  }
+  prior.onclick = () => showCourse(viewed - 1);
+  later.onclick = () => showCourse(viewed + 1);
   copy.onclick = async () => {
     const world = scene;
-    const url = phase === "result" ? original : raceLink(scene);
+    const url = phase === "result" ? layouts[viewed] : raceLink(scene);
     try {
       await navigator.clipboard.writeText(url);
-      if (world !== scene || copy.hidden) return;
+      if (world !== scene || copy.hidden || (phase === "result" && layouts[viewed] !== url)) return;
       copy.textContent = "Copied!";
       window.setTimeout(() => (copy.textContent = "Copy course"), 1500);
     } catch {
-      if (world !== scene || copy.hidden) return;
+      if (world !== scene || copy.hidden || (phase === "result" && layouts[viewed] !== url)) return;
       manual.value = url;
       manual.hidden = false;
       manual.select();
     }
   };
   manual.onblur = () => (manual.hidden = true);
-  function build() {
+  function build(reuse?: string) {
+    review.hidden = remix.hidden = true;
+    display?.dispose();
+    display = undefined;
+    if (!maker) layouts.length = 0;
     cpuBriefing = "";
     copy.hidden = manual.hidden = true;
     scene.dispose();
@@ -500,10 +541,15 @@ export async function play() {
     second.textContent = dual ? "Remove arrows" : "Add arrows";
     routeButton.hidden = parcel.hidden = input.hidden = undo.hidden = false;
     copy.hidden = false;
-    if (!maker && location.hash.startsWith("#race=")) {
+    const source = reuse
+      ? new URL(reuse).hash
+      : !maker && location.hash.startsWith("#race=")
+        ? location.hash
+        : "";
+    if (source) {
       const from = scene.startPoint,
         to = scene.flagAnchor;
-      if (openRace(scene, location.hash)) {
+      if (openRace(scene, source)) {
         for (const p of scene.props) edits.push(() => scene.remove(p));
         if (
           scene.flagCarrier ||
@@ -516,13 +562,19 @@ export async function play() {
         if (scene.requireSwitch) edits.push(() => (scene.requireSwitch = false));
         if (scene.parcel) edits.push(() => scene.setParcel());
         parcelMode(false);
-        status.textContent = scene.requireSwitch
-          ? "Shared course. Each runner must use a switch" +
-            (scene.parcel ? " and collect the parcel" : "") +
-            " before the flag."
-          : scene.parcel
-            ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
-            : "Shared course. Join now, edit the course or race to the flag.";
+        status.textContent = reuse
+          ? "Remixing P" +
+            (viewed + 1) +
+            "'s course. Edit or undo before racing." +
+            (scene.requireSwitch ? " Switch required." : "") +
+            (scene.parcel ? " Collect the parcel." : "")
+          : scene.requireSwitch
+            ? "Shared course. Each runner must use a switch" +
+              (scene.parcel ? " and collect the parcel" : "") +
+              " before the flag."
+            : scene.parcel
+              ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
+              : "Shared course. Join now, edit the course or race to the flag.";
         hud();
         return;
       }
@@ -544,7 +596,7 @@ export async function play() {
       scene = river();
       scene.lineUp();
       status.textContent = "Race across the bridge to the red flag.";
-    } else if (!maker && location.hash.startsWith("#race="))
+    } else if (source)
       status.textContent = "Could not open this course. Starting with the default bridge.";
     else
       status.textContent =
@@ -809,8 +861,15 @@ export async function play() {
     }
     const { pressed: edge, rx, ry, dx, dy } = pad;
     if (phase === "result") {
-      help.textContent = seat.control + " · Start to build";
-      if (edge[9]) go.click();
+      help.textContent =
+        seat.control +
+        (layouts.length > 1 ? " · LB/RB browse" : "") +
+        (remix.hidden ? "" : " · Y remix") +
+        (maker === 5 ? " · Start rematch" : " · Start next round");
+      if (edge[4]) prior.click();
+      if (edge[5]) later.click();
+      if (edge[3] && !remix.hidden) remix.click();
+      else if (edge[9]) go.click();
       return;
     }
     if (owner.control === "CPU") {
@@ -904,7 +963,7 @@ export async function play() {
     return nearest;
   }
   function start() {
-    original = raceLink(scene);
+    layouts.push(raceLink(scene));
     copy.hidden = manual.hidden = true;
     endRoute();
     deselect();
@@ -947,16 +1006,21 @@ export async function play() {
                 : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
     if (cpuBriefing) status.textContent = cpuBriefing;
   }
+  function advance(reuse?: string) {
+    if (phase !== "result") return;
+    maker = (maker + 1) % 6;
+    if (!maker) {
+      rematches++;
+      seats.forEach((s) => (s.score = 0));
+    }
+    build(reuse);
+  }
+  remix.onclick = () => {
+    if (!remix.hidden) advance(layouts[viewed]);
+  };
   go.onclick = () => {
     if (phase === "build") start();
-    else if (phase === "result") {
-      maker = (maker + 1) % 6;
-      if (!maker) {
-        rematches++;
-        seats.forEach((s) => (s.score = 0));
-      }
-      build();
-    }
+    else advance();
   };
   window.onkeydown = (e) => {
     if (phase === "build" && e.key === "Escape" && (route || aiming || selected)) {
@@ -993,7 +1057,8 @@ export async function play() {
     status.textContent =
       (maker === 5 ? "Top score · " + leaders.join(" & ") + " · " : "") +
       "+1 per rival beaten. Ties give no advantage. Maker gets +1 for finishing or −5 for missing.";
-    copy.hidden = go.hidden = false;
+    go.hidden = false;
+    showCourse(maker);
     go.textContent = maker === 5 ? "Rematch" : "P" + (maker + 2) + " builds";
   }
   function tick() {
@@ -1111,7 +1176,7 @@ export async function play() {
     }
     hud();
     draw(
-      scene,
+      display ?? scene,
       now,
       !route && !aiming && !input.hidden && pos ? fits(pos) : undefined,
       pos,
