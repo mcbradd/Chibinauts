@@ -495,14 +495,14 @@ export async function play() {
         : total === 1
           ? "snack"
           : "snacks";
-      if (count < scene.snackGoal)
-        tasks.push(
-          racing
-            ? name + " " + count + "/" + scene.snackGoal
-            : total === 1
-              ? "Collect the " + name
-              : "Collect " + scene.snackGoal + " of " + total + " " + name,
-        );
+      if (count < scene.snackGoal) {
+        const progress = racing
+          ? name + " " + count + "/" + scene.snackGoal
+          : total === 1
+            ? "Collect the " + name
+            : "Collect " + scene.snackGoal + " of " + total + " " + name;
+        tasks.push("◆ " + progress);
+      }
     }
     if (scene.requireSwitch && !(racing && runner.switched)) tasks.push("Use a switch");
     if (scene.parcel && !(racing && runner.collected)) tasks.push("Touch the parcel");

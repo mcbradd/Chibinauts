@@ -2424,6 +2424,7 @@ export function river(
     raceDevices,
     nearestDevice,
     nextSnack,
+    isSnack,
     snackCount,
     get snackGoal() {
       return snackGoal;

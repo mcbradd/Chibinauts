@@ -2694,11 +2694,26 @@ export function painter(c: CanvasRenderingContext2D) {
         }
         const boost = item.pickupOnly && (item.thrust || item.balloonLift);
         if (!item.edible && !item.drinkable && !boost) continue;
-        const top = Math.max(8, y - item.h / 2 - 9);
-        box(x - 25, top - 6, 50, 12, ink, 6);
+        // A solid edible prop grants speed but cannot satisfy a collection goal.
+        const counts = scene.snackGoal > 0 && scene.isSnack(item);
+        const below = counts && (item === scene.flagCarrier || item === scene.parcelCarrier);
+        const top = below
+          ? y + item.h / 2 + 12
+          : counts
+            ? Math.max(12, y - item.h / 2 - 12)
+            : Math.max(8, y - item.h / 2 - 9);
+        if (counts) {
+          markers.push({ x, y: top, left: 38, right: 38, height: 12 });
+          box(x - 38, top - 8, 76, 16, ink, 8);
+          box(x - 36, top - 6, 72, 12, cream, 6);
+          disk(x, top, 12, ink);
+          path("#ffd66a", x, top - 9, x + 8, top, x, top + 9, x - 8, top);
+        } else box(x - 25, top - 6, 50, 12, ink, 6);
         scene.racers.forEach((runner, i) => {
-          if (!(boost ? runner.refueled : runner.snacks).has(item))
-            disk(x + 8 * i - 20, top, 3.3, seatColors[i]);
+          // Splash resets fuel, but a collected edible boost stays credited.
+          const used = boost && !counts ? runner.refueled : runner.snacks;
+          const offset = counts ? (i < 3 ? -11 : 11) : 0;
+          if (!used.has(item)) disk(x + 8 * i - 20 + offset, top, 3.3, seatColors[i]);
         });
       }
       scene.raceDevices().forEach((device, i) => {
