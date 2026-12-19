@@ -1,21 +1,28 @@
+import { raceScores } from "../../core/raceScores.ts";
 import { maps } from "./maps.ts";
 import type { State } from "./types.ts";
 
 export function summary(s: Pick<State, "turn" | "scores" | "delta" | "runners">, seat: number) {
   const high = Math.max(...s.scores);
+  const times = s.runners.map((r) => r.finishTick ?? null);
+  const points = raceScores(s.turn, times);
   const players = s.scores.map((score, i) => ({
     name: `P${i + 1}${i === seat ? " · You" : ""}`,
     score: Number(score),
+    points: points[i],
+    time: times[i] === null ? "Miss" : (times[i]! / 10).toFixed(1) + "s",
     won: score === high,
     done: s.runners[i]?.done ?? false,
   }));
   const maker = players[s.turn];
   const n = Math.abs(s.delta);
-  const sign = maker.done ? "+" : "−";
+  const sign = s.delta >= 0 ? "+" : "−";
   return {
     maker: maker.name,
     players,
-    reason: `${n} other${n === 1 ? "" : "s"} ${maker.done ? "missed" : "finished"} × ${sign}1 = ${n ? sign : ""}${n}`,
+    reason: maker.done
+      ? `1 for finishing + ${s.delta - 1} beaten = +${s.delta}`
+      : "Maker missed the exit · −5",
     total: `${maker.score - s.delta} ${sign} ${n} = ${maker.score}`,
   };
 }
@@ -59,8 +66,8 @@ function results(s: State, seat: number) {
   const cards = players
     .map(
       (p, i) => `<div class="gtfm-ticket" style="--paper:${maps[i].color}">
- <b>${p.name}</b><strong>${final ? p.score : p.done ? "In!" : "Miss"}</strong>
- <span>${final ? (p.won ? "★ Winner" : "Points") : i === s.turn ? "Maker" : "Runner"}</span></div>`,
+ <b>${p.name}</b><strong>${final ? p.score : (p.points > 0 ? "+" : "") + p.points}</strong>
+ <span>${final ? (p.won ? "★ Winner" : "Points") : p.time}</span></div>`,
     )
     .join("");
   return `<div class="gtfm-title">${title}</div><div class="gtfm-lineup">${cards}</div>

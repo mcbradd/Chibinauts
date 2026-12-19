@@ -2,11 +2,9 @@
 export function raceScores(maker: number, finishes: readonly (number | null)[]): number[] {
   const times = finishes.map((tick) => tick ?? Infinity);
   return times.map((time, seat) => {
-    let points = 0;
-    for (const other of times) {
-      if (time < other) points++;
-      if (seat === maker && time > other) points--;
-    }
-    return points;
+    // A maker must prove the course is playable, even when nobody else finishes.
+    if (time === Infinity) return seat === maker ? 1 - times.length : 0;
+    const beaten = times.filter((other) => time < other).length;
+    return beaten + Number(seat === maker);
   });
 }

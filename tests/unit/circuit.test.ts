@@ -26,7 +26,7 @@ for (let people = 0; people <= 6; people++) {
     assert.equal(s.phase, "final");
     assert.equal(turns.size, 6);
     assert.equal(s.scores.length, 6);
-    assert.ok(s.scores.every((v) => Number.isInteger(v) && Math.abs(v) <= 5));
+    assert.ok(s.scores.every((v) => Number.isInteger(v) && v >= -5 && v <= 31));
   });
 }
 test("solo route probes with and without a shortcut and a race disconnect", () => {
@@ -51,7 +51,8 @@ test("solo route probes with and without a shortcut and a race disconnect", () =
     }
     const arrivals = s.runners.filter((r) => r.done).length;
     assert.equal(route.at(-1), 12);
-    assert.equal(s.scores[0], 6 - arrivals);
+    const tick = s.runners[0].finishTick!;
+    assert.equal(s.scores[0], 1 + s.runners.filter((r) => !r.done || r.finishTick! > tick).length);
     assert.equal(route.length, risky ? 10 : 12);
     assert.ok(s.runners[1].done);
     console.log({ risky, route, arrivals, score: s.scores[0] });

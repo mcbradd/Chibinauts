@@ -1,4 +1,4 @@
-import { makerScore } from "../../core/makerScore.ts";
+import { raceScores } from "../../core/raceScores.ts";
 import { buildBot, pilot } from "./bots.ts";
 import { defaults, maps } from "./maps.ts";
 import { path, step } from "./physics.ts";
@@ -69,7 +69,9 @@ export function act(s: State, seat: number, a: Action): string {
   if (s.phase === "race" && a.kind === "move") {
     const r = s.runners[seat];
     if (r.done || r.wait > 0 || ![-13, 1, 13, -1].includes(a.dir)) return "Cannot move now";
-    s.runners[seat] = step(s, r.cell, a.dir);
+    const next = step(s, r.cell, a.dir);
+    s.runners[seat] = next;
+    if (next.done) s.runners[seat].finishTick = 201 - s.left;
     return "";
   }
   if (s.phase !== "build" || seat !== s.turn) return "Wait for your build";
@@ -125,11 +127,12 @@ export function advance(s: State): void {
         }
       });
       if (--s.left > 0 && s.runners.some((r) => !r.done)) return;
-      s.delta = makerScore(
+      const points = raceScores(
         s.turn,
-        s.runners.map((r) => r.done),
+        s.runners.map((r) => r.finishTick ?? null),
       );
-      s.scores[s.turn] += s.delta;
+      s.delta = points[s.turn];
+      s.scores = s.scores.map((score, i) => score + points[i]);
       s.phase = "score";
       s.left = 40;
       break;

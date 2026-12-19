@@ -347,7 +347,7 @@ export function boot() {
     lobby(`<strong>One circuit • Six makers</strong>
   <div class="guide"><p><b>Build</b> Tap a mint entry, then a gold exit six steps away. Type “fiery tree” or pick words. Tap to stamp. Keep a plain floor route open.</p>
   <p><b>Race</b> Hold arrows, WASD or the pad to reach gold. Ice slides, springs launch, mud slows. Fire resets you. Water beside fire puts it out.</p>
-  <p><b>Score</b> Only the maker scores. Finish for +1 per rival left behind. Miss for −1 per rival who finished. Highest total wins.</p></div>`);
+  <p><b>Score</b> Finish for +1 per player behind, including misses. Ties give no extra points. Maker gets +1 more for finishing or −5 for missing. Highest total wins.</p></div>`);
   el("host").onclick = openRoom;
   el("join").onclick = enter;
   el("sound").addEventListener("click", () => {

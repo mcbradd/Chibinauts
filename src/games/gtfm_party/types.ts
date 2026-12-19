@@ -1,7 +1,7 @@
 export type Dir = -13 | 1 | 13 | -1;
 export type Phase = "board" | "build" | "ready" | "race" | "score" | "final";
 export type Stamp = { cell: number; word: string };
-export type Runner = { cell: number; done: boolean; wait: number };
+export type Runner = { cell: number; done: boolean; finishTick?: number; wait: number };
 export type State = {
   turn: number;
   phase: Phase;

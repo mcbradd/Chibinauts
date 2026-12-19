@@ -68,14 +68,16 @@ export function buildBot(s: State): Action | null {
 
 export function pilot(s: State, seat: number): Dir | null {
   const runner = s.runners[seat];
-  const cadence = cadences[seat];
+  // Rotate every pace through every seat. The maker always gets the same middle pace.
+  const profile = (seat - s.turn + 8) % 6;
+  const cadence = cadences[profile];
   if (
     s.phase !== "race" ||
     s.left <= 0 ||
     !runner ||
     runner.done ||
     runner.wait > 0 ||
-    (s.left + s.turn + seat) % cadence !== 0
+    (s.left + s.turn + profile) % cadence !== 0
   ) {
     return null;
   }
@@ -83,7 +85,7 @@ export function pilot(s: State, seat: number): Dir | null {
   const direct = path(s, runner.cell);
   let choice = direct?.[0] ?? null;
   let cost = direct ? direct.length * cadence : Infinity;
-  const explore = (Math.floor(s.left / cadence) + seat) % 7 === 0;
+  const explore = (Math.floor(s.left / cadence) + profile) % 7 === 0;
   for (const dir of directions) {
     if (dir === direct?.[0]) continue;
     const next = step(s, runner.cell, dir);
@@ -92,7 +94,7 @@ export function pilot(s: State, seat: number): Dir | null {
     const tail = path(s, next.cell);
     if (!tail) continue;
 
-    if (seat >= 3 && direct) {
+    if (profile >= 3 && direct) {
       // Cautious runners favor floor routes and occasionally take a side turn.
       if (explore && direct.length > 3 && next.wait === 2 && tail.length <= direct.length + 1) {
         return dir;

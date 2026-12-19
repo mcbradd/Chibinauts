@@ -8,9 +8,10 @@ function report(arrived: boolean) {
     {
       turn: 3,
       scores,
-      delta: arrived ? 2 : -3,
+      delta: arrived ? 3 : -5,
       runners: [true, true, true, arrived, false, false].map((done) => ({
         done,
+        finishTick: done ? 42 : undefined,
         wait: 0,
         cell: 0,
       })),
@@ -18,17 +19,17 @@ function report(arrived: boolean) {
     3,
   );
 }
-test("fourth maker gets two misses or loses three finishes", () => {
+test("maker beats two, ties three or misses the exit", () => {
   const result = report(true);
   assert.equal(result.maker, "P4 · You");
   assert.deepEqual(
     result.players.map((p) => p.done),
     [true, true, true, true, false, false],
   );
-  assert.equal(result.reason, "2 others missed × +1 = +2");
-  assert.equal(result.total, "0 + 2 = 2");
-  assert.equal(report(false).reason, "3 others finished × −1 = −3");
-  assert.equal(report(false).total, "5 − 3 = 2");
+  assert.equal(result.reason, "1 for finishing + 2 beaten = +3");
+  assert.equal(result.total, "-1 + 3 = 2");
+  assert.equal(report(false).reason, "Maker missed the exit · −5");
+  assert.equal(report(false).total, "7 − 5 = 2");
 });
 test("all tied winners keep their scores and seat identity", () => {
   assert.deepEqual(

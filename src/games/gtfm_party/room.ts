@@ -3,7 +3,7 @@ import type { Action, Phase, State } from "./types.ts";
 import { parse } from "./words.ts";
 
 const broker = (id?: string) => (id ? new Peer(id) : new Peer());
-const address = (code: string) => `gtfm-party-v1-${code}`;
+const address = (code: string) => `gtfm-party-v2-${code}`;
 function record(x: unknown): x is Record<string, unknown> {
   return x !== null && typeof x === "object" && !Array.isArray(x);
 }
@@ -31,12 +31,12 @@ function snapshot(s: unknown): s is State {
     typeof phase === "string" &&
     ["board", "build", "ready", "race", "score", "final"].includes(phase) &&
     integer(left, 0, 350) &&
-    integer(delta, -5, 5) &&
+    integer(delta, -5, 6) &&
     integer(start, -1, 90) &&
     integer(end, -1, 90) &&
     Array.isArray(scores) &&
     scores.length === 6 &&
-    scores.every((n) => integer(n, -5, 5)) &&
+    scores.every((n) => integer(n, -5, 31)) &&
     Array.isArray(humans) &&
     humans.length === 6 &&
     humans.every((h) => typeof h === "boolean") &&
@@ -47,7 +47,11 @@ function snapshot(s: unknown): s is State {
     (runners.length === 6 || (!runners.length && (phase === "build" || phase === "board"))) &&
     runners.every(
       (r) =>
-        record(r) && integer(r.cell, 0, 90) && integer(r.wait, 0, 6) && typeof r.done === "boolean",
+        record(r) &&
+        integer(r.cell, 0, 90) &&
+        integer(r.wait, 0, 6) &&
+        typeof r.done === "boolean" &&
+        (r.done ? integer(r.finishTick, 1, 200) : r.finishTick === undefined),
     )
   );
 }
