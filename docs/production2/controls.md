@@ -1,4 +1,10 @@
-# GTFM_Party · Adaptive controls 2.4
+# GTFM_Party controls for the crossing
+
+* On Windows use Enter to write, then type directly. Use mouse or touch for placement and editing. Native text entry keeps the touch keyboard available in handheld play. [GameSpew’s console and PC comparison](https://www.gamespew.com/2018/10/scribblenauts-mega-pack-review/) and [Nintendo Insider’s Switch play report](https://www.nintendo-insider.com/scribblenauts-mega-pack-review/) describe the tradeoffs.
+* With a browser-standard gamepad use the left stick to move. Press D-pad right to write. Pick a group with the stick and press the face button at the letter’s position. Left shoulder erases and right shoulder inserts a space. Start confirms and Select cancels. This adapts the [four-letter console wheel](https://www.outcyders.net/review/scribblenauts-mega-pack-review) and [PS4 context controls](https://eip.gg/reviews/scribblenauts-mega-pack-ps4-review/). Positional prompts avoid conflicting Xbox and Nintendo letter labels.
+* With a fixed camera the right stick can aim. The bottom face button jumps during play and places or selects while aiming. The right face button cancels aim. While editing use the left trigger to remove or the right trigger to reposition. Start resets during play. [Browser gamepad polling](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API) runs in the existing frame loop. Physical controller and console compatibility remains unverified.
+
+## Archived design hearing · Adaptive controls 2.4
 
 Design hearing draft for [issue 3](https://github.com/mcbradd/GTFM_Party/issues/3) · 19 December 2026 · input systems and inclusive UX. This annex owns detection, focus, bindings, editing and parity tests. [Product](product.md) sets rules and clocks, [Direction](direction.md) sets layout and cues, [Discovery](discovery.md) sets the uncoached experience and [Technology](technology.md) owns the authoritative command and receipt. These are release requirements and tuning proposals. No device has passed on the strength of this paper.
 

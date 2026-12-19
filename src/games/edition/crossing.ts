@@ -1,3 +1,4 @@
+import { controller } from "./controller";
 import { suggestions } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { painter } from "./draw";
@@ -15,6 +16,7 @@ export async function play() {
       <button id="reset">↻ Reset</button></header>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the flag on the right. Click to drop a creation."></canvas>
+        <div id="aim" hidden></div>
         <button id="again" hidden>Delivered! Try another way ↻</button>
         <div class="pad"><button data-key="arrowleft" aria-label="Left">◀</button>
         <button data-key="arrowright" aria-label="Right">▶</button>
@@ -35,6 +37,30 @@ export async function play() {
   const canvas = document.querySelector("canvas")!;
   const draw = painter(canvas.getContext("2d")!);
   const input = document.querySelector("input")!;
+  const padControl = controller(canvas.parentElement!, input);
+  const aim = document.getElementById("aim")!;
+  const padHint = "Left stick moves · Bottom button jumps · D-pad right writes · Right stick aims";
+  let writing = false;
+  function dismissWheel() {
+    writing = false;
+    padControl.close();
+  }
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      dismissWheel();
+      aim.hidden = true;
+    },
+    true,
+  );
+  window.addEventListener(
+    "keydown",
+    () => {
+      dismissWheel();
+      aim.hidden = true;
+    },
+    true,
+  );
   const matches = document.getElementById("matches")!;
   const status = document.querySelector("p")!;
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
@@ -46,10 +72,12 @@ export async function play() {
   const hint = `${controls} · Click a creation to edit.`;
   const editing = "Enter to apply here · Click to move · Esc to cancel";
   const say = (text: string) => {
-    status.textContent = text;
+    if (status.textContent !== text) status.textContent = text;
   };
   say(`${controls} · Enter to write · Click to drop or edit.`);
   function clearDraft(message = hint) {
+    dismissWheel();
+    aim.hidden = true;
     matches.replaceChildren();
     selected = undefined;
     idea = undefined;
@@ -126,16 +154,18 @@ export async function play() {
     if (!button("again").hidden) return;
     // Keep the canvas from taking focus back after we select the words for editing.
     e.preventDefault();
+    interact(point(e));
+  };
+  function interact(at: Point) {
     if (selected) {
       prepare();
       if (!idea) return;
-      if (!scene.edit(selected, idea, point(e)))
-        return say("Needs open space. Esc keeps the original.");
+      if (!scene.edit(selected, idea, at)) return say("Needs open space. Esc keeps the original.");
       clearDraft();
       return;
     }
     if (!idea && input.value.trim()) prepare();
-    pos = point(e);
+    pos = at;
     if (idea) {
       if (!scene.fits(idea, pos)) return say("Needs open space. Try dropping it from higher up.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
@@ -152,7 +182,7 @@ export async function play() {
       input.focus();
       say(editing);
     }
-  };
+  }
   button("undo").onclick = () => {
     const last = selected ?? scene.props.at(-1);
     if (last) scene.remove(last);
@@ -198,14 +228,106 @@ export async function play() {
     };
     pad.onlostpointercapture = () => keys.delete(pad.dataset.key!);
   }
+  function showAim(at: Point) {
+    pos = at;
+    aim.style.left = at.x / 10 + "%";
+    aim.style.top = at.y / 4.8 + "%";
+    aim.hidden = false;
+  }
+  function gamepad(dt: number) {
+    const pad = padControl.poll();
+    if (!pad) {
+      if (writing) {
+        dismissWheel();
+        say("Continue typing or press Esc to cancel.");
+      }
+      aim.hidden = true;
+      return 0;
+    }
+    const { pressed, x, rx, ry, dx } = pad;
+    if (!button("again").hidden) {
+      if (pressed[0]) button("again").click();
+      return 0;
+    }
+    if (writing) {
+      if (pressed[6] && selected) {
+        button("undo").click();
+        return 0;
+      }
+      if (pressed[7] && selected) {
+        const at = selected.body.translation();
+        prepare();
+        if (idea) {
+          dismissWheel();
+          showAim(at);
+          say("Right stick moves · Bottom places · Right cancels");
+        }
+        return 0;
+      }
+      if (pressed[8]) clearDraft(padHint);
+      else if (pressed[9]) {
+        dismissWheel();
+        if (selected) input.form!.requestSubmit();
+        else prepare();
+        if (idea) {
+          showAim({ x: 500, y: 220 });
+          say("Right stick aims · Bottom places · Right cancels");
+        } else if (document.activeElement === input) writing = true;
+      } else padControl.write(pad);
+      return 0;
+    }
+    if (pressed[1]) {
+      clearDraft(padHint);
+      return 0;
+    }
+    if (pressed[15] || pressed[3]) {
+      writing = true;
+      input.focus();
+      aim.hidden = true;
+      say("Shoulders erase / space · Start confirms · Select cancels");
+      return 0;
+    }
+    if (document.activeElement === input) return 0;
+    if (pressed[2]) {
+      button("undo").click();
+      return 0;
+    }
+    if (pressed[9]) {
+      button("reset").click();
+      return 0;
+    }
+    if (rx || ry) {
+      const from = pos ?? { x: 500, y: 220 };
+      showAim({
+        x: Math.max(0, Math.min(1000, from.x + rx * dt * 510)),
+        y: Math.max(0, Math.min(480, from.y + ry * dt * 510)),
+      });
+      say("Bottom button places or edits · Right cancels · Left undoes");
+    }
+    if (pressed[0]) {
+      if (!aim.hidden && pos) {
+        interact(pos);
+        if (selected) {
+          writing = true;
+          aim.hidden = true;
+          say("Start applies · Left trigger removes · Right trigger moves · Select cancels");
+        }
+      } else jump = 14;
+    }
+    if (aim.hidden && (pressed[0] || Math.abs(x) > 0.4)) say(padHint);
+    return dx || (Math.abs(x) > 0.4 ? Math.sign(x) : 0);
+  }
   let last = performance.now(),
     banked = 0;
   function animate(time: number) {
-    banked += Math.min(0.05, (time - last) / 1000);
+    const dt = Math.min(0.05, (time - last) / 1000);
+    const stick = gamepad(dt);
+    banked += dt;
     last = time;
     const direction =
+      stick ||
       Number(keys.has("d") || keys.has("arrowright")) -
-      Number(keys.has("a") || keys.has("arrowleft"));
+        Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
       const event = scene.step(direction, jump > 0);
       if (selected && !scene.props.includes(selected))
