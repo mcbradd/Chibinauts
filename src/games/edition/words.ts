@@ -1389,9 +1389,9 @@ const courseTraits = new Set([
 export const courseNames = [...nouns]
   .filter(([, base]) => base.courseSurface || base.courseCargo)
   .map(([name]) => name);
-export function coursePiece(text: string) {
+export function coursePiece(text: string, selected?: Existing) {
   try {
-    const piece = describe(text);
+    const piece = describe(text, selected);
     const base = lookup(piece.word);
     if (!base?.courseSurface && !base?.courseCargo) return;
     // Direction and speed affect the outlet or belt, never the anchored body.

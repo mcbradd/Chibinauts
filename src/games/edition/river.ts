@@ -633,6 +633,13 @@ export function river(
       else if (!flagTask(idea)) openFlag(prop, "removed", []);
     }
     if (idea.handling !== "carry") loseCargo(prop);
+    // Changing a course noun keeps the same body and parcel reference, but a
+    // trait unique to the previous noun (e.g. a ball's artwork) must not survive.
+    if (racers.length && moveTo && prop.word !== idea.word) {
+      for (const key of Object.keys(describe(prop.name))) {
+        if (!(key in idea)) Reflect.deleteProperty(prop, key);
+      }
+    }
     Object.assign(prop, idea);
     prop.streams = undefined;
     prop.sprayTime = 0;

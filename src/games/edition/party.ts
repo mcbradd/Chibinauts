@@ -3,7 +3,7 @@ import { controller, gamepads } from "./controller";
 import { courseNames, coursePiece } from "./words";
 import { raceScores } from "../../core/raceScores";
 import { painter, seatColors } from "./draw";
-import { river, describe, bank, gap, type Point } from "./river";
+import { river, describe, bank, gap, type Prop, type Point } from "./river";
 import "@fontsource/bangers/latin-400.css";
 import "./party.css";
 
@@ -121,6 +121,27 @@ export async function play() {
     lag = 0;
   let pos: Point | undefined;
   let aiming = false;
+  let selected: Prop | undefined;
+  let previousDraft = "";
+  let drag: { id: number; start: Point; offset: Point } | undefined;
+  function selectPiece(item: Prop) {
+    selected = item;
+    draftTarget = undefined;
+    previousDraft = input.value;
+    input.value = item.name;
+    pos = item.body.translation();
+    undo.textContent = "Cancel";
+    status.textContent =
+      "Move " +
+      item.name +
+      " or type new words. Enter applies in place. Cancel keeps the original.";
+  }
+  function deselect() {
+    if (selected) input.value = previousDraft;
+    selected = undefined;
+    drag = undefined;
+    undo.textContent = "Undo";
+  }
   const edits: Array<() => void> = [];
   function parcelMode(active: boolean) {
     aiming = active;
@@ -128,6 +149,7 @@ export async function play() {
     parcel.setAttribute("aria-pressed", String(active));
   }
   parcel.onclick = () => {
+    deselect();
     if (scene.parcel) {
       const at = scene.parcel,
         carrier = scene.parcelCarrier;
@@ -146,11 +168,13 @@ export async function play() {
   const taps = new Set<string>();
   // Pointer previews redraw each frame. Parse only when the maker edits.
   let draft = input.value;
+  let draftTarget: Prop | undefined;
   let preview = coursePiece(draft);
   const piece = () => {
-    if (input.value !== draft) {
+    if (input.value !== draft || draftTarget !== selected) {
+      draftTarget = selected;
       draft = input.value;
-      preview = coursePiece(draft);
+      preview = coursePiece(draft, selected);
     }
     return preview;
   };
@@ -257,7 +281,7 @@ export async function play() {
         : "CPU course ready. Reach the red flag in 20 seconds. Up jumps, Down drops through.";
     } else
       status.textContent =
-        "Click to place a word. Undo can remove the bridge. Maker must finish or lose 5. Join pads now.";
+        "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
     hud();
   }
   second.onclick = () => {
@@ -266,6 +290,11 @@ export async function play() {
     assign();
   };
   undo.onclick = () => {
+    if (selected) {
+      deselect();
+      status.textContent = "Kept the original piece.";
+      return;
+    }
     if (aiming) {
       parcelMode(false);
       status.textContent = "Parcel placement canceled.";
@@ -291,6 +320,10 @@ export async function play() {
     if (e.key === "Enter") {
       e.preventDefault();
       input.blur();
+      if (selected) {
+        place(selected.body.translation());
+        return;
+      }
       status.textContent = piece()
         ? "Click the course to place " + input.value + "."
         : "Try " + pieces.join(", ");
@@ -299,7 +332,7 @@ export async function play() {
   const locate = (event: PointerEvent | MouseEvent) => {
     const b = canvas.getBoundingClientRect();
     const x = ((event.clientX - b.left) * 1000) / b.width;
-    return snap(x, ((event.clientY - b.top) * 480) / b.height);
+    return { x, y: ((event.clientY - b.top) * 480) / b.height };
   };
   function snap(x: number, y: number) {
     const surface = piece();
@@ -314,9 +347,39 @@ export async function play() {
     }
     return { x, y };
   }
+  function destination(at: Point) {
+    return snap(at.x + (drag?.offset.x ?? 0), at.y + (drag?.offset.y ?? 0));
+  }
   canvas.onpointermove = (e) => {
+    if (input.hidden || (drag && drag.id !== e.pointerId)) return;
     aim.hidden = true;
-    pos = locate(e);
+    pos = destination(locate(e));
+  };
+  canvas.onpointerdown = (e) => {
+    if (input.hidden || !e.isPrimary || e.button !== 0 || drag) return;
+    const at = locate(e);
+    const item = !aiming && !selected ? scene.carrierAt(at) : undefined;
+    if (!item) return;
+    selectPiece(item);
+    const center = item.body.translation();
+    drag = { id: e.pointerId, start: at, offset: { x: center.x - at.x, y: center.y - at.y } };
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointercancel = (e) => {
+    if (drag?.id === e.pointerId) deselect();
+  };
+  canvas.onpointerup = (e) => {
+    if (input.hidden || !e.isPrimary || e.button !== 0) return;
+    const at = locate(e);
+    if (drag) {
+      if (e.pointerId !== drag.id) return;
+      const moved = Math.hypot(at.x - drag.start.x, at.y - drag.start.y) >= 9;
+      const to = destination(at);
+      drag = undefined;
+      if (moved) place(to);
+      return;
+    }
+    place(destination(at));
   };
   canvas.onpointerleave = () => {
     pos = undefined;
@@ -327,14 +390,10 @@ export async function play() {
       at.x - idea.w / 2 >= 280 &&
       at.x + idea.w / 2 <= 830 &&
       at.y + idea.h / 2 <= 365 &&
-      scene.fits(idea, at)
+      scene.fits(idea, at, selected)
       ? idea
       : undefined;
   }
-  canvas.onclick = (e) => {
-    if (input.hidden) return;
-    place(locate(e));
-  };
   function place(at: Point) {
     pos = at;
     if (aiming) {
@@ -360,6 +419,24 @@ export async function play() {
         : surface.w > 550
           ? "Too wide for the course. Try short or tiny."
           : "Leave the start, flag and other pieces clear.";
+      return;
+    }
+    if (selected) {
+      const item = selected;
+      const original = coursePiece(item.name) ?? describe(item.name);
+      const from = item.body.translation();
+      if (!scene.edit(item, idea, pos)) {
+        status.textContent = "Leave room for the whole piece or cancel to keep the original.";
+        return;
+      }
+      edits.push(() => {
+        scene.edit(item, original, from);
+      });
+      deselect();
+      scene.refreshRaceWind();
+      remaining ||= 35;
+      status.textContent =
+        "Updated " + item.name + (scene.parcelCarrier === item ? ". Parcel still attached." : ".");
       return;
     }
     if (scene.props.length >= 8) {
@@ -421,7 +498,7 @@ export async function play() {
     }
     help.textContent =
       seat.control +
-      " · Stick aim · LB/RB piece · A place · B undo · X parcel · Y type · Start race";
+      " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Start race";
     if (edge[9]) {
       go.click();
       return;
@@ -453,9 +530,16 @@ export async function play() {
     aim.hidden = false;
     aim.style.left = pos.x / 10 + "%";
     aim.style.top = pos.y / 4.8 + "%";
-    if (edge[0]) place(pos);
+    if (edge[0]) {
+      const item = !aiming && !selected ? scene.carrierAt(pos) : undefined;
+      if (item) {
+        selectPiece(item);
+        cursor = item.body.translation();
+      } else place(pos);
+    }
   }
   function start() {
+    deselect();
     closeEditor();
     phase = "ready";
     pressed.clear();
@@ -483,6 +567,10 @@ export async function play() {
     }
   };
   window.onkeydown = (e) => {
+    if (phase === "build" && e.key === "Escape" && (aiming || selected)) {
+      undo.click();
+      return;
+    }
     if ((phase === "race" || phase === "ready") && keys.flat().includes(e.code)) {
       e.preventDefault();
       pressed.add(e.code);
@@ -534,6 +622,7 @@ export async function play() {
           take = !!r.nearby && Math.abs(r.body.linvel().x) < 10 && p.x > 270;
           use = !!r.target?.switchedOff && Math.abs(r.body.linvel().x) < 10;
           up =
+            r.grace > 0 &&
             direction !== 0 &&
             ((target &&
               target.y < p.y - 30 &&
@@ -628,7 +717,7 @@ export async function play() {
       now,
       !aiming && !input.hidden && pos ? fits(pos) : undefined,
       pos,
-      undefined,
+      selected,
       aiming ? { parcel: true } : undefined,
     );
     requestAnimationFrame(frame);
