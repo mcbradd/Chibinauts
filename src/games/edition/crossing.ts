@@ -11,6 +11,8 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.wet) return "Waters seeds and puts out flames by touch. A stove dries it.";
+  if (idea.smoky) return "The plume blocks beams. Wash it away with rain or water.";
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
   if (idea.beam)
     return "Reveals hidden creations in the beam. Aim with Q or E. Glass lets light through.";
@@ -1023,6 +1025,8 @@ export async function play() {
         say(`The ${event.tool} broke through the ${event.target} (${event.material}).`);
       if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
       if (event === "coated") say("Surface changed! Touch it with a sponge to clean it.");
+      if (event === "cleared") say("The smoke cleared. Beams can pass again.");
+      if (event === "dried") say("Dried out! The droplets are gone.");
       if (event === "washed") say("Clean again! The original grip is back.");
       if (event === "boiled")
         say("Ready! A whistling kettle wakes sleepers. Coffee wakes them by touch.");

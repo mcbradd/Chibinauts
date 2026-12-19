@@ -7,7 +7,7 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
-import { describe, recoat } from "./words";
+import { describe, recoat, clearState } from "./words";
 export { describe };
 export function audibleAt(source: Idea, from: Point, to: Point) {
   return source.noise > 0 && Math.hypot(from.x - to.x, from.y - to.y) <= source.noise;
@@ -40,6 +40,14 @@ export function canCut(tool: Idea, target: Idea) {
     !!target.material &&
     !!tool.cuts?.includes(target.material)
   );
+}
+// The visible plume and the optical obstruction share a world-space circle.
+export function plume(o: Idea, p: Point, angle: number) {
+  const radius = Math.min(54, Math.max(26, o.w * 0.4));
+  const top = o.round
+    ? o.h / 2
+    : (Math.abs(Math.cos(angle)) * o.h + Math.abs(Math.sin(angle)) * o.w) / 2;
+  return { x: p.x, y: p.y - top - radius * 0.72, radius };
 }
 // The renderer uses the same outlet coordinates and blocked distances as the simulation.
 export function outlet(idea: Idea) {
@@ -334,7 +342,12 @@ export function river(
     }
     if (prop.outputs.spin && !idea.outputs.spin) body.setAngvel(0, true);
     configure(body, idea);
-    if (idea.flame !== prop.flame || idea.word !== prop.word || (!idea.flammable && !idea.flame)) {
+    if (
+      idea.wet !== prop.wet ||
+      idea.flame !== prop.flame ||
+      idea.word !== prop.word ||
+      (!idea.flammable && !idea.flame)
+    ) {
       prop.burning = idea.flame;
       prop.heat = 0;
       prop.fuel = 4;
@@ -398,12 +411,12 @@ export function river(
   function watering() {
     const wet = new Set<Prop>();
     const spent = new Set<Prop>();
-    const sources = props.filter((p) => p.rain || p.waterDrop || p.spray);
+    const sources = props.filter((p) => p.rain || p.waterDrop || p.spray || p.wet);
     for (const target of props) {
       if (target.sprayTime) target.sprayTime = Math.max(0, target.sprayTime - world.timestep);
-      if (!target.burning && !target.grows && target.coating !== "muddy") continue;
+      if (!target.smoky && !target.burning && !target.grows && target.coating !== "muddy") continue;
       const collider = target.body.collider(0);
-      if (target.grows && target.hydrated) wet.add(target);
+      if (target.wet || (target.grows && target.hydrated)) wet.add(target);
       if (collider.intersectsShape(riverWater, { x: 500, y: water + 150 }, 0)) wet.add(target);
       for (const source of sources) {
         if (source === target) continue;
@@ -416,9 +429,12 @@ export function river(
           wet.add(target);
           if (target.grows) target.hydrated = true;
         }
-        if (source.waterDrop && collider.contactCollider(source.body.collider(0), 2)) {
+        if (
+          (source.waterDrop || source.wet) &&
+          collider.contactCollider(source.body.collider(0), 2)
+        ) {
           if (target.grows) target.hydrated = true;
-          spent.add(source);
+          if (source.waterDrop) spent.add(source);
           wet.add(target);
         }
         if (!source.rain) continue;
@@ -433,8 +449,16 @@ export function river(
       wet.delete(drop);
       remove(drop);
     }
-    let event: "sprouted" | "watered" | "washed" | undefined;
+    let event: "sprouted" | "watered" | "cleared" | "washed" | undefined;
     for (const seed of wet) {
+      if (seed.smoky) {
+        event = "cleared";
+        if (seed.mist) {
+          remove(seed);
+          continue;
+        }
+        edit(seed, clearState(seed, "smoky"));
+      }
       if (seed.coating === "muddy") {
         const washed = recoat(seed);
         if (washed && edit(seed, washed)) event = "washed";
@@ -497,24 +521,30 @@ export function river(
       if (!hero.isFixed() && fire.body.collider(0).contactCollider(courier, 2)) burned = true;
       if (!fire.flame) fire.fuel -= world.timestep;
     }
+    let dried = false;
     let cooked = false;
     let boiled = false;
     for (const prop of props) {
-      if (prop.burning || (!prop.flammable && !prop.cooksTo)) continue;
+      if (prop.burning || (!prop.wet && !prop.flammable && !prop.cooksTo)) continue;
       const touching = active.some((f) =>
         f.body.collider(0).contactCollider(prop.body.collider(0), 1),
       );
-      if (prop.cooksTo) {
+      if (prop.cooksTo || prop.wet) {
         const at = prop.body.translation();
         const heated =
           powered(prop) ||
           touching ||
           cooks.some((cook) => {
+            if (cook === prop) return false;
             const p = cook.body.translation();
             return Math.hypot(p.x - at.x, p.y - at.y) <= cook.cookRange;
           });
         prop.heat = Math.max(0, prop.heat + world.timestep * (heated ? 1 : -2));
-        if (prop.heat >= 0.6) {
+        if (prop.wet) {
+          if (prop.heat >= 1.5 && edit(prop, clearState(prop, "wet"))) dried = true;
+          continue;
+        }
+        if (prop.heat >= 0.6 && prop.cooksTo) {
           const meal = describe([...prop.modifiers, prop.cooksTo].join(" "));
           const hadPower = prop.energized;
           if (edit(prop, meal)) {
@@ -538,6 +568,7 @@ export function river(
       return "burned";
     }
     if (melting.size) return "quenched";
+    if (dried) return "dried";
     if (boiled) return "boiled";
     if (cooked) return "cooked";
   }
@@ -1057,8 +1088,13 @@ export function river(
     const receivers: Prop[] = [];
     const illuminated = new Set<Prop>();
     const blockers: R.Collider[] = [];
+    const smoke: { at: Point; shape: R.Ball }[] = [];
     for (const p of props) {
       if (p === source || p === ignore) continue;
+      if (p.smoky) {
+        const at = plume(p, p.body.translation(), p.body.rotation());
+        smoke.push({ at, shape: new R.Ball(at.radius) });
+      }
       if (p.sensor === "sundial") receivers.push(p);
       if (p.opacity < 1) hidden.push(p);
       else if (p.material !== "glass") blockers.push(p.body.collider(0));
@@ -1073,6 +1109,10 @@ export function river(
       let reach = source.beam;
       for (const blocker of blockers) {
         const t = blocker.castRay(ray, reach, true);
+        if (t >= 0) reach = t;
+      }
+      for (const { at, shape } of smoke) {
+        const t = shape.castRay(ray, at, 0, reach, true);
         if (t >= 0) reach = t;
       }
       for (const p of receivers) {

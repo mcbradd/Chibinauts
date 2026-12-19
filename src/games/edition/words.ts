@@ -33,6 +33,7 @@ export type Traits = {
   surface?: "soap" | "sponge" | "sand" | "spill";
   cleaner?: boolean;
   waterproof?: boolean;
+  mist?: boolean;
   applies?: Coating;
   gripFactor?: number;
   electrical?:
@@ -521,6 +522,9 @@ for (const group of [
   "firefighting fire-fighting extinguishing",
   "rainy raining drizzling pouring",
   "dry arid",
+  "wet damp drenched soaked soggy dripping moist waterlogged sodden saturated",
+  "smoky smokey smoking hazy misty foggy smoggy",
+  "smokeless",
   "slippery slick",
   "oily greasy lubricated oiled",
   "gluey gummy tacky gooey adhesive",
@@ -698,7 +702,8 @@ for (const group of [
   "wheeled wheel-less",
   "left right up down",
   "windy calm",
-  "rainy dry",
+  "rainy dry wet",
+  "smoky smokeless",
   "floating sinking swimming diving",
   "slippery sticky",
   "oily gluey muddy clean",
@@ -812,7 +817,8 @@ export function describe(text: string, selected?: Existing) {
     (!has("wingless") && !has("parachuting") && !swimming && !heavy && (winged || base.flying));
   const descent = !flying && !has("sleeping") && (base.canopy || has("parachuting"));
   const cold = has("icy") || (base.cold && !has("burning"));
-  const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
+  const wet = has("wet");
+  const flame = !wet && !cold && !has("fireproof") && (has("burning") || base.flame);
   const airflow =
     has("calm") || has("sleeping") || has("stopped")
       ? 0
@@ -913,6 +919,9 @@ export function describe(text: string, selected?: Existing) {
     gripFactor: base.gripFactor,
     coating,
     waterproof,
+    wet,
+    mist: base.mist,
+    smoky: !wet && (has("smoky") || (!!base.mist && !has("smokeless"))),
     cleaner: !has("sleeping") && (has("cleaning") || !!base.cleaner),
     conductive: connected && !has("unpowered") && (metal || has("conductive")),
     acceptsPower: connected && !has("unpowered"),
@@ -1031,6 +1040,11 @@ export function describe(text: string, selected?: Existing) {
     floating: !has("sinking") && (has("floating") || swimming || has("wooden") || base.floating),
     bouncy: has("bouncy") || base.bouncy,
   };
+}
+
+export function clearState(target: Existing, state: "wet" | "smoky") {
+  const remaining = target.modifiers.filter((w) => traits.get(w) !== state);
+  return describe([...remaining, target.word].join(" "));
 }
 
 // Keep the underlying finish (including deliberately slippery surfaces) after washing.

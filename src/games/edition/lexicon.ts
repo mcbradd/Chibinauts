@@ -30,6 +30,16 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     }
   };
 
+  inherit(
+    "cloud",
+    "smoke|smoke cloud|smoke screen|smokescreen|smog|haze|soot cloud|ash cloud|dust cloud|volcanic ash",
+    { mist: true, color: "#696478" },
+  );
+  inherit(
+    "smoke",
+    "fog|fog bank|mist|sea mist|sea fog|ground fog|steam|steam cloud|vapor|vapour|water vapor|water vapour|cloud of steam",
+    { color: "#bac6cf" },
+  );
   inherit("eagle", "bald eagle|sea eagle|osprey|fish eagle", { w: 102, h: 48, color: "#885337" });
   inherit("eagle", "golden eagle|hawk|red tailed hawk|buzzard|kite bird", {
     speed: 130,
@@ -546,7 +556,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("wind", "headwind|head wind|countercurrent", { outlet: "left" });
   inherit(
     "wind",
-    "gale|windstorm|wind storm|hurricane|typhoon|squall|tempest|storm|blizzard|sandstorm",
+    "gale|windstorm|wind storm|hurricane|typhoon|squall|tempest|storm|blizzard|sandstorm|sand storm|dust storm",
     { airflow: 1.65, h: 155 },
   );
   inherit(

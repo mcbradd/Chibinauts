@@ -1,5 +1,6 @@
 import { glowReaches } from "./sensors";
 import {
+  plume,
   ropeOffset,
   outlet,
   bank,
@@ -244,6 +245,22 @@ export function painter(c: CanvasRenderingContext2D) {
     burning = o.flame,
     rainDistance?: (source: Prop, x: number) => number,
   ) {
+    if (o.smoky) {
+      const { x, y, radius: r } = plume(o, p, angle);
+      c.save();
+      c.globalAlpha *= 0.8;
+      disk(x, y, r, "#565466");
+      for (let i = 0; i < 7; i++) {
+        const a = (i * 2 * Math.PI) / 7 + time * 0.00034;
+        disk(
+          x + Math.cos(a) * r * 0.69,
+          y + Math.sin(a) * r * 0.69,
+          r * 0.43,
+          i % 2 ? "#828093" : "#69677d",
+        );
+      }
+      c.restore();
+    }
     if (o.noise) {
       c.save();
       c.translate(p.x, p.y);
@@ -365,6 +382,16 @@ export function painter(c: CanvasRenderingContext2D) {
         disk(x, y, r * 0.35, cream);
       }
       c.restore();
+    }
+    if (o.wet) {
+      for (const i of [-1, 0, 1]) {
+        const dx = i * o.w * 0.34;
+        const x = p.x + dx * Math.cos(angle);
+        const y = p.y + dx * Math.sin(angle) + ((time / 850 + i * 0.3 + 1) % 1) * 16;
+        disk(x, y, 4, "#146999");
+        disk(x, y - 1, 3, "#51dcff");
+        disk(x - 1, y - 2, 1, cream);
+      }
     }
     if (o.powerSource || o.needsPower || o.energized) {
       const y =
