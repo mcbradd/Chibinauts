@@ -444,6 +444,80 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.kitchen) {
+      if (o.cookRange) {
+        c.strokeStyle = "#fc8035aa";
+        c.lineWidth = 2;
+        c.setLineDash([5, 7]);
+        c.beginPath();
+        c.arc(0, 0, o.cookRange, 0, Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      if (o.kitchen === "chef") {
+        c.scale(w / 42, h / 76);
+        box(-16, -9, 32, 30, ink, 7);
+        box(-13, -7, 26, 26, "#b46f48", 6);
+        for (const x of [-9, 9]) {
+          disk(x, 33, 5, ink);
+          disk(x * 0.6, 5, 2, ink);
+        }
+        box(-18, 14, 36, 18, ink, 4);
+        box(-15, 17, 30, 12, color, 3);
+        path(red, -11, 15, 11, 15, 0, 25);
+        box(-15, -25, 30, 24, ink, 4);
+        box(-12, -24, 24, 20, color, 2);
+        for (const x of [-11, 11, 0]) {
+          const y = x ? -23 : -28;
+          disk(x, y, 10, ink);
+          disk(x, y, 8, color);
+        }
+      } else {
+        c.scale(w / 54, h / 30);
+        if (o.kitchen === "puffs") {
+          for (const x of [-18, -6, 6, 18]) {
+            const y = Math.cos(x) * 4;
+            disk(x, y, 9, ink);
+            disk(x, y, 7, color);
+            disk(x - 2, y - 2, 2, cream);
+          }
+        } else {
+          const jar = o.kitchen === "jar";
+          box(-27, jar ? -11 : -15, 54, jar ? 26 : 30, ink, 7);
+          box(-24, jar ? -9 : -13, 48, jar ? 22 : 26, color, 5);
+          switch (o.kitchen) {
+            case "oven":
+              box(-20, -5, 40, 16, ink, 3);
+              box(-17, -3, 34, 12, o.cookRange ? "#e65a25" : "#48637a", 2);
+              for (const x of [-15, -5, 5, 15]) {
+                disk(x, -9, 2, cream);
+                if (o.cookRange) disk(x * 0.7, 4 + Math.sin(x + time / 130), 3, "#ffe268");
+              }
+              break;
+            case "jar":
+              box(-23, -15, 46, 5, ink, 2);
+              box(-20, -14, 40, 3, red, 1);
+              box(-18, -6, 5, 12, cream, 2);
+              box(-7, -3, 23, 9, cream, 2);
+              disk(4, 1, 3, color);
+              break;
+            case "loaf":
+              for (const x of [-16, -3, 10]) path(cream, x, -4, x + 4, -10, x + 9, -10, x + 4, -4);
+              break;
+            case "layers":
+              box(-24, -12, 48, 8, "#ffdc8c", 4);
+              box(-24, 6, 48, 6, "#ffdc8c", 3);
+              for (const x of [-13, 0, 13]) disk(x, -8, 1.5, cream);
+              break;
+            case "cookie":
+              for (const x of [-17, -8, 1, 10, 19]) disk(x, Math.sin(x * 0.31) * 6, 3, "#76372c");
+              break;
+          }
+        }
+      }
+      c.restore();
+      return;
+    }
     if (o.instrument) {
       c.scale(w / 100, h / 66);
       switch (o.instrument) {

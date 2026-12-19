@@ -7,6 +7,9 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
+  cooksTo?: string;
+  cookRange?: number;
   instrument?: Instrument;
   noise?: number;
   mood?: Mood;
@@ -216,6 +219,8 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine("steak|beef|pork|bacon|chop|pork chop|venison", { cooksTo: "cooked meat" });
+refine("fish fillet", { cooksTo: "cooked fish" });
 refine(
   "bee|honeybee|honey bee|bumblebee|bumble bee|wasp|hornet|yellow jacket|tiger|bengal tiger|saber toothed tiger|tiger shark|tabby|tabby cat|clownfish|clown fish",
   { pattern: "striped" },
@@ -600,6 +605,8 @@ export function describe(text: string, selected?: Existing) {
   const color = colors.get(modifiers.get("color") ?? "");
   const applied = Array.from(modifiers.values());
   const resolved = [...applied, word].join(" ");
+  if (base.cooksTo && [...applied, base.cooksTo].join(" ").length > 64)
+    throw Error("Remove a word to leave room for the cooked food.");
   if (base.grows && [...applied, "rooted", base.grows].join(" ").length > 64)
     throw Error("Remove a word to leave room for the grown plant.");
   if (resolved.length > 64) throw Error("Remove a word to keep the phrase within 64 characters.");
@@ -674,6 +681,9 @@ export function describe(text: string, selected?: Existing) {
     art: base.art,
     tool: base.tool,
     instrument: base.instrument,
+    kitchen: base.kitchen,
+    cooksTo: cold || has("fireproof") ? undefined : base.cooksTo,
+    cookRange: cold || has("sleeping") ? 0 : (base.cookRange ?? 0) * size,
     noise: has("silent") || has("sleeping") ? 0 : Math.min(480, range * size * resonance),
     wheels,
     mood,

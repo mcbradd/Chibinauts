@@ -11,7 +11,14 @@ export function audibleAt(source: Idea, from: Point, to: Point) {
   return source.noise > 0 && Math.hypot(from.x - to.x, from.y - to.y) <= source.noise;
 }
 export function canTurn(idea: Idea) {
-  return !!(idea.lift || idea.animal || idea.mood || idea.respondsToFire || idea.noun === "fish");
+  return !!(
+    idea.kitchen === "chef" ||
+    idea.lift ||
+    idea.animal ||
+    idea.mood ||
+    idea.respondsToFire ||
+    idea.noun === "fish"
+  );
 }
 export function canCut(tool: Idea, target: Idea) {
   return (
@@ -355,7 +362,8 @@ export function river(
   function heatStep() {
     // Resolve cooling before taking the list of heat sources. Fire spreads one contact at a time.
     const fires = props.filter((p) => p.burning);
-    if (!fires.length) {
+    const cooks = props.filter((p) => p.cookRange);
+    if (!fires.length && !cooks.length) {
       for (const prop of props) prop.heat = 0;
       return;
     }
@@ -377,11 +385,28 @@ export function river(
       if (!hero.isFixed() && fire.body.collider(0).contactCollider(courier, 2)) burned = true;
       if (!fire.flame) fire.fuel -= world.timestep;
     }
+    let cooked = false;
     for (const prop of props) {
-      if (prop.burning || !prop.flammable) continue;
+      if (prop.burning || (!prop.flammable && !prop.cooksTo)) continue;
       const touching = active.some((f) =>
         f.body.collider(0).contactCollider(prop.body.collider(0), 1),
       );
+      if (prop.cooksTo) {
+        const at = prop.body.translation();
+        const heated =
+          touching ||
+          cooks.some((cook) => {
+            const p = cook.body.translation();
+            return Math.hypot(p.x - at.x, p.y - at.y) <= cook.cookRange;
+          });
+        prop.heat = Math.max(0, prop.heat + world.timestep * (heated ? 1 : -2));
+        if (prop.heat >= 0.6) {
+          const meal = describe([...prop.modifiers, prop.cooksTo].join(" "));
+          if (edit(prop, meal)) cooked = true;
+          else prop.heat = 0;
+        }
+        continue;
+      }
       prop.heat = Math.max(0, prop.heat + world.timestep * (touching ? 1 : -2));
       if (prop.heat >= 0.32) prop.burning = true;
     }
@@ -392,8 +417,10 @@ export function river(
       return "burned";
     }
     if (melting.size) return "quenched";
+    if (cooked) return "cooked";
   }
   function follows(actor: Idea, target: Idea, live?: Prop) {
+    if (actor.kitchen === "chef" && actor.cookRange && !actor.mood) return !!target.cooksTo;
     if (actor.respondsToFire) return live ? live.burning : target.flame;
     if (actor.mood === "playful") return target.lure === "toy";
     if (actor.mood === "hungry") return target.tempting || (!!target.lure && target.lure !== "toy");
@@ -632,7 +659,7 @@ export function river(
       }
       if (!prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
-        const pursues = prop.animal || prop.mood || prop.respondsToFire;
+        const pursues = prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
         const speed = canTurn(prop) ? follow(prop) : prop.speed;
         const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);

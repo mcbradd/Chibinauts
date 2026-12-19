@@ -11,6 +11,8 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.cooksTo) return `Makes ${idea.cooksTo} near a stove, chef or open flame.`;
+  if (idea.cookRange) return "Cooks nearby ingredients. Try bread, pizza dough or a corn kernel.";
   if (idea.noise)
     return "Sound wakes sleeping creations inside the waves. Edit with silent to stop it.";
   if (idea.glow) return "This light reveals nearby hidden objects. Try an invisible bridge.";
@@ -718,6 +720,7 @@ export async function play() {
       if (typeof event === "object")
         say(`The ${event.tool} broke through the ${event.target} (${event.material}).`);
       if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
+      if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");
       if (event === "watered") say("Water put out the fire.");
       if (event === "quenched") say("The ice melted and put out the fire.");
