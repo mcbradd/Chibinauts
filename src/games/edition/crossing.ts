@@ -14,6 +14,10 @@ function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
   if (idea.beam)
     return "Reveals hidden creations in the beam. Aim with Q or E. Glass lets light through.";
+  if (idea.shaped && !idea.fixed)
+    return idea.round
+      ? "Rolls on a slope. Edit with square to give it flat sides."
+      : "Flat sides resist rolling. Edit with round to roll.";
   if (idea.propelled && idea.speed && !idea.fixed)
     return "Drives itself. Use left, right or stopped to change direction or park.";
   if (idea.thrust && !idea.fixed)

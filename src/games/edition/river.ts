@@ -14,6 +14,7 @@ export function audibleAt(source: Idea, from: Point, to: Point) {
 }
 // Lifting bodies keep their chosen tilt. Hang the rope from the lower edge below the center.
 export function ropeOffset(carrier: Prop) {
+  if (carrier.round) return carrier.h / 2;
   const angle = carrier.body.rotation();
   return Math.min(carrier.h / Math.abs(Math.cos(angle)), carrier.w / Math.abs(Math.sin(angle))) / 2;
 }
@@ -73,7 +74,7 @@ export type Prop = Idea & {
 };
 
 function geometry(idea: Idea, inset = 0) {
-  return idea.noun === "ball"
+  return idea.round
     ? new R.Ball(idea.w / 2 - inset)
     : new R.Cuboid(idea.w / 2 - inset, idea.h / 2 - inset);
 }
@@ -152,10 +153,9 @@ export function river(
   function parcelSpot(carrier: Prop) {
     const { x, y } = carrier.body.translation();
     const angle = carrier.body.rotation();
-    const height =
-      carrier.noun === "ball"
-        ? carrier.h
-        : Math.abs(Math.sin(angle)) * carrier.w + Math.abs(Math.cos(angle)) * carrier.h;
+    const height = carrier.round
+      ? carrier.h
+      : Math.abs(Math.sin(angle)) * carrier.w + Math.abs(Math.cos(angle)) * carrier.h;
     return {
       x: Math.max(20, Math.min(980, x)),
       y: Math.max(28, Math.min(296, y - height / 2 - 26)),
@@ -269,7 +269,7 @@ export function river(
     world.removeRigidBody(prop.body);
   }
   function fits(idea: Idea, pos: Point, selected?: Prop, angle = 0) {
-    if (idea.noun === "ball") angle = 0;
+    if (idea.round) angle = 0;
     const cos = Math.abs(Math.cos(angle)),
       sin = Math.abs(Math.sin(angle));
     const halfWidth = (cos * idea.w + sin * idea.h) / 2;
@@ -296,10 +296,19 @@ export function river(
   }
   function edit(prop: Prop, idea: Idea, moveTo?: Point, angle = moveTo ? 0 : prop.body.rotation()) {
     const { body } = prop;
-    const resize =
-      (idea.noun === "ball") !== (prop.noun === "ball") || idea.w !== prop.w || idea.h !== prop.h;
+    const resize = idea.round !== prop.round || idea.w !== prop.w || idea.h !== prop.h;
     if (!moveTo && prop.name === idea.name) return true;
-    if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) return false;
+    if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) {
+      // A new, taller shape may need to rise off its support. Never shift a manual placement.
+      if (moveTo || (prop.shaped === idea.shaped && prop.round === idea.round)) return false;
+      const extent = (o: Idea) =>
+        o.round ? o.h / 2 : (Math.abs(Math.sin(angle)) * o.w + Math.abs(Math.cos(angle)) * o.h) / 2;
+      const here = body.translation();
+      const rise = extent(idea) - extent(prop);
+      if (rise <= 0) return false;
+      moveTo = { x: here.x, y: here.y - rise };
+      if (!fits(idea, moveTo, prop, angle)) return false;
+    }
     if (moveTo || resize) release(prop);
     if (moveTo) {
       body.setTranslation(moveTo, true);

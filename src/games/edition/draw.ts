@@ -329,7 +329,28 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-6, -8, 5, 16, "#9bbdcc", 2);
       c.restore();
     }
-    drawBody(o, p, angle, time, selected, burning);
+    if (o.shaped) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const r = o.w / 2;
+      const frame = (size: number, color: string) => {
+        if (o.round) disk(0, 0, size, color);
+        else box(-size, -size, size * 2, size * 2, color, 2);
+      };
+      if (selected) {
+        frame(r + 5, ink);
+        frame(r + 4, "#ffce50");
+      }
+      if (burning) flames(o.w, o.h, time);
+      frame(r, ink);
+      frame(r - Math.min(3, r / 4), o.material === "wood" ? "#d59755" : "#badbe2");
+      // Keep the identity art visible inside the new collision silhouette.
+      const scale = o.round ? 0.63 : 0.82;
+      c.scale(scale, scale);
+      drawBody(o, { x: 0, y: 0 }, 0, time, false, false);
+      c.restore();
+    } else drawBody(o, p, angle, time, selected, burning);
     if (o.coating) {
       c.save();
       c.translate(p.x, p.y);

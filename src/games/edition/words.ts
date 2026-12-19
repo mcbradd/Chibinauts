@@ -464,6 +464,8 @@ for (const group of [
   "unlit dim dark",
   "sparkly sparkling glittering glittery twinkling shiny shimmering",
   "matte dull",
+  "round spherical rounded circular rolling-ball globe-shaped ball-shaped orb-shaped",
+  "square cubical cubic boxy cube-shaped box-shaped",
   "long wide stretched elongated",
   "short narrow",
   "giant big huge enormous massive gigantic large colossal",
@@ -701,6 +703,7 @@ for (const group of [
   "slippery sticky",
   "oily gluey muddy clean",
   "waterproof absorbent",
+  "round square",
   "long short",
   "flat tall",
 ]) {
@@ -774,11 +777,17 @@ export function describe(text: string, selected?: Existing) {
   const mods = new Set(applied.map((w) => traits.get(w)));
   const has = (key: string) => mods.has(key);
   const size = has("giant") ? 1.65 : has("tiny") ? 0.55 : 1;
-  const w = Math.min(960, base.w * size * (has("long") ? 1.5 : has("short") ? 0.6 : 1));
-  const h =
+  const width = Math.min(960, base.w * size * (has("long") ? 1.5 : has("short") ? 0.6 : 1));
+  const height =
     base.noun === "ball"
-      ? w
+      ? width
       : Math.max(10, base.h * size * (has("tall") ? 2 : has("flat") ? 0.5 : 1));
+  const round = has("round") || (base.noun === "ball" && !has("square"));
+  const shaped = has("square") || (has("round") && base.noun !== "ball");
+  // Keep the footprint comparable for long thin objects such as planks.
+  const span = Math.min(420, Math.max(12, Math.sqrt(width * height)));
+  const w = shaped ? span : width;
+  const h = shaped ? span : height;
   const material: Material | undefined = has("metal")
     ? "metal"
     : has("wooden")
@@ -923,6 +932,8 @@ export function describe(text: string, selected?: Existing) {
 
     wheels,
     mood,
+    round,
+    shaped,
     winged,
     propelled: has("self-propelled"),
     rotor: base.rotor,
