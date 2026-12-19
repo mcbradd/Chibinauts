@@ -14,6 +14,8 @@ function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
   if (idea.beam)
     return "Reveals hidden creations in the beam. Aim with Q or E. Glass lets light through.";
+  if (idea.launchSpeed) return "Launches cargo from the top. Tilt the spring to aim.";
+  if (idea.jumpSpeed && !idea.fixed) return "Jumps on landing. Heavy jumpers leap lower.";
   if (idea.fishing && idea.lift)
     return "Place over the river. Reels in fish below. Edit with sleeping to release.";
   if (idea.diving && !idea.flying)

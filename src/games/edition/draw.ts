@@ -351,6 +351,19 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
+    if (o.launchSpeed || (o.jumpSpeed && !o.fixed)) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const y = o.launchSpeed ? -o.h / 2 : o.h / 2 - 5;
+      const n = o.launchSpeed && o.w > 65 ? 3 : 1;
+      for (let i = 0; i < n; i++) {
+        const x = ((i - (n - 1) / 2) * o.w) / 4;
+        path(ink, x - 9, y + 3, x, y - 7, x + 9, y + 3, x + 9, y + 9, x, y + 2, x - 9, y + 9);
+        path("#ffec67", x - 6, y + 3, x, y - 4, x + 6, y + 3, x + 6, y + 5, x, y, x - 6, y + 5);
+      }
+      c.restore();
+    }
     if (o.wheels) {
       c.save();
       c.translate(p.x, p.y);

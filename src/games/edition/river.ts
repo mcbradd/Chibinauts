@@ -125,6 +125,7 @@ export function river(
   );
   let grace = 0,
     launchCooldown = 0,
+    launchDrift = 0,
     won = false;
   const initialStart = { x: 135, y: bank - 26 };
   const initialFlag = { x: 884, y: bank - 54 };
@@ -153,7 +154,7 @@ export function river(
     hero.setTranslation(start, true);
     world.propagateModifiedBodyPositionsToColliders();
     hero.setLinvel({ x: 0, y: 0 }, true);
-    grace = launchCooldown = 0;
+    grace = launchCooldown = launchDrift = 0;
     won = false;
   }
   home();
@@ -759,7 +760,33 @@ export function river(
     });
     return supported ? Math.min(0.85, prop.friction * 0.55) : 0;
   }
+  function jumpFromSupport(jumper: Prop) {
+    if (jumper.fixed || jumper.flying || jumper.body.linvel().y < -8) return;
+    const sole = jumper.body.collider(0);
+    let grounded = false;
+    world.contactPairsWith(sole, (other) => {
+      const hit = sole.contactCollider(other, 0.8);
+      if (hit && hit.normal1.y > 0.65) grounded = true;
+    });
+    if (grounded) jumper.body.setLinvel({ x: jumper.body.linvel().x, y: -jumper.jumpSpeed }, true);
+  }
+  function launchCargo(pad: Prop) {
+    const angle = pad.body.rotation();
+    const dx = Math.sin(angle),
+      dy = -Math.cos(angle);
+    const surface = pad.body.collider(0);
+    for (const item of props) {
+      if (item === pad || item.fixed || item.flying) continue;
+      const hit = surface.contactCollider(item.body.collider(0), 0.8);
+      if (!hit || hit.normal1.x * dx + hit.normal1.y * dy < 0.8) continue;
+      const v = item.body.linvel();
+      const target = pad.launchSpeed / Math.sqrt(Math.max(1, item.density));
+      const change = target - (v.x * dx + v.y * dy);
+      if (change > 0) item.body.setLinvel({ x: v.x + dx * change, y: v.y + dy * change }, true);
+    }
+  }
   function advance() {
+    for (const prop of props) if (prop.jumpSpeed) jumpFromSupport(prop);
     for (const prop of props) {
       if (prop.fishing && prop.lift && (!prop.needsPower || prop.energized)) {
         carry(prop);
@@ -770,6 +797,7 @@ export function river(
         if (prop.fixed) prop.body.setLinvel({ x: 0, y: 0 }, true);
         prop.body.setAngvel(prop.spin, true);
       }
+      if (prop.launchSpeed) launchCargo(prop);
       if (prop.airflow) blow(prop);
       if (prop.conveyor && prop.friction) convey(prop);
     }
@@ -890,12 +918,18 @@ export function river(
       hero,
     );
     const support = hit && props.find((o) => o.body.handle === hit.collider.parent()?.handle);
-    const pad = support?.bouncy;
+    const padAngle = support?.launchSpeed ? support.body.rotation() : 0;
+    const pad =
+      support &&
+      (support.launchSpeed
+        ? Math.cos(padAngle) > 0.45
+        : support.bouncy && (!support.needsPower || support.energized));
     grace = hit && v.y >= -10 ? 10 : Math.max(0, grace - 1);
     launchCooldown--;
     let vy = v.y;
     if (pad && launchCooldown <= 0 && v.y >= -10) {
-      vy = -785;
+      vy = -785 * Math.cos(padAngle);
+      launchDrift = 785 * Math.sin(padAngle);
       launchCooldown = 30;
       grace = 0;
     } else if (jump && grace) {
@@ -929,7 +963,8 @@ export function river(
           Math.min(1, support.friction / 0.85) *
           Math.cos(support.body.rotation())
         : 0;
-    const target = direction * (support?.coating === "muddy" ? 100 : 280) + ride + surface;
+    const boost = (launchDrift * Math.max(0, launchCooldown)) / 30;
+    const target = direction * (support?.coating === "muddy" ? 100 : 280) + ride + surface + boost;
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     const heatEvent = advance();
@@ -1032,7 +1067,17 @@ export function river(
     distributePower(props);
   }
   function freeze() {
-    const state = { grace, launchCooldown, won, start, flag, parcel, collected, singleCreation };
+    const state = {
+      grace,
+      launchCooldown,
+      launchDrift,
+      won,
+      start,
+      flag,
+      parcel,
+      collected,
+      singleCreation,
+    };
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
     const bytes = world.takeSnapshot();
     const layout = props.map(({ body, ...idea }) => ({
@@ -1049,7 +1094,8 @@ export function river(
       props.length = 0;
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
-      ({ grace, launchCooldown, won, start, flag, parcel, collected, singleCreation } = state);
+      ({ grace, launchCooldown, launchDrift, won, start, flag, parcel, collected, singleCreation } =
+        state);
       parcelCarrier = props[carrierIndex];
     };
   }

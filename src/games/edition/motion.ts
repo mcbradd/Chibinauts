@@ -2,6 +2,38 @@ import type { Inherit } from "./lexicon";
 
 export function motion(inherit: Inherit) {
   inherit(
+    "spring",
+    "spring mattress|coil spring|spring pad|bounce mat|jump mat|trampoline mat|rebounder|diving springboard|bouncing castle|inflatable castle|bounce house|bouncy house|moon bounce|moonwalk|jump house|jumping castle|jumping pillow|crash pad|safety netting|spring floor|spring bed",
+    {
+      w: 145,
+      h: 31,
+      launchSpeed: 512,
+      color: "#f36389",
+    },
+  );
+  inherit(
+    "spring",
+    "launcher|launch platform|launch ramp|launchpad|ejector seat|ejection seat|slingshot|sling shot|trebuchet|ballista|siege engine|mortar launcher|air launcher|potato cannon|confetti cannon|cannon|cannon launcher|air catapult|jump booster|jump booster pad|super spring",
+    {
+      w: 98,
+      h: 48,
+      launchSpeed: 744,
+      color: "#648695",
+    },
+  );
+  inherit(
+    "spring",
+    "jack in the box|jumping jack|jumping bean|mexican jumping bean|pogo|pogo ball|space hopper|hopper ball|hopping ball|kangaroo ball|bouncing toy|wind up toy|windup toy|wind up frog|toy frog|toy rabbit|bouncing robot|pogo boots|jumping stilts|spring shoes|moon boots",
+    {
+      w: 45,
+      h: 42,
+      launchSpeed: 0,
+      jumpSpeed: 394,
+      lure: "toy",
+      color: "#a9c932",
+    },
+  );
+  inherit(
     "wheel",
     "yo-yo|yoyo|yo yo|spinning top|top|spinner|fidget spinner|hand spinner|diabolo|spinning toy|whirligig|pinwheel|wind spinner|wind wheel|wind toy|toy wheel",
     {

@@ -18,6 +18,8 @@ export type Traits = {
   diving?: boolean;
   rotor?: "arm" | "toy" | "boomerang" | "racket";
   spin?: number;
+  jumpSpeed?: number;
+  launchSpeed?: number;
   pinned?: boolean;
   returns?: boolean;
   role?: Costume;
@@ -142,7 +144,7 @@ const defaults = {
 const types = {
   plank: { w: 396, h: 16, flammable: true },
   crate: { w: 70, h: 70 },
-  spring: { w: 70, h: 32, bouncy: true, metal: true },
+  spring: { launchSpeed: 570, w: 70, h: 32, bouncy: true, metal: true },
   ball: { w: 56, h: 56 },
   boat: { w: 152, h: 36, floating: true, flammable: true },
   cloud: { w: 122, h: 32, flying: true },
@@ -257,6 +259,14 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine("rabbit|bunny|bunny rabbit|cottontail|lop|cottontail rabbit|hare|jackrabbit|snowshoe hare", {
+  jumpSpeed: 275,
+});
+refine("kangaroo|wallaby|joey|springbok|jerboa", { jumpSpeed: 422 });
+refine(
+  "frog|tree frog|green tree frog|toad|bullfrog|poison dart frog|tree toad|leopard frog|grasshopper|locust|cricket|flea",
+  { jumpSpeed: 340 },
+);
 refine("fishing line|fishing net", { aquatic: "rod", pinned: true, lift: 2.5, w: 108, h: 23 });
 refine("octopus", { aquatic: "squid", swimming: true });
 refine("diver|scuba diver|deep sea diver|free diver|freediver|deep diver", {
@@ -480,6 +490,9 @@ for (const group of [
   "unpowered discharged depleted",
   "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
+  "jumping hopping leaping skipping jumpy springing bounding",
+  "spring-loaded springloaded launching catapulting",
+  "grounded nonjumping",
   "spinning rotating whirling twirling revolving pivoting pirouetting swirling rotary",
   "clockwise",
   "counterclockwise anticlockwise counter-clockwise anti-clockwise",
@@ -670,6 +683,7 @@ for (const group of [
   "giant tiny",
   "fast slow stopped",
   "spinning nonspinning",
+  "jumping grounded",
   "clockwise counterclockwise",
   "wheeled wheel-less",
   "left right up down",
@@ -836,6 +850,11 @@ export function describe(text: string, selected?: Existing) {
     (has("electric") || !!base.powerSource);
   const needsPower = has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
+    jumpSpeed:
+      stopped || flying || has("grounded")
+        ? 0
+        : (has("jumping") ? 465 : (base.jumpSpeed ?? 0)) * (heavy ? 0.67 : 1),
+    launchSpeed: stopped ? 0 : has("spring-loaded") ? 625 : (base.launchSpeed ?? 0),
     beam:
       has("sleeping") || has("unlit")
         ? 0
