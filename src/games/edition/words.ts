@@ -18,6 +18,8 @@ export type Traits = {
   diving?: boolean;
   rotor?: "arm" | "toy" | "boomerang" | "racket";
   spin?: number;
+  winged?: boolean;
+  thrust?: number;
   jumpSpeed?: number;
   launchSpeed?: number;
   pinned?: boolean;
@@ -148,7 +150,7 @@ const types = {
   ball: { w: 56, h: 56 },
   boat: { w: 152, h: 36, floating: true, flammable: true },
   cloud: { w: 122, h: 32, flying: true },
-  rocket: { w: 106, h: 36, speed: 185, metal: true },
+  rocket: { thrust: 240, w: 106, h: 36, speed: 185, metal: true },
   fish: { w: 108, h: 46, floating: true, speed: 95 },
   bird: { w: 84, h: 42, flying: true, speed: 95, lift: 0.8 },
 };
@@ -490,6 +492,10 @@ for (const group of [
   "unpowered discharged depleted",
   "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
+  "winged feather-winged bat-winged",
+  "wingless flightless",
+  "rocket-powered jet-powered rocket-propelled jet-propelled turbocharged turbo-boosted thruster-powered",
+  "self-propelled self-driving self-moving autonomous motor-driven engine-powered",
   "jumping hopping leaping skipping jumpy springing bounding",
   "spring-loaded springloaded launching catapulting",
   "grounded nonjumping",
@@ -676,6 +682,8 @@ for (const group of [
   "electric wired unpowered",
   "conductive insulated",
   "flying parachuting",
+  "winged wingless",
+  "rocket-powered self-propelled",
   "heavy light",
   "metal wooden glass stone fabric",
   "sharp blunt",
@@ -789,7 +797,10 @@ export function describe(text: string, selected?: Existing) {
   const swimming = has("swimming") || has("diving") || (!!base.swimming && !has("sinking"));
   const diving =
     has("diving") || (!!base.diving && !has("swimming") && !has("floating") && !has("sinking"));
-  const flying = has("flying") || (!has("parachuting") && !swimming && !heavy && base.flying);
+  const winged = has("winged") || (!!base.winged && !has("wingless"));
+  const flying =
+    has("flying") ||
+    (!has("wingless") && !has("parachuting") && !swimming && !heavy && (winged || base.flying));
   const descent = !flying && !has("sleeping") && (base.canopy || has("parachuting"));
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
@@ -810,7 +821,9 @@ export function describe(text: string, selected?: Existing) {
     ? undefined
     : ((["loyal", "shy", "angry", "curious", "hungry", "playful"] as const).find(has) ?? base.mood);
   const wheels = has("wheeled") || (!!base.wheels && !has("wheel-less"));
-  const pace = (base.wheels && !wheels ? 0 : base.speed) || (mood || wheels || swimming ? 105 : 0);
+  const pace =
+    (base.wheels && !wheels ? 0 : base.speed) ||
+    (mood || wheels || swimming || (winged && flying) || has("self-propelled") ? 105 : 0);
   const belt = base.conveyor ?? (has("conveying") ? 160 : 0);
   const stopped = has("sleeping") || has("stopped");
   const conveyor =
@@ -850,6 +863,12 @@ export function describe(text: string, selected?: Existing) {
     (has("electric") || !!base.powerSource);
   const needsPower = has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
+    thrust:
+      stopped || has("self-propelled")
+        ? 0
+        : (has("rocket-powered") ? 320 : (base.thrust ?? 0)) *
+          (has("fast") ? 1.42 : has("slow") ? 0.52 : 1) *
+          (heavy ? 0.6 : 1),
     jumpSpeed:
       stopped || flying || has("grounded")
         ? 0
@@ -904,6 +923,8 @@ export function describe(text: string, selected?: Existing) {
 
     wheels,
     mood,
+    winged,
+    propelled: has("self-propelled"),
     rotor: base.rotor,
     optic: base.optic,
     aquatic: base.aquatic,
@@ -978,7 +999,7 @@ export function describe(text: string, selected?: Existing) {
     metal,
     lift:
       !spin && (flying || base.canopy || base.aquatic === "rod") && !has("sleeping")
-        ? base.lift * w * h
+        ? Math.max(base.lift, winged ? 1.15 : 0) * w * h
         : 0,
 
     speed: speed * (has("left") ? -1 : 1),

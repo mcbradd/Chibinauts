@@ -299,6 +299,36 @@ export function painter(c: CanvasRenderingContext2D) {
       c.fillStyle = glow;
       c.fillRect(p.x - o.glow, p.y - o.glow, o.glow * 2, o.glow * 2);
     }
+    if (o.winged) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const size = Math.min(1.25, Math.max(0.45, o.w / 70));
+      c.scale(size, size);
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        c.translate((o.w * 0.36) / size, 0);
+        c.rotate(o.flying && !o.sleeping ? Math.sin(time / 105) * 0.4 : 0.8);
+        path(ink, -6, 6, 2, -10, 38, -31, 34, -14, 26, -5, 30, -4, 17, 8, 4, 12);
+        path(cream, -3, 4, 4, -8, 34, -26, 31, -15, 13, -2, 24, -3, 15, 5, 4, 9);
+        c.restore();
+      }
+      c.restore();
+    }
+    if (o.thrust) {
+      const jet = outlet(o);
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle + jet.angle);
+      c.translate(-jet.offset, 0);
+      const length = 23 + o.thrust * 0.045 + Math.sin(time / 31) * 4;
+      path(red, 0, -10, -length, 0, 0, 10);
+      path("#ffe553", 0, -6, -length * 0.7, 0, 0, 6);
+      box(-7, -11, 9, 22, ink, 2);
+      box(-6, -8, 5, 16, "#9bbdcc", 2);
+      c.restore();
+    }
     drawBody(o, p, angle, time, selected, burning);
     if (o.coating) {
       c.save();
@@ -1587,7 +1617,7 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
-    if (o.noun === "rocket" || (o.speed && !o.mood && !o.wheels))
+    if (!o.thrust && o.speed && !o.mood && !o.wheels && !o.winged && o.noun !== "rocket")
       path(red, -w / 2, -h / 3, -w / 2 - 20, 0, -w / 2, h / 3);
     box(-w / 2, -h / 2, w, h, ink, 4);
     box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);

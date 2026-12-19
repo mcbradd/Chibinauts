@@ -20,6 +20,7 @@ export function ropeOffset(carrier: Prop) {
 export function canTurn(idea: Idea) {
   return !!(
     idea.swimming ||
+    idea.winged ||
     idea.returns ||
     idea.interest ||
     idea.role ||
@@ -81,10 +82,15 @@ function configure(body: R.RigidBody, idea: Idea) {
   // A rotating axle locks translation only. The contact solver can still stop its
   // rotation against a wall or another fixed object without overlapping it.
   body.setBodyType(idea.fixed && !driven ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
-  body.setEnabledTranslations(!idea.fixed, !idea.fixed && !idea.flying, true);
+  body.setEnabledTranslations(
+    !idea.fixed,
+    !idea.fixed && (!idea.flying || !!idea.outputs.thrust),
+    true,
+  );
   body.lockRotations(
     !driven &&
-      (!!idea.fallSpeed ||
+      (!!idea.outputs.thrust ||
+        !!idea.fallSpeed ||
         !!idea.interest ||
         !!idea.role ||
         idea.kitchen === "chef" ||
@@ -573,6 +579,7 @@ export function river(
       !prop.respondsToFire &&
       !prop.mood &&
       (prop.returns ||
+        (prop.winged && !prop.interest && !prop.seeks) ||
         (prop.swimming && !prop.interest) ||
         prop.noun === "bird" ||
         prop.noun === "fish");
@@ -863,13 +870,23 @@ export function river(
         )
           prop.speed *= -1;
       }
-      if (prop.lift || prop.returns) {
+      if (prop.lift || prop.returns || prop.winged) {
         const x = body.translation().x;
         if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
           prop.speed *= -1;
         if (prop.lift) carry(prop);
       }
-      if (
+      if (prop.thrust) {
+        // Steer toward the aimed velocity. Leave room for impacts and wind to push back.
+        const heading = body.rotation() + outlet(prop).angle;
+        const v = body.linvel();
+        const vx = Math.cos(heading) * prop.thrust;
+        const vy = Math.max((prop.h / 2 + 4 - y) * 8, Math.sin(heading) * prop.thrust);
+        body.setLinvel(
+          { x: v.x + (vx - v.x) * 0.08, y: v.y + (vy - v.y) * 0.08 - 1300 * world.timestep },
+          true,
+        );
+      } else if (
         (!prop.needsPower || prop.energized) &&
         !prop.sleeping &&
         (!prop.swimming || inWater || prop.flying) &&
@@ -883,9 +900,13 @@ export function river(
           prop.animal ||
           prop.mood ||
           prop.respondsToFire;
-        const steer = canTurn(prop) && (!prop.canopy || prop.mood || prop.respondsToFire);
+        const steer =
+          (!prop.propelled || prop.mood) &&
+          canTurn(prop) &&
+          (!prop.canopy || prop.mood || prop.respondsToFire);
         const speed = (steer ? follow(prop) : prop.speed) * (prop.coating === "muddy" ? 0.35 : 1);
-        const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;
+        const drive =
+          prop.wheels && !prop.flying ? traction(prop) : prop.propelled || pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
       }
       if (prop.fallSpeed) {

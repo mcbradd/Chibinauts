@@ -176,4 +176,81 @@ export function transport(inherit: Inherit) {
     "sled|sledge|sleigh|toboggan|snowboard|ski|skis|bobsled|luge|snowmobile|dog sled|ice skate|ice skates|skateboard deck",
     { w: 142, h: 17, speed: 72, color: "#b86342" },
   );
+
+  inherit(
+    "rocket",
+    "spacecraft|space craft|space shuttle|spaceplane|space plane|space capsule|rocketship|space ship|orbiter|lunar module|lunar lander|moon lander|starship|star ship|space transport|interceptor|orbital shuttle|satellite|artificial satellite|space station|space vehicle|rocket booster|booster rocket|launch vehicle|booster|rocket engine|thruster|jet thruster|turbofan|afterburner|ion engine|warp drive|model rocket|bottle rocket|skyrocket|firework|fireworks|roman candle|flare|signal flare|jet belt|rocket pack|rocket backpack|jet boots|rocket boots|rocket skates",
+    {
+      thrust: 278,
+      speed: 0,
+      color: "#e96646",
+    },
+  );
+  inherit(
+    "spacecraft",
+    "rocket car|jet car|land speed car|rocket bike|rocket board|rocket skateboard|rocket train|rocket truck|rocket wagon|rocket boat|rocket ship toy",
+    {
+      thrust: 350,
+      w: 129,
+      h: 46,
+      wheels: true,
+      color: "#56b1d9",
+    },
+  );
+  inherit(
+    "plane",
+    "aircraft|aeroplane|airliner|jetliner|passenger plane|cargo plane|freighter plane|transport plane|biplane|seaplane|floatplane|float plane|bush plane|private jet|business jet|jumbo jet|jumbo plane|fighter plane|fighter jet|jet plane|stunt plane|crop duster|cropdusting plane|ultralight plane|model airplane|model plane|remote control plane|toy plane|air taxi|flying boat|flying car|flying machine|ornithopter",
+    {
+      speed: 123,
+      returns: true,
+      lift: 1.45,
+      w: 136,
+      h: 56,
+    },
+  );
+  inherit(
+    "helicopter",
+    "helicopter drone|helicopter taxi|rescue helicopter|cargo helicopter|transport helicopter|police helicopter|air ambulance|autogyro|gyrocopter|rotorcraft|tiltrotor|tilt rotor|air crane|sky crane|helicopter crane|heavy lift helicopter",
+    {
+      speed: 78,
+      returns: true,
+      lift: 2.5,
+      w: 130,
+      h: 56,
+      color: "#f6ae45",
+    },
+  );
+  inherit(
+    "drone",
+    "quadcopter|quadrotor|multirotor|quad copter|delivery drone|camera drone|toy drone|flying robot|inspection drone|remote control helicopter|model helicopter|mini helicopter|flying camera",
+    {
+      speed: 101,
+      returns: true,
+      lift: 0.86,
+      w: 79,
+      h: 40,
+      color: "#9eabc1",
+    },
+  );
+  inherit(
+    "block",
+    "wing|wings|pair of wings|bird wing|bird wings|angel wing|angel wings|fairy wings|butterfly wings|dragon wings|bat wings|feathered wings|mechanical wings|artificial wings|wing pack|winged shoes|winged sandals|winged boots|flying boots|winged helmet|flying hat|propeller hat",
+    {
+      winged: true,
+      flying: true,
+      lift: 1.3,
+      speed: 101,
+      w: 70,
+      h: 35,
+      color: "#f6f0dc",
+    },
+  );
+  inherit(
+    "cart",
+    "autonomous vehicle|robot car|robot cart|motor cart|power wheelchair|powered wheelchair|motorized wheelchair|motorized scooter|motorcycle sidecar|go cart|gokart|pedal car|push car|ride on toy|toy truck|toy train|wind up car|motorized cart|electric cart",
+    {
+      speed: 146,
+      color: "#69ad64",
+    },
+  );
 }

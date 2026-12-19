@@ -129,6 +129,7 @@ export function distributePower(props: Prop[]) {
 }
 
 export const offline = {
+  thrust: 0,
   jumpSpeed: 0,
   launchSpeed: 0,
   beam: 0,
