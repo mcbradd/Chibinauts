@@ -128,6 +128,11 @@ const keys = [
   ["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "KeyF", "KeyQ", "KeyR"],
   ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "ShiftRight", "Comma", "Period"],
 ];
+// Each online browser owns one seat. Track physical keys separately so
+// releasing one binding cannot cancel another held for the same action.
+const onlineKeys = keys[0].map((code, i) =>
+  i === 2 ? [code, keys[1][i], "Space"] : i < 4 ? [code, keys[1][i]] : [code],
+);
 const pads = () =>
   Array.from(gamepads()).filter((p): p is Gamepad => !!p && p.mapping === "standard");
 
@@ -985,7 +990,10 @@ export async function play() {
   }
   function updateControls() {
     if (!room) return;
-    const mask = keys[0].reduce((n, code, i) => n | (held(code) || taps.has(code) ? 1 << i : 0), 0);
+    const mask = onlineKeys.reduce(
+      (n, codes, i) => n | (codes.some((code) => held(code) || taps.has(code)) ? 1 << i : 0),
+      0,
+    );
     taps.clear();
     if (sent === mask && (!mask || displayedTick - sentAt < refreshTicks)) return;
     sentAt = displayedTick;
@@ -1116,7 +1124,7 @@ export async function play() {
         input.hidden = true;
         status.textContent = touchScreen
           ? "Use the arrows to move. Up jumps and Down drops through."
-          : "WASD to move, jump and drop. E activates. F grabs or drops.";
+          : "WASD or arrows to move. Up or Space jumps. Down drops through. E activates. F grabs or drops.";
         return;
       }
     }
@@ -1745,7 +1753,7 @@ export async function play() {
             .filter(Boolean)
             .join(" ")
         : [
-            "WASD move / jump / drop",
+            "WASD or arrows · Up or Space jumps · Down drops through",
             deviceCount && "E switch",
             cargoCount && "F grab / drop",
             cargoCount > 1 && "Q next item",
@@ -1786,7 +1794,10 @@ export async function play() {
       undo.click();
       return;
     }
-    if ((phase === "race" || phase === "ready") && keys.flat().includes(e.code)) {
+    if (
+      (phase === "race" || phase === "ready") &&
+      (room ? onlineKeys : keys).some((codes) => codes.includes(e.code))
+    ) {
       e.preventDefault();
       if (room && e.repeat && !pressed.has(e.code)) return;
       pressed.add(e.code);
