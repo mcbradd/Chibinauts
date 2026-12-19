@@ -57,8 +57,8 @@ export function localTurns(
   }
   const materials = new Intl.ListFormat("en");
   function toolEffect(tool: Idea, target: Idea) {
-    if (canCut(tool, target)) return `The ${tool.word} cuts the ${target.word} on contact.`;
-    if (target.reinforced) return `The ${target.word} is reinforced against tools.`;
+    if (canCut(tool, target)) return `The ${tool.word} can cut the ${target.word} on contact.`;
+    if (target.reinforced) return `Reinforcement protects the ${target.word} from tools.`;
     return `The ${tool.word} cannot cut the ${target.word}.`;
   }
   function direction(angle: number) {
@@ -157,7 +157,7 @@ export function localTurns(
       if (opening.cuts) {
         interactions.push(toolEffect(opening, prop));
         if (!canCut(opening, prop) && !prop.reinforced)
-          interactions.push(`It cuts ${materials.format(opening.cuts)}.`);
+          interactions.push(`Try cutting ${materials.format(opening.cuts)}.`);
       }
       if (prop.cuts) interactions.push(toolEffect(prop, opening));
       if (interactions.length) {
