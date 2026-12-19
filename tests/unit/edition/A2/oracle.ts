@@ -2,8 +2,18 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import manifest from "../../../../scripts/edition/cases/A2/manifest.json" with { type: "json" };
+import inventory from "../../../../scripts/edition/cases/A2/manifest.json" with { type: "json" };
 import vectors from "../../../../scripts/edition/cases/A2/vectors.json" with { type: "json" };
+
+// JSON inference produces separate arrays per family, including never[]
+// for no prerequisites. Preserve the union of all observed member fields.
+type PacketRow = (typeof inventory.packets)[number];
+type Member = PacketRow["members"][number];
+const manifest: Omit<typeof inventory, "packets"> & {
+  packets: Array<
+    Omit<PacketRow, "members" | "requires"> & { members: Member[]; requires: string[] }
+  >;
+} = inventory;
 
 export { manifest, vectors };
 export const manifestDigest = "57f240f646e1d9b2d7facb5764f97792b97810ca7288e02615a207a395cb98be";
