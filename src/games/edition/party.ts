@@ -1,4 +1,5 @@
 import R from "@dimforge/rapier2d-deterministic-compat";
+import { courseNames, coursePiece } from "./words";
 import { raceScores } from "../../core/raceScores";
 import { painter, seatColors } from "./draw";
 import { river, describe, type Point } from "./river";
@@ -6,18 +7,26 @@ import "@fontsource/bangers/latin-400.css";
 import "./party.css";
 
 const pieces = [
-  "plank",
-  "tiny plank",
-  "tiny crate",
-  "crate",
-  "spring",
-  "slippery plank",
-  "bouncy plank",
-  "tiny slippery plank",
-  "tiny bouncy plank",
-  "tiny spring",
-  "slippery crate",
-  "bouncy crate",
+  ...new Set([
+    "plank",
+    "tiny plank",
+    "tiny crate",
+    "crate",
+    "spring",
+    "slippery plank",
+    "bouncy plank",
+    "tiny slippery plank",
+    "tiny bouncy plank",
+    "tiny spring",
+    "slippery crate",
+    "bouncy crate",
+    "boardwalk",
+    "stepping stone",
+    "tiny ice bridge",
+    "red spring deck",
+    "striped catwalk",
+    ...courseNames,
+  ]),
 ];
 const keys = [
   ["KeyA", "KeyD", "KeyW", "KeyS"],
@@ -74,9 +83,15 @@ export async function play() {
     lag = 0;
   let pos: Point | undefined;
   const pressed = new Set<string>();
+  // Pointer previews redraw each frame. Parse only when the maker edits.
+  let draft = input.value;
+  let preview = coursePiece(draft);
   const piece = () => {
-    const name = input.value.trim().toLowerCase();
-    return pieces.includes(name) ? describe("fixed " + name) : undefined;
+    if (input.value !== draft) {
+      draft = input.value;
+      preview = coursePiece(draft);
+    }
+    return preview;
   };
   function assign() {
     const controllers = pads();
@@ -184,9 +199,12 @@ export async function play() {
     pos = locate(e);
     const idea = fits(pos);
     if (!idea) {
-      status.textContent = piece()
-        ? "Leave the start, flag and other pieces clear."
-        : "Try " + pieces.join(", ");
+      const surface = piece();
+      status.textContent = !surface
+        ? "Use a course surface like a boardwalk, ice bridge or spring deck. Try tiny, slippery or striped."
+        : surface.w > 550
+          ? "Too wide for the course. Try short or tiny."
+          : "Leave the start, flag and other pieces clear.";
       return;
     }
     if (scene.props.length >= 8) {
