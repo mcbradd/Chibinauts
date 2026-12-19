@@ -26,6 +26,7 @@ export function localTurns(
   clear: (message: string, preserveEdits?: boolean) => void,
   prepareRun: () => boolean,
   beforeResume: () => void,
+  beforeRuleChange: () => void,
 ) {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const mode = button("mode"),
@@ -463,10 +464,7 @@ export function localTurns(
     stopped = stop;
     motion.textContent = stop ? "Resume motion" : "Pause motion";
     motion.setAttribute("aria-pressed", String(stop));
-    if (turn === "build")
-      objective.textContent = stop
-        ? "Motion paused · Try challenge uses build time and restores your setup."
-        : `Round ${round} of 2 · Make a challenge you can beat. Only you score this round.`;
+    if (turn === "build") showGoals();
   }
   motion.onclick = () => {
     if (stopped && scene.props.length) beforeResume();
@@ -492,12 +490,57 @@ export function localTurns(
       scene.props.some((prop) => !protectedProps.has(prop))
     );
   }
+  type Rule = "protection" | "task" | "parcel" | "zone" | "limit";
+  function removeRule(rule: Rule) {
+    if (turn !== "build") return;
+    beforeRuleChange();
+    switch (rule) {
+      case "protection":
+        scene.protectedObject = undefined;
+        break;
+      case "task":
+        scene.flagSwitch = undefined;
+        break;
+      case "parcel":
+        scene.setParcel();
+        break;
+      case "zone":
+        scene.zoneLeft = undefined;
+        break;
+      case "limit":
+        scene.singleCreation = false;
+        break;
+    }
+    clear(
+      rule === "task"
+        ? "Task removed. The flag is unlocked. Undo restores the task."
+        : "Rule removed. Undo restores it.",
+      true,
+    );
+    showGoals();
+  }
   let startedWithCarrier = false;
   function showGoals() {
     if (scene.lostObject) return;
-    const goals: [string, string][] = [];
+    const building = turn === "build";
+    if (
+      building &&
+      !scene.props.length &&
+      !scene.parcel &&
+      scene.zoneLeft === undefined &&
+      !scene.singleCreation
+    ) {
+      const hint = stopped
+        ? "Motion paused · Try challenge uses build time and restores your setup."
+        : `Round ${round} of 2 · Make a challenge you can beat. Only you score this round.`;
+      if (objective.textContent !== hint) objective.textContent = hint;
+      return;
+    }
+    const goals: [string, string, Rule?][] = [];
+    if (building) goals.push(["round", `Round ${round}/2${stopped ? " · Motion paused" : ""}`]);
     const gate = scene.flagSwitch;
-    if (scene.protectedObject) goals.push(["protect", "Protect " + scene.protectedObject.word]);
+    if (scene.protectedObject)
+      goals.push(["protect", "Protect " + scene.protectedObject.word, "protection"]);
     if (gate) {
       const action = !gate.sensing
         ? flagTask(gate) + " " + gate.word
@@ -506,7 +549,8 @@ export function localTurns(
           : gate.sensor === "sundial"
             ? "Light the " + gate.word
             : `Load ${gate.word} · ${gate.readingCount}/${gate.sensor === "abacus" ? 2 : 1}`;
-      goals.push(["active", action]);
+      const canBreak = !scene.taskFinish && gate !== scene.protectedObject;
+      goals.push(["active", action + (canBreak ? " or break it" : ""), "task"]);
     } else if (scene.unlock)
       goals.push(["done", scene.taskFinish ? "✓ Task complete" : "✓ Flag unlocked"]);
     const parcelNeeded = !scene.collected && (scene.parcelCarrier || scene.parcel);
@@ -515,41 +559,53 @@ export function localTurns(
       goals.push([
         "active",
         scene.parcelCarrier ? "Catch parcel on " + scene.parcelCarrier.word : "Collect parcel",
+        "parcel",
       ]);
     const carrier = scene.flagCarrier;
     const finish = carrier
       ? (carrier.fixed ? "Reach flag on " : "Tag ") + carrier.word
-      : startedWithCarrier
+      : !building && startedWithCarrier
         ? "Reach returned flag"
         : "Reach red flag";
     if (!scene.taskFinish)
       goals.push(
         gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
       );
-    if (scene.zoneLeft !== undefined) goals.push(["limit", "Create outside the stripes"]);
+    if (scene.zoneLeft !== undefined) goals.push(["limit", "Create outside the stripes", "zone"]);
     if (scene.singleCreation)
       goals.push([
         "limit",
-        turn === "pass"
-          ? planned
+        building || turn === "pass"
+          ? !building && planned
             ? "1/1 planned"
             : "One at a time"
           : atLimit()
             ? "1/1 creation · Edit or remove"
             : "0/1 creation in play",
+        "limit",
       ]);
     // Only replace the live text when an objective actually changes.
     if (
       objective.childElementCount === goals.length &&
-      goals.every(([state, text], i) => {
+      goals.every(([state, text, rule], i) => {
         const current = objective.children[i];
-        return current.className === state && current.textContent === text;
+        return (
+          current.className === state &&
+          current.textContent === text &&
+          current.getAttribute("data-rule") === (building && rule ? rule : null)
+        );
       })
     )
       return;
     objective.replaceChildren(
-      ...goals.map(([state, text]) => {
-        const label = document.createElement("span");
+      ...goals.map(([state, text, rule]) => {
+        const label = document.createElement(building && rule ? "button" : "span");
+        if (building && rule) {
+          label.dataset.rule = rule;
+          label.title = "Remove rule: " + text;
+          label.setAttribute("aria-label", label.title);
+          label.onclick = () => removeRule(rule);
+        }
         label.className = state;
         label.textContent = text;
         return label;
@@ -1062,7 +1118,7 @@ export function localTurns(
       } else scene.reset();
     },
     tick(time: number) {
-      if (isAttempt(turn)) showGoals();
+      if (turn === "build" || isAttempt(turn)) showGoals();
       if (turn !== "build" && turn !== "race" && turn !== "trial") return;
       if (turn === "build") {
         trial.disabled = advance.disabled = scene.props.length === 0;

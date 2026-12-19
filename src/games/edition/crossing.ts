@@ -516,6 +516,7 @@ export async function play() {
     },
     beginRun,
     () => recordEdit({ layout: scene.freeze(), paused: true }),
+    () => recordEdit(),
   );
   button("limit").onclick = () => {
     recordEdit();

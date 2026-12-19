@@ -446,12 +446,30 @@ main:has(#handoff:not([hidden])) .pad {
   gap: 5px;
   font-size: clamp(12px, 1.6vw, 15px);
 }
-#objective span {
+#objective span,
+#objective button {
   padding: 3px 9px;
   border-radius: 6px;
   background: #254956;
   color: #fff6dc;
   font-variant-numeric: tabular-nums;
+}
+#objective button {
+  font: inherit;
+  border: 0;
+}
+#objective button::after {
+  content: "  \00d7";
+  font-weight: 900;
+}
+#objective button:hover,
+#objective button:focus-visible {
+  outline: 2px solid #fff6dc;
+  outline-offset: 1px;
+}
+#objective .round {
+  background: transparent;
+  color: #ffe29a;
 }
 #objective .active {
   background: #ffcf58;
