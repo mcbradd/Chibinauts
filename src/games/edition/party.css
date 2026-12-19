@@ -421,3 +421,10 @@ main:has(.touching) {
 nav[hidden] {
   display: none;
 }
+
+#raceGoal {
+  margin: 0 0 0.3em;
+  font-size: clamp(12px, 1.45vw, 18px);
+  color: #ffd66a;
+  font-weight: 750;
+}

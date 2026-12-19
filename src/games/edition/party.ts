@@ -162,6 +162,7 @@ export async function play() {
   document.body.innerHTML = `<main>
  <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><button id="sound" aria-pressed="false">Sound off</button><a href="?online">Six online</a><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
  <section></section>
+ <div id="raceGoal" hidden></div>
  <div class="field"><div class="stage"><div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div></div></div>
  <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
@@ -477,6 +478,47 @@ export async function play() {
     const rank = 1 + times.filter((t) => t !== null && t < finish).length;
     return "#" + rank + " " + (finish * scene.dt).toFixed(3) + "s";
   }
+  const goalBar = get("#raceGoal");
+  // Read the same restored layout that determines finish eligibility. Never
+  // trust a maker-supplied label or count another runner's progress as ours.
+  function onlineGoal(seat: number) {
+    const racing = phase === "race";
+    const runner = scene.racers[seat];
+    const tasks: string[] = [];
+    if (scene.snackGoal) {
+      const count = racing ? scene.snackCount(runner) : 0;
+      const total = scene.snackCount();
+      const name = hasDrinks()
+        ? total === 1
+          ? "drink"
+          : "snacks/drinks"
+        : total === 1
+          ? "snack"
+          : "snacks";
+      if (count < scene.snackGoal)
+        tasks.push(
+          racing
+            ? name + " " + count + "/" + scene.snackGoal
+            : total === 1
+              ? "Collect the " + name
+              : "Collect " + scene.snackGoal + " of " + total + " " + name,
+        );
+    }
+    if (scene.requireSwitch && !(racing && runner.switched)) tasks.push("Use a switch");
+    if (scene.parcel && !(racing && runner.collected)) tasks.push("Touch the parcel");
+    const label = tasks.length ? tasks.join(" + ") + " → Flag" : "Reach the red flag";
+    const text = racing
+      ? seats[seat].finish === null
+        ? "P" + (seat + 1) + " · " + label
+        : "You finished " + placing(seat)
+      : "Each player · " + label;
+    if (goalBar.textContent !== text) goalBar.textContent = text;
+    if (racing) {
+      const finished = seats.filter((s) => s.finish !== null).length;
+      const heading = "Round " + (maker + 1) + "/6 · " + finished + "/6 finished";
+      if (title.textContent !== heading) title.textContent = heading;
+    }
+  }
   function hud() {
     if (phase === "result") return;
     const devices = scene.raceDevices();
@@ -498,7 +540,8 @@ export async function play() {
       if (switchRule.getAttribute("aria-pressed") !== String(scene.requireSwitch))
         switchRule.setAttribute("aria-pressed", String(scene.requireSwitch));
     }
-    if (phase === "race") {
+    if (room) onlineGoal(room.seat);
+    else if (phase === "race") {
       const finished = seats.filter((s) => s.finish !== null).length;
       const objectives = [];
       if (scene.snackGoal && scene.racers.some((r) => scene.snackCount(r) < scene.snackGoal))
@@ -604,13 +647,17 @@ export async function play() {
         ? "GO!"
         : phase === "ready"
           ? "Ready " + Math.ceil(remaining)
-          : remaining > 0
-            ? Math.ceil(remaining) + "s"
-            : phase === "build"
-              ? seats[maker].control === "CPU"
-                ? "20s race"
-                : "35s"
-              : "";
+          : room && phase === "build" && !remaining
+            ? pending
+              ? "Sending"
+              : "35s on edit"
+            : remaining > 0
+              ? Math.ceil(remaining) + "s"
+              : phase === "build"
+                ? seats[maker].control === "CPU"
+                  ? "20s race"
+                  : "35s"
+                : "";
     if (clock.textContent !== label) clock.textContent = label;
   }
   const copy = get<HTMLButtonElement>("#copyCourse");
@@ -745,6 +792,7 @@ export async function play() {
   const pulses = Array<number>(6).fill(0);
   let sent = -1,
     lastPreview = "",
+    lastSecond = 0,
     previewTime = 0,
     pending = false;
   const turn = () => rematches * 6 + maker;
@@ -811,6 +859,17 @@ export async function play() {
     ) {
       if (phase === "race") pulses[from] |= value & ~masks[from];
       masks[from] = value;
+    } else if (
+      kind === "clock" &&
+      phase === "build" &&
+      (!host || from === maker) &&
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= 35
+    ) {
+      remaining = value;
+      if (host) room.send(["clock", turn(), value]);
     } else if (
       (kind === "start" || kind === "preview") &&
       phase === "build" &&
@@ -892,12 +951,14 @@ export async function play() {
     go.hidden = false;
     get("nav").hidden = false;
     if (room) {
-      remaining = 35;
+      lastSecond = 0;
+      goalBar.hidden = false;
       if (room.seat !== maker) {
         get("nav").hidden = true;
         input.hidden = true;
-        status.textContent =
-          "P" + (maker + 1) + " is building. Watch the route before the countdown.";
+        status.textContent = touchScreen
+          ? "Use the arrows to move. Up jumps and Down drops through."
+          : "WASD to move, jump and drop. E activates. F grabs or drops.";
         return;
       }
     }
@@ -968,7 +1029,9 @@ export async function play() {
       status.textContent = touchScreen
         ? "Hold to aim, release to place. Drag a piece to move it."
         : "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
-    if (room) status.textContent = "Your turn. Build a course in 35s. Finish it or lose 5 points.";
+    if (room)
+      status.textContent =
+        "Your first edit starts 35s. Choose Race! to start early. Finish or lose 5 points.";
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     const bridge = scene.props[0];
     edits.push(() => scene.remove(bridge));
@@ -1510,17 +1573,25 @@ export async function play() {
                   : scene.props.some((p) => p.drinkable)
                     ? "Touch drinks to sprint. Hold an arrow to run and tap Up to leap."
                     : "Hold an arrow to run. Tap Up to leap or Down to drop through.";
-    if (scene.snackGoal) status.textContent = snackBriefing();
-    if (room && !touchScreen) {
-      status.textContent = [
-        scene.requireSwitch && "Switch required",
-        scene.parcel && "Get parcel",
-        scene.snackGoal && snackBriefing(),
-        "WASD move / jump / drop - E switch - F grab - Q / R cycle targets",
-      ]
-        .filter(Boolean)
-        .join(" | ");
-    }
+    if (room) {
+      status.textContent = onScreen
+        ? [
+            "Up jumps, Down drops through.",
+            deviceCount && "Tap Switch near a device.",
+            cargoCount && "Tap Grab to carry.",
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : [
+            "WASD move / jump / drop",
+            deviceCount && "E switch",
+            cargoCount && "F grab / drop",
+            cargoCount > 1 && "Q next item",
+            deviceCount > 1 && "R next switch",
+          ]
+            .filter(Boolean)
+            .join(" | ");
+    } else if (scene.snackGoal) status.textContent = snackBriefing();
   }
   function advance(reuse?: string) {
     if (phase !== "result") return;
@@ -1585,6 +1656,7 @@ export async function play() {
   }
   function resultsScreen() {
     phase = "result";
+    goalBar.hidden = true;
     touch.show(false);
     remaining = 0;
     // Recalculate from ticks on both paths. Reloading cannot award points twice.
@@ -1752,7 +1824,14 @@ export async function play() {
           room.send(["preview", turn(), hash]);
         }
       }
-      if (remaining > 0 && (remaining -= dt) <= 0) submitCourse();
+      if (room && room.seat === maker && !pending && Math.ceil(remaining) !== lastSecond) {
+        lastSecond = Math.ceil(remaining);
+        room.send(["clock", turn(), lastSecond]);
+      }
+      if ((!room || room.seat === maker) && !pending && remaining > 0 && (remaining -= dt) <= 0) {
+        remaining = 0;
+        submitCourse();
+      }
     } else if (phase === "ready") {
       remaining = Math.max(0, remaining - dt);
       if (!remaining && !room?.seat) launchRace();
