@@ -77,3 +77,9 @@ test("each courier has a different silhouette", () => {
   assert.equal(paths.length, 6);
   assert.equal(new Set(paths).size, 6);
 });
+test("the local cell has an outer tracking ring even in a crowd", () => {
+  const ring = ([name, x, y, w]: unknown[]) =>
+    name === "roundRect" && x === 3 && y === 3 && w === 74;
+  assert.ok(record(0, true).some(ring));
+  assert.ok(!record(0, true, false, true, -1).some(ring));
+});
