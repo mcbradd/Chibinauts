@@ -1,0 +1,398 @@
+import { fingerprint } from "./bytes.ts";
+import { streams } from "./c1.ts";
+import {
+  bounds,
+  choice,
+  family,
+  fare,
+  flag,
+  hash,
+  id,
+  integer,
+  label,
+  list,
+  mask,
+  nullable,
+  type Parsed,
+  point,
+  requireThat,
+  same,
+  seat,
+  shape,
+  shortId,
+  signed,
+  tuple,
+  u32,
+  unique,
+} from "./validation.ts";
+
+const byte = integer(0, 255);
+const marks = ["G", "L", "S"] as const;
+const mark = choice(...marks);
+const service = choice("flag", "Switch", "Depot", "Workshop", "Dispatch", "none");
+const site = shape({ id: label, mark, service });
+const lane = shape({
+  id: shortId,
+  from: label,
+  to: label,
+  steps: integer(1, 2),
+  toll: integer(0, 1),
+  oneWay: flag,
+});
+const leg = shape({ lane: shortId, direction: integer(0, 1) });
+const order = shape({
+  seat,
+  origin: label,
+  endpoint: label,
+  legs: list(leg, 0, 4),
+  mark,
+  fares: fare,
+  reserved: fare,
+  debit: fare,
+  after: fare,
+  claim: nullable(choice("flag", "A", "B", "C")),
+});
+const override = shape({ seat, family });
+const receipt = shape({
+  tick: u32,
+  ordinal: id,
+  effect: choice(
+    "debit",
+    "consume",
+    "pending",
+    "lost",
+    "cargo",
+    "flag",
+    "successor",
+    "fare",
+    "score",
+    "depot",
+  ),
+  actor: nullable(seat),
+  beneficiary: nullable(seat),
+  cause: label,
+});
+const opening = shape({
+  board: id,
+  world: label,
+  site: label,
+  plate: label,
+  encounter: family,
+  kit: mark,
+  pair: choice(1, 2),
+  seed: u32,
+  streams,
+  content: hash,
+  revision: id,
+  terrainMm: list(point, 2),
+  volumesMm: list(tuple(label, bounds)),
+  gates: list(tuple(choice("entrance", "exit"), signed, signed, flag, bounds), 2, 2),
+  road: shape({ envelope: bounds, margin: id, ticks: id, trace: label }),
+  bodies: list(tuple(label, signed, signed, label)),
+  dependencies: list(tuple(label, label, label)),
+  edits: list(shape({ placement: id, revision: id, position: point, turn: integer(0, 65535) })),
+  gauge: shape({
+    initial: signed,
+    off: signed,
+    on: signed,
+    target: label,
+    unit: label,
+    missing: choice("inactive", "active"),
+  }),
+});
+const comparison = shape({
+  origin: label,
+  endpoint: label,
+  before: label,
+  changed: label,
+  trigger: label,
+  service,
+  branches: list(
+    shape({ legs: list(shortId, 0, 4), pass: list(label), views: list(label, 6, 6) }),
+    2,
+    2,
+  ),
+});
+const high = choice("M", "O", "B", "T", "C", "F", "Y", "S");
+const schema = shape({
+  packet: choice("C3.v1"),
+  board: id,
+  contest: integer(1, 24),
+  length: choice(12, 18, 24),
+  rematch: u32,
+  originalStarts: list(label, 6, 6),
+  starts: list(label, 6, 6),
+  maker: seat,
+  seal: list(seat, 6, 6),
+  lanes: list(lane),
+  sites: list(site),
+  orders: list(order, 6, 6),
+  probe: comparison,
+  lift: shape({
+    punches: tuple(mask, mask),
+    occupants: tuple(mask, mask),
+    loads: tuple(integer(0, 6), integer(0, 6)),
+    old: high,
+    next: high,
+  }),
+  power: shape({
+    bits: choice("MOBTCFYS"),
+    front: byte,
+    reserve: byte,
+    enabled: byte,
+    fresh: byte,
+  }),
+  cargo: nullable(shape({ seat, mark })),
+  votes: list(integer(0, 8), 3, 3),
+  winner: mark,
+  base: family,
+  previous: nullable(override),
+  played: family,
+  pending: nullable(override),
+  receiver: shape({
+    id,
+    contact: flag,
+    threshold: id,
+    measured: signed,
+    holdTicks: u32,
+    requiredTicks: id,
+    eligible: flag,
+  }),
+  receipts: list(receipt),
+  opening,
+  openingDigest: hash,
+  verdict: shape({
+    tick: u32,
+    finishMask: mask,
+    delta: integer(-5, 5),
+    fares: list(fare, 6, 6),
+    scores: list(signed, 6, 6),
+    value: signed,
+    active: flag,
+    base: family,
+    next: nullable(family),
+  }),
+});
+export type AtlasPacket = Parsed<typeof schema>;
+export type Opening = Parsed<typeof opening>;
+export type TravelOrder = Parsed<typeof order>;
+
+function travel(ok: unknown, field: string): asserts ok {
+  requireThat(ok, "travel", field);
+}
+function settle(ok: unknown, field: string): asserts ok {
+  requireThat(ok, "settlement", field);
+}
+
+function boardState(p: AtlasPacket) {
+  const maker = 1 + ((p.rematch + p.contest - 1) % 6);
+  const shift = [-1, 1, -2, 2][Math.floor((p.contest - 1) / 6)];
+  travel(p.contest <= p.length && p.maker === maker, "maker");
+  travel(
+    p.seal.every((s, i) => s === 1 + ((maker - 1 + shift + i + 6) % 6)),
+    "seal",
+  );
+  travel(
+    unique(p.originalStarts) &&
+      p.starts.every((site, i) => site === p.originalStarts[(i + p.rematch) % 6]),
+    "starting rotation",
+  );
+  const { lift, power } = p;
+  const count = (m: number) => m.toString(2).split("1").length - 1;
+  travel(
+    lift.loads.every((n, i) => n === count(lift.punches[i])),
+    "distinct lift users",
+  );
+  travel((lift.occupants[0] & lift.occupants[1]) === 0, "floor occupancy");
+  const pair = ["SO", "BC", "MY", "FT"].find((s) => s.includes(lift.old));
+  travel(pair, "lift pair");
+  const [left, right] = lift.loads;
+  travel(lift.next === (left === right ? lift.old : pair[Number(left > right)]), "high side");
+  travel(power.enabled === (power.front | power.reserve), "powered exits");
+}
+
+function graph(p: AtlasPacket) {
+  const byLane = new Map(p.lanes.map((l) => [l.id, l]));
+  const sites = new Map(p.sites.map((s) => [s.id, s]));
+  travel(sites.size === p.sites.length && byLane.size === p.lanes.length, "duplicate site or lane");
+  for (const l of p.lanes)
+    travel(l.from !== l.to && sites.has(l.from) && sites.has(l.to), "lane endpoints");
+  function walk(origin: string, legs: TravelOrder["legs"]) {
+    let steps = 0,
+      tolls = 0,
+      now = origin;
+    const path = [now];
+    travel(unique(legs.map((l) => l.lane)), "lane reuse");
+    for (const l of legs) {
+      const lane = byLane.get(l.lane);
+      travel(lane && (l.direction === 1 || !lane.oneWay), "lane direction");
+      travel((l.direction ? lane.from : lane.to) === now, "route continuity");
+      now = l.direction ? lane.to : lane.from;
+      path.push(now);
+      steps += lane.steps;
+      tolls += lane.toll;
+    }
+    travel(unique(path), "site reuse");
+    const last = sites.get(now);
+    travel(last, "landing");
+    return { last, path, steps, tolls };
+  }
+  for (const [i, o] of p.orders.entries()) {
+    const { last, steps, tolls } = walk(o.origin, o.legs);
+    const added = Math.max(0, steps - (o.seat === p.maker ? 3 : 1));
+    travel(o.seat !== p.maker || steps > 0, "maker Hold");
+    travel(o.seat === i + 1 && o.endpoint === last.id && o.mark === last.mark, "seat or landing");
+    travel(
+      added <= 1 &&
+        o.reserved === added + tolls &&
+        o.debit === o.reserved &&
+        o.fares - o.debit === o.after,
+      "travel price",
+    );
+    travel((o.claim === "flag") === (steps > 0 && last.service === "flag"), "flag claim");
+    if (o.claim && o.claim !== "flag")
+      travel(steps > 0 && last.service === "Workshop", "claim service");
+  }
+  // Traversal direction is implicit only for the compact comparison paths.
+  const probe = p.probe;
+  travel(
+    probe.before !== probe.changed && sites.get(probe.trigger)?.service === "Switch",
+    "trigger",
+  );
+  const decisions = probe.branches.map((b) => {
+    let now = probe.origin;
+    const legs = b.legs.map((n) => {
+      const l = byLane.get(n);
+      travel(l, "probe lane");
+      const direction = Number(l.from === now);
+      now = direction ? l.to : l.from;
+      return { lane: n, direction };
+    });
+    const { path, last } = walk(probe.origin, legs);
+    const pass = [...new Set(path.slice(1, -1).filter((s) => sites.get(s)?.service === "Switch"))];
+    travel(
+      last.id === probe.endpoint && last.service === probe.service && same(pass, b.pass),
+      "interior or endpoint",
+    );
+    const changed = pass.includes(probe.trigger);
+    travel(
+      b.views.every((v) => v === (changed ? probe.changed : probe.before)),
+      "shared departure",
+    );
+    return changed;
+  });
+  travel(decisions[0] !== decisions[1], "non-contrasting paths");
+  return sites;
+}
+
+function checkOpening(o: Opening) {
+  const valid = ([x, y, r, t]: number[]) => x < r && y < t;
+  settle(valid(o.road.envelope) && o.volumesMm.every(([, box]) => valid(box)), "terrain bounds");
+  settle(
+    unique(o.gates.map(([name]) => name)) &&
+      o.gates.every(
+        ([, x, y, , box]) => valid(box) && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3],
+      ),
+    "gate exclusions",
+  );
+  const nodes = [...o.volumesMm, ...o.bodies].map(([key]) => key);
+  const available = new Set(nodes);
+  settle(unique(nodes) && available.has(o.gauge.target) && o.gauge.off < o.gauge.on, "gauge");
+  settle(
+    o.dependencies.every(([from, to]) => available.has(from) && available.has(to)),
+    "dependency",
+  );
+  settle(
+    o.edits.every((e) => e.placement <= o.bodies.length && e.revision <= o.revision),
+    "edit target",
+  );
+}
+
+function settlement(p: AtlasPacket, sites: Map<string, Parsed<typeof site>>) {
+  const { verdict: v, opening: o, receiver: r } = p;
+  const valid = r.contact && r.measured >= r.threshold && r.holdTicks >= r.requiredTicks;
+  const offers = p.seal.map((s) => p.orders[s - 1]).filter((o) => o.claim && o.claim !== "flag");
+  requireThat(r.eligible === valid && (valid || !offers.length), "receiver", "measured response");
+  const totals = marks.map(
+    (m) => p.orders.filter((o) => o.mark === m).length + (p.cargo?.mark === m ? 2 : 0),
+  );
+  const winner = p.seal
+    .map((s) => p.orders[s - 1].mark)
+    .find((m) => totals[marks.indexOf(m)] === Math.max(...totals));
+  settle(same(totals, p.votes) && p.winner === winner && o.kit === winner, "vote");
+  settle(p.played === (p.previous?.family ?? p.base) && o.encounter === p.played, "old override");
+  settle(o.board === p.board && o.site === p.orders[p.maker - 1].endpoint, "opening");
+  const first = offers[0];
+  settle(
+    first ? p.pending?.seat === first.seat && p.pending.family === first.claim : p.pending === null,
+    "new override",
+  );
+  const { initial, off, on } = o.gauge;
+  const active = v.value >= on || (v.value > off && initial >= on);
+  const successor = active ? { A: "B", B: "C", C: "A" } : { A: "C", B: "A", C: "B" };
+  settle(
+    v.active === active &&
+      v.base === successor[p.played] &&
+      v.next === (p.contest === p.length ? null : (p.pending?.family ?? v.base)),
+    "verdict",
+  );
+
+  // A single travel record is a zero-baseline score delta. The running ledger
+  // retains the prior totals. No second ticket can pay an already settled effect.
+  const finished = p.orders.map((_, i) => (v.finishMask >> i) & 1);
+  const delta = 6 * finished[p.maker - 1] - finished.reduce((a, b) => a + b, 0);
+  settle(
+    v.delta === delta && v.scores.every((n, i) => n === (i + 1 === p.maker ? delta : 0)),
+    "maker delta",
+  );
+  const required = new Map<string, number | null>();
+  function need(effect: string, actor: number | null, beneficiary: number | null) {
+    required.set(`${effect}/${actor}`, beneficiary);
+  }
+  if (p.cargo) need("cargo", p.cargo.seat, p.maker);
+  if (p.previous) need("consume", p.previous.seat, p.maker);
+  for (const [i, order] of p.orders.entries()) {
+    const { seat, after, claim } = order;
+    const depot = order.legs.length > 0 && sites.get(order.endpoint)?.service === "Depot";
+    settle(v.fares[i] === Math.min(4, after + Number(depot) + finished[i]), "income");
+    if (order.debit) need("debit", seat, seat);
+    if (claim === "flag") need("flag", seat, seat);
+    if (depot) need("depot", seat, seat);
+    if (finished[i]) need("fare", seat, seat);
+  }
+  if (first) {
+    need("pending", first.seat, null);
+    for (const lost of offers.slice(1)) need("lost", lost.seat, first.seat);
+  }
+  need("successor", null, null);
+  need("score", p.maker, p.maker);
+  let tick = -1,
+    ordinal = 0;
+  for (const receipt of p.receipts) {
+    const key = `${receipt.effect}/${receipt.actor}`;
+    settle(
+      receipt.tick >= tick &&
+        receipt.tick <= v.tick &&
+        receipt.ordinal === (receipt.tick === tick ? ordinal + 1 : 1),
+      "receipt order",
+    );
+    settle(required.get(key) === receipt.beneficiary && required.delete(key), "receipt identity");
+    if (["score", "successor", "fare"].includes(receipt.effect))
+      settle(receipt.tick === v.tick, "verdict time");
+    if (receipt.effect === "flag" && receipt.actor)
+      settle(receipt.cause === p.orders[receipt.actor - 1].endpoint, "flag cause");
+    tick = receipt.tick;
+    ordinal = receipt.ordinal;
+  }
+  settle(required.size === 0, "missing receipt");
+}
+
+export async function readAtlas(value: unknown): Promise<AtlasPacket> {
+  const p = schema(value, "C3");
+  boardState(p);
+  const sites = graph(p);
+  requireThat(p.openingDigest === (await fingerprint(p.opening)), "integrity", "opening bytes");
+  checkOpening(p.opening);
+  settlement(p, sites);
+  return p;
+}
