@@ -18,6 +18,14 @@ test("renders the released scene and toggles audio", async ({ page, request }, i
   await page.evaluate(() => document.fonts.ready.then(() => true));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator("canvas")).toBeVisible();
+  const rendered = () =>
+    page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return false;
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      return new Set(new Uint32Array(pixels.buffer)).size > 32;
+    });
+  await expect.poll(rendered).toBe(true);
   await page.screenshot({ path: info.outputPath("title.png") });
   const sound = page.getByRole("button");
   await expect(sound).toHaveAccessibleName("SOUND OFF");
@@ -25,5 +33,12 @@ test("renders the released scene and toggles audio", async ({ page, request }, i
   await expect(sound).toHaveAttribute("aria-pressed", "true");
   await sound.click();
   await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "width",
+    String(Math.round((320 * 844) / 390)),
+  );
+  await expect.poll(rendered).toBe(true);
+  await expect(page.locator("time")).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });
