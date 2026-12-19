@@ -90,12 +90,12 @@ export function reservations(comments: Comment[], now = Date.now()) {
   for (const c of comments) {
     const assignment =
       c.user.login === "github-actions[bot]"
-        ? /^\/assign ([\w-]+) ([a-z]+-[a-z]+)\n/.exec(c.body)
+        ? /^\/assign ([\w-]+) ([a-z]+(?:-[a-z]+)+)\n/.exec(c.body)
         : null;
     const m = assignment
       ? ["", "claim", assignment[2]]
-      : /^\/(claim|release) ([a-z]+-[a-z]+)$/.exec(c.body.trim());
-    if (!m || c.updated_at !== c.created_at || !stories.has(m[2])) continue;
+      : /^\/(claim|release) ([a-z]+(?:-[a-z]+)+)$/.exec(c.body.trim());
+    if (!m || c.updated_at !== c.created_at || (!stories.has(m[2]) && !(m[2].startsWith("object-") && (assignment || m[1]==="release")))) continue;
     const [, action, key] = m;
     const login = assignment?.[1] ?? c.user.login;
     const at = Date.parse(c.created_at);

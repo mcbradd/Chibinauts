@@ -18,8 +18,9 @@ function pages(path: string) {
 function post(body: string) {
   return api(`${repo}/issues/5/comments`, "-f", `body=${body}`);
 }
+export function requests(): Comment[] { return pages("/issues/5/comments"); }
 export function claims() {
-  return reservations(pages("/issues/5/comments") as Comment[]);
+  return reservations(requests());
 }
 function show(key: string, id: number) {
   console.log(
@@ -49,6 +50,7 @@ if (import.meta.main) {
       break;
     }
     if (mine) {
+      if (mine[0].startsWith("object-")) throw Error("Finish your object assignment first");
       if (tactics.has(mine[0])) throw Error("Finish your tactics assignment on #5 first");
       if (done.has(`${mine[0]}.json`)) {
         post(`/release ${mine[0]}`);

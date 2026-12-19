@@ -8,7 +8,7 @@ permissions:
   issues: read
 jobs:
   assign:
-    if: github.repository == 'mcbradd/GTFM_Party' && github.event.issue.number == 5 && contains(fromJSON('["/join","/join tactic","/join board"]'), github.event.comment.body)
+    if: github.repository == 'mcbradd/GTFM_Party' && github.event.issue.number == 5 && contains(fromJSON('["/join","/join tactic","/join board","/join object"]'), github.event.comment.body)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,6 +39,14 @@ jobs:
       - run: node scripts/studio.ts check
         env:
           GH_TOKEN: ${{ github.token }}
+      - if: startsWith(github.event.comment.body, '/deliver object-')
+        name: Test object interactions and build the game
+        run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          node scripts/check-objects.mjs
+          npm run build
+          npx playwright install chromium --only-shell
+          node scripts/play-object.mjs local
   publish:
     needs: validate
     if: always() && (needs.validate.result == 'success' || needs.validate.result == 'failure')
@@ -64,3 +72,22 @@ jobs:
         run: node scripts/studio.ts failure
         env:
           GH_TOKEN: ${{ github.token }}
+  verify:
+    needs: [validate, publish]
+    if: needs.publish.result == 'success' && startsWith(github.event.comment.body, '/deliver object-') && needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          npx playwright install chromium --only-shell
+          node scripts/play-object.mjs live

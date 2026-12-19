@@ -401,6 +401,7 @@ async function studio(runs: Run[], issues: Issue[], live: Release) {
     );
     const name = c.body.split(" ")[1];
     const delivery = c.body.startsWith("/deliver ");
+    if (delivery && name.startsWith("object-")) continue; // Studio verifies the playable object directly.
     const known = delivery && stories.has(name);
     const shipped = known && existsSync(target(name));
     const ref = `${url}/issues/5#issuecomment-${c.id}`;

@@ -1,0 +1,91 @@
+import { createServer } from "vite";
+import assert from "node:assert/strict";
+import R from "@dimforge/rapier2d-deterministic-compat";
+import {ranked} from "./object-queue.ts";
+import {reservations} from "./stories.ts";
+import {objectSpec,react} from "../src/games/edition/objects.ts";
+await R.init();
+const now = new Date().toISOString();
+const comment=(login,body,id=1)=>({user:{login},body,id,created_at:now,updated_at:now});
+const newcomer=comment("first-time-user","/missing thimblewheel");
+const queue=ranked([newcomer,newcomer,comment("someone","/missing crate")]);
+assert.equal(queue[0].key,"object-thimblewheel");
+assert.equal(queue[0].votes,1);
+assert(!queue.some(r=>r.key==="object-crate"));
+const assignment=comment("github-actions[bot]","/assign first-time-user object-thimblewheel\nconfirmed",2);
+assert.equal(reservations([assignment]).get(queue[0].key)?.login,"first-time-user");
+assert.equal(reservations([comment("other",assignment.body)]).size,0);
+assert.equal(reservations([assignment],Date.now()+14400001).size,0);
+assert.throws(()=>objectSpec(["fabric",9000]));
+const server = await createServer({server:{middlewareMode:true, hmr:false, watch:null},appType:"custom"});
+try {
+  const {communityObjects,coursePiece,courseNames,describe} = await server.ssrLoadModule("/src/games/edition/words.ts");
+  const {river,canCut} = await server.ssrLoadModule("/src/games/edition/river.ts");
+  assert(communityObjects.size > 0);
+  const inputs=Array.from({length:6},()=>({direction:0,jump:false,down:false,dropPressed:false,use:false,take:false}));
+  const stimuli={wind:"fan",heat:"fire",water:"water",metal:"steel ball",charge:"battery",sound:"bell"};
+  const tools={fabric:"scissors",stone:"pickaxe",ice:"pickaxe",glass:"hammer",wood:"saw",metal:"hacksaw"};
+  function velocity(body,effect){
+    const {x,y}=body.linvel();
+    const checks={lift:y<=-349,glide:y===65,brake:x===40,east:x===210,west:x===-10,drop:y>=279};
+    assert(checks[effect],`expected ${effect}, got ${x},${y}`);
+  }
+  for(const [name,spec] of communityObjects){
+    const piece=coursePiece(name);
+    assert(piece?.fixed && piece.word===name && courseNames.includes(name),name);
+    for(const key of ["w","h","material"]) assert.equal(piece[key],spec[key],key);
+    assert.equal(coursePiece("tiny "+name)?.word,name);
+    const tool=describe(tools[spec.material]);
+    assert(canCut(tool,piece));
+    assert(!canCut(tool,describe("reinforced "+name)));
+    const scene=river();
+    try {
+      scene.lineUp();
+      scene.drop(piece,{x:500,y:230});
+      scene.startRace();
+      const source=scene.props[0];
+      const bodies=scene.racers.map(r=>r.body);
+      assert.equal(bodies.length,6);
+      react([source],bodies);
+      assert(!source.reacting,"No activation out of range");
+      assert.equal(spec.tests.length,spec.rules.length);
+      for(const [trigger,signal,effect] of spec.tests){
+        const nearby=trigger==="near";
+        const probe=describe(nearby?"block":stimuli[trigger]);
+        scene.drop(probe,{x:520,y:230});
+        const other=scene.props.at(-1);
+        const fired=react([source,other],[]);
+        if(!nearby) assert.deepEqual(fired.get(source).find(([when])=>when===trigger),[trigger,signal,effect]);
+        // Isolate the requested stimulus from extra traits (e.g. a metal fan).
+        const sample={...other,metal:trigger==="metal"};
+        for(const body of bodies){
+          body.setTranslation({x:500,y:140},true);
+          body.setLinvel({x:100,y:160},true);
+        }
+        other.body.setLinvel({x:100,y:160},true);
+        const rules=react([source,sample],nearby?bodies:[]);
+        assert.deepEqual(rules.get(source),[[trigger,signal,effect]],name);
+        velocity(other.body,effect);
+        if(nearby) for(const body of bodies) velocity(body,effect);
+        scene.remove(other);
+      }
+      for(const b of bodies) b.setLinvel({x:0,y:0},true);
+      scene.race(inputs);
+      assert(source.reacting);
+      const v=bodies[0].linvel();
+      for(const b of bodies) assert.deepEqual(b.linvel(),v);
+      // Drive a three-node feedback cycle from a single independent runner.
+      const [,output]=spec.rules.find(r=>r[0]==="near");
+      for(const x of [640,780]) scene.drop(piece,{x,y:230});
+      const [a,b,c]=scene.props;
+      b.objectSpec={...spec,rules:[[output,"charge","east"]]};
+      c.objectSpec={...spec,rules:[["charge",output,"west"]]};
+      for(const order of [[a,b,c],[c,b,a]]){
+        const fired=react(order,[bodies[0]]);
+        assert.equal(fired.get(c).length,1);
+        assert.equal(fired.get(b).length,1);
+      }
+      console.log(name,spec.tests.length,"reactions, material, modifiers, six racers and propagation passed");
+    } finally {scene.dispose()}
+  }
+} finally {await server.close()}

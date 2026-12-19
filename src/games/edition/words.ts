@@ -1,3 +1,4 @@
+import { objectSpec, type Definition } from "./objects.ts";
 import { diets, flavors, mealNames, type Diet, type Flavor } from "./food.ts";
 import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
@@ -14,6 +15,7 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "thirsty" 
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  objectSpec?: Definition;
   sensor?: "plate" | "abacus" | "sundial" | "wind";
   optic?: "scope" | "camera" | "giant" | "eye";
   beam?: number;
@@ -1322,6 +1324,8 @@ export function describe(text: string, selected?: Existing) {
     unlocks: !broken && !locked && !has("sleeping") && (!!base.keyType || has("unlocking")),
     sleeping: has("sleeping"),
     word,
+    objectSpec: base.objectSpec,
+    reacting: false,
     w,
     h,
     color: layer
@@ -1475,6 +1479,25 @@ const animalTraits = new Set([
   "sleeping",
   "awake",
 ]);
+export function missingObject(name: string) {
+  if (lookup(name) || category(name)) return false;
+  try { describe(name); return false; } catch (e) { return e instanceof UnknownWord; }
+}
+export const communityObjects = new Map<string, Definition>();
+const definitions = import.meta.env?.MODE
+  ? import.meta.glob("../../../objects/*.json", { eager: true, import: "default" })
+  : {};
+for (const [path, data] of Object.entries(definitions)) {
+  const name=path.split("/").at(-1)!.slice(0,-5).replaceAll("-"," ");
+  if(!missingObject(name)) throw Error("Object already exists: "+name);
+  const spec=objectSpec(data);
+  const {w,h,color,material}=spec;
+  nouns.set(name,{...nouns.get("block")!,w,h,color,material,metal:material==="metal",
+    flammable:material==="wood"||material==="fabric", floating:material==="wood",
+    fragile:material==="glass",heavy:material==="stone",cold:material==="ice",
+    objectSpec:spec,courseSurface:true});
+  communityObjects.set(name,spec);
+}
 export const courseNames = [...nouns].filter(([, base]) => raceNoun(base)).map(([name]) => name);
 export function coursePiece(
   text: string,

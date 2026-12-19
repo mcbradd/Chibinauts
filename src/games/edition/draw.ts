@@ -679,6 +679,21 @@ export function painter(c: CanvasRenderingContext2D) {
       o,
       o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49"),
     );
+    if (o.objectSpec) {
+      const {idle,active}=o.objectSpec;
+      const frame=o.reacting && Math.sin(time/95)>-0.45 ? active : idle;
+      c.scale(w/8,h/8);
+      frame.split("/").forEach((row,y)=>{
+        for(let x=0;x<8;x++){
+          const pixel=row[x];
+          if(pixel===".") continue;
+          c.fillStyle=pixel==="x"?ink:pixel==="+"?cream:color;
+          c.fillRect(x-4,y-4,1.03,1.03);
+        }
+      });
+      c.restore();
+      return;
+    }
     if (o.magnetic) {
       c.strokeStyle = "#fffbaf";
       c.lineWidth = 2;

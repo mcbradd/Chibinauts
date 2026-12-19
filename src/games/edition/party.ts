@@ -2,7 +2,7 @@ import R from "@dimforge/rapier2d-deterministic-compat";
 import { raceLink, openRace } from "./raceLink";
 import { courseWordMenu } from "./courseWordMenu";
 import { controller, gamepads } from "./controller";
-import { courseNames, coursePiece } from "./words";
+import { communityObjects, courseNames, coursePiece } from "./words";
 import { raceScores } from "../../core/raceScores";
 import { painter, seatColors } from "./draw";
 import { river, describe, bank, gap, type Prop, type Point } from "./river";
@@ -271,6 +271,8 @@ export async function play() {
   const pressed = new Set<string>();
   const taps = new Set<string>();
   // Pointer previews redraw each frame. Parse only when the maker edits.
+  const requested = new URLSearchParams(location.search).get("object")?.replaceAll("-"," ");
+  if (requested && communityObjects.has(requested)) input.value = requested;
   let draft = input.value;
   let draftTarget: Prop | undefined;
   let preview = coursePiece(draft);
@@ -734,6 +736,7 @@ export async function play() {
         ? "Jump aboard and release left or right to ride. Everyone can share the flight."
         : "Hovers in place. Try fast or slow to make it fly across the river.";
     else if ((idea.animal || idea.flying) && !idea.fixed) status.textContent = animalHint(idea);
+    else if (idea.objectSpec) status.textContent=idea.word+" · "+idea.objectSpec.rules.map(([when,signal,effect])=>when+" → "+signal+" + "+effect).join(" · ");
     else if (idea.pickupOnly)
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";

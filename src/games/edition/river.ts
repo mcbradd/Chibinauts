@@ -1,3 +1,4 @@
+import { react } from "./objects";
 import { accepts } from "./food";
 import { glowReaches } from "./sensors";
 import { distributePower } from "./power";
@@ -307,7 +308,7 @@ export function river(
       }
     | undefined;
   let firstDone: typeof unlock;
-  function pending(prop: Prop) {
+  function pending(prop: Idea) {
     return prop === flagSwitch || prop === secondTask;
   }
   // Keep flagSwitch pointing at the remaining goal regardless of completion order.
@@ -318,7 +319,7 @@ export function river(
     } else if (taskFinish && (method === "removed" || method === "cut")) {
       lostObject = prop.name;
     } else if (!lostObject) {
-      const result = { target: prop.word, method, sources };
+      const result: NonNullable<typeof unlock> = { target: prop.word, method, sources };
       if (secondTask) firstDone = result;
       else unlock = result;
     }
@@ -1462,6 +1463,7 @@ export function river(
       if (prop.conveyor && prop.friction) convey(prop);
     }
     platforms();
+    if (!hero.isFixed()) react(props,[hero]);
     world.step();
     return contacts();
   }
@@ -1814,6 +1816,7 @@ export function river(
       if (source.launchSpeed) launchCargo(source);
       if (source.conveyor && source.friction) convey(source);
     }
+    react(props,racers.filter(r=>!r.finished).map(r=>r.body));
     world.step();
     // Sample once so a carrier dropping or finishing cannot change the goal mid-tick.
     const goal = pickup();
