@@ -957,7 +957,8 @@ export function describe(text: string, selected?: Existing) {
     }
     words.shift();
   }
-  const requested = words.join(" ");
+  // Parentheses keep an edited noun separate from its modifiers on remote peers.
+  const requested = words.join(" ").replace(/^\(([^()]+)\)$/, "$1");
   const age = modifiers.get(category("young")!);
   const word =
     age && traits.get(age) === "grown" ? (lookup(requested)?.maturesTo ?? requested) : requested;
@@ -977,7 +978,11 @@ export function describe(text: string, selected?: Existing) {
     if (alternative && traits.get(last) && traits.get(last) === traits.get(alternative[0]))
       applied[applied.length - 1] = alternative[0];
   }
-  const resolved = [...applied, word].join(" ");
+  // A player painting a panda red still owns a full-size panda. Typing
+  // "red panda" directly keeps the smaller species. Check every suffix
+  // because the parser prefers the longest noun after each modifier.
+  const ambiguous = applied.some((_, i) => lookup([...applied.slice(i), word].join(" ")));
+  const resolved = [...applied, ambiguous ? "(" + word + ")" : word].join(" ");
   if (base.hatchesTo && [...applied, base.hatchesTo].join(" ").length > 64)
     throw Error("Remove a word to leave room for the hatchling.");
   if (base.cooksTo && [...applied, base.cooksTo].join(" ").length > 64)
