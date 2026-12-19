@@ -19,3 +19,7 @@ The producer will revise this roster as the plan evolves. The above are preprodu
 ## Additional Atlas commission for 2.1
 
 The first 2.0 product and technology papers are superseded before voting. A six-stop tour is withdrawn. The product director owns revised board stakes and loop. A separate **board** designer, GPT-6.3 Astra xhigh, owns board.md including comparative research on scale, three distinct persistent board designs, spatial economy, traversal choices, resulting encounters, worked turns and proof obligations. Systems revises authority, clocks, state and telemetry. Creative direction includes the board murals, events, camera, travel animation, cues and arrangements. Content owns mapping the landings onto functional terrain and world conditions. Production budgets these separately and verification must test full-length board strategy and presentation. Start the first independent hearing only when these are aligned.
+
+## Integrated learning commission for 2.1
+
+**Discovery** · GPT-6.3 Astra xhigh · first-use design lead. Own discovery.md for all player surfaces, action and motivation, visual and auditory cause and consequence, error recovery, examples with no genre knowledge, novice tests and acceptance. Collaborate with vision, craft, board and verification. Teachability must also be assigned within each implementation discipline. No tutorial mode or guided sequence.
