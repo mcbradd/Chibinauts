@@ -21,7 +21,7 @@ You take turns dreaming up challenges that all six of you race through together.
 2. Share one screen. Use **WASD**, choose **Add arrows** for a second player, or press a button on a controller to join. Computer players fill empty spots.
 3. Click above the bridge to place a crate, then choose **Race!** You’ve got 20 seconds to reach the flag. Press **W** to jump.
 
-[Full instructions](docs/play.md) · [Challenge a friend on one keyboard](https://mcbradd.github.io/GTFM_Party/) · [Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Play Classic on separate devices](https://mcbradd.github.io/GTFM_Party/?classic)
+[Full instructions](docs/play.md) · [Challenge a friend on one keyboard](https://mcbradd.github.io/GTFM_Party/?handoff) · [Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Play Classic on separate devices](https://mcbradd.github.io/GTFM_Party/?classic)
 
 [Share feedback](https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md) on GitHub. Which creation made everyone change their plans? Your reply will be public.
 

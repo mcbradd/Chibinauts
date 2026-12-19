@@ -2,7 +2,7 @@
 
 [Issue #3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Game spec](product.md) · [Release and debugging](verification.md)
 
-**Can six people enjoy competing on one screen in short minigames they take turns making?** Build toward that experience with every change. Use [Race together](https://mcbradd.github.io/GTFM_Party/?party) for simultaneous play and [two-player handoff](https://mcbradd.github.io/GTFM_Party/) for isolated interactions.
+**Can six people enjoy competing on one screen in short minigames they take turns making?** Build toward that experience with every change. Use [Race together](https://mcbradd.github.io/GTFM_Party/?party) for simultaneous play and [two-player handoff](https://mcbradd.github.io/GTFM_Party/?handoff) for isolated interactions.
 
 ## Work in order
 

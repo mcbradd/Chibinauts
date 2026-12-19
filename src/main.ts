@@ -5,7 +5,17 @@ if (
 ) {
   import("./classic.ts");
 } else {
-  (params.has("party") ? import("./games/edition/party.ts") : import("./games/edition/crossing.ts"))
+  const handoff =
+    params.has("handoff") ||
+    params.has("solo") ||
+    location.hash.startsWith("#challenge=") ||
+    history.state?.partyMatch?.url === location.href;
+  // Opening a copied challenge on the same path can be a fragment-only navigation.
+  if (!handoff)
+    window.addEventListener("hashchange", () => {
+      if (location.hash.startsWith("#challenge=")) location.reload();
+    });
+  (handoff ? import("./games/edition/crossing.ts") : import("./games/edition/party.ts"))
     .then(({ play }) => play())
     .catch(() => {
       document.body.innerHTML =

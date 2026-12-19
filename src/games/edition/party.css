@@ -60,7 +60,7 @@ canvas {
 }
 .arena {
   position: relative;
-  width: min(100%, max(55vw, calc((100dvh - 235px) * 2.08)));
+  width: min(100%, max(55vw, calc((100dvh - 265px) * 2.08)));
   margin: 8px auto 14px;
   border-radius: 16px;
   outline: 3px solid #fff7da;
@@ -119,4 +119,32 @@ p {
 }
 nav {
   flex-wrap: wrap;
+}
+
+.modes,
+#roster:not([hidden]) {
+  display: flex;
+  gap: 1em;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.83em;
+}
+#roster {
+  margin-bottom: 12px;
+}
+#roster button {
+  padding: 0.35em 0.7em;
+}
+#roster span {
+  color: #cceafa;
+}
+@media (max-width: 720px) {
+  header {
+    flex-wrap: wrap;
+  }
+  .modes {
+    width: 100%;
+    margin-bottom: 4px;
+  }
 }

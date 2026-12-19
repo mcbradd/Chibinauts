@@ -6,7 +6,7 @@
 
 [Start a race](https://mcbradd.github.io/GTFM_Party/?party) on one screen. This mode is a prototype.
 
-Use WASD, choose **Add arrows** for a second keyboard player and press a button on each standard gamepad before the first race. CPU runners fill empty seats. Place a `tiny crate` over the starter bridge or use **Undo** to build a different crossing.
+Use WASD, choose **Add arrows** for a second keyboard player and press a button on each standard gamepad before the first race. Press **Start** on the first controller or choose **P1 gamepad** to take the opening maker turn. Press **Start** again when ready to race. With six standard controllers available, leave arrows off and choose **P1 gamepad** to play entirely on controllers. CPU runners fill empty seats. If a controller reconnects at a new index, press **Start** on it to reclaim the vacant seat. Place a `tiny crate` over the starter bridge or use **Undo** to build a different crossing.
 
 All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
 
@@ -28,7 +28,7 @@ Try a shared switch. Undo the starter bridge, type `triggered conveying plank` a
 
 ## Two-player challenge
 
-[Start a challenge](https://mcbradd.github.io/GTFM_Party/) and take turns on one keyboard. [Controller and keyboard controls](production2/controls.md)
+[Start a challenge](https://mcbradd.github.io/GTFM_Party/?handoff) and take turns on one keyboard. [Controller and keyboard controls](production2/controls.md)
 
 ### Build the challenge
 

@@ -68,12 +68,13 @@ const pads = () =>
 export async function play() {
   await R.init();
   document.body.innerHTML = `<main>
- <header><h1>GTFM_Party</h1><strong></strong><time></time><a href="./">2 players</a></header>
+ <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
  <section></section>
  <div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div>
+ <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><input maxlength="64" list="pieces" aria-label="Course piece" value="tiny crate"><datalist id="pieces">${pieces.map((p) => "<option>" + p + "</option>").join("")}</datalist>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="second">Add arrows</button><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -82,6 +83,9 @@ export async function play() {
     draw = painter(canvas.getContext("2d")!);
   const input = get<HTMLInputElement>("input"),
     go = get<HTMLButtonElement>("#go"),
+    roster = get("#roster"),
+    count = get("#count"),
+    firstPad = get<HTMLButtonElement>("#first"),
     second = get<HTMLButtonElement>("#second"),
     routeButton = get<HTMLButtonElement>("#route"),
     parcel = get<HTMLButtonElement>("#parcel"),
@@ -112,6 +116,7 @@ export async function play() {
       finish: null as number | null,
       control: "",
       pad: -1,
+      offline: false,
       use: false,
       take: false,
       up: false,
@@ -121,6 +126,7 @@ export async function play() {
   let scene = river(),
     maker = 0,
     dual = false,
+    padFirst = false,
     phase: "build" | "ready" | "race" | "result" = "build",
     remaining = 0,
     ticks = 0,
@@ -230,14 +236,62 @@ export async function play() {
     }
     return preview;
   };
+  let previousStart = false;
   function assign() {
     const controllers = pads();
+    // The opening Start press claims the maker seat. Require a fresh press to race.
+    const join = !!controllers[0]?.buttons[9]?.pressed && document.hasFocus();
+    if (join && !previousStart && !padFirst) {
+      padFirst = true;
+      makerPad.poll(controllers[0].index);
+    }
+    previousStart = join;
+    if (!controllers.length && padFirst) {
+      padFirst = false;
+      closeEditor();
+    }
+    firstPad.hidden = !controllers.length;
+    const action = padFirst ? "P1 keyboard" : "P1 gamepad";
+    if (firstPad.textContent !== action) firstPad.textContent = action;
+    let next = 0;
     seats.forEach((s, i) => {
-      const pad = controllers[i - (dual ? 2 : 1)];
+      const keyboard = i === 0 && !padFirst ? "WASD" : i === 1 && dual ? "Arrows" : "";
+      const pad = keyboard ? undefined : controllers[next++];
       s.pad = pad?.index ?? -1;
-      s.control =
-        i === 0 ? "WASD" : dual && i === 1 ? "Arrows" : pad ? "Pad " + (pad.index + 1) : "CPU";
+      s.offline = false;
+      s.control = keyboard || (pad ? "Pad " + (pad.index + 1) : "CPU");
     });
+    const humans = seats.filter((s) => s.control !== "CPU").length;
+    const label =
+      (humans === 6 ? "All six seats joined" : humans + " joined · " + (6 - humans) + " CPU") +
+      (!padFirst && controllers.length
+        ? " · Start on Pad " + (controllers[0].index + 1) + " takes P1"
+        : humans < 6
+          ? " · Press a gamepad button to join"
+          : "");
+    if (count.textContent !== label) count.textContent = label;
+  }
+  firstPad.onclick = () => {
+    closeEditor();
+    padFirst = !padFirst;
+    assign();
+  };
+  // Once play begins never shift occupied seats to fill a hole in the browser's pad list.
+  function reconnect() {
+    const controllers = pads();
+    for (const s of seats) {
+      if (s.pad < 0) continue;
+      s.offline = !controllers.some((p) => p.index === s.pad);
+      if (!s.offline) continue;
+      const replacement = controllers.find(
+        (p) => p.buttons[9]?.pressed && !seats.some((other) => other.pad === p.index),
+      );
+      if (replacement) {
+        s.pad = replacement.index;
+        s.control = "Pad " + (s.pad + 1);
+        s.offline = false;
+      }
+    }
   }
   function hud() {
     if (phase === "race" && scene.parcel) {
@@ -285,7 +339,9 @@ export async function play() {
           ? "#" + rank + " " + (finish * scene.dt).toFixed(3) + "s"
           : phase === "result"
             ? "Missed"
-            : [grab, prompt].filter(Boolean).join(" / ")) +
+            : seats[i].offline
+              ? "Reconnect · Start"
+              : [grab, prompt].filter(Boolean).join(" / ")) +
         (phase === "result" ? " / " + (delta > 0 ? "+" : "") + delta : "");
       const task =
         scene.parcel && phase !== "build" && finish === null
@@ -316,7 +372,7 @@ export async function play() {
     if (!maker) assign();
     title.textContent = `Round ${maker + 1}/6 · P${maker + 1} builds`;
     go.textContent = "Race!";
-    second.hidden = maker !== 0;
+    roster.hidden = maker !== 0;
     second.textContent = dual ? "Remove arrows" : "Add arrows";
     routeButton.hidden = parcel.hidden = input.hidden = undo.hidden = false;
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
@@ -535,7 +591,8 @@ export async function play() {
         "Placed " + idea.name + ". Reach the flag in 20 seconds. Up jumps, Down drops through.";
   }
   function makerControls(dt: number) {
-    const seat = seats[phase === "result" ? (maker + 1) % 6 : maker];
+    const owner = seats[phase === "result" ? (maker + 1) % 6 : maker];
+    const seat = owner.control === "CPU" ? seats[0] : owner;
     if (seat.pad < 0) return;
     const pad = makerPad.poll(seat.pad);
     help.hidden = false;
@@ -548,6 +605,11 @@ export async function play() {
     const { pressed: edge, rx, ry, dx, dy } = pad;
     if (phase === "result") {
       help.textContent = seat.control + " · Start to build";
+      if (edge[9]) go.click();
+      return;
+    }
+    if (owner.control === "CPU") {
+      help.textContent = seat.control + " · Start to race";
       if (edge[9]) go.click();
       return;
     }
@@ -630,7 +692,7 @@ export async function play() {
       input.hidden =
       undo.hidden =
       go.hidden =
-      second.hidden =
+      roster.hidden =
         true;
     status.textContent = scene.props.some((p) => p.handling === "carry")
       ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
@@ -715,7 +777,7 @@ export async function play() {
               (Math.abs(r.body.linvel().x) < 10 && forward > 270));
         } else if (s.pad >= 0) {
           const pad = devices[s.pad];
-          if (pad) {
+          if (pad?.mapping === "standard") {
             const button = (n: number) => pad.buttons[n]?.pressed;
             direction =
               Number(button(15) || pad.axes[0] > 0.4) - Number(button(14) || pad.axes[0] < -0.4);
@@ -773,9 +835,10 @@ export async function play() {
   function frame(now: number) {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
+    if (phase === "build" && maker === 0) assign();
+    else reconnect();
     if (phase === "result" || phase === "build") makerControls(dt);
     if (phase === "build") {
-      if (maker === 0) assign();
       if (remaining > 0 && (remaining -= dt) <= 0) start();
     } else if (phase === "ready") {
       remaining -= dt;
