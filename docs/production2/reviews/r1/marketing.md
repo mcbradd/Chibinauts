@@ -54,7 +54,7 @@ The [opening pitch](../../product.md) makes waking the bird look responsible for
 
 ### marketing-6 · Weakness · the headline is written before its proof
 
-[D6 and Z1–Z4](../../production.md#s5--finish-together) give Guide one hour for the game section before freeze. Q15 checks legacy behavior. The assigned README puts a Wordway contribution invitation beside the default play link. A true invitation to build an archive grid can still leave someone expecting to publish a Wild Press landscape. A similarly confusing claim would turn six browser clients into six tested phones.
+[D6 and Z1–Z4](../../production.md#s5--finish-together) give Guide one hour for the game section before freeze. Q15 checks legacy behavior. The assigned README puts a Classic contribution invitation beside the default play link. A true invitation to build an archive grid can still leave someone expecting to publish an Edition landscape. A similarly confusing claim would turn six browser clients into six tested phones.
 
 **Best defense.** Z2 rejects unsupported claims and D6 already compares the build. Make that rejection repeatable. Give Guide and Archive one extra hour each for a table linking each public claim to its entry URL, revision, observed mode, device class, evidence ID and narrower wording if unmeasured. Include a planted wrong terrain count and a swapped contribution destination in review fixtures. Require both caught before Z3. Label the archive adjacent to its invitation while preserving its instructions. Recheck live at Z4. Amend D6 ownership if the boundary falls outside the game section. A failed reading costs another proof pass before release.
 
@@ -80,7 +80,7 @@ The [opening pitch](../../product.md) makes waking the bird look responsible for
 
 ## Separate proposal for 2.2 only · crowdsource a discovery and its counterexample
 
-The landing page at `eb338f2:README.md` gives visitors a playable example, a four-hour reservation, public comment delivery, correction, verification and credit. Adapt that sequence for **one surprising use of a familiar object**. Keep the Wordway commands, issue 5 and scores intact. This proposal has no vote weight above.
+The landing page at `eb338f2:README.md` gives visitors a playable example, a four-hour reservation, public comment delivery, correction, verification and credit. Adapt that sequence for **one surprising use of a familiar object**. Keep the Classic commands, issue 5 and scores intact. This proposal has no vote weight above.
 
 Pilot eight public briefs, one per world, in a separate queue after a playable build exists. Guide shows a verified example beside a clearly labeled invitation. A contributor reserves a brief and supplies one bounded record of approved plate, seed, object, action, intended change and one changed condition that should defeat it. Allow only fixed IDs and bounded coordinates. No code, uploads, room details or free-form player drafts. State public attribution and redistribution terms before reservation. Keep all entries out of sealed choices.
 

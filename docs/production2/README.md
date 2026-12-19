@@ -1,10 +1,10 @@
-# The Wild Press · 2.1 design hearing
+# GTFM_Party · 2.1 design hearing
 
 [Issue 3](https://github.com/mcbradd/GTFM_Party/issues/3) · Planning draft. Use the [hearing manifest](manifest.md) to check the assigned revision. Read the two lead documents and their annexes at the same revision. The numbers describe the proposed release and the evidence it must earn. No approval, implementation or live result is claimed here.
 
 ## Reading order
 
-1. Start with the [mandate](mandate.md), [hearing procedure](hearing.md) and [commission](commission.md), including the existing Wordway compatibility boundary.
+1. Start with the [mandate](mandate.md), [hearing procedure](hearing.md) and [commission](commission.md), including the existing Classic compatibility boundary.
 2. Read the [product specification](product.md) for the game, its US$30 comparison and [P01–P11](product.md#what-would-disprove-the-offer). A contest includes one maker's challenge. Six contests make a round. An Edition spans two, three or four rounds on a single changing board.
 3. Read the [production plan](production.md) for staffing, cost, dependencies and release, alongside [verification](verification.md) for independent challenges, evidence and rejection criteria. Review the product and the plan separately.
 

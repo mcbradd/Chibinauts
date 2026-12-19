@@ -1,6 +1,6 @@
 # Audio · H1.1.3 · first hearing · issue 3
 
-Paper-audio · independent first reading of The Wild Press 2.1
+Paper-audio · independent first reading of GTFM_Party 2.1
 
 * Assigned commit `9c6c1273c2ce9f77d5572feb9e54e10e573a836a`
 * Candidate SHA-256 `12454be7d10ac940bc99314045c418ec059f70505213f9f64bef86ae00d55ada`

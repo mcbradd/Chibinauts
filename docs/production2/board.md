@@ -1,4 +1,4 @@
-# The Wild Press · playing the Atlas 2.2
+# GTFM_Party · playing the Atlas 2.2
 
 Issue [3](https://github.com/mcbradd/GTFM_Party/issues/3) · Board design and comparative research · Second hearing draft
 

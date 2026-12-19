@@ -1,10 +1,12 @@
-# The Wild Press · hearing manifest 2.1
+# GTFM_Party · hearing manifest 2.1
 
 **Issue 3 · H0 · first design hearing.** [Product 2.1](product.md) and [Production 2.1](production.md) form one candidate with [Verification 2.1](verification.md) and the remaining documents indexed in the [reading guide](README.md). The shared mandate, commission, hearing procedure and three research studies are pinned by content. The archive comparison uses main through `00416fd`. Recheck main at assignment lock and release.
 
 **Candidate SHA-256** `12454be7d10ac940bc99314045c418ec059f70505213f9f64bef86ae00d55ada`
 
 Record this digest and the full Git commit assigned by the executive producer on each ballot. The commit identifies the complete checkout. The digest covers only the sixteen listed documents. This manifest, ballots, moderation, later work records, game files and external link targets are outside the digest.
+
+This historical digest applies to [the original 2.1 review snapshot](https://github.com/mcbradd/GTFM_Party/tree/9c6c127/docs/production2). Check it at that revision. Later drafts and naming edits differ.
 
 ## Check the assignment
 

@@ -1,6 +1,6 @@
 # Game Design · H1.1 · issue 3
 
-First private reading of The Wild Press 2.1. I checked all sixteen Git blobs and reconstructed the manifest digest. These are paper deductions and proposed challenges. I have no play, timing or audience observations.
+First private reading of GTFM_Party 2.1. I checked all sixteen Git blobs and reconstructed the manifest digest. These are paper deductions and proposed challenges. I have no play, timing or audience observations.
 
 * Assignment `9c6c1273c2ce9f77d5572feb9e54e10e573a836a`
 * SHA-256 `12454be7d10ac940bc99314045c418ec059f70505213f9f64bef86ae00d55ada`

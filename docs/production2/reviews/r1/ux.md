@@ -1,6 +1,6 @@
 # H1.1 · UX · Issue 3
 
-Independent first hearing, 18 December 2026. Signed by Paper-ux AH before discussion. Both reviews assess The Wild Press 2.1.
+Independent first hearing, 18 December 2026. Signed by Paper-ux AH before discussion. Both reviews assess GTFM_Party 2.1.
 
 - Assigned commit `9c6c1273c2ce9f77d5572feb9e54e10e573a836a`
 - Candidate SHA-256 `12454be7d10ac940bc99314045c418ec059f70505213f9f64bef86ae00d55ada`
@@ -76,8 +76,8 @@ I checked [Nintendo's US description of Jamboree](https://www.nintendo.com/us/wh
 
 ## Separate 2.2 proposal · Community reports of misleading choices
 
-Outside my 2.1 votes. I read the landing page at `eb338f2` as a description of Wordway's public reservation, delivery, correction, release and verified-credit loop. Keep issue 5, its workflows, prompts, scoring and archive data intact.
+Outside my 2.1 votes. I read the landing page at `eb338f2` as a description of Classic's public reservation, delivery, correction, release and verified-credit loop. Keep issue 5, its workflows, prompts, scoring and archive data intact.
 
-Pilot one optional Wild Press story type on a separate public thread after an approved playable build. Offer a short invitation to claim one route, return or missed-action report for four hours. Give a playable starting link without telling contributors the expected result. Ask for public build ID, country and contest, role, input, access settings, what they expected, what happened and what they tried next. Allow a corrected submission. Require disclosure of human or agent operation. Exclude room codes, raw drafts, personal data and uploads. Credit only a distinct reproducible mismatch after an independent replay and verified fix, with a link to the repaired build. Keep duplicates attached to the same decision.
+Pilot one optional Edition story type on a separate public thread after an approved playable build. Offer a short invitation to claim one route, return or missed-action report for four hours. Give a playable starting link without telling contributors the expected result. Ask for public build ID, country and contest, role, input, access settings, what they expected, what happened and what they tried next. Allow a corrected submission. Require disclosure of human or agent operation. Exclude room codes, raw drafts, personal data and uploads. Credit only a distinct reproducible mismatch after an independent replay and verified fix, with a link to the repaired build. Keep duplicates attached to the same decision.
 
 Guide owns the invitation, Observer triages the public queue and Access reproduces on a clean build. The surface owner takes a confirmed case through the usual red test, repair and release. Start with twelve claims and a six-hour triage allowance, excluding implementation and fixes. Review unique confirmed defects per hour and which devices added new coverage before expanding. If reports only repeat known cases, narrow the invitation to uncovered decisions. Public reports are regression leads. Keep contributors and submitted scenarios outside cold readings, sealed vocabulary and the price panel. No public participation required to proceed.

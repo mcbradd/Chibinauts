@@ -1,4 +1,4 @@
-# The Wild Press · Adaptive controls 2.2
+# GTFM_Party · Adaptive controls 2.2
 
 Design hearing draft for [issue 3](https://github.com/mcbradd/GTFM_Party/issues/3) · 19 December 2026 · input systems and inclusive UX. This annex owns detection, focus, bindings, editing and parity tests. [Product](product.md) sets rules and clocks, [Direction](direction.md) sets layout and cues, [Discovery](discovery.md) sets the uncoached experience and [Technology](technology.md) owns the authoritative command and receipt. These are release requirements and tuning proposals. No device has passed on the strength of this paper.
 

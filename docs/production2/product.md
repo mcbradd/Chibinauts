@@ -1,4 +1,4 @@
-# The Wild Press · product specification 2.2
+# GTFM_Party · product specification 2.2
 
 **Second hearing draft · [first hearing decisions](reviews/r1/moderation.md) · issue [3](https://github.com/mcbradd/GTFM_Party/issues/3) · 19 December 2026**
 
@@ -431,7 +431,7 @@ Maintain collection, settings, all contest pages and approved starting compositi
 
 ## A contribution you can play
 
-A person testing a word, a player saving a contraption and a contributor to the classic game need three distinct doors. Keep **Make a Wordway course** and its existing issue 5 commands, links, reservations, tested credits and report available. **Studio** belongs to the player. **Try a change** opens a small, finished experiment in The Wild Press. Give it a direct entry on the README and a quiet return point in Credits and after a Studio trial. No invitation interrupts a race. Opening an experiment cannot join a room, change a save or spend a pin.
+A person testing a word, a player saving a contraption and a contributor to the classic game need three distinct doors. Keep **Make a Classic course** and its existing issue 5 commands, links, reservations, tested credits and report available. **Studio** belongs to the player. **Try a change** opens a small, finished experiment in Edition. Give it a direct entry on the README and a quiet return point in Credits and after a Studio trial. No invitation interrupts a race. Opening an experiment cannot join a room, change a save or spend a pin.
 
 Let anyone see a goal, run the original, try one change with the real controls and compare what happens, without an account. Support pause, revision and a return to play on every input path. Use an unnamed moving object or an unmet need for a **Wish**. Let the player name it and choose its intended use before showing the game's reading. A **Swap** replaces one prepared print, with up to two traits, for a different way to achieve the same result. A **Foil** adds one lawful print. See exactly where the original plan now fails and find a recovery. An impossible trap is a defect. A new coat of paint is still the same solution.
 

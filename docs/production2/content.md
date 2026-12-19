@@ -1,4 +1,4 @@
-# The Wild Press · content plan 2.1
+# GTFM_Party · content plan 2.1
 
 **Issue 3 · design hearing.** Commissioning brief and rejection criteria. No counts below represent finished assets, verified solutions, actual throughput or test results. The [product](product.md) defines player promises, [technology](technology.md) defines the runtime, [direction](direction.md) defines the performance and [production](production.md) assigns people and paths. The [language](language.md), [ecology](ecology.md) and [show](show.md) studies supply the source audit, counterexamples and craft references. This plan defines what to author, how to divide it and what to throw back.
 

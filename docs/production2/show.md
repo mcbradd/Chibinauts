@@ -50,7 +50,7 @@ Regular US dollar prices shown by the indicated storefront or studio when review
 
 ## Original direction to build and test
 
-**The Wild Press** is a working art direction. An old field press rolls a living landscape across the stage. Six small couriers deliver the edition through the exit. A word receives a seat's ink seal, takes physical form and starts behaving. The result is a printed account of what actually happened. This gives the lobby, controls, physics, audio and finale one shared subject. Keep the underlying game name and rules independent.
+The proposed art direction draws on printmaking. An old field press rolls a living landscape across the stage. Six small couriers deliver the edition through the exit. A word receives a seat's ink seal, takes physical form and starts behaving. The result is a printed account of what actually happened. This gives the lobby, controls, physics, audio and finale one shared subject. Keep the underlying game name and rules independent.
 
 ### One frame worth putting on the store page
 

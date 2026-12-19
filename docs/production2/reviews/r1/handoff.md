@@ -18,7 +18,7 @@ Product, Board and Controls agreed on the following interfaces for the rewrite. 
 
 ## Integration check before hearing 2
 
-Main advanced to 0cb07b2 and is integrated. The [Contribution steward](https://github.com/mcbradd/GTFM_Party/blob/0cb07b2/scripts/contributions.ts) now coordinates review, replies and retries on GitHub. Keep its suite and routing intact. Require a single response owner for each kind of reservation and a test against competing handlers. Preserve the Arcade title with its exact base revision, job names and test step as integration contracts. Recheck the settled public report before describing counts. No special dispensation from the normal production release process.
+Main advanced to 0cb07b2 and is integrated. The [Contribution steward](https://github.com/mcbradd/GTFM_Party/blob/0cb07b2/scripts/contributions.ts) now coordinates review, replies and retries on GitHub. Keep its suite and routing intact. Require a single response owner for each kind of reservation and a test against competing handlers. Preserve the Release title with its exact base revision, job names and test step as integration contracts. Recheck the settled public report before describing counts. No special dispensation from the normal production release process.
 
 The authors' revised bookings below are instructions for reconciliation. The next production plan and its evidence ledger must supersede them.
 
