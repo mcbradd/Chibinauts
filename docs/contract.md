@@ -33,3 +33,7 @@ Cell zero and 90 always floor. Missing start/end = -1. Zero-based seats/turn, -1
 ## Presentation fixture
 
 Keep gate outline and top 18 of 80 world pixels clear of faces, or repaint the symbol over the crowd. Preserve static identity, safe steam versus flame and overlap count when motion is reduced. Draw from snapshots without accumulating particles. Discard effects on phase exit. Editor width 32vw, max 340px, height at least 250px at 640×360. Panels receive width 96vw and height 75svh. Integrator owns external timer, identity and score strip. Gate 2 includes repeated states, expiry during typing, rotation and armed selection, occupied gate and eight stamps. Record Chromium 640×360 draw cost target p95 under 16 ms, separate from device frame pacing.
+
+## Tick and edge order
+
+While left>0 accept an eligible movement immediately. On advance, decrement waits to zero, let eligible CPU pilots act, then decrement remaining time and settle. Human input can arrive before next advance. Fifty ordinary moves consume at most 100 ticks. First state silently establishes baseline. Place sounds only for local accepted placements. Finish spark or steady mark keyed to done, sound on local false to true only. No state survives a rematch.

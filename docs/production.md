@@ -1,4 +1,4 @@
-# Wordway · Production plan 1.0
+# Wordway · Production plan 1.3 · locked
 
 One prototype #1. Integration owns shared entry, dependencies and release. Separate worktrees off the contract commit per contributor. Tests first per row, scoped commits and integration review. Each row is an epic and a bounded task. Merge only when its named check passes plus style/types, attribution and screenshot for visible work. Sprints are parallelizable within each milestone via typed fixtures.
 
@@ -31,3 +31,6 @@ Separate the playable public engineering preview from promotion. Before promotio
 ## Revision 1.2 · evidence
 
 Gate 1 compares solo route, arrivals and score on a bare map and one with a risky shortcut. Contract fixtures bind Gate 2. Gate 3 preview records an actual six-client public run and loss paths with network scope labeled. Independent network qualification requires a six-client run across two networks before claiming connectivity across networks. Include late guest retry with fresh code. Require the same five newcomers through comprehension. Promotion remains on hold until all human and network gates pass.
+
+## 1.3 final gates
+Check all legal entrances, loss during build and race, last tick and two-tick movement. Inspect occupied gates at minimum raster in both motion modes. Test real-time score comprehension and selection retention during rotation before promotion. Count intent separately from entering a fresh room, including late guests.
