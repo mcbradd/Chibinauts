@@ -1,4 +1,4 @@
-import type { Prop, river } from "./river";
+import { outlet, type Prop, type river } from "./river";
 
 type Outcome = "crossed" | "timed out" | "conceded";
 type Turn = "solo" | "build" | "pass" | "race" | "score";
@@ -29,6 +29,20 @@ export function localTurns(
     if (prop.cold) effects.push("puts out fire and melts");
     if (prop.tempting) effects.push("attracts animals");
     if (prop.flammable && !prop.burning) effects.push("can catch fire");
+    if (prop.airflow) {
+      const angle = outlet(prop).angle + prop.body.rotation();
+      const direction = [
+        "right",
+        "down-right",
+        "down",
+        "down-left",
+        "left",
+        "up-left",
+        "up",
+        "up-right",
+      ][(Math.round((angle * 4) / Math.PI) + 8) % 8];
+      effects.push(`wind flows ${direction}`, "solid objects block wind");
+    }
     if (prop.magnetic) effects.push("pulls metal");
     if (prop.metal) effects.push("metal");
     if (prop.fragile) effects.push("breaks on hard impact");
