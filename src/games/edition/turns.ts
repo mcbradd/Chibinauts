@@ -142,6 +142,11 @@ export function localTurns(
     if (prop.cold) effects.push("puts out fire and melts");
     if (prop.tempting) effects.push("attracts animals");
     if (prop.flammable && !prop.burning && !prop.cooksTo) effects.push("can catch fire");
+    if (prop.caffeinated) effects.push("wakes sleepers on contact");
+    if (prop.beam) {
+      const angle = outlet(prop).angle + prop.body.rotation();
+      effects.push(`shines ${direction(angle)} through glass to reveal hidden objects`);
+    }
     if (prop.airflow) {
       const angle = outlet(prop).angle + prop.body.rotation();
       effects.push(`wind flows ${direction(angle)}`, "solid objects block wind");

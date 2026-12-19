@@ -233,16 +233,32 @@ a {
   }
 }
 
+#modifiers:not(:empty),
 #matches:not(:empty) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
 }
+#modifiers button,
 #matches button {
   padding: 4px 9px;
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+#modifiers:not(:empty) {
+  align-items: center;
+  font-size: 14px;
+}
+#modifiers button {
+  border-radius: 20px;
+  background: #c8e7df;
+}
+#modifiers button:is(:hover, :focus-visible) {
+  background: #ffce50;
+}
+#modifiers:not(:empty) ~ #examples {
+  display: none;
 }
 #matches button[aria-selected="true"] {
   color: #fff6dc;

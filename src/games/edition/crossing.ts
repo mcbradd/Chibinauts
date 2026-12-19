@@ -134,6 +134,7 @@ export async function play() {
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" hidden>Redo</button>
         </form>
         <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
+        <div id="modifiers" role="group" aria-label="Remove one adjective"></div>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
         <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
@@ -289,7 +290,30 @@ export async function play() {
       recent.append(reuse);
     }
   }
+  const modifiers = document.getElementById("modifiers")!;
+  function showModifiers(prop: Prop) {
+    modifiers.replaceChildren();
+    if (!prop.modifiers.length) return;
+    modifiers.append("Remove an adjective");
+    for (const word of prop.modifiers) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Remove adjective " + word);
+      remove.textContent = word + " ×";
+      remove.onclick = () => {
+        if (selected !== prop || !prop.modifiers.includes(word)) return;
+        const rest = prop.modifiers.filter((w) => w !== word);
+        // An article keeps dual-use nouns like "light" from becoming an adjective edit.
+        input.value = rest.length ? [...rest, prop.word].join(" ") : "a " + prop.word;
+        modifiers.replaceChildren();
+        clearMatches();
+        input.form!.requestSubmit();
+      };
+      modifiers.append(remove);
+    }
+  }
   function clearDraft(message?: string) {
+    modifiers.replaceChildren();
     unpin();
     dismissWheel();
     aim.hidden = true;
@@ -485,6 +509,7 @@ export async function play() {
     }
   };
   input.oninput = () => {
+    modifiers.replaceChildren();
     unpin();
     idea = undefined;
     if (input.hasAttribute("aria-invalid"))
@@ -627,6 +652,7 @@ export async function play() {
       if (!turns.editable(selected))
         return clearDraft(`Maker’s ${selected.name}. Use your own words to get around it.`);
       input.value = selected.name;
+      showModifiers(selected);
       setAngle(selected.body.rotation());
       idea = selected;
       pos = undefined;
@@ -662,7 +688,11 @@ export async function play() {
   }
   const notes = document.querySelector<HTMLDialogElement>("#notes")!;
   window.onkeydown = (e) => {
-    if (notes.open) return;
+    if (
+      notes.open ||
+      (e.target instanceof Node && modifiers.contains(e.target) && e.key !== "Escape")
+    )
+      return;
     if (e.isComposing || e.target === document.getElementById("manualLink")) return;
     if (e.target === slider && e.key.startsWith("Arrow")) return;
     if (
@@ -728,7 +758,9 @@ export async function play() {
       if (!e.repeat) press(k);
     }
   };
-  window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
+  window.onkeyup = (e) => {
+    keys.delete(e.key.toLowerCase());
+  };
   window.onblur = () => {
     keys.clear();
     jump = 0;
@@ -961,6 +993,11 @@ export async function play() {
         button("again").hidden = false;
         clearDraft("You made it! Can you cross with a different idea?");
       }
+    }
+    if (selected && idea === selected && input.value !== selected.name) {
+      // A spill or another interaction changed the selection before typing began.
+      input.value = selected.name;
+      showModifiers(selected);
     }
     if (!selected) {
       const label = turns.building && undo.at(-1)?.paused !== undefined ? "Undo motion" : "Undo";
