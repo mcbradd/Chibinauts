@@ -1,6 +1,7 @@
 import type { Traits } from "./words";
 
 // Derive from the finished parent, including its art and physical exceptions.
+// A block is a neutral rectangular body. A box or crate also inherits combustible wood.
 export function extendLibrary(nouns: Map<string, Traits>) {
   function inherit(parent: string, names: string, changes: Partial<Omit<Traits, "noun">> = {}) {
     const base = nouns.get(parent);
@@ -237,7 +238,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     color: "#83bb46",
   });
   inherit("apple", "potato|onion|yam|sweet potato", { color: "#c88a47" });
-  inherit("crate", "carrot|baby carrot|sweet corn|corn|corn cob", {
+  inherit("block", "carrot|baby carrot|sweet corn|corn|corn cob", {
     w: 44,
     h: 18,
     color: "#ff8832",
@@ -251,14 +252,14 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     lure: "produce",
     color: "#d8b240",
   });
-  inherit("crate", "cheese|cheddar|swiss cheese|gouda|cheese block|cheese wedge|brie", {
+  inherit("block", "cheese|cheddar|swiss cheese|gouda|cheese block|cheese wedge|brie", {
     w: 38,
     h: 27,
     lure: "cheese",
     color: "#ffcf47",
   });
   inherit(
-    "crate",
+    "block",
     "meat|steak|beef|pork|ham|chop|pork chop|bacon|sausage|chicken leg|drumstick|venison",
     { w: 49, h: 24, lure: "meat", color: "#d65950" },
   );
@@ -268,7 +269,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
 
   inherit(
-    "crate",
+    "block",
     "dog|hound|mutt|pooch|canine|retriever|golden retriever|labrador|labrador retriever|beagle|sheepdog|collie|border collie|spaniel|setter|pointer|shepherd|german shepherd",
     { animal: "hound", seeks: "toy", w: 82, h: 53, speed: 110, color: "#d69242" },
   );
@@ -307,7 +308,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("fox", "arctic fox|fennec fox", { color: "#fff3df" });
 
   inherit(
-    "crate",
+    "block",
     "cat|kitty|house cat|tabby|tabby cat|calico|calico cat|tomcat|feline|ginger cat",
     { animal: "cat", seeks: "fish", w: 62, h: 42, speed: 102, color: "#ef8a39" },
   );
@@ -321,7 +322,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   );
   inherit("tiger", "panther|black panther", { color: "#464358" });
   inherit("tiger", "cheetah", { heavy: false, speed: 222, h: 61, color: "#ffbf43" });
-  inherit("crate", "bear|brown bear|grizzly|grizzly bear|black bear", {
+  inherit("block", "bear|brown bear|grizzly|grizzly bear|black bear", {
     animal: "bear",
     seeks: "fish",
     heavy: true,
@@ -338,7 +339,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
   inherit("bear", "cub|bear cub|teddy bear", { heavy: false, w: 65, h: 58, bouncy: true });
 
-  inherit("crate", "rabbit|bunny|bunny rabbit|cottontail|lop|cottontail rabbit", {
+  inherit("block", "rabbit|bunny|bunny rabbit|cottontail|lop|cottontail rabbit", {
     animal: "rabbit",
     seeks: "produce",
     w: 49,
@@ -353,7 +354,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     h: 57,
     color: "#b57950",
   });
-  inherit("crate", "mouse|rat|field mouse|house mouse|rodent|gerbil|hamster", {
+  inherit("block", "mouse|rat|field mouse|house mouse|rodent|gerbil|hamster", {
     animal: "mouse",
     seeks: "cheese",
     w: 35,
@@ -373,7 +374,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     floating: true,
     speed: 68,
   });
-  inherit("crate", "horse|stallion|mare|mustang|gelding|steed|racehorse|thoroughbred|zebra", {
+  inherit("block", "horse|stallion|mare|mustang|gelding|steed|racehorse|thoroughbred|zebra", {
     animal: "horse",
     seeks: "produce",
     w: 139,
@@ -394,7 +395,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     color: "#d39754",
   });
   inherit("horse", "unicorn|magic horse", { bouncy: true, color: "#f6bdee" });
-  inherit("crate", "cow|bull|ox|cattle|bison|buffalo|water buffalo|yak|moose|elk", {
+  inherit("block", "cow|bull|ox|cattle|bison|buffalo|water buffalo|yak|moose|elk", {
     animal: "cow",
     seeks: "produce",
     heavy: true,
@@ -410,7 +411,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     speed: 90,
     bouncy: true,
   });
-  inherit("crate", "pig|hog|boar|wild boar|sow|swine|warthog", {
+  inherit("block", "pig|hog|boar|wild boar|sow|swine|warthog", {
     animal: "pig",
     seeks: "produce",
     w: 94,
@@ -466,7 +467,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("crystal ball", "soap bubble|bubble gum bubble", { w: 33, h: 33, floating: true });
 
   inherit(
-    "crate",
+    "block",
     "fan|electric fan|desk fan|table fan|box fan|cooling fan|oscillating fan|ventilator|air circulator",
     {
       art: "fan",
@@ -508,7 +509,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
   inherit("air vent", "ceiling fan|ceiling vent|air curtain", { outlet: "down" });
   inherit(
-    "crate",
+    "block",
     "wind|gust|gust of wind|wind gust|draft|draught|tailwind|air current|crosswind|jet stream",
     {
       art: "gust",
@@ -667,7 +668,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   );
 
   inherit(
-    "crate",
+    "block",
     "lamp|lantern|light|light source|light fixture|desk lamp|table lamp|bedside lamp|camping lantern|electric lantern|hurricane lamp|oil lamp|gas lamp|night light",
     {
       art: "lamp",
@@ -717,7 +718,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("mushroom", "glow mushroom|luminescent fungus", { glow: 121, color: "#40fada" });
 
   inherit(
-    "crate",
+    "block",
     "firefighter|fire fighter|fireman|firewoman|fire chief|fire captain|fire marshal|volunteer firefighter|fire warden|forest firefighter|smokejumper|wildland firefighter|fire brigade",
     {
       art: "firefighter",
@@ -762,7 +763,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     { respondsToFire: true, spray: 260, speed: 160, color: "#ed5330" },
   );
   inherit(
-    "crate",
+    "block",
     "fire extinguisher|extinguisher|foam extinguisher|spray bottle|water sprayer|sprayer|squirt bottle|garden sprayer|mister",
     {
       art: "extinguisher",
