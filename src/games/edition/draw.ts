@@ -516,6 +516,70 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.rotor) {
+      if (o.rotor === "toy") {
+        c.scale(w / 60, h / 60);
+        disk(0, 0, 30, ink);
+        disk(0, 0, 27, color);
+        for (let i = 0; i < 3; i++) {
+          c.rotate((2 * Math.PI) / 3);
+          path(cream, -4, -5, -17, -15, -7, -24, 1, -19);
+        }
+        disk(0, 0, 10, ink);
+        disk(0, 0, 6, "#ffc13f");
+      } else if (o.rotor === "arm") {
+        box(-w / 2, -h / 2, w, h, ink, 6);
+        box(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, color, 4);
+        for (const side of [-1, 1]) {
+          for (let i = 1; i <= 3; i++) {
+            const x = (w / 2 - 8 * i) * side;
+            path(cream, x - 3, -h / 3, x + 1, -h / 3, x + 4, h / 3, x, h / 3);
+          }
+        }
+        disk(0, 0, Math.min(14, h * 0.53), ink);
+        disk(0, 0, Math.min(8, h * 0.31), cream);
+      } else if (o.rotor === "racket") {
+        c.scale(w / 102, h / 44);
+        box(-51, -6, 54, 12, ink, 5);
+        box(-48, -3, 31, 6, color, 3);
+        box(-7, -22, 58, 44, ink, 19);
+        box(-4, -19, 52, 38, color, 17);
+        for (let i = -2; i <= 2; i++) {
+          box(21 + i * 7, -15, 1.5, 30, cream);
+          box(3, i * 5, 38, 1.5, cream);
+        }
+      } else {
+        c.scale(w / 72, h / 46);
+        path(ink, -36, 21, -32, 5, -10, -20, 0, -23, 10, -20, 32, 5, 36, 21, 21, 18, 0, 2, -21, 18);
+        path(
+          color,
+          -32,
+          17,
+          -29,
+          7,
+          -8,
+          -17,
+          0,
+          -20,
+          8,
+          -17,
+          29,
+          7,
+          32,
+          17,
+          22,
+          15,
+          0,
+          -2,
+          -22,
+          15,
+        );
+        for (const side of [-1, 1])
+          path(cream, side * 15, 4, side * 19, -5, side * 24, 1, side * 20, 10);
+      }
+      c.restore();
+      return;
+    }
     if (o.role) {
       c.scale(w / 44, h / 78);
       const cloth = color;

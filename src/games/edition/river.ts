@@ -18,6 +18,7 @@ export function ropeOffset(carrier: Prop) {
 }
 export function canTurn(idea: Idea) {
   return !!(
+    idea.returns ||
     idea.role ||
     idea.kitchen === "chef" ||
     idea.lift ||
@@ -73,16 +74,20 @@ function geometry(idea: Idea, inset = 0) {
     : new R.Cuboid(idea.w / 2 - inset, idea.h / 2 - inset);
 }
 function configure(body: R.RigidBody, idea: Idea) {
-  body.setBodyType(idea.fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
-  body.setEnabledTranslations(true, !idea.flying, true);
+  const driven = !!idea.outputs.spin;
+  // A rotating axle locks translation only. The contact solver can still stop its
+  // rotation against a wall or another fixed object without overlapping it.
+  body.setBodyType(idea.fixed && !driven ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
+  body.setEnabledTranslations(!idea.fixed, !idea.fixed && !idea.flying, true);
   body.lockRotations(
-    !!idea.fallSpeed ||
-      !!idea.role ||
-      idea.kitchen === "chef" ||
-      idea.flying ||
-      !!idea.animal ||
-      !!idea.mood ||
-      idea.respondsToFire,
+    !driven &&
+      (!!idea.fallSpeed ||
+        !!idea.role ||
+        idea.kitchen === "chef" ||
+        idea.flying ||
+        !!idea.animal ||
+        !!idea.mood ||
+        idea.respondsToFire),
     true,
   );
   if (idea.flying) {
@@ -267,6 +272,7 @@ export function river(
       body.setLinvel({ x: 0, y: 0 }, true);
       body.setAngvel(0, true);
     }
+    if (prop.outputs.spin && !idea.outputs.spin) body.setAngvel(0, true);
     configure(body, idea);
     if (idea.flame !== prop.flame || idea.word !== prop.word || (!idea.flammable && !idea.flame)) {
       prop.burning = idea.flame;
@@ -525,7 +531,9 @@ export function river(
     const offset = player.x - here.x;
     const playerDistance = Math.hypot(offset, player.y - here.y);
     const patrol =
-      !prop.respondsToFire && !prop.mood && (prop.noun === "bird" || prop.noun === "fish");
+      !prop.respondsToFire &&
+      !prop.mood &&
+      (prop.returns || prop.noun === "bird" || prop.noun === "fish");
     const watchesPlayer = prop.mood === "shy" || prop.mood === "loyal" || prop.mood === "angry";
     let dx = 0;
     let nearest = 500;
@@ -715,6 +723,11 @@ export function river(
   }
   function advance() {
     for (const prop of props) {
+      if (prop.outputs.spin) {
+        // Pinned arms push other bodies but keep their axle in place.
+        if (prop.fixed) prop.body.setLinvel({ x: 0, y: 0 }, true);
+        prop.body.setAngvel(prop.spin, true);
+      }
       if (prop.airflow) blow(prop);
       if (prop.conveyor && prop.friction) convey(prop);
     }
@@ -763,11 +776,11 @@ export function river(
         }
       }
       if (prop.fixed) continue;
-      if (prop.lift) {
+      if (prop.lift || prop.returns) {
         const x = body.translation().x;
         if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
           prop.speed *= -1;
-        carry(prop);
+        if (prop.lift) carry(prop);
       }
       if ((!prop.needsPower || prop.energized) && !prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
@@ -840,7 +853,10 @@ export function river(
           hero.setTranslation(lifted, true);
       }
     }
-    const ride = support && v.y >= -10 && support.friction ? support.body.linvel().x : 0;
+    const ride =
+      support && v.y >= -10 && support.friction
+        ? support.body.velocityAtPoint({ x: p.x, y: p.y + 24 }).x
+        : 0;
     const surface =
       support?.conveyor && v.y >= -10 && Math.cos(support.body.rotation()) > 0.8
         ? support.conveyor *

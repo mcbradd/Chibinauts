@@ -12,6 +12,10 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.spin && idea.fixed)
+    return "Rotates around its center. Try slow, counterclockwise or stopped.";
+  if (idea.returns) return "Turns back at the edges. Try fast or playful.";
+  if (idea.spin) return "Spins freely. Add fixed to hold the center in place.";
   if (idea.interest && !idea.mood && !idea.sleeping && idea.speed && !idea.fixed) {
     if (idea.interest === "seeds") return "Looks for seeds and waters them. Try a fixed acorn.";
     if (idea.interest === "sleeping creations")

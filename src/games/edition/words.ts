@@ -10,6 +10,10 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  rotor?: "arm" | "toy" | "boomerang" | "racket";
+  spin?: number;
+  pinned?: boolean;
+  returns?: boolean;
   role?: Costume;
   interest?: Interest;
   treasure?: boolean;
@@ -455,6 +459,10 @@ for (const group of [
   "unpowered discharged depleted",
   "parachuting skydiving slow-falling",
   "flying hovering airborne levitating magical anti-gravity weightless",
+  "spinning rotating whirling twirling revolving pivoting pirouetting swirling rotary",
+  "clockwise",
+  "counterclockwise anticlockwise counter-clockwise anti-clockwise",
+  "nonspinning non-spinning nonrotating non-rotating",
   "wheeled rolling wheely wheeling",
   "wheel-less wheelless",
   "conveying conveyor-powered",
@@ -604,6 +612,8 @@ for (const group of [
   "fragile sturdy",
   "giant tiny",
   "fast slow stopped",
+  "spinning nonspinning",
+  "clockwise counterclockwise",
   "wheeled wheel-less",
   "left right up down",
   "windy calm",
@@ -734,8 +744,15 @@ export function describe(text: string, selected?: Existing) {
       ? 0
       : (has("left") ? -1 : has("right") ? 1 : Math.sign(belt)) *
         (has("fast") ? 360 : has("slow") ? 60 : Math.abs(belt));
+  const rotating = base.spin || has("spinning") || has("clockwise") || has("counterclockwise");
+  const spin =
+    !rotating || stopped || has("nonspinning")
+      ? 0
+      : (has("counterclockwise") ? -1 : 1) *
+        (base.spin ?? 2.4) *
+        (has("fast") ? 1.8 : has("slow") ? 0.45 : 1);
   const speed =
-    stopped || (base.airflow && !mood)
+    (rotating && !pace) || stopped || (base.airflow && !mood)
       ? 0
       : belt
         ? base.speed
@@ -759,6 +776,7 @@ export function describe(text: string, selected?: Existing) {
     (has("electric") || !!base.powerSource);
   const needsPower = has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
+    spin,
     glow: has("unlit") ? 0 : has("glowing") ? 175 : (base.glow ?? 0),
     magnetic: has("magnetic") || base.magnetic,
     airflow,
@@ -797,6 +815,9 @@ export function describe(text: string, selected?: Existing) {
 
     wheels,
     mood,
+    rotor: base.rotor,
+    pinned: !!base.pinned,
+    returns: !!base.returns,
     role: base.role,
     interest: base.interest,
     treasure: !!base.treasure || modifiers.get("color") === "golden",
@@ -861,10 +882,10 @@ export function describe(text: string, selected?: Existing) {
     heavy,
     flying,
     metal,
-    lift: (flying || base.canopy) && !has("sleeping") ? base.lift * w * h : 0,
+    lift: !spin && (flying || base.canopy) && !has("sleeping") ? base.lift * w * h : 0,
 
     speed: speed * (has("left") ? -1 : 1),
-    fixed: has("stationary") || base.art === "gust" || !!base.conveyor,
+    fixed: !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor,
     friction:
       coating === "oily"
         ? 0

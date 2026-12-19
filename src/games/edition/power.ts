@@ -129,6 +129,7 @@ export function distributePower(props: Prop[]) {
 }
 
 export const offline = {
+  spin: 0,
   glow: 0,
   magnetic: false,
   airflow: 0,
