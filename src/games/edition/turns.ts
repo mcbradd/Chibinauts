@@ -107,32 +107,37 @@ export function localTurns(
     if (prop.sensor === "abacus") return "Put two loads side by side on";
     return "Stand or drop a loose object on";
   }
+  function taskHint(prop: Prop) {
+    switch (flagTask(prop)) {
+      case "Repair":
+        return "touch with a wrench, repair kit or mechanic";
+      case "Unlock":
+        return "touch with " + lockHint(prop);
+      case "Wake":
+        return "wake with sound or caffeine";
+      case "Grow":
+        return "grow";
+      case "Cook":
+        return "cook";
+      case "Hydrate":
+        return "offer a loose drink";
+      case "Feed":
+        return "offer " + prop.meal;
+      case "Clean":
+        return "clean with a sponge";
+      case "Paint":
+        return prop.colorChanging ? "touch with a colored object" : "touch with paint or a brush";
+    }
+  }
   function inspect(prop: Prop) {
     inspected = prop;
     showGoals();
     const effects: string[] = [];
     const purpose = scene.taskFinish ? " to complete the task" : " to unlock the flag";
-    if (scene.pending(prop) && !prop.sensing) {
-      effects.push(
-        prop.locked
-          ? "touch with " + lockHint(prop) + purpose
-          : prop.sleeping
-            ? "wake with sound or caffeine" + purpose
-            : prop.grows
-              ? "grow" + purpose
-              : prop.cooksTo
-                ? "cook" + purpose
-                : prop.thirsty
-                  ? "offer a loose drink" + purpose
-                  : prop.hungry
-                    ? "offer " + prop.meal + purpose
-                    : flagTask(prop) === "Clean"
-                      ? "clean with a sponge" + purpose
-                      : prop.colorChanging
-                        ? "touch with a colored object" + purpose
-                        : "touch with paint or a brush" + purpose,
-      );
-    }
+    const hint = scene.pending(prop) && taskHint(prop);
+    if (hint) effects.push(hint + purpose);
+    if (prop.broken && !scene.pending(prop)) effects.push("broken · repair by touch");
+    if (prop.repairs) effects.push("repairs on contact");
     if (prop.doorway)
       effects.push(prop.passage ? "open passage" : "opens a path for the courier and cargo");
     if (prop.locked && !scene.pending(prop)) effects.push("opens with " + lockHint(prop));
@@ -171,7 +176,8 @@ export function localTurns(
       );
     else if (prop.conductive)
       effects.push(prop.energized ? "carries power" : "conducts electricity");
-    else if (prop.metal && !prop.acceptsPower) effects.push("insulated");
+    else if (prop.metal && !prop.acceptsPower)
+      effects.push(prop.broken ? "circuit broken" : "insulated");
     if (prop === scene.parcelCarrier) effects.push("carries the parcel");
     const tilt = Math.round((prop.body.rotation() * 180) / Math.PI);
     if (tilt && !prop.round)
@@ -302,7 +308,13 @@ export function localTurns(
     detail.textContent = [prop.name, ...effects].join(" · ");
     if (opening) {
       const interactions = [];
-      if (prop.locked)
+      if (prop.broken)
+        interactions.push(
+          opening.repairs
+            ? "Your " + opening.name + " can repair the " + prop.word + " on contact."
+            : "Try a wrench, mechanic or repairing object.",
+        );
+      else if (prop.locked)
         interactions.push(
           keyFits(prop, opening)
             ? "Your " + opening.name + " fits the lock."
@@ -598,6 +610,7 @@ export function localTurns(
     return phase === "race" || phase === "trial" || phase === "practice";
   }
   function taskInstruction(prop: Prop) {
+    if (prop.broken) return "Repair the marked " + prop.word;
     if (prop.locked) return "Unlock the marked " + prop.word + " with " + lockHint(prop);
     if (flagTask(prop) === "Feed" && prop.diet)
       return "Offer " + prop.meal + " to the marked " + prop.word;
@@ -678,7 +691,7 @@ export function localTurns(
         ? flagTask(gate) +
           " " +
           gate.word +
-          (gate.locked && gate.sampleColor ? " · " + gate.sampleColor : "") +
+          (!gate.broken && gate.locked && gate.sampleColor ? " · " + gate.sampleColor : "") +
           (flagTask(gate) === "Feed" && gate.diet ? " · " + gate.meal : "")
         : gate.sensor === "wind"
           ? "Aim wind at the " + gate.word
@@ -997,6 +1010,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Repair":
+          parts.push(target + " repaired with " + names);
+          break;
         case "Unlock":
           parts.push(target + " unlocked with " + names);
           break;

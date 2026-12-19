@@ -29,7 +29,12 @@ export function surfaces(inherit: Inherit) {
   );
   inherit(
     "oil",
-    "glue|glue stick|bottle of glue|school glue|craft glue|wood glue|super glue|superglue|hot glue|paste|adhesive|resin|tree sap|sap|gum|bubble gum|chewing gum|tar|pitch|molasses drop|slime|goo|goop|gunk|putty|sticky tape|tape|duct tape|packing tape|masking tape|double sided tape|flypaper",
+    "glue|glue stick|bottle of glue|school glue|craft glue|wood glue|super glue|superglue|hot glue|adhesive|sticky tape|tape|duct tape|packing tape|masking tape|double sided tape|electrical tape|insulating tape|repair tape|fabric tape|gaffer tape|gaffers tape|clear tape|cellophane tape|roll of tape|roll of duct tape|epoxy|epoxy glue|rubber cement|contact cement|model glue|fabric glue|tile adhesive|sealant|caulk|silicone sealant",
+    { repairs: true, applies: "gluey", flammable: false, color: "#b4e457" },
+  );
+  inherit(
+    "oil",
+    "paste|resin|tree sap|sap|gum|bubble gum|chewing gum|tar|pitch|molasses drop|slime|goo|goop|gunk|putty|flypaper",
     {
       applies: "gluey",
       flammable: false,

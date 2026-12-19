@@ -213,13 +213,29 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "steel block",
-    "metal|steel|iron|aluminum|aluminium|copper|zinc|lead|tin|bronze|brass|nickel|silver|gold|platinum|titanium|scrap|scrap metal|sheet metal|sheet of metal|metal plate|toolbox|tool chest|tool kit|cash register|filing cabinet|locker",
+    "metal|steel|iron|aluminum|aluminium|copper|zinc|lead|tin|bronze|brass|nickel|silver|gold|platinum|titanium|scrap|scrap metal|sheet metal|sheet of metal|metal plate|cash register|filing cabinet|locker",
     { w: 76, h: 45, color: "#8796a8" },
   );
   inherit(
     "steel block",
-    "wire|chain|cable|steel cable|pipe|tube|rod|rebar|girder|railroad track|railway track|crowbar|screwdriver|wrench|spanner|socket wrench|ratchet|file|metal file|spike|spear|fork|spoon|ladle|rake",
+    "wire|chain|cable|steel cable|pipe|tube|rod|rebar|girder|railroad track|railway track|crowbar|file|metal file|spike|spear|fork|spoon|ladle|rake",
     { w: 118, h: 16, heavy: false, color: "#95a8bb" },
+  );
+  inherit("workbench", "work bench|tool bench|repair bench", { repairs: true });
+  inherit(
+    "wire",
+    "wrench|spanner|socket wrench|ratchet|adjustable wrench|adjustable spanner|pipe wrench|monkey wrench|torque wrench|combination wrench|crescent wrench|lug wrench|box wrench|ratchet wrench|open end wrench|open-ended wrench|open ended spanner|allen wrench|hex wrench|hex key|allen key|tire iron|tyre iron|wheel wrench|socket spanner|ring spanner|plumber's wrench|plumbers wrench|pedal wrench",
+    { repairTool: "wrench", w: 74, h: 23 },
+  );
+  inherit(
+    "wire",
+    "screwdriver|screw driver|flathead screwdriver|flat head screwdriver|flat-head screwdriver|flat blade screwdriver|phillips screwdriver|crosshead screwdriver|precision screwdriver|electric screwdriver|cordless screwdriver|power screwdriver|nut driver|soldering iron|soldering gun|glue gun|hot glue gun|rivet gun|staple gun|caulking gun|seam roller|bicycle pump|bike pump",
+    { repairTool: "driver", w: 73, h: 17, color: "#eb653c" },
+  );
+  inherit(
+    "steel block",
+    "toolbox|tool box|tool chest|tool kit|toolkit|tool bag|tool belt|toolbelt|repair kit|repair box|maintenance kit|mechanic kit|mechanic's kit|emergency kit|bike repair kit|bicycle repair kit|tire repair kit|tyre repair kit|patch kit|puncture repair kit|sewing kit|mending kit|soldering kit|welding kit|socket set|wrench set|screwdriver set|tools|set of tools|repair tools|spare parts|spare part|replacement parts|replacement part|repair station|maintenance station",
+    { repairTool: "kit", w: 76, h: 45, color: "#e45837" },
   );
   inherit(
     "wire",

@@ -12,6 +12,7 @@ import { feedPhrase, describe, recoat, clearState, repaint, scrub } from "./word
 export { describe };
 export function keyFits(lock: Idea, key: Idea) {
   return (
+    !lock.broken &&
     lock.locked &&
     key.unlocks &&
     (!lock.sampleColor ||
@@ -28,6 +29,7 @@ export function lockHint(lock: Idea) {
   return lock.sampleColor ? "a " + lock.sampleColor + " key or master key" : "any key";
 }
 export function flagTask(idea: Idea) {
+  if (idea.broken) return "Repair";
   if (idea.locked) return "Unlock";
   if (idea.sensing) return "Activate";
   if (idea.sleeping) return "Wake";
@@ -885,8 +887,10 @@ export function river(
           return target.lure === "toy";
         case "people":
           return !!target.role || target.kitchen === "chef" || target.art === "firefighter";
+        case "broken creations":
+          return target.broken;
         case "tools":
-          return !!target.tool;
+          return !!target.tool || !!target.repairTool;
         case "food":
           return !!target.lure && target.lure !== "toy";
       }
@@ -1037,6 +1041,23 @@ export function river(
     for (const spill of spent) remove(spill);
     return event;
   }
+  function repairNearby() {
+    if (!props.some((p) => p.broken)) return;
+    const tools = props.filter((p) => p.repairs);
+    let repaired = false;
+    for (const target of props) {
+      if (!target.broken) continue;
+      const tool = tools.find((p) =>
+        target.body.collider(0).contactCollider(p.body.collider(0), 1),
+      );
+      if (
+        tool &&
+        edit(target, clearState(target, "broken"), undefined, undefined, "Repair", tool.name)
+      )
+        repaired = true;
+    }
+    return repaired;
+  }
   function unlockNearby() {
     if (!props.some((p) => p.locked)) return;
     const keys = props.filter((p) => p.unlocks);
@@ -1066,12 +1087,15 @@ export function river(
       return impulse > prop.w * prop.h * 210;
     });
     for (const prop of broken) remove(prop);
+    // Glue repairs on contact before its sticky coating consumes the drop.
+    const repaired = repairNearby();
     const coating = coatSurfaces();
     const opened = unlockNearby();
     const growth = watering();
     const eaten = feed();
     return (
       heatStep() ??
+      (repaired ? "repaired" : undefined) ??
       (opened ? "unlocked" : undefined) ??
       eaten ??
       growth ??
@@ -1284,6 +1308,7 @@ export function river(
         );
       } else if (
         (!prop.needsPower || prop.energized) &&
+        !prop.broken &&
         !prop.locked &&
         !prop.sleeping &&
         (!prop.swimming || inWater || prop.flying) &&

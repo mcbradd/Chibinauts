@@ -452,6 +452,29 @@ export function painter(c: CanvasRenderingContext2D) {
         y - 2,
       );
     }
+    if (o.broken) {
+      const x = p.x - o.w / 2 + 5,
+        y = p.y - o.h / 2 + 5;
+      disk(x, y, 13, ink);
+      disk(x, y, 10, "#f45638");
+      path(
+        cream,
+        x - 2,
+        y - 9,
+        x + 4,
+        y - 9,
+        x,
+        y - 2,
+        x + 6,
+        y - 2,
+        x - 3,
+        y + 10,
+        x,
+        y + 2,
+        x - 6,
+        y + 2,
+      );
+    }
     if (o.locked || o.open) {
       const x = p.x,
         y = p.y + (o.passage ? -o.h / 2 + 4 : 2);
@@ -654,6 +677,36 @@ export function painter(c: CanvasRenderingContext2D) {
       const y = -h / 2 - 5;
       for (const side of [-1, 1])
         path(ink, side * 6, y, side * 12, y - 12, side * 13, y - 6, side * 23, y - 9, side * 14, y);
+    }
+    if (o.repairTool) {
+      if (o.repairTool === "kit") {
+        c.scale(w / 76, h / 45);
+        box(-15, -22, 30, 17, ink, 5);
+        box(-10, -18, 20, 10, cream, 2);
+        box(-38, -14, 76, 36, ink, 5);
+        box(-35, -11, 70, 30, color, 3);
+        box(-36, -1, 72, 4, ink);
+        for (const x of [-22, 14]) box(x, -4, 8, 10, cream, 1);
+      } else if (o.repairTool === "driver") {
+        c.scale(w / 74, h / 18);
+        box(-36, -4, 70, 8, ink, 2);
+        box(-34, -2, 65, 4, "#c1d6df");
+        box(-36, -9, 38, 18, ink, 6);
+        box(-33, -6, 32, 12, color, 4);
+        box(-29, -2, 23, 3, cream, 1);
+      } else {
+        c.scale(w / 74, h / 24);
+        box(-29, -6, 56, 12, ink, 4);
+        disk(-27, 0, 10, ink);
+        disk(24, 0, 12, ink);
+        disk(24, 0, 9, color);
+        disk(-27, 0, 7, color);
+        box(-27, -3, 50, 6, color);
+        disk(-27, 0, 4, ink);
+        path(ink, 37, -6, 37, 6, 25, 6, 21, 0, 25, -6);
+      }
+      c.restore();
+      return;
     }
     if (o.keyType) {
       c.scale(w / 54, h / 24);

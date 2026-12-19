@@ -17,6 +17,7 @@ export type Interest =
   | "animals"
   | "toys"
   | "people"
+  | "broken creations"
   | "tools"
   | "food";
 export type Costume =
@@ -226,7 +227,14 @@ export function roles(inherit: Inherit) {
     { speed: 145 },
   );
   job(
-    "builder|carpenter|woodworker|plumber|construction worker|mason|bricklayer|roofer|welder|blacksmith|smith|mechanic|craftsman|handyman|repairman|miner|lumberjack|woodcutter|architect|sculptor|apprentice|factory worker|worker|laborer|labourer",
+    "mechanic|handyman|handywoman|handyperson|repairman|repairwoman|repair person|repair worker|repair technician|repairer|fixer|tinkerer|tinker|maintenance worker|maintenance technician|service technician|bike mechanic|bicycle mechanic|car mechanic|auto mechanic|automotive mechanic|aircraft mechanic|diesel mechanic|motor mechanic|machinist|millwright|fitter|watchmaker|clockmaker|cobbler|shoemaker|tailor|seamstress|restorer|repair specialist|pit crew|pit crew member|maintenance engineer",
+    "helmet",
+    "broken creations",
+    "#23a29b",
+    { repairs: true, speed: 132 },
+  );
+  job(
+    "builder|carpenter|woodworker|plumber|construction worker|mason|bricklayer|roofer|welder|blacksmith|smith|craftsman|miner|lumberjack|woodcutter|architect|sculptor|apprentice|factory worker|worker|laborer|labourer",
     "helmet",
     "tools",
     "#f4b63f",

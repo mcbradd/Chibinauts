@@ -74,6 +74,8 @@ export type Traits = {
   rain?: boolean;
   waterDrop?: boolean;
   drinkable?: boolean;
+  repairs?: boolean;
+  repairTool?: "kit" | "driver" | "wrench";
   hasLock?: boolean;
   doorway?: boolean;
   keyType?: "regular" | "master" | "card";
@@ -281,6 +283,7 @@ refine("piano", {
 });
 refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine("workbench", { repairs: true });
 refine("door|gate|garden gate|wooden gate|locker door|shutter", { doorway: true });
 refine("cash box|strongbox|strong box", { hasLock: true });
 refine(
@@ -554,6 +557,9 @@ for (const group of [
   "irresistible tempting delicious tasty appetizing",
   "noisy loud blaring booming roaring musical singing ringing buzzing deafening thunderous clanging rattling honking whistling",
   "silent quiet muted mute soundless hushed noiseless silenced",
+  "broken damaged busted malfunctioning faulty defective inoperative kaput jammed out-of-order nonfunctional non-functional disabled",
+  "repaired mended restored functional working operational",
+  "repairing fixing mending restorative",
   "locked padlocked bolted latched secured",
   "open unlocked unlatched unbolted",
   "unlocking key-shaped",
@@ -726,6 +732,7 @@ for (const group of [
   "scary gentle",
   "brave cautious",
   "noisy silent",
+  "broken repaired",
   "locked open",
   "sleeping awake",
   "caffeinated decaf",
@@ -883,7 +890,8 @@ export function describe(text: string, selected?: Existing) {
   const flame = !wet && !cold && !has("fireproof") && (has("burning") || base.flame);
   const locked = has("locked");
   const doorway = !!base.doorway && (locked || has("open"));
-  const stopped = locked || has("sleeping") || has("stopped");
+  const broken = has("broken");
+  const stopped = broken || locked || has("sleeping") || has("stopped");
   const airflow =
     has("calm") || stopped
       ? 0
@@ -964,9 +972,8 @@ export function describe(text: string, selected?: Existing) {
   const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
   const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
   const coating = (["oily", "gluey", "muddy"] as const).find(has);
-  const paint = has("sleeping")
-    ? undefined
-    : (base.paint ?? (has("painting") ? "brush" : undefined));
+  const paint =
+    broken || has("sleeping") ? undefined : (base.paint ?? (has("painting") ? "brush" : undefined));
   const painted = has("painted");
   const layer = painted
     ? (layers.get(modifiers.get("painted") ?? "") ??
@@ -995,7 +1002,7 @@ export function describe(text: string, selected?: Existing) {
   const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
   const switchedOff = has("triggered");
   const connected =
-    !has("insulated") && !(base.electrical === "switch" && (stopped || switchedOff));
+    !broken && !has("insulated") && !(base.electrical === "switch" && (stopped || switchedOff));
   const nativePower =
     !has("electric") &&
     !has("wired") &&
@@ -1043,7 +1050,8 @@ export function describe(text: string, selected?: Existing) {
       has("sleeping") || has("dry") ? 0 : (base.spray ?? (has("firefighting") ? 130 : 0)) * size,
   };
   // Every phrase resolves to movement and use capabilities independently.
-  const fixed = doorway || !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor;
+  const fixed =
+    doorway || !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor;
   const handling = fixed
     ? ("anchored" as const)
     : heavy || flying || w > 100 || h > 96 || w * h > 6500 || spin || flame
@@ -1065,11 +1073,18 @@ export function describe(text: string, selected?: Existing) {
   return {
     ...base,
     handling,
-    trigger,
+    trigger: broken ? undefined : trigger,
     switchedOff,
+    broken,
+    repairTool: base.repairTool,
+    repairs:
+      !broken &&
+      !locked &&
+      !has("sleeping") &&
+      (!!base.repairs || !!base.repairTool || has("repairing")),
     oneWay: !doorway && !round && w >= 48 && h <= 42 && w >= h * 2,
-    ...(needsPower || switchedOff ? offline : outputs),
-    outputs: switchedOff ? offline : outputs,
+    ...(broken || needsPower || switchedOff ? offline : outputs),
+    outputs: broken || switchedOff ? offline : outputs,
     powerSource: supplies,
     needsPower,
     sensor,
@@ -1107,7 +1122,7 @@ export function describe(text: string, selected?: Existing) {
     wet,
     mist: base.mist,
     smoky: !wet && (has("smoky") || (!!base.mist && !has("smokeless"))),
-    cleaner: !has("sleeping") && (has("cleaning") || !!base.cleaner),
+    cleaner: !broken && !has("sleeping") && (has("cleaning") || !!base.cleaner),
     conductive: connected && !has("unpowered") && (metal || has("conductive")),
     acceptsPower: connected && !has("unpowered"),
     energized: supplies,
@@ -1148,7 +1163,7 @@ export function describe(text: string, selected?: Existing) {
     hasBelt: !!belt,
     material,
     cuts:
-      has("blunt") || has("sleeping")
+      broken || has("blunt") || has("sleeping")
         ? undefined
         : has("sharp")
           ? [...new Set([...(base.cuts ?? []), ...sharpEdges])]
@@ -1209,7 +1224,7 @@ export function describe(text: string, selected?: Existing) {
     locked,
     open: has("open"),
     keyType: base.keyType,
-    unlocks: !locked && !has("sleeping") && (!!base.keyType || has("unlocking")),
+    unlocks: !broken && !locked && !has("sleeping") && (!!base.keyType || has("unlocking")),
     sleeping: has("sleeping"),
     word,
     w,
@@ -1234,7 +1249,7 @@ export function describe(text: string, selected?: Existing) {
     flying,
     metal,
     lift:
-      !spin && (flying || base.canopy || base.aquatic === "rod") && !has("sleeping")
+      !broken && !spin && (flying || base.canopy || base.aquatic === "rod") && !has("sleeping")
         ? Math.max(base.lift, winged ? 1.15 : 0) * w * h
         : 0,
 
@@ -1254,7 +1269,7 @@ export function describe(text: string, selected?: Existing) {
                 : (base.gripFactor ?? 0.85),
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || swimming || has("wooden") || base.floating),
-    bouncy: !switchedOff && (has("bouncy") || base.bouncy),
+    bouncy: !broken && !switchedOff && (has("bouncy") || base.bouncy),
   };
 }
 
@@ -1285,7 +1300,7 @@ export function feedPhrase(target: Existing) {
   );
 }
 
-export function clearState(target: Existing, state: "wet" | "smoky" | "thirsty") {
+export function clearState(target: Existing, state: "wet" | "smoky" | "thirsty" | "broken") {
   const remaining = target.modifiers.filter((w) => traits.get(w) !== state);
   return describe([...remaining, target.word].join(" "));
 }

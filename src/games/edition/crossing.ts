@@ -19,6 +19,13 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.broken) return "Repair by touch. Try a mechanic, wrench, duct tape or repairing ball.";
+  if (idea.interest === "broken creations" && idea.repairs && !idea.mood && !idea.fixed)
+    return "Seeks broken creations and repairs them on contact.";
+  if (idea.repairs)
+    return idea.applies
+      ? "Repairs by touch and leaves a sticky coating."
+      : "Repairs broken creations on contact.";
   if (idea.passage) return "Open passage. The courier and cargo can pass through.";
   if (idea.doorway) return "Touch with " + lockHint(idea) + " to clear the way.";
   if (idea.locked) return "Touch with " + lockHint(idea) + " to unlock.";
@@ -1458,6 +1465,7 @@ export async function play() {
       if (event === "matched")
         say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
+      if (event === "repaired") say("Repaired! The original settings are back.");
       if (event === "unlocked") say("Unlocked! The key can be used again.");
       if (event === "drank") say("Thirst quenched! Add thirsty to offer another drink.");
       if (event === "fed") say("Fed! The food is gone. Add hungry to feed it again.");
