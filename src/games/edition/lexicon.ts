@@ -1,4 +1,5 @@
 import type { Traits } from "./words";
+import { transport } from "./transport.ts";
 import { wildlife } from "./wildlife.ts";
 import { workshop } from "./tools.ts";
 
@@ -163,7 +164,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     speed: 123,
     color: "#688c9d",
   });
-  inherit("fish", "ray|stingray|manta|manta ray|skate|flounder|halibut", {
+  inherit("fish", "ray|stingray|manta|manta ray|skate|skate fish|flounder|halibut", {
     w: 137,
     h: 24,
     speed: 68,
@@ -796,4 +797,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   );
   workshop(inherit);
   wildlife(inherit);
+  transport(inherit);
 }

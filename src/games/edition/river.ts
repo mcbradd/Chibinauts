@@ -557,6 +557,18 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     }
   }
 
+  function traction(prop: Prop) {
+    if (!prop.friction) return 0;
+    // Use actual support contacts, including the lip where a bridge meets a bank.
+    const chassis = prop.body.collider(0);
+    let supported = false;
+    world.contactPairsWith(chassis, (road) => {
+      if (supported || !road.friction()) return;
+      const hit = chassis.contactCollider(road, 0.6);
+      if (hit && hit.normal1.y > 0.65) supported = true;
+    });
+    return supported ? Math.min(0.85, prop.friction * 0.55) : 0;
+  }
   function advance() {
     for (const prop of props) {
       if (prop.airflow) blow(prop);
@@ -600,7 +612,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
         const v = body.linvel();
         const pursues = prop.animal || prop.mood || prop.respondsToFire;
         const speed = canTurn(prop) ? follow(prop) : prop.speed;
-        const drive = pursues ? 0.36 : 0.08;
+        const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
       }
       // A floating body displaces water. Extra mass lowers the waterline.

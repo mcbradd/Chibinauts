@@ -10,6 +10,7 @@ export type Traits = {
   material?: Material;
   cuts?: Material[];
   conveyor?: number;
+  wheels?: boolean;
   tool?: "saw" | "axe" | "hammer" | "pick" | "drill" | "shears" | "blade" | "shovel";
   pattern?: "striped" | "spotted" | "checked" | "rainbow";
   glow?: number;
@@ -55,6 +56,9 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "bike"
+    | "cart"
+    | "tractor"
     | "robot"
     | "ghost"
     | "firefighter"
@@ -180,7 +184,8 @@ refine("apple", { color: "#e94d32" });
 refine("pumpkin|orange|basketball|goldfish", { color: "#fa923b" });
 refine("ice cube|bubble|snowball", { color: "#a9ebff" });
 refine("magic carpet|flying carpet|hoverboard", { art: "carpet", h: 14, w: 142, color: "#b45388" });
-refine("car|truck|bus|train", { art: "vehicle", speed: 110, color: "#f8ae40" });
+refine("skateboard", { wheels: true, speed: 120 });
+refine("car|truck|bus|train", { wheels: true, art: "vehicle", speed: 110, color: "#f8ae40" });
 refine("plane|airplane|jet|drone|helicopter", { art: "plane", color: "#a9ebff" });
 refine("boulder|stone|rock", { art: "stone", color: "#8d9698" });
 refine("magnet|lodestone|electromagnet|horseshoe magnet", { art: "magnet" });
@@ -372,6 +377,8 @@ for (const group of [
   "sinking sunken",
   "bouncy springy elastic rubber rubbery bouncing",
   "flying hovering airborne levitating magical anti-gravity weightless",
+  "wheeled rolling wheely wheeling",
+  "wheel-less wheelless",
   "conveying conveyor-powered",
   "stopped halted motionless",
   "fast speedy motorized powered moving racing",
@@ -506,6 +513,7 @@ for (const group of [
   "fragile sturdy",
   "giant tiny",
   "fast slow stopped",
+  "wheeled wheel-less",
   "left right up down",
   "windy calm",
   "rainy dry",
@@ -621,7 +629,8 @@ export function describe(text: string, selected?: Existing) {
   const mood = has("independent")
     ? undefined
     : ((["loyal", "shy", "angry", "curious", "hungry", "playful"] as const).find(has) ?? base.mood);
-  const pace = base.speed || (mood ? 105 : 0);
+  const wheels = has("wheeled") || (!!base.wheels && !has("wheel-less"));
+  const pace = (base.wheels && !wheels ? 0 : base.speed) || (mood || wheels ? 105 : 0);
   const belt = base.conveyor ?? (has("conveying") ? 160 : 0);
   const stopped = has("sleeping") || has("stopped");
   const conveyor =
@@ -646,6 +655,7 @@ export function describe(text: string, selected?: Existing) {
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
     tool: base.tool,
+    wheels,
     mood,
     brave: has("brave"),
     scary: has("scary") || (!!base.scary && !has("gentle")),

@@ -285,6 +285,24 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
+    if (o.wheels) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const radius = Math.min(o.h * (o.art === "bike" ? 0.32 : 0.24), o.w * 0.17);
+      const speed = "body" in o ? (o as Prop).body.linvel().x : o.speed;
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(side * o.w * 0.3, o.h / 2 - radius);
+        disk(0, 0, radius, ink);
+        disk(0, 0, radius * 0.65, cream);
+        c.rotate((time * speed) / 1000 / radius);
+        box(-radius * 0.57, -radius * 0.1, radius * 1.14, radius * 0.2, ink);
+        disk(0, 0, radius * 0.27, ink);
+        c.restore();
+      }
+      c.restore();
+    }
     if (o.hasBelt) {
       c.save();
       c.translate(p.x, p.y);
@@ -693,6 +711,30 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "tractor" || o.art === "cart" || o.art === "bike") {
+      c.scale((o.speed < 0 ? -w : w) / 120, h / 70);
+      if (o.art === "bike") {
+        path(ink, -44, 15, -20, -23, 29, -21, 42, 15, 33, 16, 22, -12, -14, -13, -34, 18);
+        path(color, -36, 8, -17, -15, 25, -14, 3, 11);
+        box(-3, -11, 6, 23, ink, 2);
+        box(-29, -29, 19, 7, ink, 3);
+        box(18, -35, 7, 22, ink, 3);
+        box(12, -35, 22, 6, ink, 2);
+      } else if (o.art === "cart") {
+        path(ink, -60, -33, -34, -33, -32, -23, 59, -23, 45, 16, -36, 16, -43, -26, -60, -26);
+        path(color, -30, -17, 50, -17, 41, 9, -26, 9);
+        for (let x = -18; x < 39; x += 13) box(x, -17, 4, 25, ink);
+      } else {
+        box(-53, -35, 54, 45, ink, 5);
+        box(-48, -30, 44, 28, "#cef4fb", 2);
+        box(-60, -10, 118, 31, ink, 6);
+        box(-55, -5, 108, 21, color, 4);
+        box(27, -29, 8, 23, ink, 2);
+        box(42, -4, 9, 7, cream, 2);
+      }
+      c.restore();
+      return;
+    }
     if (o.art === "vehicle") {
       c.scale(w / 190, h / 70);
       box(-95, -35, 190, 58, ink, 12);
@@ -702,10 +744,6 @@ export function painter(c: CanvasRenderingContext2D) {
         box(-53, -34, 106, 11, ink, 2);
         for (let x = -49; x < 50; x += 13) box(x, -31, 9, 5, cream);
         box(-76, 3, 152, 8, cream);
-      }
-      for (const x of [-60, 60]) {
-        disk(x, 20, 15, ink);
-        disk(x, 20, 6, cream);
       }
       c.restore();
       return;
@@ -763,7 +801,7 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
-    if (o.noun === "rocket" || (o.speed && !o.mood))
+    if (o.noun === "rocket" || (o.speed && !o.mood && !o.wheels))
       path(red, -w / 2, -h / 3, -w / 2 - 20, 0, -w / 2, h / 3);
     box(-w / 2, -h / 2, w, h, ink, 4);
     box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);

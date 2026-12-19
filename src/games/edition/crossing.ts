@@ -29,6 +29,8 @@ function placementHint(idea: Idea) {
   if (idea.sleeping) return "Select it and write awake to wake it up.";
   if (idea.scary) return "Scares nearby creatures away. Make one brave to resist it.";
   if (idea.fixed) return;
+  if (idea.wheels && !idea.mood)
+    return "Wheels need a road with grip. Try a bridge, or edit with left or stopped.";
   if (idea.mood)
     return {
       loyal: "Follows you. Try leading it onto a bridge.",
