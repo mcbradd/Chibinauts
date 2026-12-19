@@ -40,6 +40,7 @@ export type Traits = {
   paint?: "pen" | "can" | "drop" | "brush";
   mist?: boolean;
   applies?: Coating;
+  initialCoating?: Coating;
   gripFactor?: number;
   electrical?:
     | "battery"
@@ -1011,7 +1012,9 @@ export function describe(text: string, selected?: Existing) {
               : pace;
   const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
   const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
-  const coating = (["oily", "gluey", "muddy"] as const).find(has);
+  const coating =
+    (["oily", "gluey", "muddy"] as const).find(has) ??
+    (has("clean") ? undefined : base.initialCoating);
   const paint =
     broken || has("sleeping") ? undefined : (base.paint ?? (has("painting") ? "brush" : undefined));
   const painted = has("painted");
@@ -1341,6 +1344,11 @@ const courseTraits = new Set([
   "bouncy",
   "spring-loaded",
   "slippery",
+  "sticky",
+  "oily",
+  "gluey",
+  "muddy",
+  "clean",
   "icy",
   "striped",
   "spotted",
@@ -1372,7 +1380,13 @@ export function coursePiece(text: string) {
       // Both switch states must fit the phrase budget before the race starts.
       const off = fixed.switchedOff ? fixed : describe("triggered", fixed);
       const active = describe("activated", off);
-      if (!active.bouncy && !active.launchSpeed && !active.conveyor && !active.airflow) return;
+      if (
+        !active.bouncy &&
+        !active.launchSpeed &&
+        !(active.conveyor && active.friction) &&
+        !active.airflow
+      )
+        return;
     }
     return fixed;
   } catch {
@@ -1396,6 +1410,7 @@ export function scrub(target: ReturnType<typeof describe>) {
       category(w) !== categories.get("clean") &&
       !(legacy && (colors.has(w) || traits.get(w) === "rainbow")),
   );
+  if (lookup(target.word)?.initialCoating) mods.push("clean");
   return changeFinish(target, mods);
 }
 
@@ -1417,6 +1432,7 @@ export function clearState(target: Existing, state: "wet" | "smoky" | "thirsty" 
 export function recoat(target: ReturnType<typeof describe>, coating?: Coating) {
   const modifiers = target.modifiers.filter((w) => category(w) !== categories.get("clean"));
   if (coating) modifiers.push(coating);
+  else if (lookup(target.word)?.initialCoating) modifiers.push("clean");
   return changeFinish(target, modifiers);
 }
 function changeFinish(target: ReturnType<typeof describe>, modifiers: string[]) {

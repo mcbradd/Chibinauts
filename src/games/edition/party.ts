@@ -23,6 +23,10 @@ const pieces = [
     "slippery crate",
     "bouncy crate",
     "boardwalk",
+    "muddy racetrack",
+    "oily boardwalk",
+    "sticky ice bridge",
+    "mudflat",
     "stepping stone",
     "tiny ice bridge",
     "red spring deck",
@@ -261,12 +265,19 @@ export async function play() {
     scene.drop(idea, pos);
     scene.refreshRaceWind();
     remaining ||= 35;
-    status.textContent =
-      idea.handling === "carry"
-        ? "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab."
-        : idea.switchedOff
-          ? "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone."
-          : "Placed " + idea.name + ". Reach the flag in 20 seconds. Up jumps, Down drops through.";
+    if (idea.handling === "carry")
+      status.textContent =
+        "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab.";
+    else if (idea.switchedOff)
+      status.textContent =
+        "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone.";
+    else if (idea.coating === "muddy")
+      status.textContent = "Mud slows everyone on foot. Jump over it to keep your speed.";
+    else if (idea.friction === 0 && idea.hasBelt)
+      status.textContent = "The belt has no grip. Try a clean sticky conveyor for traction.";
+    else
+      status.textContent =
+        "Placed " + idea.name + ". Reach the flag in 20 seconds. Up jumps, Down drops through.";
   };
   function start() {
     phase = "ready";

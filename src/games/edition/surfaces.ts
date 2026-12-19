@@ -57,6 +57,36 @@ export function surfaces(inherit: Inherit) {
     { w: 56, h: 66, color: "#64647d" },
   );
   inherit(
+    "stepping stone",
+    "road|roadway|street|highway|freeway|motorway|expressway|asphalt|asphalt road|tarmac|runway|landing strip|driveway|boulevard|avenue|lane|bike lane|cycle path|bike path|track|race track|racetrack|raceway|running track|drag strip|speedway|go kart track|go-kart track|race course|racecourse|straightaway",
+    { w: 370, color: "#687286" },
+  );
+  inherit(
+    "road",
+    "path|footpath|foot path|trail|hiking trail|nature trail|bridle path|bridleway|dirt road|dirt path|dirt track|gravel road|gravel path|gravel track|country road|forest path|garden path|towpath|tow path|cart track|cart path|dust trail",
+    { color: "#ca9e69", gripFactor: 1.4 },
+  );
+  inherit(
+    "path",
+    "mudflat|mud flat|mud flats|mud track|mud road|mud path|mud trail|swamp|marsh|marshland|bog|peat bog|mire|quagmire|wetland|wetlands|salt marsh|bayou",
+    { initialCoating: "muddy", color: "#a57948" },
+  );
+  inherit(
+    "mudflat",
+    "mud patch|patch of mud|mud pit|mud hole|mudhole|mud pool|mud wallow|wallow|mud trap|sand trap|quicksand pit",
+    { w: 132 },
+  );
+  inherit(
+    "road",
+    "oil patch|patch of oil|oil trap|oil strip|grease spot|grease patch|skid pad|skidpad|skid pan|skidpan",
+    { w: 152, initialCoating: "oily", color: "#817594" },
+  );
+  inherit(
+    "road",
+    "grip mat|grip pad|anti slip mat|anti-slip mat|non slip mat|non-slip mat|nonslip mat|non skid mat|anti skid mat|glue pad|glue strip|glue trap",
+    { w: 122, initialCoating: "gluey", color: "#87964f" },
+  );
+  inherit(
     "boardwalk",
     "ice bridge|frozen bridge|ice rink|skating rink|ice skating rink|ice track|ice road|ice runway|ice path|ice slide|ice shelf|sheet of ice|ice sheet|ice platform",
     { w: 288, h: 16, material: "ice", cold: true, flammable: false, color: "#81d5ff" },
