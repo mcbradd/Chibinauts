@@ -1380,13 +1380,12 @@ export function coursePiece(text: string) {
       // Both switch states must fit the phrase budget before the race starts.
       const off = fixed.switchedOff ? fixed : describe("triggered", fixed);
       const active = describe("activated", off);
-      if (
-        !active.bouncy &&
-        !active.launchSpeed &&
-        !(active.conveyor && active.friction) &&
-        !active.airflow
-      )
-        return;
+      if (!active.bouncy && !active.launchSpeed && !active.airflow) {
+        if (!active.conveyor) return;
+        // A slick belt is usable terrain, but switching it would have no effect.
+        if (!active.friction)
+          return fixed.switchedOff ? undefined : { ...fixed, trigger: undefined };
+      }
     }
     return fixed;
   } catch {
