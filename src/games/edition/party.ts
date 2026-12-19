@@ -118,7 +118,7 @@ export async function play() {
  <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="switchRule" hidden>Require switch</button><button id="undo">Undo</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -339,15 +339,44 @@ export async function play() {
       }
     }
   }
+  const switchRule = get<HTMLButtonElement>("#switchRule");
+  switchRule.onclick = () => {
+    if (switchRule.hidden) return;
+    const prior = scene.requireSwitch;
+    edits.push(() => (scene.requireSwitch = prior));
+    scene.requireSwitch = !prior;
+    remaining ||= 35;
+    status.textContent = scene.requireSwitch
+      ? "Each runner must start or stop any device with E, Enter or gamepad X before finishing."
+      : "Switches are optional again.";
+  };
   function hud() {
-    if (phase === "race" && scene.parcel) {
+    const devices = scene.raceDevices();
+    switchRule.hidden = phase !== "build" || !devices.length || seats[maker].control === "CPU";
+    if (!switchRule.hidden) {
+      const label = scene.requireSwitch ? "Switch required" : "Require switch";
+      if (switchRule.textContent !== label) {
+        switchRule.textContent = label;
+      }
+      if (switchRule.getAttribute("aria-pressed") !== String(scene.requireSwitch))
+        switchRule.setAttribute("aria-pressed", String(scene.requireSwitch));
+    }
+    if (phase === "race" && scene.requireSwitch) {
+      const count = scene.racers.filter((r) => r.switched).length;
+      const text =
+        count < 6
+          ? "Switch " + count + "/6" + (scene.parcel ? " + parcel" : "") + " then flag"
+          : scene.parcel && scene.racers.some((r) => !r.collected)
+            ? "Parcel, then flag!"
+            : "Reach the flag!";
+      if (title.textContent !== text) title.textContent = text;
+    } else if (phase === "race" && scene.parcel) {
       const left = scene.racers.filter((r) => !r.collected).length;
       const text = left
         ? "Parcel, then flag · " + (6 - left) + "/6 collected"
         : "All collected! Reach the flag!";
       if (title.textContent !== text) title.textContent = text;
     }
-    const devices = scene.raceDevices();
     const loose = scene.props.filter((p) => p.handling === "carry");
     seats.forEach(({ card, control, i, score }) => {
       const target = scene.racers[i].target;
@@ -394,10 +423,12 @@ export async function play() {
               : [grab, prompt].filter(Boolean).join(" / ")) +
         (phase === "result" ? " / " + (delta > 0 ? "+" : "") + delta : "");
       const task =
-        scene.parcel && phase !== "build" && finish === null
-          ? scene.racers[i].collected
-            ? "Flag"
-            : "Parcel"
+        (scene.requireSwitch || scene.parcel) && phase !== "build" && finish === null
+          ? scene.requireSwitch && !scene.racers[i].switched
+            ? "Switch"
+            : scene.parcel && !scene.racers[i].collected
+              ? "Parcel"
+              : "Flag"
           : "";
       const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
       const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${sprint ? "⚡ " : ""}${state}</small>`;
@@ -459,11 +490,16 @@ export async function play() {
           to.y !== scene.flag.y
         )
           edits.push(() => scene.setRoute(from, to));
+        if (scene.requireSwitch) edits.push(() => (scene.requireSwitch = false));
         if (scene.parcel) edits.push(() => scene.setParcel());
         parcelMode(false);
-        status.textContent = scene.parcel
-          ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
-          : "Shared course. Join now, edit the course or race to the flag.";
+        status.textContent = scene.requireSwitch
+          ? "Shared course. Each runner must use a switch" +
+            (scene.parcel ? " and collect the parcel" : "") +
+            " before the flag."
+          : scene.parcel
+            ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
+            : "Shared course. Join now, edit the course or race to the flag.";
         hud();
         return;
       }
@@ -515,9 +551,11 @@ export async function play() {
     if (last) {
       last();
       parcelMode(false);
-      status.textContent = scene.parcel
-        ? "Touch the parcel, then reach the flag."
-        : "Reach the red flag.";
+      status.textContent = scene.requireSwitch
+        ? "Use a switch before finishing."
+        : scene.parcel
+          ? "Touch the parcel, then reach the flag."
+          : "Reach the red flag.";
       scene.refreshRaceWind();
       remaining ||= 35;
     }
@@ -665,14 +703,21 @@ export async function play() {
         status.textContent = "Leave room for the whole piece or cancel to keep the original.";
         return;
       }
+      const required = scene.requireSwitch;
+      if (!scene.raceDevices().length) scene.requireSwitch = false;
       edits.push(() => {
         scene.edit(item, original, from);
+        scene.requireSwitch = required;
       });
       deselect();
       scene.refreshRaceWind();
       remaining ||= 35;
       status.textContent =
-        "Updated " + item.name + (scene.parcelCarrier === item ? ". Parcel still attached." : ".");
+        required && !scene.requireSwitch
+          ? "Last device removed. Switch requirement cleared."
+          : "Updated " +
+            item.name +
+            (scene.parcelCarrier === item ? ". Parcel still attached." : ".");
       return;
     }
     if (scene.props.length >= 8) {
@@ -760,7 +805,8 @@ export async function play() {
     }
     help.textContent =
       seat.control +
-      " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race";
+      " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race" +
+      (switchRule.hidden ? "" : " · RT switch rule");
     if (edge[9]) {
       go.click();
       return;
@@ -778,6 +824,7 @@ export async function play() {
     if (edge.some(Boolean)) words.clear();
     if (edge[1]) undo.click();
     if (edge[2]) parcel.click();
+    if (edge[7]) switchRule.click();
     if (edge[8]) routeButton.click();
     if (edge[4] || edge[5]) {
       endRoute();
@@ -805,6 +852,19 @@ export async function play() {
       } else place(pos);
     }
   }
+  function nearestDevice(at: Point) {
+    let nearest: Point | undefined;
+    let best = Infinity;
+    for (const device of scene.raceDevices()) {
+      const pos = device.body.translation();
+      const distance = Math.hypot(pos.x - at.x, pos.y - at.y);
+      if (distance < best) {
+        nearest = pos;
+        best = distance;
+      }
+    }
+    return nearest;
+  }
   function start() {
     original = raceLink(scene);
     copy.hidden = manual.hidden = true;
@@ -819,7 +879,10 @@ export async function play() {
     seats.forEach((s) => {
       s.take = s.use = s.up = s.down = false;
     });
-    const first = scene.parcel ?? scene.flag;
+    const first =
+      (scene.requireSwitch ? nearestDevice(scene.startPoint) : undefined) ??
+      scene.parcel ??
+      scene.flag;
     title.textContent = first.x < scene.startPoint.x ? "← Start left!" : "Start right! →";
     parcelMode(false);
     routeButton.hidden =
@@ -829,15 +892,19 @@ export async function play() {
       go.hidden =
       roster.hidden =
         true;
-    status.textContent = scene.props.some((p) => p.handling === "carry")
-      ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
-      : scene.raceDevices().length
-        ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
-        : scene.props.some((p) => p.edible)
-          ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-          : scene.props.some((p) => p.flying && !p.fixed)
-            ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
-            : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+    status.textContent = scene.requireSwitch
+      ? "Each runner must start or stop a device with E / Enter / gamepad X" +
+        (scene.parcel ? " and collect the parcel" : "") +
+        " before the flag."
+      : scene.props.some((p) => p.handling === "carry")
+        ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
+        : scene.raceDevices().length
+          ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
+          : scene.props.some((p) => p.edible)
+            ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
+            : scene.props.some((p) => p.flying && !p.fixed)
+              ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
+              : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
   }
   go.onclick = () => {
     if (phase === "build") start();
@@ -897,13 +964,17 @@ export async function play() {
         if (s.control === "CPU") {
           const r = scene.racers[s.i],
             p = r.body.translation();
-          direction = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6)) ? 1 : 0;
+          const started = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6));
           const target = r.collected ? undefined : scene.parcel;
-          const goal = target ?? scene.flag;
+          const needsSwitch = scene.requireSwitch && !r.switched;
+          const device = needsSwitch ? nearestDevice(p) : undefined;
+          const goal = device ?? target ?? scene.flag;
           const forward = goal.x < p.x ? 1000 - p.x : p.x;
-          if (direction) direction = Math.sign(goal.x - p.x);
+          if (started) direction = Math.sign(goal.x - p.x);
           take = !!r.nearby && Math.abs(r.body.linvel().x) < 10 && forward > 270;
-          use = !!r.target?.switchedOff && Math.abs(r.body.linvel().x) < 10;
+          use = needsSwitch
+            ? !!r.target && started
+            : !!r.target?.switchedOff && Math.abs(r.body.linvel().x) < 10;
           up =
             r.grace > 0 &&
             direction !== 0 &&

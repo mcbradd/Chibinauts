@@ -205,6 +205,7 @@ export function river(
       groups,
       finished: false,
       collected: false,
+      switched: false,
       snacks: new Set<Prop>(),
       sprint: 0,
       target: undefined as Prop | undefined,
@@ -1692,6 +1693,7 @@ export function river(
     }
     stageRace();
   }
+  let requireSwitch = false;
   function raceDevices() {
     return props.filter(
       (p) =>
@@ -1711,7 +1713,9 @@ export function river(
     });
     const events = [];
     for (const [device, users] of requests) {
-      if (toggleDevice(device)) events.push({ device, users });
+      if (!toggleDevice(device)) continue;
+      for (const seat of users) racers[seat - 1].switched = true;
+      events.push({ device, users });
     }
     return events;
   }
@@ -1823,6 +1827,7 @@ export function river(
         r.body.setLinvel({ x: 0, y: 0 }, true);
         Object.assign(r, runner(r.body, racers.indexOf(r)), {
           collected: r.collected,
+          switched: r.switched,
           snacks: r.snacks,
         });
         continue;
@@ -1838,6 +1843,7 @@ export function river(
         if (!touchesParcel({ x, y }, goal)) continue;
         r.collected = true;
       }
+      if (requireSwitch && !r.switched) continue;
       const tagged =
         flagCarrier &&
         !flagCarrier.fixed &&
@@ -2197,6 +2203,12 @@ export function river(
     racers,
     lineUp,
     raceDevices,
+    get requireSwitch() {
+      return requireSwitch;
+    },
+    set requireSwitch(value: boolean) {
+      requireSwitch = value && raceDevices().length > 0;
+    },
     magneticTargets,
     refreshRaceWind() {
       for (const source of props) {

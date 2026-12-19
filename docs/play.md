@@ -28,6 +28,8 @@ Choose **Add parcel** and click about a jump height above the bridge or click a 
 
 Place a `light tiny crate` just above the bridge. Grab or drop it with **F**, **right Shift** or **LT**. Closest reach wins. A tie leaves the crate free. A number on the crate identifies its carrier. Dropping, splashing or finishing releases it. Loose items can ride belts, catch wind or bounce off springs.
 
+Choose **Require switch** (maker gamepad RT) with a switchable device on the course. Each runner must start or stop any device before reaching the flag. Simultaneous presses count for everyone who pressed. A splash keeps credit. If there is a parcel, collect it in either order with the switch. Each seat shows its next goal.
+
 Try a shared switch. Undo the starter bridge, type `triggered conveying plank` and place it across the water level with the banks. Start the race and use **E**, **Enter** or **gamepad X** when your seat shows **Start A**. Every runner on the belt gets the boost. Switch it off before a rival catches up. Simultaneous presses change the device once.
 
 ## Two-player challenge

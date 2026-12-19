@@ -3,6 +3,7 @@ import { coursePiece } from "./words";
 
 type Scene = ReturnType<typeof river>;
 const prefix = "#race=1.";
+const switchPrefix = "#race=2.";
 const pair = ({ x, y }: Point) => [x, y];
 
 export function raceLink(scene: Scene) {
@@ -14,7 +15,12 @@ export function raceLink(scene: Scene) {
     marker(scene.parcel, scene.parcelCarrier),
     scene.props.map((p) => [p.name, ...pair(p.body.translation())]),
   ];
-  return location.origin + location.pathname + prefix + encodeURIComponent(JSON.stringify(layout));
+  return (
+    location.origin +
+    location.pathname +
+    (scene.requireSwitch ? switchPrefix : prefix) +
+    encodeURIComponent(JSON.stringify(layout))
+  );
 }
 
 function point(value: unknown): Point {
@@ -25,7 +31,8 @@ function point(value: unknown): Point {
 
 // Only call on a fresh world. Discard the whole world on any rejected row.
 export function openRace(scene: Scene, hash: string) {
-  if (!hash.startsWith(prefix) || hash.length > 8192) return false;
+  const switches = hash.startsWith(switchPrefix);
+  if ((!switches && !hash.startsWith(prefix)) || hash.length > 8192) return false;
   try {
     const layout = JSON.parse(decodeURIComponent(hash.slice(prefix.length)));
     if (!Array.isArray(layout) || layout.length !== 4) return false;
@@ -64,6 +71,8 @@ export function openRace(scene: Scene, hash: string) {
       if (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296) return false;
       scene.setParcel(at, item);
     }
+    scene.requireSwitch = switches;
+    if (switches && !scene.requireSwitch) return false;
     scene.refreshRaceWind();
     return true;
   } catch {
