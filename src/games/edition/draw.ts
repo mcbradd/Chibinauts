@@ -116,10 +116,16 @@ export function painter(c: CanvasRenderingContext2D) {
         );
       }
     }
-    box(881, bank - 116, 7, 116, ink, 4);
-    disk(884, bank - 117, 8, "#ffb629");
-    path(red, 887, bank - 112, 951, bank - 91 + Math.sin(time / 280) * 5, 887, bank - 67);
-    disk(904, bank - 90, 8, cream);
+  }
+  function flag(at: Point, time: number) {
+    c.save();
+    c.translate(at.x, at.y);
+    if (at.x > 925) c.scale(-1, 1);
+    box(-3, -62, 7, 116, ink, 4);
+    disk(0, -63, 8, "#ffb629");
+    path(red, 3, -58, 67, -37 + Math.sin(time / 280) * 5, 3, -13);
+    disk(20, -36, 8, cream);
+    c.restore();
   }
   function object(o: Idea, p: Point, angle: number, selected = false) {
     c.save();
@@ -269,6 +275,7 @@ export function painter(c: CanvasRenderingContext2D) {
     preview?: Idea,
     pos?: Point,
     selected?: Prop,
+    route?: { start?: Point },
   ) => {
     landscape(time);
     for (const carrier of scene.props) {
@@ -294,8 +301,21 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     for (const prop of scene.props)
       object(prop, prop.body.translation(), prop.body.rotation(), prop === selected);
+    if (route) {
+      const first = route.start;
+      if (first) courier(first, first.x < 500 ? 1 : -1, time, false);
+      if (pos) {
+        c.globalAlpha = scene.routeError(pos, first) ? 0.3 : 0.85;
+        if (first) flag(pos, time);
+        else courier(pos, pos.x < 500 ? 1 : -1, time, false);
+        c.globalAlpha = 1;
+      }
+      return;
+    }
+    flag(scene.flag, time);
     const vx = scene.hero.linvel().x;
     if (vx) facing = Math.sign(vx);
+    else if (scene.hero.isFixed()) facing = scene.flag.x > scene.hero.translation().x ? 1 : -1;
     courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
     if (preview && pos) {
       c.globalAlpha = scene.fits(preview, pos, selected) ? 0.72 : 0.25;

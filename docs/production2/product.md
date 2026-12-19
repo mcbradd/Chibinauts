@@ -6,7 +6,7 @@
 
 ## One crossing
 
-A courier stands on a riverbank with a visible delivery flag on the far ledge. The gap defeats an ordinary jump. The water carries loose objects downstream. Falling in returns the courier to the bank quickly. Keep the whole problem in view.
+A courier stands on a riverbank with a visible delivery flag on the far ledge. The maker can move the start above either bank and put the goal up high or across the river. Both attempts use the same start, respawn and finish. The gap defeats an ordinary jump. The water carries loose objects downstream. Falling in returns the courier to the bank quickly. Keep the whole problem in view.
 
 * Open directly on Player 1 building for Player 2. Show the objective and word field. Start the clock on the first placement. Keep solo practice a single action away.
 * Walk with A/D or arrows and jump with Space. Type a phrase, press Enter and click to place its preview anywhere it fits. While typing, letters and Space edit the phrase. Escape cancels. Use continuous coordinates for movement, aiming and collisions. No tiles, snapping, lanes or placement sockets.

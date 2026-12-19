@@ -21,7 +21,7 @@ export async function play() {
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
       <div id="objective" hidden></div>
       <div class="stage">
-        <canvas width="1000" height="480" aria-label="Cross the river to the flag on the right. Click to drop a creation."></canvas>
+        <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="handoff" hidden><strong></strong><span></span><button id="next"></button></div>
         <div id="aim" hidden></div>
         <button id="again" hidden>Delivered! Try another way ↻</button>
@@ -35,7 +35,7 @@ export async function play() {
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
         <div id="matches"></div>
-        <div id="examples">Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button></div>
+        <div id="examples"><button id="route">Set start &amp; flag</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button></div>
         </fieldset><p role="status"></p>
       </section>
       <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
@@ -74,6 +74,7 @@ export async function play() {
   const keys = new Set<string>();
   let idea: Idea | undefined, pos: Point | undefined;
   let selected: Prop | undefined;
+  let route: { start?: Point } | undefined;
   let jump = 0;
   const controls = "A / D or arrows to move · Space to jump";
   const hint = `${controls} · Click a creation to edit.`;
@@ -87,6 +88,7 @@ export async function play() {
     dismissWheel();
     aim.hidden = true;
     matches.replaceChildren();
+    route = undefined;
     selected = undefined;
     idea = undefined;
     input.value = "";
@@ -105,7 +107,13 @@ export async function play() {
     jump = 0;
     clearDraft(message);
   });
+  button("route").onclick = () => {
+    if (route) return clearDraft();
+    clearDraft("Place the courier above either bank. Then place the flag. Esc cancels.");
+    route = {};
+  };
   function prepare() {
+    route = undefined;
     if (turns.paused || !button("again").hidden) return;
     try {
       idea = parse(input.value, selected);
@@ -152,11 +160,14 @@ export async function play() {
     if (selected) say(editing);
   };
   input.onfocus = () => {
+    route = undefined;
     keys.clear();
     jump = 0;
     input.select();
   };
-  for (const example of document.querySelectorAll<HTMLButtonElement>("#examples button")) {
+  for (const example of document.querySelectorAll<HTMLButtonElement>(
+    "#examples button:not(#route)",
+  )) {
     example.onclick = () => {
       input.value = example.textContent;
       prepare();
@@ -182,6 +193,23 @@ export async function play() {
     interact(point(e));
   };
   function interact(at: Point) {
+    if (route) {
+      const error = scene.routeError(at, route.start);
+      if (error) return say(error);
+      if (!route.start) {
+        route.start = at;
+        say("Place the red flag. Set it high for a jumping challenge.");
+      } else {
+        const blocked = scene.routeError(route.start);
+        if (blocked) {
+          route.start = undefined;
+          return say("The start is blocked. Choose a new start.");
+        }
+        scene.setRoute(route.start, at);
+        clearDraft("Route set. Add creations for both players to face.");
+      }
+      return;
+    }
     if (selected) {
       prepare();
       if (!idea) return;
@@ -326,6 +354,11 @@ export async function play() {
       clearDraft(padHint);
       return 0;
     }
+    if (turns.building && pressed[12]) {
+      button("route").click();
+      if (route) showAim({ x: 135, y: 260 });
+      return 0;
+    }
     if (pressed[15] || pressed[3]) {
       writing = true;
       input.focus();
@@ -348,7 +381,7 @@ export async function play() {
         x: Math.max(0, Math.min(1000, from.x + rx * dt * 510)),
         y: Math.max(0, Math.min(480, from.y + ry * dt * 510)),
       });
-      say("Bottom button places or edits · Right cancels · Left undoes");
+      if (!route) say("Bottom button places or edits · Right cancels · Left undoes");
     }
     if (pressed[0]) {
       if (!aim.hidden && pos) {
@@ -392,8 +425,11 @@ export async function play() {
       }
     }
     button("undo").disabled = !scene.props.some(turns.editable) || !button("again").hidden;
-    canvas.style.cursor = idea ? "crosshair" : "default";
-    draw(scene, time, idea, pos, selected);
+    button("route").hidden = !turns.building;
+    const routeLabel = route ? "Cancel route" : "Set start & flag";
+    if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
+    canvas.style.cursor = idea || route ? "crosshair" : "default";
+    draw(scene, time, idea, pos, selected, route);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

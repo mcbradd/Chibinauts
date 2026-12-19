@@ -49,13 +49,27 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
   let grace = 0,
     launchCooldown = 0,
     won = false;
+  const initialStart = { x: 135, y: bank - 26 };
+  const initialFlag = { x: 884, y: bank - 54 };
+  let start = initialStart,
+    flag = initialFlag;
   function home() {
-    hero.setTranslation({ x: 135, y: bank - 26 }, true);
+    hero.setTranslation(start, true);
     hero.setLinvel({ x: 0, y: 0 }, true);
     grace = launchCooldown = 0;
     won = false;
   }
   home();
+  function routeError(at: Point, from?: Point) {
+    if (!from && at.x > 325 && at.x < 675)
+      return "Start above either bank so a splash is recoverable.";
+    if (from && Math.abs(at.x - from.x) < 250) return "Move the flag farther away from the start.";
+    if (at.x < 16 || at.x > 984 || at.y < (from ? 72 : 28) || at.y > bank - 24)
+      return "Keep the marker in view and above the ground.";
+    if (props.some((p) => p.body.collider(0).intersectsShape(courier.shape, at, 0)))
+      return "Choose an open spot clear of creations.";
+    return "";
+  }
   function release(prop: Prop) {
     for (const carrier of props) {
       const grip = carrier.grip;
@@ -276,13 +290,13 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       home();
       return "splash";
     }
-    if (Math.abs(x - 884) < 30 && y < bank && y > bank - 108) {
+    if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
       won = true;
       return "won";
     }
   }
   function freeze() {
-    const state = { grace, launchCooldown, won };
+    const state = { grace, launchCooldown, won, start, flag };
     const bytes = world.takeSnapshot();
     const layout = props.map(({ body, ...idea }) => ({ handle: body.handle, idea }));
     const handle = hero.handle;
@@ -295,7 +309,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       props.length = 0;
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
-      ({ grace, launchCooldown, won } = state);
+      ({ grace, launchCooldown, won, start, flag } = state);
     };
   }
   return {
@@ -303,6 +317,15 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       return hero;
     },
     freeze,
+    routeError,
+    get flag() {
+      return flag;
+    },
+    setRoute(from: Point, to: Point) {
+      start = from;
+      flag = to;
+      home();
+    },
     hold(active: boolean) {
       hero.setBodyType(active ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
     },
@@ -315,6 +338,8 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     dt: world.timestep,
     reset() {
       for (const prop of [...props]) remove(prop);
+      start = initialStart;
+      flag = initialFlag;
       home();
     },
   };
