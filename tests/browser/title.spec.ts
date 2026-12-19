@@ -27,10 +27,12 @@ test("renders the released scene and toggles audio", async ({ page, request }, i
     });
   await expect.poll(rendered).toBe(true);
   await page.screenshot({ path: info.outputPath("title.png") });
-  const sound = page.getByRole("button");
+  const sound = page.locator("#sound");
   await expect(sound).toHaveAccessibleName("SOUND OFF");
+  await page.setViewportSize({ width: 844, height: 390 });
   await sound.click();
   await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 844, height: 390 });
   await sound.click();
   await expect(sound).toHaveAttribute("aria-pressed", "false");
   await page.setViewportSize({ width: 844, height: 390 });
