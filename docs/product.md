@@ -31,4 +31,3 @@ Offer random four-letter codes with bounded collision retry. Show only after reg
 ## Revision 1.2 · entry and feedback
 
 The maker has planning time. No secret information. Both doors precede all stamps, reserving defaults until resolved. Every rejected route explains that ordinary floor must connect the gates. Top band of occupied gates stays visible. Phase edges and local successes own audio priority. Expiry closes the input. A closed room requires a fresh game and code after the circuit. See contract.md for all movement and timing constants.
-

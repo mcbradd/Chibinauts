@@ -21,4 +21,3 @@
 **Threat.** I challenge the suggestion that native interaction evidence should block the engineering preview. The preview enables realistic room and invite trials. Keep its limitations explicit and gate promotion on the results.
 
 **Vote.** Proceed without another paper round after tightening the physical-phone checklist. Layout feasibility and recovery are implementation evidence.
-

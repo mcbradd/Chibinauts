@@ -64,3 +64,12 @@ test("holding right can finish and input releases for the next phase", async ({ 
   await expect(page.locator("#scores .local")).toContainText("✓");
   await page.keyboard.up("ArrowRight");
 });
+test("rules teach the maker risk and return to title", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto("./");
+  await page.getByRole("button", { name: "How to play" }).click();
+  await expect(page.locator("#lobby")).toContainText("+1");
+  await expect(page.locator("#lobby")).toContainText("−1");
+  await page.locator("#back").click();
+  await expect(page.locator("#solo")).toBeVisible();
+});
