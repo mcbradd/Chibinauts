@@ -789,7 +789,40 @@ export async function play() {
       })
     : undefined;
   const masks = Array<number>(6).fill(0);
-  const pulses = Array<number>(6).fill(0);
+  // Allow ten 120 Hz steps for a displayed frame to reach a player and
+  // their response to return. Late input takes the next open step, never
+  // rewinds an awarded finish. Apply the same delay to the host.
+  const inputDelay = 10;
+  let displayedTick = 0;
+  const queued = new Map<number, Map<number, number>>();
+  const lastSample = Array<number>(6).fill(-1);
+  function schedule(seat: number, mask: number, sample: unknown) {
+    if (
+      typeof sample !== "number" ||
+      !Number.isInteger(sample) ||
+      sample < 0 ||
+      sample > ticks ||
+      sample < lastSample[seat]
+    )
+      return;
+    lastSample[seat] = sample;
+    const at = Math.max(ticks, sample + inputDelay);
+    let changes = queued.get(at);
+    if (!changes) {
+      changes = new Map();
+      queued.set(at, changes);
+    }
+    // A delayed press and release can arrive in one batch. Keep a one-step
+    // pulse for jump, drop or interaction and restore the latest held state.
+    const prior = changes.get(seat);
+    const pulse = phase === "race" && prior !== undefined ? prior & ~masks[seat] & ~mask & 0xfc : 0;
+    changes.set(seat, mask | pulse);
+    if (pulse || queued.get(at + 1)?.has(seat)) {
+      const next = queued.get(at + 1) ?? new Map<number, number>();
+      next.set(seat, mask);
+      queued.set(at + 1, next);
+    }
+  }
   let sent = -1,
     lastPreview = "",
     lastSecond = 0,
@@ -837,11 +870,8 @@ export async function play() {
     taps.clear();
     if (sent === mask) return;
     sent = mask;
-    if (room.seat) room.send(["keys", turn(), mask]);
-    else {
-      if (phase === "race") pulses[0] |= mask & ~masks[0];
-      masks[0] = mask;
-    }
+    if (room.seat) room.send(["keys", turn(), mask, displayedTick]);
+    else schedule(0, mask, displayedTick);
   }
   // The host sequences the same inputs for every deterministic physics step.
   // Only the host advances the race clock. Clients replay ordered frame batches.
@@ -857,8 +887,7 @@ export async function play() {
       validMask(value) &&
       (phase === "ready" || phase === "race")
     ) {
-      if (phase === "race") pulses[from] |= value & ~masks[from];
-      masks[from] = value;
+      schedule(from, value, values[0]);
     } else if (
       kind === "clock" &&
       phase === "build" &&
@@ -885,14 +914,18 @@ export async function play() {
       if (host) room.send([kind, round, value]);
       if (kind === "start") {
         masks.fill(0);
-        pulses.fill(0);
+        queued.clear();
+        lastSample.fill(-1);
+        displayedTick = 0;
         sent = -1;
         start();
       }
+    } else if (!host && kind === "go" && phase === "ready") {
+      launchRace();
     } else if (
       !host &&
       kind === "step" &&
-      (phase === "ready" || phase === "race") &&
+      phase === "race" &&
       typeof value === "number" &&
       Number.isInteger(value) &&
       value >= 1 &&
@@ -900,7 +933,6 @@ export async function play() {
       values.length === 6 &&
       values.every(validMask)
     ) {
-      if (phase === "ready") launchRace();
       for (let i = 0; i < value && ticks * scene.dt < 20; i++) tick(values);
       remaining = 20 - ticks * scene.dt;
     } else if (
@@ -1834,18 +1866,26 @@ export async function play() {
       }
     } else if (phase === "ready") {
       remaining = Math.max(0, remaining - dt);
-      if (!remaining && !room?.seat) launchRace();
+      if (!remaining && !room?.seat) {
+        room?.send(["go", turn()]);
+        launchRace();
+      }
     } else if (phase === "race" && !room?.seat) {
       lag += dt;
-      const before = ticks;
-      const inputs = room ? masks.map((mask, i) => mask | pulses[i]) : undefined;
       while (lag >= scene.dt && ticks * scene.dt < 20) {
-        tick(inputs);
-        lag -= scene.dt;
-      }
-      if (room && inputs && ticks > before) {
-        pulses.fill(0);
-        room.send(["step", turn(), ticks - before, ...inputs]);
+        const before = ticks;
+        const changes = queued.get(ticks);
+        if (changes) {
+          for (const [seat, mask] of changes) masks[seat] = mask;
+          queued.delete(ticks);
+        }
+        // A render frame can straddle an input change. Split the packet
+        // at that physics step so even a short jump survives replay.
+        do {
+          tick(room ? masks : undefined);
+          lag -= scene.dt;
+        } while (lag >= scene.dt && ticks * scene.dt < 20 && !queued.has(ticks));
+        room?.send(["step", turn(), ticks - before, ...masks]);
       }
       remaining = 20 - ticks * scene.dt;
       if (remaining <= 0 || scene.racers.every((r) => r.finished)) {
@@ -1853,6 +1893,7 @@ export async function play() {
         finish();
       }
     }
+    displayedTick = ticks;
     hud();
     draw(
       display ?? scene,
