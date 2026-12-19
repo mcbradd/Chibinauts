@@ -130,9 +130,12 @@ test("Node 24 loads the deterministic solver and losslessly exports the offline 
   await rapier.init();
   const world = new rapier.World({ x: 0, y: -9.81 });
   try {
+    const unladen = world.createRigidBody(rapier.RigidBodyDesc.dynamic());
     const body = world.createRigidBody(rapier.RigidBodyDesc.dynamic());
     assert.equal(body.translation().y, 0);
     world.step();
+    assert.equal(unladen.mass(), 0);
+    assert.equal(unladen.translation().y, 0);
     assert.ok(body.translation().y < 0);
   } finally {
     world.free();

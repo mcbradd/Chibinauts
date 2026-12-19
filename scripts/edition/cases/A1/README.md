@@ -54,3 +54,16 @@ contribution and design checks including #36 version, attempt and locale control
    public release identity, community race rehearsal and final Q01/Q12/Q15
    qualification require their actual downstream artifacts. A1 controls cannot
    grant those results. No .5 credit without deployment and public verification.
+
+## W001-08.r1 · solver fixture admission
+
+At ee7acc1 the installed 0.21.0 engine initialized, but the dynamic test body
+had zero mass. Its vertical position was 0 both before and after a step. The
+unchanged negative-y assertion failed at release.ts line 136. Original output
+SHA-256 9c4cb7df1a612a5b509b076ccb4392a51243c1caa86ea1aac524a768184673df.
+Retain an explicit unladen dynamic body as a stationary control in the same world.
+Run the current assertion again with both bodies unladen before repair. Correct
+only the input on the original body by adding a radius 0.5 ball collider with
+positive mass. Require unchanged gravity, initial position, step count, negative-y
+assertion and export pixels. Reject a gate that merely accepts a motionless body.
+The new control and the repaired fixture precede any production commit.
