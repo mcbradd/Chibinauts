@@ -233,20 +233,20 @@ test("reader rejects ambiguous or out-of-bounds encodings before accepting a pac
 });
 
 control(
-  "revision 3 evidence",
+  "revision 4 evidence",
   manifest,
   (m) => {
     m.revision = 1;
   },
   (m) => {
-    assert.equal(m.revision, 3, "old evidence cannot be installed as the current inventory");
-    for (const v of Object.values(vectors)) assert.equal(v.evidence, 3);
+    assert.equal(m.revision, 4, "old evidence cannot be installed as the current inventory");
+    for (const v of Object.values(vectors)) assert.equal(v.evidence, 4);
     assert.equal(digest(JSON.stringify(m)), manifestDigest);
   },
 );
 test("changing evidence reopens every consumer and refuses the previous inventory", async () => {
   const { affectedPackets, verifyManifest } = await api();
-  for (const revision of [1, 2, 4]) {
+  for (const revision of [1, 2, 3, 5]) {
     const old = { ...manifest, revision };
     assert.deepEqual(affectedPackets(old, manifest), ["C1", "C2", "C3", "C4", "C5", "C6"]);
     await assert.rejects(verifyManifest(old, { inputs, vectors }, digest(JSON.stringify(old))), {
@@ -471,4 +471,59 @@ correspondence("different warning incident", (v) => {
 correspondence("different shared landing price", (v) => {
   const l = v.lock;
   l.fare = l.debit = l.reserved = l.balance = 2;
+});
+
+correspondence("no top socket", (v) => {
+  v.C2.sockets = [];
+});
+for (const point of [
+  [0, -200],
+  [450, 200],
+  [-450, 200],
+  [0, 199],
+])
+  correspondence(`displaced top socket ${point}`, (v) => {
+    v.C2.sockets[0].pointMm = point;
+  });
+correspondence("unrelated socket has the right location", (v) => {
+  v.C2.sockets[0].role = 2;
+});
+correspondence("same envelope and socket with a short physical hull", (v) => {
+  v.C2.hulls[0].boundsMm[1] = -150;
+});
+for (const field of ["actions", "rig"] as const) {
+  correspondence(`missing ${field}`, (v) => {
+    v.C2[field] = [];
+  });
+  correspondence(`unmapped ${field}`, (v) => {
+    v.C2[field] = [2];
+  });
+}
+for (const mask of [0, 1, 2, 4, 0x80000000])
+  correspondence(`incorrect channel mask ${mask}`, (v) => {
+    v.C2.channelMask = mask;
+  });
+for (const key of ["alias", "noun", "sound", "visible"] as const)
+  correspondence(`incorrect base ${key}`, (v) => {
+    v.C2.identity[key] += " alternate";
+  });
+test("retaining the actual top center permits a separate additional socket", async () => {
+  const { verifyManifest } = await api();
+  const changed = structuredClone(vectors);
+  changed.C2.sockets.unshift({ pointMm: [-600, 0], role: 2 });
+  const next = structuredClone(manifest);
+  const f = next.packets.flatMap((p) => p.fixtures).find((row) => row.name === "C2");
+  assert(f);
+  const bytes = JSON.stringify(changed.C2);
+  f.bytes = Buffer.byteLength(bytes);
+  f.sha256 = digest(bytes);
+  const readings = await verifyManifest(
+    next,
+    { inputs, vectors: changed },
+    digest(JSON.stringify(next)),
+  );
+  assert.deepEqual(
+    readings,
+    members.map(({ id, consumer, value }) => ({ id, consumer, value })),
+  );
 });

@@ -259,3 +259,71 @@ field or version refusals. Plant and reverse failures for new evidence.
 Then rerun focused controls, type checks, the full suite and preview
 interoperability from the production descendant. Keep public consumption
 pending its own release and deployment verification.
+
+## Revision 4 review and acceptance
+
+Keep the rejected revision 3 reader at `4528ec2`. Reissue the manifest
+and all eleven evidence records at revision 4 without changing the 47
+source records or family tags. Verify each updated record across readers
+and replay all dependents. Refuse untagged records, revisions 1–3 and
+future revisions. Preserve revision 3 adverse evidence and write each new
+case against its existing shape wherever possible. A rejection on version
+or shape alone does not demonstrate a behavioral correction.
+
+### Physical correspondence
+
+Technology 45 requires the same resolved capabilities at each handoff.
+A2.C2.Lexicographer supplies the independent base. Keep this synthetic
+namespace separate from the runtime registry and other producers.
+
+| Source meaning                | Revision 4 representation in the Lexicographer witness                  |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| Noun and alias                | `identity.noun` and `identity.alias` on the source sense and form       |
+| Sound and visible consequence | `identity.sound` and `identity.visible` on the source cue and part      |
+| Top center                    | Socket role 1 at the midpoint of the top edge of the resolved box in mm |
+| Support and sound             | Channel bit indices 0 and 1 respectively in the u32 mask                |
+| Bounce                        | Action ID 1                                                             |
+| Skin compresses               | Rig layer ID 1                                                          |
+
+Resolve names through these separate, bounded tables. Unknown source
+meanings fail. Keep action and rig IDs unique within their positive u32
+namespaces. The approved body spans its resolved width and source height.
+Changing the point, substituting an unrelated socket role or dropping any
+capability must fail the source comparison even with refreshed digests.
+An additional distinct socket may coexist with the designated one. An
+unrelated passive recipe may omit sockets, actions, rig and channels.
+
+### Automatic and contested services
+
+Board 53, 335, 354 and technology 108 require one winning bid per flag.
+Keep arrival votes, travel cost and a receipt for every losing bidder.
+Resolve the particular site by seal order independently of each district
+Workshop. Record the winning flag with its site and self-beneficiary.
+Record each loser with `lost`, the actual winner and `seal-<winner>`.
+Check both priorities in contests 4 and 10 and a third claimant. Distinct
+flags can both pay out. Every moving Depot arrival earns its own income.
+A stationary Hold claims nothing. This C3 slice represents arrivals with
+no bid at Switch and Dispatch. It adds no new action type there.
+
+### Live samples and resource units
+
+Technology 47–51 and 134 distinguish the aimed entity from the occupant.
+Compare authoritative observations by contest, slot and simulation tick.
+At a given tick require one generation per slot. Later observations can
+retain or increase it. Use confirmed deck acquisition and sample with all
+attachments, the receipt's current and affected targets, the live strike's
+subject, emitter and receiver, and each successive score contact onset.
+A prediction, released transform or lingering sound does not prove live
+occupancy. Preserve historical attribution after a rejected target change.
+The actual correction still identifies the current occupant at the receipt.
+An independent interval oracle sweeps coincident, earlier and later deck
+times across target, receiver and unrelated slots through all four seams.
+
+C4's Run-only Amend receipt reports stamps. One reservation holds exactly
+one stamp with no debit. Application releases the reservation and spends
+one. Refusal neither spends nor reserves. The Run frame has six remaining
+stamp budgets, each from zero through three inclusive. These limits do
+not describe Orders Fares or the Make edit stack.
+
+Retain calibrated reversals, focused and full gates, separate independent
+reviews and the public consumption qualification from the earlier decision.

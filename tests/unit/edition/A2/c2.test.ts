@@ -314,3 +314,49 @@ test("Matter's taught 106, simultaneous sources and independent driver cut survi
   ])
     await assert.rejects(encodePacket(damage), { code: "signal" });
 });
+
+control(
+  "Lexicographer physical roles",
+  sample("C2"),
+  (p) => {
+    p.sockets[0].pointMm[1] *= -1;
+  },
+  (p) => {
+    const base = source("A2.C2.Lexicographer").input.base;
+    assert.deepEqual(
+      [base.socket, base.action, base.rig, base.channels],
+      ["top center", "bounce", "skin compresses", ["support", "sound"]],
+    );
+    assert.deepEqual(p.identity, {
+      alias: base.alias,
+      noun: base.noun,
+      sound: base.sound,
+      visible: base.visible,
+    });
+    assert.deepEqual(p.sockets.find((s) => s.role === 1)?.pointMm, [0, base.dimensionsMm[1] / 2]);
+    assert.deepEqual([p.channelMask, p.actions, p.rig], [3, [1], [1]]);
+  },
+);
+test("the generic recipe can be passive, without lending that property to a named active example", async () => {
+  const { validatePacket } = await api();
+  const p = sample("C2");
+  p.sockets = [];
+  p.actions = [];
+  p.rig = [];
+  p.channelMask = 0;
+  assert.deepEqual(await validatePacket(p), p);
+  p.channelMask = 0xffffffff;
+  p.actions = [1, 0xffffffff];
+  p.rig = [0xffffffff, 1];
+  assert.deepEqual(await validatePacket(p), p);
+  for (const field of ["actions", "rig"] as const) {
+    const duplicate = structuredClone(p);
+    duplicate[field].push(1);
+    await assert.rejects(validatePacket(duplicate), { code: "recipe" });
+    for (const value of [0, 2 ** 32]) {
+      const bad = structuredClone(p);
+      bad[field][0] = value;
+      await assert.rejects(validatePacket(bad), { code: "range" });
+    }
+  }
+});

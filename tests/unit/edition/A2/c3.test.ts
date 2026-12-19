@@ -358,3 +358,157 @@ test("Workshop priority is local to each receiver, only the visited district set
   await assert.rejects(validatePacket(shared), { code: "receiver" });
   assert.deepEqual(await validatePacket(splitClaims()), splitClaims());
 });
+
+function contestedFlag(contest: number, challengers: number[], winner: number) {
+  const p = sample("C3");
+  if (contest === 10) {
+    p.contest = 10;
+    p.seal = [5, 6, 1, 2, 3, 4];
+  }
+  for (const seat of challengers) {
+    const order = p.orders[seat - 1];
+    if (order.mark === "G") {
+      p.votes = [3, 3, 2];
+      // The first eligible vote is Leaf in both rotations of this tie.
+      p.winner = p.opening.kit = "L";
+      p.openingDigest = digest(JSON.stringify(p.opening));
+    }
+    Object.assign(order, {
+      origin: "EMa",
+      endpoint: "EMl",
+      legs: [{ lane: 1, direction: 1 }],
+      mark: "L",
+      claim: "flag",
+    });
+  }
+  const base = p.receipts[3];
+  const receipts = [4, ...challengers].map((actor) =>
+    actor === winner
+      ? { ...base, actor, beneficiary: actor }
+      : { ...base, actor, beneficiary: winner, effect: "lost", cause: `seal-${winner}` },
+  );
+  p.receipts.splice(3, 1, ...receipts);
+  p.receipts
+    .filter((r) => r.tick === 901)
+    .forEach((r, i) => {
+      r.ordinal = i + 1;
+    });
+  return p;
+}
+function awardAll(p: ReturnType<typeof contestedFlag>) {
+  for (const r of p.receipts) {
+    if (r.effect === "lost" && r.actor && p.orders[r.actor - 1].claim === "flag") {
+      r.effect = "flag";
+      r.beneficiary = r.actor;
+      r.cause = p.orders[r.actor - 1].endpoint;
+    }
+  }
+}
+control("one flag winner", contestedFlag(4, [3], 3), awardAll, (p) => {
+  assert.deepEqual(
+    p.receipts.filter((r) => r.effect === "flag").map((r) => r.actor),
+    [3],
+  );
+  assert(p.receipts.some((r) => r.effect === "lost" && r.actor === 4 && r.beneficiary === 3));
+  assert.equal(p.orders[3].debit, 1);
+});
+for (const [contest, challengers, winner] of [
+  [4, [3], 3],
+  [4, [1], 4],
+  [10, [1], 1],
+  [4, [1, 3], 3],
+  [10, [3, 1], 1],
+] as [number, number[], number][]) {
+  test(`priority on EMl in contest ${contest} with challengers ${challengers} awards only seat ${winner}`, async () => {
+    const { encodePacket, decodePacket, validatePacket, migratePacket } = await api();
+    const p = contestedFlag(contest, challengers, winner);
+    assert.deepEqual(await decodePacket(await encodePacket(p)), p);
+    const bad = structuredClone(p);
+    awardAll(bad);
+    await assert.rejects(validatePacket(bad), { code: "settlement" });
+    await assert.rejects(decodePacket(Buffer.from(JSON.stringify(bad))), { code: "settlement" });
+    await assert.rejects(migratePacket(bad, bad.packet), { code: "settlement" });
+    const other = [4, ...challengers].find((s) => s !== winner);
+    assert(other);
+    await assert.rejects(validatePacket(contestedFlag(contest, challengers, other)), {
+      code: "settlement",
+    });
+    const loss = structuredClone(p);
+    const r = loss.receipts.find((r) => r.effect === "lost" && r.actor === other);
+    assert(r);
+    r.beneficiary = other;
+    await assert.rejects(validatePacket(loss), { code: "settlement" });
+    assert.deepEqual(await validatePacket(p), p);
+  });
+}
+test("automatic awards use the particular flag, every Depot arrival earns income, Hold claims nothing", async () => {
+  const { validatePacket } = await api();
+  const p = contestedFlag(4, [3], 3);
+  p.sites.push({ id: "EFx", mark: "L", service: "flag", district: "F" });
+  p.lanes.push({ id: 39, from: "EFa", to: "EFx", oneWay: false, steps: 1, toll: 0 });
+  Object.assign(p.orders[2], {
+    origin: "EFa",
+    endpoint: "EFx",
+    legs: [{ lane: 39, direction: 1 }],
+  });
+  p.receipts[4].cause = "EFx";
+  awardAll(p);
+  assert.deepEqual(await validatePacket(p), p);
+  const hold = structuredClone(p);
+  hold.orders[2].legs = [];
+  hold.orders[2].origin = "EFx";
+  await assert.rejects(validatePacket(hold), { code: "travel" });
+  hold.orders[2].claim = null;
+  hold.receipts.splice(4, 1);
+  hold.receipts
+    .filter((r) => r.tick === 901)
+    .forEach((r, i) => {
+      r.ordinal = i + 1;
+    });
+  assert.deepEqual(await validatePacket(hold), hold);
+  const depot = sample("C3");
+  for (const seat of [1, 2]) {
+    Object.assign(depot.orders[seat - 1], {
+      origin: "EMl",
+      endpoint: "EMd",
+      legs: [{ lane: 2, direction: 1 }],
+    });
+    depot.verdict.fares[seat - 1]++;
+    depot.receipts.splice(5 + seat, 0, {
+      actor: seat,
+      beneficiary: seat,
+      cause: "EMd",
+      effect: "depot",
+      ordinal: 5 + seat,
+      tick: 901,
+    });
+  }
+  assert.deepEqual(await validatePacket(depot), depot);
+  depot.verdict.fares[1]--;
+  await assert.rejects(validatePacket(depot), { code: "settlement" });
+});
+
+for (const service of ["Switch", "Dispatch"]) {
+  test(`a ${service} arrival with no submitted action cannot issue an award`, async () => {
+    const { validatePacket } = await api();
+    const p = sample("C3");
+    p.sites.push({ id: "destination", district: "X", mark: "G", service });
+    p.lanes.push({ id: 39, from: "ECa", to: "destination", oneWay: false, steps: 1, toll: 0 });
+    Object.assign(p.orders[0], { endpoint: "destination", legs: [{ lane: 39, direction: 1 }] });
+    assert.deepEqual(await validatePacket(p), p);
+    p.receipts.splice(6, 0, {
+      effect: "flag",
+      beneficiary: 1,
+      actor: 1,
+      cause: "destination",
+      ordinal: 6,
+      tick: 901,
+    });
+    await assert.rejects(validatePacket(p), { code: "settlement" });
+    p.receipts.splice(6, 1);
+    for (const claim of ["flag", "A"]) {
+      p.orders[0].claim = claim;
+      await assert.rejects(validatePacket(p), { code: "travel" });
+    }
+  });
+}

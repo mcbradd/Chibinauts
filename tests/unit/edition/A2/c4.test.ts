@@ -389,7 +389,7 @@ test("all 24 Three Shells trials survive delivery permutations, dual lows and ma
   for (const [i, take] of takes.entries()) {
     const record = {
       packet: "C4.v1",
-      evidence: 3,
+      evidence: 4,
       kind: "bell",
       take,
       result: m.expected.bell.trials[i],
@@ -785,5 +785,122 @@ test("concurrent receiver and emitter cannot read two live generations for one s
       await assert.rejects(decodePacket(bytes), { code: "cause" });
       await assert.rejects(migratePacket(p, p.packet), { code: "cause" });
     } else assert.deepEqual(await decodePacket(await encodePacket(p)), p);
+  }
+});
+
+function deckAt(slot: number, generation: number, tick: number) {
+  const p = sample("C4");
+  const d = p.deck;
+  const offset = tick - d.sampleTick;
+  d.ref.slot = slot;
+  d.ref.generation = generation;
+  for (const key of [
+    "predictedAt",
+    "acquiredAt",
+    "sampleTick",
+    "missedFrame",
+    "releaseTick",
+    "recoveredAt",
+  ] as const)
+    d[key] += offset;
+  for (const a of d.attachments) {
+    a.generation = generation;
+    a.tick = tick;
+  }
+  return p;
+}
+control(
+  "receipt and occupied support",
+  deckAt(8, 3, 134),
+  (p) => {
+    p.deck.ref.generation--;
+    for (const a of p.deck.attachments) a.generation--;
+  },
+  (p) => {
+    assert.equal(p.receipt.tick, p.deck.sampleTick);
+    assert.deepEqual(p.current.ref, p.deck.ref);
+    assert.deepEqual(p.receipt.affected[0].ref, p.deck.ref);
+  },
+);
+test("every authoritative sample agrees with simultaneous occupants and earlier generations", async () => {
+  const { validatePacket, encodePacket, decodePacket, migratePacket } = await api();
+  // Independent interval oracle for this paid history. Generation 3 in
+  // slot 8 is observed from 134 through 158, and generation 1 in slot
+  // 9 from 140 through 158. A higher generation can first appear after
+  // the last observed contact, a lower one must end before the first.
+  const histories = [
+    { slot: 8, live: 3, first: 134 },
+    { slot: 9, live: 1, first: 140 },
+    { slot: 27, live: null, first: 0 },
+  ];
+  for (const { slot, live, first } of histories) {
+    for (const generation of [1, 2, 3, 4]) {
+      for (const tick of [
+        120, 129, 133, 134, 135, 138, 139, 140, 144, 145, 149, 151, 155, 158, 159, 162, 163, 166,
+      ]) {
+        const p = deckAt(slot, generation, tick);
+        const description = `slot ${slot} g${generation} at ${tick}`;
+        const legal =
+          live === null ||
+          generation === live ||
+          (generation < live ? tick < first : tick - 4 > 158);
+        const bytes = Buffer.from(JSON.stringify(p));
+        if (legal) {
+          assert.deepEqual(await validatePacket(p), p, description);
+          assert.deepEqual(Buffer.from(await encodePacket(p)), bytes, description);
+          assert.deepEqual(await decodePacket(bytes), p, description);
+          assert.deepEqual(await migratePacket(p, p.packet), p, description);
+        } else {
+          for (const check of [
+            () => validatePacket(p),
+            () => encodePacket(p),
+            () => decodePacket(bytes),
+            () => migratePacket(p, p.packet),
+          ]) {
+            await assert.rejects(check(), { code: "cause" }, description);
+          }
+        }
+      }
+    }
+  }
+});
+test("prediction, detached playback and historical credit do not extend a live generation", async () => {
+  const { validatePacket } = await api();
+  const p = deckAt(8, 4, 163);
+  // Prediction overlaps a low, acquisition is strictly after it. The
+  // two-tick tail of the low still plays while generation 4 is live.
+  assert.equal(p.deck.predictedAt, p.signals[3].onset);
+  assert(p.deck.acquiredAt < p.signals[3].end);
+  assert.deepEqual(await validatePacket(p), p);
+  p.signals[3].onset++;
+  await assert.rejects(validatePacket(p), { code: "cause" });
+  // The same target was already recycled at the refused request's tick.
+  const q = deckAt(8, 4, 134);
+  q.current.ref.generation = 4;
+  q.current.revision = 1;
+  q.receipt = q.retry = source("A2.C4.Session").expected.reused;
+  assert.deepEqual(await validatePacket(q), q);
+  q.deck.ref.generation = 3;
+  for (const a of q.deck.attachments) a.generation = 3;
+  await assert.rejects(validatePacket(q), { code: "cause" });
+});
+test("a Run Amend reserves one stamp or spends one, with at most three left per seat", async () => {
+  const { validatePacket } = await api();
+  const v = sample("C4");
+  const reserved = { ...v.receipt, state: "reserved", reservation: 1, delta: 0, affected: [] };
+  const p = { ...v, receipt: reserved, retry: structuredClone(reserved) };
+  assert.deepEqual(await validatePacket(p), p);
+  for (const n of [0, 2, 3, 0xffffffff]) {
+    p.receipt.reservation = p.retry.reservation = n;
+    await assert.rejects(validatePacket(p), { code: "receipt" });
+  }
+  const s = sample("snapshot");
+  for (const seat of [0, 1, 2, 3, 4, 5]) {
+    for (const n of [0, 3, 4, 0xffffffff]) {
+      s.frame.budgets[seat] = n;
+      if (n <= 3) assert.deepEqual(await validatePacket(s), s);
+      else await assert.rejects(validatePacket(s), { code: "range" });
+    }
+    s.frame.budgets[seat] = 3;
   }
 });

@@ -54,7 +54,7 @@ test("Edition handoff | the isolated production codec interoperates with Node at
       const superseded: string[] = [];
       for (const [id, text] of Object.entries(records)) {
         const fromNode = await codec.decodePacket(new TextEncoder().encode(text));
-        for (const evidence of [undefined, 1, 2, 4])
+        for (const evidence of [undefined, 1, 2, 3, 5])
           try {
             const obsolete: Record<string, unknown> = { ...fromNode, evidence };
             if (evidence === undefined) delete obsolete.evidence;
@@ -82,7 +82,7 @@ test("Edition handoff | the isolated production codec interoperates with Node at
       attacks: [probes.C1, probes.C2, probes.C3, probes.C4, probes.C5, probes.C6],
     },
   );
-  expect(decoded.superseded).toEqual(Array(4 * Object.keys(vectors).length).fill("version"));
+  expect(decoded.superseded).toEqual(Array(5 * Object.keys(vectors).length).fill("version"));
   expect(decoded.denied).toEqual([
     "comparison",
     "recipe",
