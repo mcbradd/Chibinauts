@@ -4,7 +4,7 @@ import { act, advance, create } from "../../src/games/wordway/match.ts";
 import { path } from "../../src/games/wordway/physics.ts";
 
 for (let people = 0; people <= 6; people++) {
-  test(people + " humans can finish a full circuit", () => {
+  test(`${people} humans can finish a full circuit`, () => {
     const s = create(Array.from({ length: 6 }, (_, i) => i < people));
     const turns = new Set<number>();
     let ticks = 0;
