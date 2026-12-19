@@ -7,7 +7,10 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { describe } from "./words";
 export { describe };
-export type Prop = Idea & { body: R.RigidBody };
+export type Prop = Idea & {
+  body: R.RigidBody;
+  grip?: { cargo: number; joint: number };
+};
 
 function geometry(idea: Idea, inset = 0) {
   return idea.noun === "ball"
@@ -29,7 +32,7 @@ function configure(body: R.RigidBody, idea: Idea) {
   body.wakeUp();
 }
 
-export function river() {
+export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
   let world = new R.World({ x: 0, y: 1300 });
   world.lengthUnit = 40;
   world.timestep = 1 / 120;
@@ -53,7 +56,57 @@ export function river() {
     won = false;
   }
   home();
+  function release(prop: Prop) {
+    for (const carrier of props) {
+      const grip = carrier.grip;
+      if (grip && (prop === carrier || prop.body.handle === grip.cargo)) {
+        world.removeImpulseJoint(world.getImpulseJoint(grip.joint), true);
+        carrier.grip = undefined;
+      }
+    }
+  }
+  function canLift(carrier: Prop, cargo: Prop) {
+    return (
+      !carrier.fixed &&
+      !cargo.fixed &&
+      !cargo.flying &&
+      cargo.body.collider(0).mass() <= carrier.lift
+    );
+  }
+  function carry(carrier: Prop) {
+    const body = carrier.body;
+    const position = body.translation();
+    if (carrier.grip) return;
+    // Only reach through open air directly under the feet.
+    const hit = world.castRay(
+      new R.Ray(position, { x: 0, y: 1 }),
+      carrier.h / 2 + 52,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      body,
+    );
+    if (!hit) return;
+    const target = hit.collider.parent();
+    if (!target) return;
+    const cargo = props.find((p) => p.body.handle === target.handle);
+    if (!cargo || !canLift(carrier, cargo) || props.some((p) => p.grip?.cargo === target.handle))
+      return;
+    const center = target.translation();
+    if (Math.abs(center.x - position.x) > carrier.w * 0.35) return;
+    const length = Math.max(10, center.y - position.y - hit.timeOfImpact + 10);
+    const joint = world.createImpulseJoint(
+      R.JointData.rope(length, { x: 0, y: carrier.h / 2 }, { x: 0, y: 0 }),
+      body,
+      target,
+      true,
+    );
+    carrier.grip = { cargo: target.handle, joint: joint.handle };
+    onLift(carrier, cargo);
+  }
   function remove(prop: Prop) {
+    release(prop);
     props.splice(props.indexOf(prop), 1);
     world.removeRigidBody(prop.body);
   }
@@ -91,6 +144,7 @@ export function river() {
     if (!moveTo && prop.name === idea.name) return true;
     const angle = moveTo ? 0 : body.rotation();
     if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) return false;
+    if (moveTo || resize) release(prop);
     if (moveTo) {
       body.setTranslation(moveTo, true);
       body.setRotation(0, true);
@@ -103,6 +157,11 @@ export function river() {
     }
     configure(body, idea);
     Object.assign(prop, idea);
+    for (const carrier of props) {
+      if (!carrier.grip) continue;
+      const cargo = props.find((p) => p.body.handle === carrier.grip!.cargo);
+      if (!cargo || !canLift(carrier, cargo)) release(carrier);
+    }
     return true;
   }
   function drop(idea: Idea, pos: Point) {
@@ -140,6 +199,12 @@ export function river() {
         }
       }
       if (prop.fixed) continue;
+      if (prop.lift) {
+        const x = body.translation().x;
+        if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
+          prop.speed *= -1;
+        carry(prop);
+      }
       if (prop.flying || prop.speed) {
         const v = body.linvel();
         body.setLinvel({ x: v.x + (prop.speed - v.x) * 0.08, y: v.y }, true);

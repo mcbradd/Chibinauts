@@ -10,7 +10,11 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 export async function play() {
   await R.init();
-  const scene = river();
+  const scene = river((carrier, cargo) => {
+    if (!selected && !input.value && !writing) {
+      say(`The ${carrier.name} lifted the ${cargo.name}. Edit the cargo to change its weight.`);
+    }
+  });
   document.body.innerHTML = `
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
@@ -112,8 +116,12 @@ export async function play() {
     e.preventDefault();
     prepare();
     if (selected && idea) {
-      if (scene.edit(selected, idea)) clearDraft();
-      else {
+      const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
+      if (scene.edit(selected, idea)) {
+        clearDraft(
+          carrier && !carrier.grip ? `The ${carrier.name} let go of the ${idea.name}.` : hint,
+        );
+      } else {
         say("Not enough room. Change the words or click an open space.");
         input.focus();
       }
@@ -177,7 +185,11 @@ export async function play() {
       if (!scene.fits(idea, pos)) return say("Needs open space. Try dropping it from higher up.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
-      clearDraft();
+      clearDraft(
+        idea.lift && !idea.fixed
+          ? "Birds pick up light objects as they fly over them. Try a light crate."
+          : hint,
+      );
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
       if (!selected) return clearDraft();

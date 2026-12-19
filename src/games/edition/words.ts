@@ -10,6 +10,7 @@ type Traits = {
   heavy: boolean;
   metal: boolean;
   magnetic: boolean;
+  lift: number;
   color?: string;
   art?: "carpet" | "vehicle" | "magnet" | "plane" | "stone" | "ladder";
 };
@@ -21,6 +22,7 @@ const defaults = {
   heavy: false,
   metal: false,
   magnetic: false,
+  lift: 0,
 };
 const types = {
   plank: { w: 396, h: 16 },
@@ -31,7 +33,7 @@ const types = {
   cloud: { w: 122, h: 32, flying: true },
   rocket: { w: 106, h: 36, speed: 185, metal: true },
   fish: { w: 108, h: 46, floating: true, speed: 95 },
-  bird: { w: 84, h: 42, flying: true, speed: 95 },
+  bird: { w: 84, h: 42, flying: true, speed: 95, lift: 0.8 },
 };
 const nouns = new Map<string, Traits>();
 function family(noun: Kind, words: string) {
@@ -78,6 +80,8 @@ family(
   "bird",
   "eagle|duck|goose|parrot|chicken|owl|seagull|dragon|bat|butterfly|bee|pegasus|pterodactyl",
 );
+refine("eagle|dragon|pegasus|pterodactyl", { lift: 1.6 });
+refine("bee|butterfly", { lift: 0.2 });
 refine("stick|board|log|door|ladder|surfboard|skateboard|diving board", { w: 170 });
 refine("log|surfboard|beach ball|bubble|ice cube", { floating: true });
 refine("tower|wall|pillar", { h: 152 });
@@ -215,6 +219,7 @@ export function describe(text: string) {
     heavy,
     flying,
     metal,
+    lift: flying ? base.lift * w * h : 0,
     magnetic: has("magnetic") || base.magnetic,
     speed: speed * (has("left") ? -1 : 1),
     fixed: has("stationary"),

@@ -271,6 +271,27 @@ export function painter(c: CanvasRenderingContext2D) {
     selected?: Prop,
   ) => {
     landscape(time);
+    for (const carrier of scene.props) {
+      if (!carrier.grip) continue;
+      const cargo = scene.props.find((p) => p.body.handle === carrier.grip!.cargo);
+      if (!cargo) continue;
+      const a = carrier.body.translation(),
+        b = cargo.body.translation();
+      c.save();
+      c.lineCap = "round";
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(a.x + side * 7, a.y + carrier.h / 2 - 5);
+        c.lineTo(b.x + side * 4, b.y);
+        c.lineWidth = 6;
+        c.strokeStyle = ink;
+        c.stroke();
+        c.lineWidth = 3;
+        c.strokeStyle = "#ffce50";
+        c.stroke();
+      }
+      c.restore();
+    }
     for (const prop of scene.props)
       object(prop, prop.body.translation(), prop.body.rotation(), prop === selected);
     const vx = scene.hero.linvel().x;
