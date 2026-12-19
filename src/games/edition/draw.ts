@@ -2087,6 +2087,91 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     c.scale(o.speed < 0 ? -1 : 1, 1);
+    if (o.art === "raft") {
+      c.scale(w / 152, h / 36);
+      for (const y of [-18, 0]) {
+        box(-76, y, 152, 18, ink, 8);
+        box(-73, y + 3, 146, 12, color, 6);
+        box(-54, y + 5, 108, 2, "#ffd08a", 1);
+        disk(66, y + 9, 5, "#ffce88");
+        disk(66, y + 9, 2, "#834824");
+      }
+      for (const x of [-60, 48]) {
+        box(x, -18, 12, 36, ink, 4);
+        for (let y = -15; y < 15; y += 6) box(x + 2, y, 8, 5, "#ffe499", 2);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "speedboat") {
+      c.scale(w / 152, h / 36);
+      box(-76, -11, 18, 26, ink, 4);
+      path(ink, -38, 0, -23, -18, 6, -18, 26, -4, 76, -9, 52, 18, -64, 18, -71, -4);
+      path("#99e8fa", -29, -4, -21, -15, 4, -15, 18, -4);
+      path(color, -66, -1, 15, -1, 68, -5, 50, 15, -61, 15);
+      path(cream, -62, 4, 59, 2, 54, 7, -61, 9);
+      c.restore();
+      return;
+    }
+    if (o.art === "dolphin") {
+      c.scale(w / 100, h / 48);
+      path(
+        ink,
+        -12,
+        -10,
+        -19,
+        -24,
+        -8,
+        -22,
+        6,
+        -10,
+        -25,
+        12,
+        -36,
+        9,
+        -50,
+        19,
+        -45,
+        5,
+        -50,
+        -10,
+        -34,
+        2,
+      );
+      path(
+        color,
+        -8,
+        -9,
+        -14,
+        -20,
+        -8,
+        -18,
+        1,
+        -9,
+        -24,
+        9,
+        -36,
+        6,
+        -45,
+        13,
+        -42,
+        5,
+        -45,
+        -3,
+        -34,
+        5,
+      );
+      box(-29, -15, 69, 34, ink, 17);
+      box(28, -1, 22, 12, ink, 6);
+      box(-26, -12, 63, 28, color, 14);
+      box(28, 2, 19, 6, color, 3);
+      box(-14, 8, 47, 8, cream, 4);
+      path(ink, 6, 5, -8, 23, 6, 20, 14, 9);
+      disk(27, -2, 4, ink);
+      disk(28, -3, 1.4, cream);
+      c.restore();
+      return;
+    }
     if (o.art === "dragon" || o.art === "eagle") {
       const dragon = o.art === "dragon";
       c.scale(w / 100, h / 48);
@@ -2391,7 +2476,12 @@ export function painter(c: CanvasRenderingContext2D) {
     if (scene.racers.length) {
       for (const item of scene.props) {
         const { x, y } = item.body.translation();
-        if ((item.animal || item.flying) && !item.fixed && item.speed && !item.sleeping) {
+        if (
+          (item.animal || item.flying || item.waterRide) &&
+          !item.fixed &&
+          item.speed &&
+          !item.sleeping
+        ) {
           const aim = scene.pursuit(item, { x, y }, preview, pos);
           const { fleeing } = aim;
           const dx = aim.patrol && !fleeing ? item.speed : aim.dx;

@@ -2,6 +2,31 @@ import type { Inherit } from "./lexicon";
 
 export function aquatic(inherit: Inherit) {
   inherit(
+    "raft",
+    "log raft|wood raft|wooden raft|timber raft|bamboo raft|river raft|raft boat|life raft|liferaft|rescue raft|inflatable raft|rubber raft|rubber boat|paddle raft|pontoon|pontoon raft|floating dock|floating platform|floating island",
+    { w: 192, h: 33, color: "#ba8245" },
+  );
+  inherit(
+    "canoe",
+    "dugout canoe|dugout|outrigger|outrigger canoe|birchbark canoe|birch bark canoe|war canoe|river canoe|kayak boat|sea kayak|whitewater kayak|tandem kayak|rowing boat|row boat|skiff|punt|dory|gondola|coracle|paddle boat|paddleboat|pedal boat|pedalo|swan boat|sampan|longboat|long boat|dragon boat",
+    { w: 144, h: 29, speed: 73, color: "#f6904e" },
+  );
+  inherit(
+    "speedboat",
+    "speed boat|motor boat|powerboat|power boat|motor launch|jet boat|jet ski|jetski|personal watercraft|water scooter|hydrofoil|hovercraft|hydroplane|racing boat|patrol boat|police boat|lifeboat|life boat|rescue launch|airboat|air boat|water taxi|water bus|river taxi|ferryboat|ferry boat|car ferry|river ferry|tug|tugboat|tug boat|trawler|fishing boat|fishing trawler|paddle steamer|steamboat|steam boat|steamship|steam ship",
+    { w: 163, h: 41, speed: 118, color: "#e95243" },
+  );
+  inherit(
+    "ship",
+    "cargo ship|cargo boat|container ship|freighter|barge|canal boat|narrowboat|narrow boat|houseboat|house boat|ocean liner|liner|passenger ship|cruise ship|cruise liner|tanker|oil tanker|battleship|warship|destroyer|aircraft carrier|frigate|galleon|pirate boat|longship|viking ship|viking longship|schooner|sloop|sailing ship|sailing boat|sail boat|catamaran|trimaran|clipper ship|tall ship|junk ship|caravel|ark",
+    { w: 222, h: 51, speed: 48, color: "#537b99" },
+  );
+  inherit(
+    "pool float",
+    "inner tube|rubber ring|swim ring|swimming ring|pool ring|life ring|lifebuoy|life buoy|life saver|pool noodle|floatie|floaty|pool mattress|pool lounger|kickboard|kick board|paddle board|paddleboard|stand up paddleboard|boogie board|bodyboard|body board|wakeboard|wake board|skimboard|water ski|water skis|lilypad|water lily pad",
+    { w: 106, h: 24, color: "#27bac3" },
+  );
+  inherit(
     "stick",
     "fishing rod|fishing pole|fly rod|fly fishing rod|fishing tackle|fishing reel|rod and reel|reel|fish trap|fish net|landing net|cast net|trawl|trawl net|lobster trap|crab trap|fish catcher|angler rod",
     {

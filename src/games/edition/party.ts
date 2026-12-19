@@ -16,6 +16,12 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "raft",
+    "left ferry",
+    "speedboat",
+    "swimming crate",
+    "dolphin",
+    "blue whale",
     "eagle",
     "left dragon",
     "fast magic carpet",
@@ -400,7 +406,11 @@ export async function play() {
             (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "")
           : "";
       const support = scene.racers[i].standing;
-      const riding = phase === "race" && support?.flying && !support.fixed && support.friction;
+      const riding =
+        phase === "race" &&
+        (support?.flying || support?.waterRide) &&
+        !support.fixed &&
+        support.friction;
       const prompt =
         phase === "race" && target
           ? key +
@@ -731,7 +741,11 @@ export async function play() {
     edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
-    if (idea.flying && !idea.fixed && !idea.mood)
+    if (idea.waterRide)
+      status.textContent = idea.speed
+        ? "Place over water. Ride to the far bank and jump ashore. Everyone can board."
+        : "Drifts with the current. Add swimming to move between banks.";
+    else if (idea.flying && !idea.fixed && !idea.mood)
       status.textContent = idea.speed
         ? "Jump aboard and release left or right to ride. Everyone can share the flight."
         : "Hovers in place. Try fast or slow to make it fly across the river.";
@@ -911,9 +925,11 @@ export async function play() {
           ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
           : scene.props.some((p) => p.edible)
             ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-            : scene.props.some((p) => p.flying && !p.fixed)
-              ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
-              : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+            : scene.props.some((p) => p.waterRide)
+              ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump ashore."
+              : scene.props.some((p) => p.flying && !p.fixed)
+                ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
+                : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
   }
   go.onclick = () => {
     if (phase === "build") start();

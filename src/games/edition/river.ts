@@ -146,6 +146,7 @@ function configure(body: R.RigidBody, idea: Idea) {
         !!idea.role ||
         idea.kitchen === "chef" ||
         idea.flying ||
+        idea.waterRide ||
         !!idea.animal ||
         !!idea.mood ||
         idea.respondsToFire),
@@ -1134,6 +1135,31 @@ export function river(
     return { dx, focus, fleeing: threat < fearRadius, patrol: patrol || cruising };
   }
 
+  function turnAtBank(prop: Prop) {
+    const x = prop.body.translation().x,
+      edge = Math.min(gap / 2 - 10, prop.w / 2 + 6);
+    if (
+      (prop.speed < 0 && x < 500 - gap / 2 + edge) ||
+      (prop.speed > 0 && x > 500 + gap / 2 - edge)
+    )
+      prop.speed *= -1;
+  }
+  function floatBody(prop: Prop, y: number) {
+    const body = prop.body;
+    // A floating body displaces water. Extra mass lowers the waterline.
+    if (!prop.flying && prop.floating) {
+      const v = body.linvel();
+      const dive = prop.diving && !prop.sleeping && (!prop.needsPower || prop.energized);
+      const depth = y + prop.h / 2 - water - (dive ? 44 : 0);
+      const lift = Math.max(0, Math.min(3, depth / (prop.h * 0.35))) * (prop.heavy ? 0.45 : 1);
+      body.setLinvel(
+        { x: v.x + (18 - v.x) * 0.02, y: v.y + (-1300 * lift - 12 * v.y) * world.timestep },
+        true,
+      );
+      if (!prop.waterRide)
+        body.setAngvel(body.angvel() * 0.9 - Math.sin(body.rotation() * 2) * 0.3, true);
+    }
+  }
   function turnAtEdge(prop: Prop) {
     const x = prop.body.translation().x;
     if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
@@ -1521,7 +1547,14 @@ export function river(
       hero,
     );
     const support = hit && props.find((o) => o.body.handle === hit.collider.parent()?.handle);
-    standing = support && v.y >= -10 ? support : undefined;
+    // A bobbing hull may be rising faster than the foot contact tolerance.
+    // Only count upward motion relative to it as a jump.
+    // Solver impulses differ slightly across overlapping seats. Ignore
+    // subpixel separation on a hull; a real jump clears it by several pixels.
+    const landing = support?.waterRide
+      ? (v.y - support.body.linvel().y) * world.timestep >= -1
+      : v.y >= -10;
+    standing = support && landing ? support : undefined;
     if (direction) facing = Math.sign(direction);
     if (stride > 0) {
       direction ||= facing;
@@ -1533,10 +1566,10 @@ export function river(
       (support.launchSpeed
         ? Math.cos(padAngle) > 0.45
         : support.bouncy && (!support.needsPower || support.energized));
-    grace = hit && v.y >= -10 ? 10 : Math.max(0, grace - 1);
+    grace = hit && landing ? 10 : Math.max(0, grace - 1);
     launchCooldown--;
     let vy = v.y;
-    if (support && dropPressed && dropping !== support.body.handle && v.y >= -10) {
+    if (support && dropPressed && dropping !== support.body.handle && landing) {
       const at = support.body.translation();
       const tilt = support.body.rotation();
       const cos = Math.abs(Math.cos(tilt)),
@@ -1564,7 +1597,7 @@ export function river(
         grace = stride = 0;
         vy = 160;
       }
-    } else if (pad && launchCooldown <= 0 && v.y >= -10) {
+    } else if (pad && launchCooldown <= 0 && landing) {
       vy = -785 * Math.cos(padAngle);
       launchDrift = 785 * Math.sin(padAngle);
       launchCooldown = 30;
@@ -1572,7 +1605,7 @@ export function river(
     } else if (jump && grace && !hit && !stride) {
       vy = -455;
       grace = 0;
-    } else if (hit && (direction || jump || down) && v.y >= -10 && !stride) {
+    } else if (hit && (direction || jump || down) && landing && !stride) {
       // Sample the next tread and keep the capsule clear above and below it.
       const ahead = { x: p.x + facing * (jump || down ? 26 : 17), y: p.y - 24 };
       const ledge = world.castRay(
@@ -1643,11 +1676,11 @@ export function river(
       }
     } else if (down && !hit) vy = Math.max(vy, 300);
     const ride =
-      support && v.y >= -10 && support.friction
+      support && landing && support.friction
         ? support.body.velocityAtPoint({ x: p.x, y: p.y + 24 }).x
         : 0;
     const surface =
-      support?.conveyor && v.y >= -10 && Math.cos(support.body.rotation()) > 0.8
+      support?.conveyor && landing && Math.cos(support.body.rotation()) > 0.8
         ? support.conveyor *
           Math.min(1, support.friction / 0.85) *
           Math.cos(support.body.rotation())
@@ -1803,7 +1836,20 @@ export function river(
     });
     platforms();
     for (const mount of props) {
-      if (mount.fixed || (!mount.animal && !mount.flying)) continue;
+      if (mount.fixed) continue;
+      if (mount.waterRide) {
+        const y = mount.body.translation().y;
+        if (y + mount.h / 2 <= water) continue;
+        if (mount.speed && !mount.mood) turnAtBank(mount);
+        if (mount.speed) {
+          const v = mount.body.linvel();
+          const speed = follow(mount) * (mount.coating === "muddy" ? 0.35 : 1);
+          mount.body.setLinvel({ x: v.x + (speed - v.x) * 0.36, y: v.y }, true);
+        }
+        floatBody(mount, y);
+        continue;
+      }
+      if (!mount.animal && !mount.flying) continue;
       if (mount.flying && (!mount.speed || mount.sleeping)) {
         mount.body.setLinvel({ x: 0, y: 0 }, true);
         continue;
@@ -1912,13 +1958,7 @@ export function river(
       if (prop.fixed || hand?.handle === body.handle) continue;
       const inWater = y + prop.h / 2 > water;
       if (prop.swimming && inWater && !prop.mood && !prop.interest) {
-        const x = body.translation().x,
-          edge = Math.min(gap / 2 - 10, prop.w / 2 + 6);
-        if (
-          (prop.speed < 0 && x < 500 - gap / 2 + edge) ||
-          (prop.speed > 0 && x > 500 + gap / 2 - edge)
-        )
-          prop.speed *= -1;
+        turnAtBank(prop);
       }
       if (prop.lift || prop.returns || prop.winged) {
         turnAtEdge(prop);
@@ -1967,18 +2007,7 @@ export function river(
           body.setLinvel({ x: v.x, y: Math.max(0, v.y - drag * world.timestep) }, true);
         }
       }
-      // A floating body displaces water. Extra mass lowers the waterline.
-      if (!prop.flying && prop.floating && inWater) {
-        const v = body.linvel();
-        const dive = prop.diving && !prop.sleeping && (!prop.needsPower || prop.energized);
-        const depth = y + prop.h / 2 - water - (dive ? 44 : 0);
-        const lift = Math.max(0, Math.min(3, depth / (prop.h * 0.35))) * (prop.heavy ? 0.45 : 1);
-        body.setLinvel(
-          { x: v.x + (18 - v.x) * 0.02, y: v.y + (-1300 * lift - 12 * v.y) * world.timestep },
-          true,
-        );
-        body.setAngvel(body.angvel() * 0.9 - Math.sin(body.rotation() * 2) * 0.3, true);
-      }
+      if (inWater) floatBody(prop, y);
     }
     if (hero.isFixed()) return advance();
     ({ grace, launchCooldown, launchDrift, standing, dropping, facing, stride } = drive(
@@ -2227,6 +2256,15 @@ export function river(
       return staging;
     },
     startRace() {
+      // Give even a small shared hull enough displacement to support the
+      // whole group. Keep the normal draft penalty for heavy materials.
+      const passengers = racers.reduce((sum, r) => sum + r.shape.mass(), 0);
+      for (const item of props) {
+        if (!item.waterRide) continue;
+        const hull = item.body.collider(0);
+        const capacity = passengers * (item.heavy ? 4 : 1);
+        if (hull.mass() < capacity) hull.setMass(capacity);
+      }
       staging = false;
       if (flagCarrier) flag = flagSpot(flagCarrier);
       for (const r of racers) {

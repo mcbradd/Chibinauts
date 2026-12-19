@@ -142,6 +142,9 @@ export type Traits = {
     | "tractor"
     | "robot"
     | "eagle"
+    | "raft"
+    | "speedboat"
+    | "dolphin"
     | "dragon"
     | "ghost"
     | "mask"
@@ -315,6 +318,9 @@ refine("football|soccer ball", {
 refine("tennis ball", { ballStyle: "tennis", color: "#c5eb39" });
 refine("beach ball", { ballStyle: "panels", color: "#38bce3", w: 66, h: 66 });
 refine("bowling ball", { ballStyle: "bowling", color: "#8961ce" });
+refine("raft", { art: "raft", color: "#ba8245" });
+refine("speedboat|motorboat", { art: "speedboat", color: "#e95243" });
+refine("dolphin", { art: "dolphin", color: "#55adce" });
 extendLibrary(nouns);
 refine("apple|red apple|crabapple|crab apple", { art: "apple" });
 refine("green apple", { art: "apple", color: "#9fd339" });
@@ -1295,6 +1301,7 @@ export function describe(text: string, selected?: Existing) {
     fed,
     edible,
     pickupOnly: false,
+    waterRide: false,
     flavor,
     diet,
     meal: diet ? mealNames[diet] : "food",
@@ -1450,13 +1457,22 @@ function courseFlier(base: Traits) {
       (base.noun === "cloud" && !base.art))
   );
 }
+function riverCraft(base: Traits) {
+  return (
+    !base.diving &&
+    !base.respondsToFire &&
+    base.aquatic !== "scope" &&
+    (base.noun === "boat" || base.noun === "fish")
+  );
+}
 function raceNoun(base: Traits) {
   return (
     base.courseSurface ||
     base.courseCargo ||
     courseFood(base) ||
     courseAnimal(base) ||
-    courseFlier(base)
+    courseFlier(base) ||
+    riverCraft(base)
   );
 }
 const animalTraits = new Set([
@@ -1523,18 +1539,23 @@ export function coursePiece(
     const piece = describe(text, selected);
     const base = lookup(piece.word);
     if (!base || !raceNoun(base)) return;
-    const animal = courseAnimal(base);
+    const animal = courseAnimal(base) || base.noun === "fish";
     const modifiers = piece.modifiers.map((m) => traits.get(m));
     const flight = modifiers.includes("flying") || modifiers.includes("winged");
     if (flight && !piece.flying) return;
-    // The editor adds fixed to ordinary terrain. A subsequent winged or
-    // flying edit can undo that anchor, and a later fixed edit pins it again.
-    const airborne =
-      piece.flying &&
-      (!modifiers.includes("stationary") ||
-        Math.max(modifiers.indexOf("flying"), modifiers.indexOf("winged")) >
-          modifiers.indexOf("stationary"));
-    if (airborne && modifiers.includes("stationary")) {
+    // Ordinary terrain starts anchored. A later movement word releases it,
+    // and the maker can pin it again with fixed.
+    const anchor = modifiers.indexOf("stationary");
+    const mobile =
+      anchor < 0 ||
+      ["flying", "winged", "floating", "swimming"].some((t) => modifiers.indexOf(t) > anchor);
+    const airborne = piece.flying && mobile;
+    const afloat =
+      !piece.flying &&
+      mobile &&
+      !piece.diving &&
+      (riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming"));
+    if ((airborne || afloat) && anchor >= 0) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
       return coursePiece([...next, piece.word].join(" "));
     }
@@ -1542,7 +1563,8 @@ export function coursePiece(
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
       if (trait === "flying" || trait === "winged") continue;
-      if (airborne && beltTraits.has(trait)) continue;
+      if (trait === "floating" || trait === "swimming") continue;
+      if ((airborne || afloat) && beltTraits.has(trait)) continue;
       if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
@@ -1550,7 +1572,7 @@ export function coursePiece(
     // Animals and balls can bounce without being switchable devices.
     // An explicit mechanism anchors the piece instead.
     const passive =
-      (!piece.fixed || airborne) &&
+      (!piece.fixed || airborne || afloat) &&
       !piece.magnetic &&
       !piece.hasBelt &&
       !wind &&
@@ -1558,6 +1580,26 @@ export function coursePiece(
       !piece.modifiers.some((m) =>
         ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
       );
+    if (afloat) {
+      if (!passive) return;
+      const powered =
+        piece.swimming ||
+        !!piece.speed ||
+        base.noun === "fish" ||
+        modifiers.includes("left") ||
+        modifiers.includes("right");
+      const resting = piece.sleeping || modifiers.includes("stopped");
+      return {
+        ...piece,
+        fixed: false,
+        handling: "push" as const,
+        trigger: undefined,
+        waterRide: true,
+        floating: true,
+        swimming: powered,
+        speed: resting || !powered ? 0 : piece.speed || (piece.outlet === "left" ? -95 : 95),
+      };
+    }
     if (airborne) {
       if (!passive) return;
       const resting = piece.sleeping || modifiers.includes("stopped");
