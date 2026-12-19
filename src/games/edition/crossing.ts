@@ -63,7 +63,7 @@ export async function play() {
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
-        <div id="examples"><button id="route">Set start &amp; flag</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
+        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
@@ -121,7 +121,7 @@ export async function play() {
   const keys = new Set<string>();
   let idea: Idea | undefined, pos: Point | undefined;
   let selected: Prop | undefined;
-  let route: { start?: Point } | undefined;
+  let route: { start?: Point; parcel?: boolean } | undefined;
   let jump = 0;
   const controls = "A / D or arrows to move · Space to jump";
   const hint = `${controls} · Click a creation to edit.`;
@@ -176,6 +176,15 @@ export async function play() {
     },
     beginRun,
   );
+  button("parcel").onclick = () => {
+    if (route?.parcel) return clearDraft();
+    if (scene.parcel) {
+      scene.setParcel();
+      return clearDraft("Parcel removed. Both players can head straight for the flag.");
+    }
+    clearDraft("Place the gold parcel. Both players must collect it before reaching the flag.");
+    route = { parcel: true };
+  };
   button("route").onclick = () => {
     if (route) return clearDraft();
     clearDraft("Place the courier above either bank. Then place the flag. Esc cancels.");
@@ -250,7 +259,7 @@ export async function play() {
     input.select();
   };
   for (const example of document.querySelectorAll<HTMLButtonElement>(
-    "#examples button:not(#route)",
+    "#examples button:not(#route):not(#parcel)",
   )) {
     example.onclick = () => {
       clearMatches();
@@ -285,6 +294,14 @@ export async function play() {
     interact(point(e));
   };
   function interact(at: Point) {
+    if (route?.parcel) {
+      if (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296)
+        return say("Place the parcel above ground and inside the scene.");
+      scene.setParcel(at);
+      return clearDraft(
+        "Both players must touch the parcel before the flag. Add a creation or lock in.",
+      );
+    }
     if (route) {
       const error = scene.routeError(at, route.start);
       if (error) return say(error);
@@ -482,6 +499,11 @@ export async function play() {
       button("motion").click();
       return 0;
     }
+    if (turns.building && pressed[14]) {
+      button("parcel").click();
+      if (route) showAim({ x: 500, y: 145 });
+      return 0;
+    }
     if (turns.building && pressed[12]) {
       button("route").click();
       if (route) showAim({ x: 135, y: 260 });
@@ -548,6 +570,7 @@ export async function play() {
       if (event === "watered") say("Water put out the fire.");
       if (event === "quenched") say("The ice melted and put out the fire.");
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
+      if (event === "collected") turns.collected();
       if (event === "won") {
         if (turns.delivered()) {
           banked = 0;
@@ -559,7 +582,15 @@ export async function play() {
     }
     button("undo").disabled = !scene.props.some(turns.editable) || !button("again").hidden;
     button("route").hidden = !turns.building;
-    const routeLabel = route ? "Cancel route" : "Set start & flag";
+    const parcel = button("parcel");
+    parcel.hidden = !turns.building;
+    const parcelLabel = route?.parcel
+      ? "Cancel parcel"
+      : scene.parcel
+        ? "Remove parcel"
+        : "Add parcel";
+    if (parcel.textContent !== parcelLabel) parcel.textContent = parcelLabel;
+    const routeLabel = route && !route.parcel ? "Cancel route" : "Set start & flag";
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
     draw(scene, time, turns.inspecting ? undefined : idea, pos, turns.inspected ?? selected, route);

@@ -2,6 +2,7 @@ import { describe, type river } from "./river";
 
 type Scene = ReturnType<typeof river>;
 const prefix = "#challenge=1.";
+const delivery = "#challenge=2.";
 
 // Only transport the maker's public phrases and starting poses. Rebuild bodies from
 // this build's dictionary, never deserialize an external physics snapshot.
@@ -28,8 +29,20 @@ export function challengeLink(scene: Scene) {
       !!p.hydrated,
     ];
   });
-  const data = [start.x, start.y, scene.flag.x, scene.flag.y, ...objects];
-  return location.origin + location.pathname + prefix + encodeURIComponent(JSON.stringify(data));
+  const data = [
+    start.x,
+    start.y,
+    scene.flag.x,
+    scene.flag.y,
+    ...(scene.parcel ? [scene.parcel.x, scene.parcel.y] : []),
+    ...objects,
+  ];
+  return (
+    location.origin +
+    location.pathname +
+    (scene.parcel ? delivery : prefix) +
+    encodeURIComponent(JSON.stringify(data))
+  );
 }
 
 function check(valid: unknown): asserts valid {
@@ -40,14 +53,22 @@ function number(value: unknown, min: number, max: number): number {
   return value;
 }
 export function openChallenge(scene: Scene, hash: string) {
-  check(hash.startsWith(prefix) && hash.length <= 8192);
-  const data: unknown = JSON.parse(decodeURIComponent(hash.slice(prefix.length)));
-  check(Array.isArray(data) && data.length >= 5 && data.length <= 16);
+  const hasParcel = hash.startsWith(delivery);
+  check((hasParcel || hash.startsWith(prefix)) && hash.length <= 8192);
+  const data: unknown = JSON.parse(
+    decodeURIComponent(hash.slice((hasParcel ? delivery : prefix).length)),
+  );
+  check(Array.isArray(data));
   const [sx, sy, fx, fy, ...objects] = data;
+  const parcel = hasParcel
+    ? { x: number(objects.shift(), 20, 980), y: number(objects.shift(), 28, 296) }
+    : undefined;
+  check(objects.length >= 1 && objects.length <= 12);
   const start = { x: number(sx, 16, 984), y: number(sy, 28, 296) };
   const flag = { x: number(fx, 16, 984), y: number(fy, 72, 296) };
   check(!scene.routeError(start) && !scene.routeError(flag, start));
   scene.setRoute(start, flag);
+  scene.setParcel(parcel);
   const grips: [number, number, number][] = [];
   for (const row of objects) {
     check(Array.isArray(row) && row.length === 14);

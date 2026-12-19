@@ -80,6 +80,8 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
   const initialFlag = { x: 884, y: bank - 54 };
   let start = initialStart,
     flag = initialFlag;
+  let parcel: Point | undefined;
+  let collected = false;
   function home() {
     hero.setTranslation(start, true);
     world.propagateModifiedBodyPositionsToColliders();
@@ -563,6 +565,13 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       home();
       return "splash";
     }
+    if (parcel && !collected) {
+      if (Math.abs(x - parcel.x) < 30 && Math.abs(y - parcel.y) < 38) {
+        collected = true;
+        return "collected";
+      }
+      return heatEvent;
+    }
     if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
       won = true;
       return "won";
@@ -570,7 +579,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     return heatEvent;
   }
   function freeze() {
-    const state = { grace, launchCooldown, won, start, flag };
+    const state = { grace, launchCooldown, won, start, flag, parcel, collected };
     const bytes = world.takeSnapshot();
     const layout = props.map(({ body, ...idea }) => ({
       handle: body.handle,
@@ -586,7 +595,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       props.length = 0;
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
-      ({ grace, launchCooldown, won, start, flag } = state);
+      ({ grace, launchCooldown, won, start, flag, parcel, collected } = state);
     };
   }
   return {
@@ -622,6 +631,16 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       return true;
     },
     routeError,
+    get parcel() {
+      return parcel;
+    },
+    get collected() {
+      return collected;
+    },
+    setParcel(at?: Point) {
+      parcel = at;
+      collected = false;
+    },
     rainDistance(source: Prop, x: number) {
       const limit = (Math.abs(x - 500) < gap / 2 ? water : 480) - source.body.translation().y;
       return Math.min(limit, rainHit(source, x)?.timeOfImpact ?? limit);
@@ -647,6 +666,8 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     reset() {
       for (const prop of [...props]) remove(prop);
       start = initialStart;
+      parcel = undefined;
+      collected = false;
       flag = initialFlag;
       home();
     },

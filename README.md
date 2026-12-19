@@ -11,7 +11,7 @@
 
 **[Play GTFM_Party](https://mcbradd.github.io/GTFM_Party/)** · Two players, one keyboard · Proof of concept
 
-Take turns creating a minigame challenge for each other. Choose **Set start & flag** to place the courier over either bank and the goal where you want it, or keep the default route. Type a phrase like `giant bouncy ball`, `eagle` or `fixed wall`, press Enter and click to place it. The first creation starts a 35-second build turn. Try to make a crossing you can finish and your rival can’t.
+Take turns creating a minigame challenge for each other. Choose **Set start & flag** to place the courier over either bank and the goal where you want it, or keep the default route. Use **Add parcel** (D-pad left) to place a pickup both players must touch before the flag. Try putting it above a bridge so players have to jump. Type a phrase like `giant bouncy ball`, `eagle` or `fixed wall`, press Enter and click to place it. The first creation starts a 35-second build turn. Try to make a crossing you can finish and your rival can’t.
 
 Lock in the challenge. You go first, then your rival gets the same starting scene. Each player has 20 seconds to reach the red flag. Walk with A/D or arrows and jump with Space. Write new objects as you go. You can push the maker’s objects or affect them with other creations.
 

@@ -51,6 +51,9 @@ export function localTurns(
       effects.push(
         prop.hydrated ? "watered · needs room to grow" : `water to grow a ${prop.grows}`,
       );
+    if (prop.respondsToFire && prop.speed && !prop.fixed) effects.push("follows fire");
+    if (prop.spray)
+      effects.push(prop.respondsToFire ? "sprays nearby fires" : "sprays fires and seeds");
     if (prop.rain) effects.push("waters the area below");
     if (prop.waterDrop) effects.push("waters on contact");
     if (prop.cold) effects.push("puts out fire and melts");
@@ -144,7 +147,9 @@ export function localTurns(
     if (phase !== "build")
       objective.textContent =
         phase === "race"
-          ? "Reach the flag. Add your own creations to get past the maker’s obstacles."
+          ? scene.parcel
+            ? "Collect the gold parcel, then reach the red flag."
+            : "Reach the flag. Add your own creations to get past the maker’s obstacles."
           : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
     remix.hidden = phase !== "score" || round !== 1;
@@ -210,7 +215,9 @@ export function localTurns(
     );
     title.textContent = "Pass the keyboard";
     report.textContent = "Player " + (runner + 1) + (runner === maker ? " · Maker" : " · Rival");
-    detail.textContent = "Reach the flag in 20 seconds. You can add your own creations.";
+    detail.textContent = scene.parcel
+      ? "Touch the gold parcel, then reach the red flag in 20 seconds."
+      : "Reach the flag in 20 seconds. You can add your own creations.";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
@@ -332,8 +339,11 @@ export function localTurns(
     },
 
     retry() {
-      if (turn === "race") restartAttempt();
-      else scene.reset();
+      if (turn === "race") {
+        restartAttempt();
+        if (scene.parcel)
+          objective.textContent = "Collect the gold parcel, then reach the red flag.";
+      } else scene.reset();
     },
     tick(time: number) {
       if (turn !== "build" && turn !== "race") return;
@@ -357,6 +367,9 @@ export function localTurns(
       const text =
         "P" + (runner + 1) + (turn === "build" ? " builds" : " crosses") + " · " + left + "s";
       if (title.textContent !== text) title.textContent = text;
+    },
+    collected() {
+      objective.textContent = "Parcel collected! Reach the red flag.";
     },
     delivered() {
       if (turn !== "race") return false;
