@@ -502,6 +502,9 @@ for (const group of [
   "jumping hopping leaping skipping jumpy springing bounding",
   "spring-loaded springloaded launching catapulting",
   "grounded nonjumping",
+  "upside-down upsidedown inverted flipped overturned upended",
+  "upright right-side-up rightside-up",
+  "sideways side-lying",
   "spinning rotating whirling twirling revolving pivoting pirouetting swirling rotary",
   "clockwise",
   "counterclockwise anticlockwise counter-clockwise anti-clockwise",
@@ -698,6 +701,7 @@ for (const group of [
   "fast slow stopped",
   "spinning nonspinning",
   "jumping grounded",
+  "upside-down upright sideways",
   "clockwise counterclockwise",
   "wheeled wheel-less",
   "left right up down",
@@ -993,6 +997,13 @@ export function describe(text: string, selected?: Existing) {
     seeks: base.seeks,
     lure: base.lure,
     name: resolved,
+    initialAngle: has("upside-down")
+      ? Math.PI
+      : has("sideways")
+        ? Math.PI / 2
+        : has("upright")
+          ? 0
+          : undefined,
     modifiers: applied,
     fragile:
       !has("sturdy") &&

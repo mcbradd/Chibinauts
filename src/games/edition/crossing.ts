@@ -236,6 +236,7 @@ export async function play() {
   const degrees = tilt.querySelector("output")!;
   let angle = 0;
   let rotated = false;
+  let draftAngle: number | undefined;
   function setAngle(value: number) {
     angle = value;
     slider.value = String(Math.round((value * 180) / Math.PI));
@@ -379,6 +380,7 @@ export async function play() {
     route = undefined;
     selected = undefined;
     rotated = false;
+    draftAngle = undefined;
     setAngle(0);
     idea = undefined;
     input.value = "";
@@ -417,6 +419,7 @@ export async function play() {
       remember(opening.name);
       say(placementHint(opening) ?? controls);
     } else if (opening) {
+      draftAngle = opening.initialAngle;
       setAngle(openingAngle);
       idea = opening;
       input.value = opening.name;
@@ -509,6 +512,13 @@ export async function play() {
         }
       }
       idea = parse(input.value, selected);
+      // Preparation can repeat on placement and handoff. Only a changed preset
+      // should override a manual tilt or a moving body's actual orientation.
+      if (idea.initialAngle !== draftAngle) {
+        draftAngle = idea.initialAngle;
+        setAngle(draftAngle ?? 0);
+        rotated = true;
+      }
       clearMatches();
       input.blur();
       pos = undefined;
@@ -719,6 +729,7 @@ export async function play() {
         return clearDraft(`Maker’s ${selected.name}. Use your own words to get around it.`);
       input.value = selected.name;
       showModifiers(selected);
+      draftAngle = selected.initialAngle;
       setAngle(selected.body.rotation());
       idea = selected;
       pos = undefined;
