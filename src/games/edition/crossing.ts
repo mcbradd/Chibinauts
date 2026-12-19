@@ -318,6 +318,9 @@ export async function play() {
     if (previous > 0) phrases.splice(previous, 1);
     phrases.unshift(name);
     if (phrases.length > 3) phrases.pop();
+    showRecent();
+  }
+  function showRecent() {
     recent.replaceChildren();
     for (const [index, phrase] of phrases.entries()) {
       const reuse = document.createElement("button");
@@ -505,14 +508,14 @@ export async function play() {
   }
   const turns = localTurns(
     scene,
-    (message, preserveEdits) => {
+    (message, preserveEdits, picks = []) => {
       keys.clear();
       jump = 0;
       if (!preserveEdits) {
         undo.length = 0;
         redo.length = 0;
-        phrases.length = 0;
-        recent.replaceChildren();
+        phrases.splice(0, phrases.length, ...picks);
+        showRecent();
       }
       clearDraft(message);
     },

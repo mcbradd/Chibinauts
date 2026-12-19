@@ -23,7 +23,7 @@ type Turn = "solo" | "build" | "pass" | "race" | "trial" | "practice" | "score";
 
 export function localTurns(
   scene: ReturnType<typeof river>,
-  clear: (message: string, preserveEdits?: boolean) => void,
+  clear: (message: string, preserveEdits?: boolean, picks?: string[]) => void,
   prepareRun: () => boolean,
   beforeResume: () => void,
   beforeRuleChange: () => void,
@@ -468,6 +468,49 @@ export function localTurns(
       notice.textContent = "Use your device’s Copy command on the selected text.";
     }
   };
+  // The score screen is shared. Only explicitly picked phrases carry into
+  // practice or the next build. Neither scored attempt inherits shortcuts.
+  const picks: string[] = [];
+  function showPicks() {
+    const choices = detail.querySelectorAll<HTMLButtonElement>("button[data-phrase]");
+    for (const choice of choices) {
+      const index = picks.indexOf(choice.dataset.phrase!);
+      choice.setAttribute("aria-pressed", String(index >= 0));
+      choice.disabled = index < 0 && picks.length === 3;
+      choice.title =
+        index < 0 ? "Save for practice or the next build" : "Remove shortcut " + (index + 1);
+    }
+    const status = document.querySelector("section p[role=status]")!;
+    const reason = rounds[round === 1 ? 0 : reviewing].reason + ". ";
+    if (picks.length)
+      status.textContent =
+        reason +
+        "Practice or next build · " +
+        picks.map((name, i) => `${i + 1} · ${name}`).join("   /   ") +
+        (picks.length === 3 ? " · Select again to free a slot." : "");
+    else if (choices.length)
+      status.textContent =
+        reason + "Pick up to three phrases from either player for practice or the next build.";
+    else
+      status.textContent =
+        reason +
+        (round === 1
+          ? "Swap roles and create the next challenge."
+          : "Choose a round to review it.");
+  }
+  function phraseButton(name: string) {
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.textContent = name;
+    choice.dataset.phrase = name;
+    choice.onclick = () => {
+      const index = picks.indexOf(name);
+      if (index >= 0) picks.splice(index, 1);
+      else if (picks.length < 3) picks.push(name);
+      showPicks();
+    };
+    return choice;
+  }
   function review(index: number) {
     const result = rounds[index];
     showEnding();
@@ -482,6 +525,7 @@ export function localTurns(
     for (const [i, choice] of Array.from(recap.children).entries())
       choice.setAttribute("aria-pressed", String(i === index));
     detail.replaceChildren(...result.attempts);
+    showPicks();
     manual.hidden = true;
     copy.textContent = `Copy round ${index + 1} link`;
     remix.textContent = `Remix round ${index + 1}`;
@@ -694,7 +738,11 @@ export function localTurns(
     mode.textContent = phase === "solo" ? "2 players" : "Solo";
     reset.disabled = !panel.hidden;
     button("again").hidden = true;
-    if (phase !== "race") clear(message, preserveEdits);
+    if (phase !== "race") {
+      const reusePicks = phase === "practice" || (phase === "build" && !preserveEdits);
+      clear(message, preserveEdits, reusePicks ? picks : []);
+      if (phase === "solo" || phase === "build") picks.length = 0;
+    }
   }
   function build(reuse = false) {
     if (reuse) restore();
@@ -788,6 +836,11 @@ export function localTurns(
     );
     showScores();
     showPaths(overlay);
+    if (picks.length) showPicks();
+    if (crossed && picks.length)
+      document
+        .querySelector("section p[role=status]")!
+        .prepend("Practice solved. Scores unchanged. ");
     practice.focus({ preventScroll: true });
   }
   function pass() {
@@ -961,8 +1014,12 @@ export function localTurns(
       row.append(
         label,
         summary ? " · " + summary : "",
-        phrases.length ? " · Tried " + phrases.join(", ") : " · No added creations",
+        phrases.length ? " · Tried " : " · No added creations",
       );
+      for (const [i, phrase] of phrases.entries()) {
+        if (i) row.append(", ");
+        row.append(phraseButton(phrase));
+      }
       attempts.push(row);
     }
     rounds.push({ award, reason, link, restore, attempts, paths, endings });
@@ -986,6 +1043,7 @@ export function localTurns(
       restore();
       checkpoint(true);
       detail.replaceChildren(...attempts);
+      showPicks();
       next.textContent = `Player ${runner + 1} · Build from scratch`;
       remix.textContent = `Player ${runner + 1} · Remix this challenge`;
     }
