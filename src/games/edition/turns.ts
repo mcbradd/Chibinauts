@@ -46,6 +46,11 @@ export function localTurns(
     if (target.reinforced) return `The ${target.word} is reinforced against tools.`;
     return `The ${tool.word} cannot cut the ${target.word}.`;
   }
+  function direction(angle: number) {
+    return ["right", "down-right", "down", "down-left", "left", "up-left", "up", "up-right"][
+      (Math.round((angle * 4) / Math.PI) + 8) % 8
+    ];
+  }
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
@@ -68,17 +73,15 @@ export function localTurns(
     if (prop.flammable && !prop.burning) effects.push("can catch fire");
     if (prop.airflow) {
       const angle = outlet(prop).angle + prop.body.rotation();
-      const direction = [
-        "right",
-        "down-right",
-        "down",
-        "down-left",
-        "left",
-        "up-left",
-        "up",
-        "up-right",
-      ][(Math.round((angle * 4) / Math.PI) + 8) % 8];
-      effects.push(`wind flows ${direction}`, "solid objects block wind");
+      effects.push(`wind flows ${direction(angle)}`, "solid objects block wind");
+    }
+    if (prop.hasBelt) {
+      if (!prop.conveyor) effects.push("belt stopped");
+      else if (!prop.friction) effects.push("belt has no grip");
+      else {
+        const angle = prop.body.rotation() + (prop.conveyor < 0 ? Math.PI : 0);
+        effects.push(`belt carries objects ${direction(angle)}`);
+      }
     }
     if (prop.magnetic) effects.push("pulls metal");
     if (prop.material) effects.push(prop.material);

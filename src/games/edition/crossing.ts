@@ -659,7 +659,7 @@ export async function play() {
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
     turns.preview(idea);
-    draw(scene, time, idea, planned ?? pos, idea ? selected : (turns.inspected ?? selected), route);
+    draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

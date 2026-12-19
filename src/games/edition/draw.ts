@@ -715,6 +715,7 @@ export function painter(c: CanvasRenderingContext2D) {
     pos?: Point,
     selected?: Prop,
     route?: { start?: Point; parcel?: boolean },
+    inspected?: Prop,
   ) => {
     landscape(time);
     for (const carrier of scene.props) {
@@ -740,7 +741,8 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     for (const prop of scene.props) {
       c.save();
-      if (prop.opacity < 1 && prop !== selected) {
+      const highlighted = prop === selected || prop === inspected;
+      if (prop.opacity < 1 && !highlighted) {
         const revealed = scene.props.some((light) => {
           if (!light.glow || light === prop) return false;
           const p = light.body.translation();
@@ -754,7 +756,7 @@ export function painter(c: CanvasRenderingContext2D) {
         prop.body.translation(),
         prop.body.rotation(),
         time,
-        prop === selected,
+        highlighted,
         prop.burning,
         scene.rainDistance,
       );
