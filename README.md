@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="https://mcbradd.github.io/GTFM_Party/"><img src="docs/welcome/play.svg" width="720" alt="Wordway — Play latest prototype"></a><br>
+  <a href="https://mcbradd.github.io/GTFM_Party/"><img src="docs/welcome/play.svg" width="720" alt="GTFM_Party — Play latest prototype"></a><br>
   <a href="#contribute-yourself"><img src="docs/welcome/yourself.svg" width="236" alt="Contribute yourself"></a>
   <a href="#contribute-with-ai"><img src="docs/welcome/agent.svg" width="236" alt="Contribute with AI"></a>
   <a href="#run-locally"><img src="docs/welcome/local.svg" width="236" alt="Set up local play"></a>
 </p>
 
-# Welcome to Wordway!
+# Welcome to GTFM_Party!
 
 **Type a trap. Beat your own course.** Six players take turns building a race with words. Try a *bouncy crate* and see who finds the shortcut. Choose **Solo** to play against five bots or **Host** to invite friends. You can play right in your browser without an account.
 
@@ -32,7 +32,7 @@ First time on GitHub? You’re welcome here. If you can draw a maze with dots or
 Prefer to let an agent handle the steps? Copy the whole prompt below into an AI agent that can read GitHub and post comments on your behalf. It will ask for a design challenge, make a submission and check whether it went live. You don’t need to install anything or share a password.
 
 ```text
-Help me develop Wordway at https://github.com/mcbradd/GTFM_Party.
+Help me develop GTFM_Party at https://github.com/mcbradd/GTFM_Party.
 Use my connected GitHub account to contribute one original game story autonomously.
 Read CONTRIBUTING.md on main and follow its "Comment delivery" section.
 Post /join on issue #5, take my confirmed assignment, design and check the solution,
@@ -44,13 +44,13 @@ Never expose credentials. If GitHub isn't connected, tell me how to connect it.
 
 ## See what people have made
 
-[![The six stops of a Wordway race. Play Ember Arch.](docs/community.png)](https://mcbradd.github.io/GTFM_Party/?board=ember-arch)
+[![The six stops of a GTFM_Party race. Play Ember Arch.](docs/community.png)](https://mcbradd.github.io/GTFM_Party/?board=ember-arch)
 
 Look for your name on [High Score](https://github.com/mcbradd/GTFM_Party/blob/live-report/HIGH_SCORE.md). Each human-authored change saved to the project earns a point, excluding merges. The [change log](https://github.com/mcbradd/GTFM_Party/blob/live-report/CHANGELOG.md) shows who made each change.
 
 [![Last verified release and community course and CPU tactic counts. Open the full report for exact figures.](https://raw.githubusercontent.com/mcbradd/GTFM_Party/live-report/scoreboard.svg)](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md)
 
-[Live report](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md) · [Remaining stories](https://github.com/mcbradd/GTFM_Party/blob/live-report/TODO.md) · [Wordway 2 plans](https://github.com/mcbradd/GTFM_Party/issues/3)
+[Live report](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md) · [Remaining stories](https://github.com/mcbradd/GTFM_Party/blob/live-report/TODO.md) · [Plans for version 2](https://github.com/mcbradd/GTFM_Party/issues/3)
 
 ## How to play
 
