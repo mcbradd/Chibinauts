@@ -43,3 +43,14 @@ A successful run may add a sync commit. Run the local helper again to pick it up
 - A concurrent change to either main can stop promotion. The next check starts from the new heads. A deployment failure after promotion leaves a mismatch. A scheduled check retries publication, or run the workflow manually.
 - To hold an incompatible upstream revision, set the repository Actions variable `PAUSE_SYNC` to `true`. The product can still publish. For a bad deployed sync, fast-forward a clean product checkout, run `git revert <bad-sync-commit>` to restore the previous code and pin, then push as above. For a product regression, revert the relevant product change. Confirm the new public revision, fix the regression and remove the pause before running sync again.
 - For a single build of the current product without pulling upstream, clear the sync checkbox on a manual run. This does not pause scheduled checks.
+
+## Compatibility and verification
+
+The product commit identifies an online room. A separate rules ID hashes the simulation source tree rooted in the journey, Rapier version, objects and adjectives. Changing unrelated artwork or deployment settings keeps Studio scenes compatible. An incompatible slot can still be exported as JSON. After a production build, run the browser checks with these commands.
+
+```powershell
+node .github/release/smoke.mjs
+node .github/release/studio.mjs
+```
+
+Set `LIVE_URL` to the public site including the trailing slash for public checks. The separate `node .github/release/online.mjs` command uses real PeerJS connections in seven isolated Chromium clients to compare one set of results. Set `ROUNDS` to `6` for a full rotation. Browser clients cannot establish human usability across separate physical devices.

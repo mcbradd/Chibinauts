@@ -73,6 +73,7 @@ jobs:
           npm run build
           npx --no-install playwright install chromium --only-shell
           node .github/release/smoke.mjs
+          node .github/release/studio.mjs
           jq -e --arg sha "$PRODUCT_SHA" '.sha == $sha' dist/build.json
           grep -F '/Chibinauts/assets/' dist/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

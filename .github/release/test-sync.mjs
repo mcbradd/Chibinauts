@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 const cwd = mkdtempSync(join(tmpdir(), "chibinauts-sync-"));
 const options = { cwd, encoding: "utf8", stdio: "pipe" };
 const git = (...args) => execFileSync("git", args, options).trim();
-const sync = sha => execFileSync(process.execPath, [resolve(".github/release/sync.mjs"), sha], options).trim();
+const sync = (sha) =>
+  execFileSync(process.execPath, [resolve(".github/release/sync.mjs"), sha], options).trim();
 function write(path, value) {
   mkdirSync(dirname(join(cwd, path)), { recursive: true });
   writeFileSync(join(cwd, path), value + "\n");
@@ -22,7 +23,13 @@ try {
   git("config", "user.name", "Release test");
   git("config", "user.email", "test@example.invalid");
   git("config", "core.autocrlf", "false");
-  const owned = ["index.html", "src/chibinauts/art/hero.svg", ".github/workflows/pages.yml", "tests/chibinauts/test.ts", "public/chibinauts/badge.svg"];
+  const owned = [
+    "index.html",
+    "src/chibinauts/art/hero.svg",
+    ".github/workflows/pages.yml",
+    "tests/chibinauts/test.ts",
+    "public/chibinauts/badge.svg",
+  ];
   const shared = "src/core/raceScores.ts";
   write(shared, "before");
   const base = commit("Base");
