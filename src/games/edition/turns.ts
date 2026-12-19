@@ -142,6 +142,14 @@ export function localTurns(
       const angle = outlet(prop).angle + prop.body.rotation();
       effects.push(`wind flows ${direction(angle)}`, "solid objects block wind");
     }
+    if (prop.outputs.spin)
+      effects.push(
+        !prop.spin
+          ? "rotation stopped"
+          : prop.spin > 0
+            ? "spins clockwise"
+            : "spins counterclockwise",
+      );
     if (prop.hasBelt) {
       if (!prop.conveyor) effects.push("belt stopped");
       else if (!prop.friction) effects.push("belt has no grip");
