@@ -1016,6 +1016,7 @@ export function describe(text: string, selected?: Existing) {
   const needsPower =
     generator || has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
+    rain: !has("dry") && (has("rainy") || !!base.rain),
     thrust:
       stopped || has("self-propelled")
         ? 0
@@ -1048,7 +1049,7 @@ export function describe(text: string, selected?: Existing) {
     : heavy || flying || w > 100 || h > 96 || w * h > 6500 || spin || flame
       ? ("push" as const)
       : ("carry" as const);
-  const device = Object.values(outputs).some(Boolean);
+  const device = Object.values(outputs).some(Boolean) || !!sensor || !!base.bouncy || has("bouncy");
   const switchable = base.electrical === "switch" && !has("insulated") && !stopped;
   const trigger = switchable
     ? ("switch" as const)
@@ -1074,7 +1075,13 @@ export function describe(text: string, selected?: Existing) {
     sensor,
     solar,
     windPowered,
-    sensing: !!sensor && connected && !stopped && (generator || !needsPower) && !powerSource,
+    sensing:
+      !!sensor &&
+      !switchedOff &&
+      connected &&
+      !stopped &&
+      (generator || !needsPower) &&
+      !powerSource,
     readingCount: 0,
     lightAngle: 0,
     electrical: base.electrical,
@@ -1169,7 +1176,6 @@ export function describe(text: string, selected?: Existing) {
     waterDrop: !!base.waterDrop,
     respondsToFire: !!base.respondsToFire || has("firefighting"),
 
-    rain: !has("dry") && (has("rainy") || !!base.rain),
     outlet,
     animal: base.animal,
     thirsty,
@@ -1248,7 +1254,7 @@ export function describe(text: string, selected?: Existing) {
                 : (base.gripFactor ?? 0.85),
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || swimming || has("wooden") || base.floating),
-    bouncy: has("bouncy") || base.bouncy,
+    bouncy: !switchedOff && (has("bouncy") || base.bouncy),
   };
 }
 

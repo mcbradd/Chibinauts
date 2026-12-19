@@ -348,7 +348,7 @@ export function river(
     return true;
   }
   function activate(item: Prop) {
-    if (!item.trigger || !reachable(item)) return false;
+    if (!item.trigger || item.locked || !reachable(item)) return false;
     const next = describe(item.switchedOff ? "activated" : "triggered", item);
     if (!edit(item, next)) return false;
     refreshCircuits();

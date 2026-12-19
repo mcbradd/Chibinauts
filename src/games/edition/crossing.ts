@@ -1080,8 +1080,12 @@ export async function play() {
     if (take.textContent !== takeLabel) take.textContent = takeLabel;
     take.disabled =
       !carried && !(close && target.handling === "carry" && !target.burning && !target.grip);
-    use.disabled = !close || !target?.trigger;
-    const useLabel = !target?.trigger || target.switchedOff ? "Activate" : "Turn off";
+    use.disabled = !close || !target?.trigger || !!target?.locked;
+    const useLabel = target?.locked
+      ? "Locked"
+      : !target?.trigger || target.switchedOff
+        ? "Activate"
+        : "Turn off";
     if (use.textContent !== useLabel) use.textContent = useLabel;
   }
   take.onclick = () => {
