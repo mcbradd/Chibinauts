@@ -1313,6 +1313,7 @@ export function describe(text: string, selected?: Existing) {
     ballStyle: base.ballStyle,
     tool: base.tool,
     instrument: base.instrument,
+    soundRange: broken ? 0 : outputs.noise,
     kitchen: base.kitchen,
     vessel: base.vessel,
     caffeinated: !has("sleeping") && !has("decaf") && (has("caffeinated") || !!base.caffeinated),
@@ -1470,6 +1471,8 @@ export function describe(text: string, selected?: Existing) {
 const windTraits = new Set(["left", "right", "up", "down", "fast", "slow"]);
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
+  "noisy",
+  "silent",
   "drinkable",
   "undrinkable",
   "caffeinated",
@@ -1559,6 +1562,7 @@ function riverCraft(base: Traits) {
 function raceNoun(base: Traits) {
   return (
     base.courseSurface ||
+    (!!base.instrument && !base.role && !base.needsPower && !base.vessel) ||
     base.noun === "rocket" ||
     !!base.canopy ||
     base.courseCargo ||
@@ -1795,7 +1799,13 @@ export function coursePiece(
       // Both switch states must fit the phrase budget before the race starts.
       const off = fixed.switchedOff ? fixed : describe("triggered", fixed);
       const active = describe("activated", off);
-      if (!active.bouncy && !active.launchSpeed && !active.airflow && !active.magnetic) {
+      if (
+        !active.noise &&
+        !active.bouncy &&
+        !active.launchSpeed &&
+        !active.airflow &&
+        !active.magnetic
+      ) {
         if (!active.conveyor) return;
         // A slick belt is usable terrain, but switching it would have no effect.
         if (!active.friction)

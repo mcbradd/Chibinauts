@@ -9,7 +9,7 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
-import { feedPhrase, describe, recoat, clearState, repaint, scrub } from "./words";
+import { coursePiece, feedPhrase, describe, recoat, clearState, repaint, scrub } from "./words";
 export { describe };
 export function keyFits(lock: Idea, key: Idea) {
   return (
@@ -1546,7 +1546,7 @@ export function river(
     return contacts();
   }
   const riverWater = new R.Cuboid(gap / 2, 150);
-  function wakeNearby() {
+  function wakeNearby(notices?: string[]) {
     // Newly awakened instruments start their own wave on the next step.
     if (!props.some((p) => p.sleeping)) return;
     const sources = props.filter((p) => p.noise > 0 || p.caffeinated);
@@ -1559,8 +1559,12 @@ export function river(
           source.caffeinated &&
           source.body.collider(0).contactCollider(sleeper.body.collider(0), 2);
         if (!sip && !audibleAt(source, p, at)) continue;
-        if (edit(sleeper, describe("awake", sleeper), undefined, undefined, "Wake"))
+        // Reapply the race rules so a waking mount keeps its shared ride physics.
+        const awake = racers.length ? coursePiece("awake", sleeper) : describe("awake", sleeper);
+        if (awake && edit(sleeper, awake, undefined, undefined, "Wake")) {
           onWake?.(source, sleeper);
+          notices?.push(source.word + " woke " + sleeper.word);
+        }
         break;
       }
     }
@@ -1832,7 +1836,13 @@ export function river(
     return props.filter(
       (p) =>
         p.trigger === "device" &&
-        (p.switchedOff || p.bouncy || p.launchSpeed || p.conveyor || p.airflow || p.magnetic),
+        (p.switchedOff ||
+          p.noise ||
+          p.bouncy ||
+          p.launchSpeed ||
+          p.conveyor ||
+          p.airflow ||
+          p.magnetic),
     );
   }
   // Resolve a shared switch once from the inputs for this tick, before anyone moves.
@@ -1942,6 +1952,7 @@ export function river(
     });
     const events = switchDevices(inputs);
     const notices = resolveGrabs(inputs);
+    wakeNearby(notices);
     racers.forEach((r, i) => {
       if (r.finished) return;
       const m = inputs[i];

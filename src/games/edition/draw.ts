@@ -2545,6 +2545,23 @@ export function painter(c: CanvasRenderingContext2D) {
       if (preview?.magnetic && pos) field(pos);
       c.restore();
     }
+    if (scene.staging) {
+      const quietRange = (item: Idea, at: Point) => {
+        if (!item.switchedOff || !item.soundRange) return;
+        c.beginPath();
+        c.arc(at.x, at.y, item.soundRange, 0, 2 * Math.PI);
+        c.stroke();
+      };
+      c.save();
+      c.setLineDash([5, 8]);
+      c.lineWidth = 2;
+      c.strokeStyle = "#654182";
+      for (const item of scene.props) {
+        if (!(item === selected && preview && pos)) quietRange(item, item.body.translation());
+      }
+      if (preview && pos) quietRange(preview, pos);
+      c.restore();
+    }
     for (const carrier of scene.props) {
       if (
         !carrier.grip &&

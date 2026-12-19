@@ -102,8 +102,36 @@ export function music(inherit: Inherit) {
     },
   );
   inherit(
+    "bell",
+    "desk bell|counter bell|shopkeeper bell|reception bell|hotel bell|front desk bell|call bell|table bell|brass bell|silver bell|golden bell|cat bell|wedding bell|bells|jingle bells|sleigh bells|bell tower|schoolhouse bell|temple chime|windchime|windchimes|ding dong|dingdong|boxing bell|ship's bell|ships bell",
+  );
+  inherit(
+    "gong",
+    "tamtam|hi-hat|hihat|hi hat cymbal|splash cymbal|china cymbal|finger cymbal|orchestral gong|hand gong|singing bowl|tibetan singing bowl",
+  );
+  inherit(
+    "drum",
+    "drumkit|drumset|bass drums|tom drum|tom-tom|kick drum|snare drums|steel pan|steelpan|hand drum|frame drum|talking drum|bongo drums|tabla drums|bodhran|cajón|tenor drum|drum machine|electronic drums|electronic drum kit|wooden drum|tabor|rototom",
+  );
+  inherit(
+    "guitar",
+    "electric bass guitar|acoustic bass|acoustic bass guitar|twelve string guitar|steel guitar|lap steel guitar|slide guitar|rhythm guitar|lead guitar|electric violin|bass fiddle|contrabass|string bass|stringed instrument|concert harp|jaw harp|autoharp|hurdy gurdy|santoor|shamisen|koto|erhu|oud|mandola|electric ukulele",
+  );
+  inherit(
+    "horn",
+    "brass horn|brass trumpet|hunting horn|shofar|sousaphone horn|tenor saxophone|baritone saxophone|soprano saxophone|flugel horn|bass trombone|slide trombone|bicycle horn|bike horn|fog horn|truck horn|taxi horn|honk|party blower",
+  );
+  inherit(
+    "flute",
+    "concert flute|bamboo flute|panflute|pan pipe|pan pipes|bass clarinet|fife|pied piper flute|police whistle|sports whistle|bird whistle|reed pipe|woodwind instrument|bagpipe|irish whistle|ocarina flute",
+  );
+  inherit(
     "speaker",
-    "alarm|alarm clock|clock|timer|buzzer|siren|fire alarm|smoke alarm|smoke detector|air raid siren|warning siren|police siren|security alarm|car alarm|emergency siren|warning bell|klaxon|school alarm|wake up call",
+    "portable speaker|bluetooth speaker|wireless speaker|smart speaker|music box speaker|pa system|public address system|loud speaker|speaker box|stereo system|car stereo|car radio|portable radio|clock radio|radio receiver|transceiver|tape deck|cassette deck|cassette recorder|mp3 player|recording device|karaoke mic|wireless microphone|phonograph player|music system|record deck|hi fi|hifi",
+  );
+  inherit(
+    "speaker",
+    "alarm|alarm clock|clock|timer|buzzer|siren|fire alarm|smoke alarm|smoke detector|air raid siren|warning siren|police siren|security alarm|car alarm|emergency siren|warning bell|klaxon|school alarm|wake up call|alarmclock|kitchen timer|egg timer|countdown timer|digital alarm clock|clockwork alarm|wind up alarm clock|wake up alarm|warning alarm|intruder alarm|burglar alarm|alarm system|siren horn|emergency alarm|tornado siren|ambulance siren|fire engine siren|police car siren|door buzzer|game show buzzer",
     { instrument: "alarm", noise: 307, w: 60, h: 58, color: "#ed4933" },
   );
 }

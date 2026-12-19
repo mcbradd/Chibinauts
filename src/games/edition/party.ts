@@ -1,4 +1,5 @@
 import { checkpoint, readMatch, type RoundRecord } from "./raceHistory";
+import { instruments } from "../../audio/instruments";
 import { cpuCourse } from "./cpuCourses";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { raceLink, openRace } from "./raceLink";
@@ -65,6 +66,12 @@ const pieces = [
     "apple",
     "pizza",
     "cookie",
+    "triggered bell",
+    "sleeping loyal dog",
+    "drum",
+    "loud piano",
+    "alarm clock",
+    "musical plank",
     "water bottle",
     "coffee",
     "decaf latte",
@@ -120,7 +127,7 @@ const pads = () =>
   Array.from(gamepads()).filter((p): p is Gamepad => !!p && p.mapping === "standard");
 
 function animalHint(idea: ReturnType<typeof describe>) {
-  if (idea.sleeping) return "Sleeping. Select the animal and type awake to wake it.";
+  if (idea.sleeping) return "Sleeping. Place a bell within earshot or add awake.";
   if (!idea.speed) return "Stopped. Select the animal and type fast to get it moving.";
   if (idea.thirsty) return "Follows the nearest drink. Try water or a light juice box.";
   if (idea.hungry) return "Follows " + (idea.meal || "food") + ". Each runner still gets a boost.";
@@ -150,7 +157,7 @@ function animalHint(idea: ReturnType<typeof describe>) {
 export async function play() {
   await R.init();
   document.body.innerHTML = `<main>
- <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
+ <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><button id="sound" aria-pressed="false">Sound off</button><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
  <section></section>
  <div class="field"><div class="stage"><div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div></div></div>
  <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
@@ -161,6 +168,10 @@ export async function play() {
  </main>`;
   document.body.hidden = false;
   const get = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const sound = instruments(get<HTMLButtonElement>("#sound"));
+  function playInstrument(item: Prop) {
+    if (item.noise) sound(item.instrument ?? "speaker", item.material);
+  }
   const canvas = get<HTMLCanvasElement>("canvas"),
     context = canvas.getContext("2d")!,
     draw = painter(context);
@@ -1120,6 +1131,12 @@ export async function play() {
       status.textContent = touchScreen
         ? "Tap Grab near this item. Closest wins a contested grab."
         : "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab.";
+    else if (idea.soundRange && idea.switchedOff)
+      status.textContent =
+        "Switch on to wake sleepers inside the dotted circle, even with sound muted.";
+    else if (idea.noise)
+      status.textContent =
+        "The dotted circle shows who wakes. Add triggered to let runners start the sound.";
     else if (idea.switchedOff)
       status.textContent = touchScreen
         ? "Starts off. Run close and tap Switch to turn it on for everyone."
@@ -1498,6 +1515,7 @@ export async function play() {
     );
     taps.clear();
     if (events.length) {
+      for (const { device } of events) playInstrument(device);
       const devices = scene.raceDevices();
       status.textContent =
         events
@@ -1539,6 +1557,7 @@ export async function play() {
         remaining = 20;
         title.textContent = "Reach the red flag!";
         scene.startRace();
+        for (const prop of scene.props) playInstrument(prop);
       }
     } else if (phase === "race") {
       lag += dt;
