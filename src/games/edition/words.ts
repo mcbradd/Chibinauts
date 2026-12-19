@@ -77,7 +77,9 @@ export type Traits = {
   fragile?: boolean;
   lure?: Lure;
   seeks?: Lure;
+  colorChanging?: boolean;
   animal?:
+    | "chameleon"
     | "elephant"
     | "serpent"
     | "spider"
@@ -290,6 +292,7 @@ refine(
 );
 refine("fishing line|fishing net", { aquatic: "rod", pinned: true, lift: 2.5, w: 108, h: 23 });
 refine("octopus", { aquatic: "squid", swimming: true });
+refine("octopus|cuttlefish|anole|flounder|halibut", { colorChanging: true });
 refine("diver|scuba diver|deep sea diver|free diver|freediver|deep diver", {
   swimming: true,
   diving: true,
@@ -476,6 +479,8 @@ for (const group of [
   "unpainted blank uncolored uncoloured colourless colorless undyed",
   "painted dyed tinted colored coloured",
   "painting dyeing coloring colouring inky",
+  "color-changing colour-changing color-shifting colour-shifting color-matching colour-matching chameleonic chameleon-like",
+  "colorfast colourfast color-fast colour-fast",
   "slippery slick",
   "oily greasy lubricated oiled",
   "gluey gummy tacky gooey adhesive",
@@ -657,6 +662,7 @@ function phraseSuggestions(draft: string, editing: boolean) {
 const categories = new Map<string, string>();
 for (const group of [
   "striped spotted checked rainbow plain",
+  "color-changing colorfast",
   "invisible translucent visible",
   "glowing unlit",
   "sparkly matte",
@@ -961,6 +967,15 @@ export function describe(text: string, selected?: Existing) {
     waterproof,
     paint,
     paintTool: base.paint,
+    colorChanging:
+      !paint &&
+      !base.cleaner &&
+      !base.applies &&
+      !has("cleaning") &&
+      !has("sleeping") &&
+      !has("colorfast") &&
+      (has("color-changing") || !!base.colorChanging),
+    sampleColor: layer ?? (has("rainbow") ? "rainbow" : color ? hue : undefined),
     pigment,
     unpainted,
     painted,

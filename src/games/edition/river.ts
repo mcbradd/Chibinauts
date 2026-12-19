@@ -771,9 +771,17 @@ export function river(
     const cleaners = props.filter((p) => p.cleaner);
     const spills = props.filter((p) => p.applies);
     const paints = props.filter((p) => p.paint);
-    if (!cleaners.length && !spills.length && !paints.length) return;
+    const copying = props.some((p) => p.colorChanging);
+    if (!cleaners.length && !spills.length && !paints.length && !copying) return;
+    // Snapshot non-copying samples before transfers. Two mimics cannot feed
+    // each other and a newly painted object becomes a sample next tick.
+    const samples = copying
+      ? props
+          .filter((p) => !p.colorChanging && !p.cleaner && !p.paint && p.sampleColor)
+          .map((p) => ({ prop: p, pigment: p.sampleColor }))
+      : [];
     const spent = new Set<Prop>();
-    let event: "painted" | "washed" | "coated" | undefined;
+    let event: "matched" | "painted" | "washed" | "coated" | undefined;
     for (const target of props) {
       if (target.paint || target.applies || target.cleaner || target.burning) continue;
       const collider = target.body.collider(0);
@@ -788,15 +796,20 @@ export function river(
       }
       const spill = !target.waterproof && spills.find(touches);
       const brush = !target.waterproof && paints.find(touches);
-      if (brush && brush.pigment && !(target.painted && target.pigment === brush.pigment)) {
-        const colored = repaint(target, brush.pigment);
+      const sample =
+        target.colorChanging && (!target.needsPower || target.energized) && !brush
+          ? samples.find((s) => touches(s.prop))
+          : undefined;
+      const pigment = brush ? brush.pigment : sample?.pigment;
+      if (pigment && !(target.painted && target.pigment === pigment)) {
+        const colored = repaint(target, pigment);
         if (
           colored &&
           colored.name !== target.name &&
           edit(target, colored, undefined, undefined, "Paint")
         ) {
-          if (brush.paint === "drop") spent.add(brush);
-          event = "painted";
+          if (brush && brush.paint === "drop") spent.add(brush);
+          event = sample ? "matched" : "painted";
         }
       }
       if (!spill) continue;

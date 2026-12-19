@@ -11,6 +11,8 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.colorChanging && !idea.paint)
+    return "Matches a colored object on contact. Try a purple ball. Colorfast stops copying.";
   if (idea.painted && !idea.paint) return "A sponge lifts paint and reveals the original finish.";
   if (idea.paint)
     return "Paints by touch. Try a blue brush or red paint. Waterproof objects resist it.";
@@ -1166,6 +1168,8 @@ export async function play() {
       if (event === "washed") say("Clean again! The original surface is back.");
       if (event === "boiled")
         say("Ready! A whistling kettle wakes sleepers. Coffee wakes them by touch.");
+      if (event === "matched")
+        say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");

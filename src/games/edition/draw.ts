@@ -1439,6 +1439,32 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.animal) {
       const kind = o.animal;
       c.scale((o.speed < 0 ? -w : w) / 100, h / 68);
+      if (kind === "chameleon") {
+        const step = Math.sin(time / 103) * 3;
+        for (const x of [-14, 12]) {
+          box(x - 4, 8, 8, 23, ink, 4);
+          box(x - 5 + (x < 0 ? -step : step), 25, 16, 7, ink, 3);
+        }
+        disk(-31, 9, 19, ink);
+        disk(-31, 9, 15, color);
+        c.beginPath();
+        c.arc(-31, 9, 9, 0, Math.PI * 1.8);
+        c.lineWidth = 4;
+        c.strokeStyle = ink;
+        c.stroke();
+        disk(-31, 9, 3, ink);
+        path(ink, -28, 13, -22, -12, -11, -22, 8, -26, 30, -14, 33, 14, 10, 20, -16, 18);
+        path(color, -24, 11, -18, -10, -8, -19, 8, -22, 26, -11, 28, 11, 10, 16, -16, 14);
+        for (const x of [-13, -2, 9]) path("#ffffff75", x, -11, x + 6, -14, x + 3, 9);
+        path(ink, 11, -14, 16, -34, 45, -14, 50, 6, 36, 15, 14, 12);
+        path(color, 15, -11, 19, -28, 41, -11, 46, 4, 35, 11, 18, 8);
+        disk(30, -12, 14, ink);
+        disk(30, -12, 11, cream);
+        disk(31 + Math.sin(time / 600) * 4, -12 + Math.cos(time / 850) * 3, 6, ink);
+        box(30, 5, 15, 3, ink, 2);
+        c.restore();
+        return;
+      }
       if (
         kind === "serpent" ||
         kind === "lizard" ||

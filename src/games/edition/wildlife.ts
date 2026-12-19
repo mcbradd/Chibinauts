@@ -87,8 +87,28 @@ export function wildlife(inherit: Inherit) {
   );
   inherit(
     "snake",
-    "lizard|gecko|iguana|chameleon|skink|anole|salamander|newt|monitor lizard|bearded dragon|komodo dragon|gila monster",
+    "lizard|gecko|iguana|skink|anole|salamander|newt|monitor lizard|bearded dragon|komodo dragon|gila monster",
     { animal: "lizard", w: 89, h: 35, mood: "curious", speed: 110, color: "#7dbd4e" },
+  );
+  inherit(
+    "lizard",
+    "chameleon|chamaeleon|chamaeleon lizard|chameleon lizard|veiled chameleon|panther chameleon|common chameleon|carpet chameleon|jewel chameleon|flap necked chameleon|senegal chameleon|jackson chameleon|jackson's chameleon|parson's chameleon|three horned chameleon|four horned chameleon|meller's chameleon|namaqua chameleon|indian chameleon|madagascar chameleon",
+    {
+      animal: "chameleon",
+      colorChanging: true,
+      speed: 51,
+      color: "#84c54b",
+    },
+  );
+  inherit(
+    "chameleon",
+    "pygmy chameleon|dwarf chameleon|leaf chameleon|baby chameleon|brookesia|cape dwarf chameleon|bearded pygmy chameleon|stub tailed chameleon|minute leaf chameleon|tiny leaf chameleon",
+    { w: 51, h: 29, speed: 40 },
+  );
+  inherit(
+    "anole",
+    "green anole|brown anole|carolina anole|american chameleon|knight anole|jamaican anole|giant anole|anolis|tree anole",
+    { colorChanging: true },
   );
   inherit("lizard", "axolotl|mexican walking fish|mudpuppy|water dragon", {
     floating: true,
