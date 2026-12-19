@@ -81,7 +81,13 @@ export function localTurns(
   }
   const materials = new Intl.ListFormat("en");
   function toolEffect(tool: Idea, target: Idea) {
-    if (canCut(tool, target)) return `The ${tool.word} can cut the ${target.word} on contact.`;
+    if (canCut(tool, target)) {
+      if (target === scene.protectedObject)
+        return `The ${tool.word} would destroy the protected ${target.word} on contact and force a retry.`;
+      if (target === scene.flagSwitch)
+        return `The ${tool.word} can cut the ${target.word} to unlock the flag.`;
+      return `The ${tool.word} can cut the ${target.word} on contact.`;
+    }
     if (target.reinforced) return `Reinforcement protects the ${target.word} from tools.`;
     return `The ${tool.word} cannot cut the ${target.word}.`;
   }
@@ -490,7 +496,16 @@ export function localTurns(
       gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
     );
     if (scene.singleCreation)
-      goals.push(["limit", atLimit() ? "1/1 creation · Edit or remove" : "0/1 creation in play"]);
+      goals.push([
+        "limit",
+        turn === "pass"
+          ? planned
+            ? "1/1 planned"
+            : "One at a time"
+          : atLimit()
+            ? "1/1 creation · Edit or remove"
+            : "0/1 creation in play",
+      ]);
     // Only replace the live text when an objective actually changes.
     if (
       objective.childElementCount === goals.length &&
