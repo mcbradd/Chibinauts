@@ -1,0 +1,29 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+
+test("renders the released scene and toggles audio", async ({ page, request }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const build = JSON.parse(readFileSync("dist/build.json", "utf8"));
+  const query = `?release=${encodeURIComponent(build.time)}`;
+  expect(await (await request.get(`build.json${query}`)).json()).toEqual(build);
+  await page.goto(`./${query}`);
+  await expect(page.locator("body")).toHaveAttribute("data-scene", "ready");
+  await expect(page.getByRole("heading")).toHaveText("GTFM Party");
+  await expect(page.locator("#version")).toHaveText(`v${build.version} / ${build.sha.slice(0, 7)}`);
+  await expect(page.locator("time")).toHaveAttribute("datetime", build.time);
+  await expect(page.locator("time")).toHaveText(
+    `BUILT ${build.time.slice(0, 19).replace("T", " ")} UTC`,
+  );
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("title.png") });
+  const sound = page.getByRole("button");
+  await expect(sound).toHaveAccessibleName("SOUND OFF");
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});

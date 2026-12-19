@@ -1,0 +1,39 @@
+{
+  "name": "gtfm-party",
+  "version": "0.1.0",
+  "description": "GTFM Party browser arcade",
+  "scripts": {
+    "test": "npm run check && npm run unit && npm run build && playwright test",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "biome check . && tsc --noEmit",
+    "unit": "node --test tests/unit/*.test.ts",
+    "format": "biome check --write .",
+    "live": "node scripts/live.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mcbradd/GTFM_Party.git"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/mcbradd/GTFM_Party/issues"
+  },
+  "homepage": "https://github.com/mcbradd/GTFM_Party#readme",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "5.3.1",
+    "@fontsource/press-start-2p": "5.3.1",
+    "@fontsource/space-mono": "5.3.1",
+    "phaser": "4.3.0"
+  },
+  "private": true
+}
