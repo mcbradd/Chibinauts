@@ -1,4 +1,5 @@
 import R from "@dimforge/rapier2d-deterministic-compat";
+import { raceLink, openRace } from "./raceLink";
 import { courseWordMenu } from "./courseWordMenu";
 import { controller, gamepads } from "./controller";
 import { courseNames, coursePiece } from "./words";
@@ -117,7 +118,7 @@ export async function play() {
  <aside id="roster"><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="go">Race!</button></nav>
+ <button id="route">Set route</button><button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -405,7 +406,27 @@ export async function play() {
     const label = remaining > 0 ? Math.ceil(remaining) + "s" : phase === "build" ? "35s" : "";
     if (clock.textContent !== label) clock.textContent = label;
   }
+  const copy = get<HTMLButtonElement>("#copyCourse");
+  const manual = get<HTMLInputElement>("#manualCourse");
+  let original = "";
+  copy.onclick = async () => {
+    const world = scene;
+    const url = phase === "result" ? original : raceLink(scene);
+    try {
+      await navigator.clipboard.writeText(url);
+      if (world !== scene || copy.hidden) return;
+      copy.textContent = "Copied!";
+      window.setTimeout(() => (copy.textContent = "Copy course"), 1500);
+    } catch {
+      if (world !== scene || copy.hidden) return;
+      manual.value = url;
+      manual.hidden = false;
+      manual.select();
+    }
+  };
+  manual.onblur = () => (manual.hidden = true);
   function build() {
+    copy.hidden = manual.hidden = true;
     scene.dispose();
     scene = river();
     scene.lineUp();
@@ -424,6 +445,32 @@ export async function play() {
     roster.hidden = maker !== 0;
     second.textContent = dual ? "Remove arrows" : "Add arrows";
     routeButton.hidden = parcel.hidden = input.hidden = undo.hidden = false;
+    copy.hidden = false;
+    if (!maker && location.hash.startsWith("#race=")) {
+      const from = scene.startPoint,
+        to = scene.flagAnchor;
+      if (openRace(scene, location.hash)) {
+        for (const p of scene.props) edits.push(() => scene.remove(p));
+        if (
+          scene.flagCarrier ||
+          from.x !== scene.startPoint.x ||
+          from.y !== scene.startPoint.y ||
+          to.x !== scene.flag.x ||
+          to.y !== scene.flag.y
+        )
+          edits.push(() => scene.setRoute(from, to));
+        if (scene.parcel) edits.push(() => scene.setParcel());
+        parcelMode(false);
+        status.textContent = scene.parcel
+          ? "Shared course. Touch the parcel before the flag. Join or edit before racing."
+          : "Shared course. Join now, edit the course or race to the flag.";
+        hud();
+        return;
+      }
+      scene.dispose();
+      scene = river();
+      scene.lineUp();
+    }
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     const bridge = scene.props[0];
     edits.push(() => scene.remove(bridge));
@@ -437,7 +484,9 @@ export async function play() {
       status.textContent = scene.parcel
         ? "Jump for the parcel above the crate, then race to the flag."
         : "CPU course ready. Reach the red flag in 20 seconds. Up jumps, Down drops through.";
-    } else
+    } else if (!maker && location.hash.startsWith("#race="))
+      status.textContent = "Could not open this course. Starting with the default bridge.";
+    else
       status.textContent =
         "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
     hud();
@@ -757,6 +806,8 @@ export async function play() {
     }
   }
   function start() {
+    original = raceLink(scene);
+    copy.hidden = manual.hidden = true;
     endRoute();
     deselect();
     closeEditor();
@@ -831,7 +882,7 @@ export async function play() {
     status.textContent =
       (maker === 5 ? "Top score · " + leaders.join(" & ") + " · " : "") +
       "+1 per rival beaten. Ties give no advantage. Maker gets +1 for finishing or −5 for missing.";
-    go.hidden = false;
+    copy.hidden = go.hidden = false;
     go.textContent = maker === 5 ? "Rematch" : "P" + (maker + 2) + " builds";
   }
   function tick() {

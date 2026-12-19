@@ -11,10 +11,10 @@ if (
     location.hash.startsWith("#challenge=") ||
     history.state?.partyMatch?.url === location.href;
   // Opening a copied challenge on the same path can be a fragment-only navigation.
-  if (!handoff)
-    window.addEventListener("hashchange", () => {
-      if (location.hash.startsWith("#challenge=")) location.reload();
-    });
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#race=") || (!handoff && location.hash.startsWith("#challenge=")))
+      location.reload();
+  });
   (handoff ? import("./games/edition/crossing.ts") : import("./games/edition/party.ts"))
     .then(({ play }) => play())
     .catch(() => {

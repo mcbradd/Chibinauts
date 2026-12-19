@@ -1,0 +1,72 @@
+import type { Point, Prop, river } from "./river";
+import { coursePiece } from "./words";
+
+type Scene = ReturnType<typeof river>;
+const prefix = "#race=1.";
+const pair = ({ x, y }: Point) => [x, y];
+
+export function raceLink(scene: Scene) {
+  const marker = (at: Point | undefined, carrier?: Prop) =>
+    carrier ? scene.props.indexOf(carrier) : at ? pair(at) : null;
+  const layout = [
+    pair(scene.startPoint),
+    marker(scene.flag, scene.flagCarrier),
+    marker(scene.parcel, scene.parcelCarrier),
+    scene.props.map((p) => [p.name, ...pair(p.body.translation())]),
+  ];
+  return location.origin + location.pathname + prefix + encodeURIComponent(JSON.stringify(layout));
+}
+
+function point(value: unknown): Point {
+  if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite))
+    throw new Error("Invalid course coordinates");
+  return { x: value[0], y: value[1] };
+}
+
+// Only call on a fresh world. Discard the whole world on any rejected row.
+export function openRace(scene: Scene, hash: string) {
+  if (!hash.startsWith(prefix) || hash.length > 8192) return false;
+  try {
+    const layout = JSON.parse(decodeURIComponent(hash.slice(prefix.length)));
+    if (!Array.isArray(layout) || layout.length !== 4) return false;
+    const [origin, goal, parcel, rows] = layout;
+    if (!Array.isArray(rows) || rows.length > 8) return false;
+    const start = point(origin);
+    if (scene.routeError(start)) return false;
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length !== 3) return false;
+      const [name, ...coords] = row;
+      const at = point(coords);
+      if (typeof name !== "string" || name.length > 256) return false;
+      const idea = coursePiece(name);
+      if (
+        !idea ||
+        idea.name !== name ||
+        at.x - idea.w / 2 < 280 ||
+        at.x + idea.w / 2 > 830 ||
+        at.y - idea.h / 2 < 0 ||
+        at.y + idea.h / 2 > 365
+      )
+        return false;
+      scene.drop(idea, at);
+    }
+    const carrier = Number.isInteger(goal) ? scene.props[goal] : undefined;
+    const flag = carrier ? scene.flagSpot(carrier) : point(goal);
+    // An attached flag can move behind another piece after a legal edit.
+    // Its distance from spawn is checked by fits on the carrier below.
+    if (scene.routeError(start) || (!carrier && scene.routeError(flag, start))) return false;
+    scene.setRoute(start, flag, carrier);
+    // Validate as edits so the starter plank can rest flush against both banks.
+    if (scene.props.some((p) => !scene.fits(p, p.body.translation(), p))) return false;
+    if (parcel !== null) {
+      const item = Number.isInteger(parcel) ? scene.props[parcel] : undefined;
+      const at = item ? scene.parcelSpot(item) : point(parcel);
+      if (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296) return false;
+      scene.setParcel(at, item);
+    }
+    scene.refreshRaceWind();
+    return true;
+  } catch {
+    return false;
+  }
+}
