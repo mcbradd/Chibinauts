@@ -1042,7 +1042,7 @@ export function river(
   }
   function follows(actor: Idea, target: Idea, live?: Prop) {
     if (actor.kitchen === "chef" && actor.cookRange && !actor.mood) return !!target.cooksTo;
-    if (actor.thirsty) return canDrink(actor, target, live);
+    if (actor.thirsty) return racers.length ? target.drinkable : canDrink(actor, target, live);
     if (actor.hungry) {
       // Race snacks stay available to every seat, even when used as bait.
       return (
@@ -1791,7 +1791,7 @@ export function river(
   }
   let requireSwitch = false;
   let snackGoal = 0;
-  const isSnack = (item: Prop) => item.fixed && item.pickupOnly && item.edible;
+  const isSnack = (item: Prop) => item.fixed && item.pickupOnly && (item.edible || item.drinkable);
   function snackCount(r?: Racer) {
     let count = 0;
     for (const item of props) if (isSnack(item) && (!r || r.snacks.has(item))) count++;
@@ -2039,7 +2039,7 @@ export function river(
       }
       if (r.sprint) r.sprint--;
       for (const item of props) {
-        const snack = item.edible && !r.snacks.has(item);
+        const snack = (item.edible || item.drinkable) && !r.snacks.has(item);
         // Each runner can reuse the station. Overlaps choose the slowest descent.
         const canopy =
           item.pickupOnly && item.fallSpeed && (!r.glide || item.fallSpeed < r.glide.limit);
@@ -2056,7 +2056,11 @@ export function river(
           r.glide = { limit: item.fallSpeed, airborne: r.glide?.airborne ?? false, open: false };
         if (snack) {
           r.snacks.add(item);
-          r.sprint = Math.round(0.75 / world.timestep);
+          // Overlapping pickups grant the longer duration in either placement order.
+          r.sprint = Math.max(
+            r.sprint,
+            Math.round((item.caffeinated ? 1.5 : 0.75) / world.timestep),
+          );
         }
       }
       if (goal && !r.collected) {

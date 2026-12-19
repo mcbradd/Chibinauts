@@ -257,6 +257,14 @@ export function kitchen(inherit: Inherit) {
       color: "#74bb66",
     },
   );
+  inherit(
+    "coffee",
+    "ristretto|lungo|cortado|doppio|espresso shot|shot of espresso|filter coffee|drip coffee|coffee with milk|iced americano|iced mocha|iced cappuccino|iced espresso|iced macchiato|iced coffee drink|vanilla latte|caramel latte|pumpkin spice latte|cafe latte|hot coffee|strong coffee|dark roast|black espresso|cold brew coffee|turkish coffee|instant espresso|coffee shake",
+  );
+  inherit(
+    "tea",
+    "breakfast tea|english breakfast tea|jasmine tea|masala chai|chai tea|matcha latte|green tea latte|darjeeling|oolong tea|thai tea|iced green tea|lemon tea|peach tea|iced lemon tea|peach iced tea|boba milk tea|taro milk tea|pearl milk tea|tea with milk|pot of tea|hot tea|sweet iced tea|chilled tea",
+  );
   inherit("coffee", "caffeine|coffee bean|coffee beans|coffee grounds|instant coffee", {
     drinkable: false,
   });
@@ -269,13 +277,32 @@ export function kitchen(inherit: Inherit) {
       color: "#cb8057",
     },
   );
+  inherit(
+    "hot chocolate",
+    "decaf coffee|decaffeinated coffee|decaf latte|decaf espresso|decaf tea|ginger tea|hibiscus tea|fruit tea|rooibos|rooibos tea|herbal infusion|lemon ginger tea|steamed milk|cup of cocoa|cup of hot chocolate|hot milk|vanilla milk|golden milk|spiced cider|hot apple cider",
+  );
   inherit("soup", "stew|gravy|chowder", { drinkable: false });
   inherit(
     "hot chocolate",
     "juice|fruit juice|orange juice|apple juice|grape juice|pineapple juice|cranberry juice|tomato juice|lemonade|pink lemonade|limeade|soda|soft drink|pop|soda pop|soda can|root beer|ginger ale|fizzy drink|punch|fruit punch|smoothie|fruit smoothie|protein shake|sports drink|drink|beverage|water bottle|bottled water|cup of water|glass of water|sparkling water|mineral water|coconut water|seltzer|soda water|club soda|tonic water|iced water|ice water|flavored water|flavoured water|mango juice|peach juice|carrot juice|pomegranate juice|pear juice|grapefruit juice|green juice|grape soda|orange soda|cream soda|cherry soda|berry smoothie|banana smoothie|strawberry smoothie|mango smoothie|green smoothie|lassi|mango lassi|horchata|agua fresca|lemon squash|cordial|nectar drink|mocktail|slushie|slushy drink",
     {
+      vessel: "glass",
       color: "#ffa841",
       lure: "produce",
     },
+  );
+  inherit(
+    "juice",
+    "juice box|juice pouch|juice carton|fruit drink|tropical juice|watermelon juice|cherry juice|lemon juice|lime juice|passion fruit juice|guava juice|papaya juice|kiwi juice|vegetable juice|beet juice|celery juice|pear nectar|orange drink|glass of juice|cup of juice|glass of orange juice|cup of lemonade|iced lemonade|strawberry lemonade|raspberry lemonade|sparkling lemonade|fruit cocktail|fruit cooler|fruit squash|orange squash",
+  );
+  inherit(
+    "juice",
+    "sparkling drink|fruit soda|lemon soda|lemon lime soda|orange pop|cherry pop|soda fountain drink|ginger beer|birch beer|root beer float|sparkling cider|grape pop|fizzy pop|cola float|lemon lime drink|cherry limeade",
+    { color: "#ef8271" },
+  );
+  inherit(
+    "juice",
+    "bottle of water|water flask|water canteen|sports bottle|sports water bottle|drinking bottle|water jug|bottle of juice|bottle of soda|bottle of lemonade|electrolyte drink|energy water|isotonic drink|fitness drink|fruit water|lemon water|cucumber water|filtered water|purified water|chilled water|cold water|still water|distilled water|fizzy water|sparkling mineral water|seltzer water",
+    { vessel: "bottle", w: 31, h: 52, color: "#53c8ec" },
   );
 }
