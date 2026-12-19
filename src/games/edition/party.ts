@@ -93,8 +93,8 @@ const pieces = [
   ]),
 ];
 const keys = [
-  ["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "KeyF"],
-  ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "ShiftRight"],
+  ["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "KeyF", "KeyQ", "KeyR"],
+  ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "ShiftRight", "Comma", "Period"],
 ];
 const pads = () =>
   Array.from(gamepads()).filter((p): p is Gamepad => !!p && p.mapping === "standard");
@@ -180,6 +180,8 @@ export async function play() {
       offline: false,
       use: false,
       take: false,
+      nextCargo: false,
+      nextDevice: false,
       up: false,
       down: false,
     };
@@ -407,7 +409,11 @@ export async function play() {
       const target = scene.racers[i].target;
       const key =
         control === "WASD" ? "E" : control === "Arrows" ? "Enter" : control === "CPU" ? "CPU" : "X";
-      const { cargo, nearby } = scene.racers[i];
+      const { cargo, nearby, cargoOptions, deviceOptions } = scene.racers[i];
+      const cycleHint = (count: number, letter: string, arrowKey: string, pad: string) =>
+        count > 1 && control !== "CPU"
+          ? " (" + (control === "WASD" ? letter : control === "Arrows" ? arrowKey : pad) + " next)"
+          : "";
       const grabKey =
         control === "WASD"
           ? "F"
@@ -420,7 +426,8 @@ export async function play() {
         phase === "race" && (cargo || nearby)
           ? grabKey +
             (cargo ? " Drop" : " Grab") +
-            (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "")
+            (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "") +
+            cycleHint(cargoOptions.length, "Q", ",", "LB")
           : "";
       const support = scene.racers[i].standing;
       const riding =
@@ -433,7 +440,8 @@ export async function play() {
           ? key +
             " " +
             (target.switchedOff ? "Start " : "Stop ") +
-            String.fromCharCode(65 + devices.indexOf(target))
+            String.fromCharCode(65 + devices.indexOf(target)) +
+            cycleHint(deviceOptions.length, "R", ".", "RB")
           : grab
             ? ""
             : riding
@@ -1012,7 +1020,7 @@ export async function play() {
     remaining = 2;
     ticks = lag = 0;
     seats.forEach((s) => {
-      s.take = s.use = s.up = s.down = false;
+      s.nextCargo = s.nextDevice = s.take = s.use = s.up = s.down = false;
     });
     const first =
       (scene.requireSwitch ? nearestDevice(scene.startPoint) : undefined) ??
@@ -1111,6 +1119,8 @@ export async function play() {
       seats.map((s) => {
         let direction = 0,
           take = false,
+          nextCargo = false,
+          nextDevice = false,
           use = false,
           up = false,
           down = false;
@@ -1142,13 +1152,17 @@ export async function play() {
             const button = (n: number) => pad.buttons[n]?.pressed;
             direction =
               Number(button(15) || pad.axes[0] > 0.4) - Number(button(14) || pad.axes[0] < -0.4);
+            nextCargo = !!button(4);
+            nextDevice = !!button(5);
             take = !!button(6);
             use = !!(button(2) || button(11));
             up = button(0) || button(12) || pad.axes[1] < -0.5;
             down = button(13) || pad.axes[1] > 0.5;
           }
         } else {
-          const [left, right, jump, drop, action, grab] = keys[s.i];
+          const [left, right, jump, drop, action, grab, cargoKey, deviceKey] = keys[s.i];
+          nextCargo = taps.has(cargoKey);
+          nextDevice = taps.has(deviceKey);
           take = taps.has(grab);
           use = taps.has(action);
           direction = Number(pressed.has(right)) - Number(pressed.has(left));
@@ -1156,6 +1170,8 @@ export async function play() {
           down = pressed.has(drop) || taps.has(drop);
         }
         const move = {
+          nextCargo: nextCargo && !s.nextCargo,
+          nextDevice: nextDevice && !s.nextDevice,
           take: take && !s.take,
           use: use && !s.use,
           direction,
@@ -1163,6 +1179,8 @@ export async function play() {
           down,
           dropPressed: down && !s.down,
         };
+        s.nextCargo = nextCargo;
+        s.nextDevice = nextDevice;
         s.take = take;
         s.use = use;
         s.up = up;

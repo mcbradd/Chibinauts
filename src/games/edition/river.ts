@@ -214,6 +214,10 @@ export function river(
       glide: undefined as { limit: number; airborne: boolean; open: boolean } | undefined,
       target: undefined as Prop | undefined,
       nearby: undefined as Prop | undefined,
+      cargoOptions: [] as Prop[],
+      deviceOptions: [] as Prop[],
+      chosenCargo: undefined as Prop | undefined,
+      chosenDevice: undefined as Prop | undefined,
       cargo: undefined as { item: Prop; joint: number } | undefined,
       facing: 1,
       stride: 0,
@@ -1814,6 +1818,28 @@ export function river(
     }
     return notices;
   }
+  function cycle(options: Prop[], current?: Prop) {
+    if (options.length < 2 || !current) return current;
+    return options[(options.indexOf(current) + 1) % options.length];
+  }
+  // Manual choices stick to the object. Otherwise use nearest, breaking ties
+  // by placement order, and keep that order for cycling while runners move.
+  function findTargets(r: Racer, candidates: Prop[], options: Prop[], chosen?: Prop) {
+    options.length = 0;
+    let nearest: Prop | undefined;
+    let distance = Infinity;
+    for (const item of candidates) {
+      if (!props.includes(item)) continue;
+      const d = reachDistance(item, r.shape, r.body);
+      if (!Number.isFinite(d)) continue;
+      options.push(item);
+      if (d < distance) {
+        distance = d;
+        nearest = item;
+      }
+    }
+    return chosen && options.includes(chosen) ? chosen : nearest;
+  }
   function race(
     inputs: readonly {
       direction: number;
@@ -1822,8 +1848,18 @@ export function river(
       dropPressed: boolean;
       use: boolean;
       take: boolean;
+      nextCargo: boolean;
+      nextDevice: boolean;
     }[],
   ) {
+    // Resolve selection before actions, using everyone’s last visible choices.
+    racers.forEach((r, i) => {
+      if (r.finished) return;
+      if (inputs[i].nextCargo && r.cargoOptions.length > 1)
+        r.nearby = r.chosenCargo = cycle(r.cargoOptions, r.nearby);
+      if (inputs[i].nextDevice && r.deviceOptions.length > 1)
+        r.target = r.chosenDevice = cycle(r.deviceOptions, r.target);
+    });
     const events = switchDevices(inputs);
     const notices = resolveGrabs(inputs);
     racers.forEach((r, i) => {
@@ -1954,28 +1990,10 @@ export function river(
         remove(item);
     }
     for (const r of racers) {
-      r.nearby = undefined;
-      if (!r.finished && !r.cargo) {
-        let distance = Infinity;
-        for (const item of free) {
-          if (!props.includes(item)) continue;
-          const d = reachDistance(item, r.shape, r.body);
-          if (d < distance) {
-            distance = d;
-            r.nearby = item;
-          }
-        }
-      }
-      r.target = undefined;
-      if (r.finished) continue;
-      let nearest = Infinity;
-      for (const item of devices) {
-        const distance = reachDistance(item, r.shape, r.body);
-        if (distance < nearest) {
-          nearest = distance;
-          r.target = item;
-        }
-      }
+      r.nearby = findTargets(r, r.finished || r.cargo ? [] : free, r.cargoOptions, r.chosenCargo);
+      r.target = findTargets(r, r.finished ? [] : devices, r.deviceOptions, r.chosenDevice);
+      if (r.nearby !== r.chosenCargo) r.chosenCargo = undefined;
+      if (r.target !== r.chosenDevice) r.chosenDevice = undefined;
     }
     return { events, notices };
   }
