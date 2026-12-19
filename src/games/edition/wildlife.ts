@@ -188,6 +188,16 @@ export function wildlife(inherit: Inherit) {
     h: 93,
     color: "#a77cd1",
   });
+  inherit("fabric", "mask|costume mask|masquerade mask|carnival mask|eye mask", {
+    art: "mask",
+    w: 70,
+    h: 40,
+    color: "#9256ca",
+  });
+  inherit("mask", "monster mask|horror mask|halloween mask|ghost mask|demon mask", {
+    scary: true,
+    color: "#ee6540",
+  });
   inherit("ghost", "scarecrow|straw man|effigy|decoy", {
     mood: undefined,
     speed: 0,

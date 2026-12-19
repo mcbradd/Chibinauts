@@ -110,6 +110,8 @@ export function localTurns(
       if (prop.lift) effects.push("lifts cargo");
       if (prop.flying) effects.push("flies");
       else if (prop.floating) effects.push("floats");
+      if (prop.wheels && !prop.flying)
+        effects.push(!prop.friction ? "wheels have no grip" : "wheels need ground with grip");
       if (prop.sleeping) effects.push("asleep");
       else if (!prop.speed && canTurn(prop)) effects.push("stopped");
       else if (prop.respondsToFire) effects.push("follows fire");
@@ -135,7 +137,7 @@ export function localTurns(
               cheese: "cheese",
             }[prop.seeks],
         );
-      else if (prop.speed && !canTurn(prop))
+      else if (prop.speed && !canTurn(prop) && (!prop.wheels || prop.flying || prop.friction))
         effects.push(prop.speed > 0 ? "moves right" : "moves left");
       if (prop.heavy) effects.push("heavy");
       if (prop.brave && canTurn(prop)) effects.push("resists scares");

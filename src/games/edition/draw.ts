@@ -408,6 +408,23 @@ export function painter(c: CanvasRenderingContext2D) {
       for (const side of [-1, 1])
         path(ink, side * 6, y, side * 12, y - 12, side * 13, y - 6, side * 23, y - 9, side * 14, y);
     }
+    if (o.art === "mask") {
+      c.scale(w / 70, h / 40);
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        path(ink, 0, -12, 19, -17, 35, -20, 32, 5, 22, 16, 10, 16, 0, 20);
+        path(color, 0, -8, 19, -13, 31, -15, 28, 4, 20, 12, 10, 12, 0, 16);
+        c.translate(15, 0);
+        c.rotate(o.scary ? -0.42 : 0.18);
+        box(-10, -6, 20, 12, ink, 6);
+        box(-7, -3, 14, 6, cream, 3);
+        c.restore();
+      }
+      path("#ffcf58", 0, -9, 4, -3, 0, 5, -4, -3);
+      c.restore();
+      return;
+    }
     if (o.art === "robot" || o.art === "ghost") {
       c.scale((o.speed < 0 ? -w : w) / 60, h / 80);
       if (o.art === "robot") {

@@ -61,6 +61,7 @@ export type Traits = {
     | "tractor"
     | "robot"
     | "ghost"
+    | "mask"
     | "firefighter"
     | "extinguisher"
     | "lamp"
