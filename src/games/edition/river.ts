@@ -35,7 +35,10 @@ export function river() {
   for (const x of [-10, 1010])
     world.createCollider(R.ColliderDesc.cuboid(10, 600).setTranslation(x, 0));
   const hero = world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
-  world.createCollider(R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5), hero);
+  const courier = world.createCollider(
+    R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5),
+    hero,
+  );
   let grace = 0,
     launchCooldown = 0,
     won = false;
@@ -117,6 +120,23 @@ export function river() {
     } else if (jump && grace) {
       vy = -455;
       grace = 0;
+    } else if (hit && direction && Math.abs(v.y) < 10) {
+      // Check just beyond the capsule's next stride before it can shove a low step away.
+      const ahead = { x: p.x + direction * 17, y: p.y };
+      const ledge = world.castRay(
+        new R.Ray(ahead, { x: 0, y: 1 }),
+        23,
+        true,
+        undefined,
+        undefined,
+        courier,
+      );
+      const rise = ledge && 24 - ledge.timeOfImpact;
+      if (rise && rise <= 17) {
+        const lifted = { x: p.x, y: p.y - rise };
+        if (!world.intersectionWithShape(lifted, 0, courier.shape, undefined, undefined, courier))
+          hero.setTranslation(lifted, true);
+      }
     }
     hero.setLinvel({ x: direction * 280, y: vy }, true);
     world.step();
