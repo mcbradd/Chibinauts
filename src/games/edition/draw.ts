@@ -678,6 +678,38 @@ export function painter(c: CanvasRenderingContext2D) {
       for (const side of [-1, 1])
         path(ink, side * 6, y, side * 12, y - 12, side * 13, y - 6, side * 23, y - 9, side * 14, y);
     }
+    if (o.hatchesTo) {
+      c.scale(w / 40, h / 40);
+      disk(0, 0, 20, ink);
+      disk(0, 0, 17, color);
+      disk(-6, -7, 4, cream);
+      disk(8, 1, 3, "#935848");
+      disk(-6, 9, 3, "#935848");
+      disk(-10, 2, 2, "#935848");
+      c.restore();
+      return;
+    }
+    if (o.nursery) {
+      if (o.nursery === "nest") {
+        c.scale(w / 90, h / 36);
+        path(ink, -45, -14, 45, -14, 31, 16, -31, 16);
+        path(color, -40, -11, 40, -11, 29, 13, -29, 13);
+        for (let i = -3; i <= 3; i++)
+          path("#85492b", i * 10 - 5, -17, i * 10 + 2, -16, i * 9 + 6, 12);
+        box(-40, -7, 80, 5, "#ffcb70", 2);
+        box(-34, 4, 68, 4, "#ffcb70", 2);
+      } else {
+        c.scale(w / 60, h / 50);
+        box(-30, -25, 60, 50, ink, 7);
+        box(-27, -22, 54, 44, color, 5);
+        box(-22, -17, 44, 30, ink, 4);
+        for (const x of [-14, -7, 0, 7, 14])
+          box(x - 2, -13, 4, 22, o.broodRange ? "#ffd559" : "#a6a4b1", 2);
+        disk(18, 17, 3, cream);
+      }
+      c.restore();
+      return;
+    }
     if (o.repairTool) {
       if (o.repairTool === "kit") {
         c.scale(w / 76, h / 45);
@@ -2157,6 +2189,14 @@ export function painter(c: CanvasRenderingContext2D) {
         prop.burning,
         scene.rainDistance,
       );
+      if (prop.hatchesTo && prop.heat > 0) {
+        const { x, y } = prop.body.translation();
+        c.beginPath();
+        c.strokeStyle = prop.heat >= 0.75 ? "#f45b3d" : "#ffa428";
+        c.lineWidth = 4;
+        c.arc(x, y, prop.w / 2 + 4, -Math.PI / 2, Math.PI * ((prop.heat / 0.75) * 2 - 0.5));
+        c.stroke();
+      }
       if (prop.switchedOff) {
         const at = prop.body.translation();
         const x = at.x + prop.w / 2 - 4,

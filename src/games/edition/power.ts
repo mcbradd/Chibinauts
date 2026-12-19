@@ -144,6 +144,7 @@ export function distributePower(
 }
 
 export const offline = {
+  broodRange: 0,
   rain: false,
   thrust: 0,
   jumpSpeed: 0,

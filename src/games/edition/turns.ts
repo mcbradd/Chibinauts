@@ -115,6 +115,8 @@ export function localTurns(
         return "touch with " + lockHint(prop);
       case "Wake":
         return "wake with sound or caffeine";
+      case "Hatch":
+        return "place a nest or a warm object nearby";
       case "Grow":
         return "grow";
       case "Cook":
@@ -182,6 +184,8 @@ export function localTurns(
     const tilt = Math.round((prop.body.rotation() * 180) / Math.PI);
     if (tilt && !prop.round)
       effects.push(`${Math.abs(tilt)}° ${tilt < 0 ? "counterclockwise" : "clockwise"}`);
+    if (prop.hatchesTo) effects.push("hatches into " + prop.hatchesTo);
+    if (prop.broodRange) effects.push("warms nearby eggs");
     if (prop.cooksTo && !prop.burning) effects.push(`cooks into ${prop.cooksTo}`);
     if (prop.cookRange) effects.push("cooks nearby ingredients");
     if (prop.wet) effects.push("resists fire until dry");
@@ -271,7 +275,7 @@ export function localTurns(
       else if (prop.needsPower && !prop.energized && prop.speed) effects.push("motor off");
       else if (!prop.speed && canTurn(prop)) effects.push("stopped");
       else if (prop.respondsToFire) effects.push("follows fire");
-      else if (prop.mood)
+      else if (prop.mood && !prop.fixed)
         effects.push(
           {
             loyal: "follows you",
@@ -341,6 +345,12 @@ export function localTurns(
       }
       if (planned) {
         const at = prop.body.translation();
+        if (flagTask(prop) === "Hatch" && opening.broodRange)
+          interactions.push(
+            Math.hypot(planned.x - at.x, planned.y - at.y) <= opening.broodRange
+              ? "Your " + opening.word + " can warm the " + prop.word + " here."
+              : "Move your " + opening.word + " closer to the " + prop.word + ".",
+          );
         if (opening.noise && prop.sleeping)
           interactions.push(
             audibleAt(opening, planned, at)
@@ -1051,6 +1061,9 @@ export function localTurns(
           break;
         case "Wake":
           parts.push(target + " woke up");
+          break;
+        case "Hatch":
+          parts.push(target + " hatched into " + names);
           break;
         case "Grow":
           parts.push(target + " grew into " + names);

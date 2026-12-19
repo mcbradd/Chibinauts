@@ -29,6 +29,9 @@ function placementHint(idea: Idea) {
   if (idea.passage) return "Open passage. The courier and cargo can pass through.";
   if (idea.doorway) return "Touch with " + lockHint(idea) + " to clear the way.";
   if (idea.locked) return "Touch with " + lockHint(idea) + " to unlock.";
+  if (flagTask(idea) === "Hatch")
+    return "Hatches into " + idea.hatchesTo + " near a nest, hen or warm object. Leave space.";
+  if (idea.broodRange) return "Warms eggs and cocoons nearby. Try a duck egg or dragon egg.";
   if (idea.unlocks)
     return idea.keyType === "master"
       ? "Opens any lock by touch."
@@ -1525,6 +1528,8 @@ export async function play() {
       if (event === "matched")
         say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
+      if (event === "hatched") say("Hatched! The new creature keeps the original adjectives.");
+      if (event === "crowded") say("Ready to hatch! Clear space around the shell.");
       if (event === "repaired") say("Repaired! The original settings are back.");
       if (event === "unlocked") say("Unlocked! The key can be used again.");
       if (event === "drank") say("Thirst quenched! Add thirsty to offer another drink.");

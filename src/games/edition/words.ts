@@ -55,6 +55,9 @@ export type Traits = {
   vessel?: "kettle" | "mug";
   caffeinated?: boolean;
   kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
+  hatchesTo?: string;
+  broodRange?: number;
+  nursery?: "nest" | "heater";
   cooksTo?: string;
   cookRange?: number;
   instrument?: Instrument;
@@ -283,6 +286,7 @@ refine("piano", {
 });
 refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine("egg", { hatchesTo: "chick", color: "#ffefbb" });
 refine("workbench", { repairs: true });
 refine("door|gate|garden gate|wooden gate|locker door|shutter", { doorway: true });
 refine("cash box|strongbox|strong box", { hasLock: true });
@@ -516,6 +520,7 @@ for (const group of [
   "waterproof stainproof water-resistant water-repellent",
   "absorbent porous",
   "cleaning scrubbing cleansing soapy erasing washing polishing",
+  "warm warming heated incubating brooding toasty cosy cozy",
   "icy cold freezing frosty",
   "burning flaming fiery hot blazing fire",
   "fireproof nonflammable",
@@ -721,7 +726,7 @@ for (const group of [
   "invisible translucent visible",
   "glowing unlit",
   "sparkly matte",
-  "burning icy",
+  "burning icy warm",
   "flammable fireproof",
   "loyal shy angry curious playful independent",
   "hungry fed",
@@ -843,6 +848,8 @@ export function describe(text: string, selected?: Existing) {
       applied[applied.length - 1] = alternative[0];
   }
   const resolved = [...applied, word].join(" ");
+  if (base.hatchesTo && [...applied, base.hatchesTo].join(" ").length > 64)
+    throw Error("Remove a word to leave room for the hatchling.");
   if (base.cooksTo && [...applied, base.cooksTo].join(" ").length > 64)
     throw Error("Remove a word to leave room for the cooked food.");
   if (base.grows && [...applied, "rooted", base.grows].join(" ").length > 64)
@@ -885,7 +892,7 @@ export function describe(text: string, selected?: Existing) {
     has("flying") ||
     (!has("wingless") && !has("parachuting") && !swimming && !heavy && (winged || base.flying));
   const descent = !flying && !has("sleeping") && (base.canopy || has("parachuting"));
-  const cold = has("icy") || (base.cold && !has("burning"));
+  const cold = has("icy") || (base.cold && !has("burning") && !has("warm"));
   const wet = has("wet");
   const flame = !wet && !cold && !has("fireproof") && (has("burning") || base.flame);
   const locked = has("locked");
@@ -1044,6 +1051,8 @@ export function describe(text: string, selected?: Existing) {
     magnetic: has("magnetic") || base.magnetic,
     airflow,
     conveyor,
+    broodRange:
+      cold || has("sleeping") || locked ? 0 : (base.broodRange ?? (has("warm") ? 135 : 0)) * size,
     cookRange: cold || has("sleeping") ? 0 : (base.cookRange ?? 0) * size,
     noise: has("silent") || has("sleeping") ? 0 : Math.min(480, range * size * resonance),
     spray:
@@ -1137,6 +1146,8 @@ export function describe(text: string, selected?: Existing) {
     fallSpeed: descent
       ? (base.canopy === "umbrella" ? 104 : 62) * (heavy ? 2.25 : has("light") ? 0.7 : 1)
       : 0,
+    hatchesTo: base.hatchesTo,
+    nursery: base.nursery,
     cooksTo: cold || has("fireproof") ? undefined : base.cooksTo,
 
     wheels,
@@ -1316,6 +1327,7 @@ function changeFinish(target: ReturnType<typeof describe>, modifiers: string[]) 
   const recipe = lookup(target.word)?.cooksTo;
   if (
     phrase.length > 64 ||
+    (target.hatchesTo && [...modifiers, target.hatchesTo].join(" ").length > 64) ||
     (target.grows && [...modifiers, "rooted", target.grows].join(" ").length > 64) ||
     (recipe && [...modifiers, recipe].join(" ").length > 64)
   )

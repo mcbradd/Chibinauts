@@ -33,6 +33,7 @@ export function flagTask(idea: Idea) {
   if (idea.locked) return "Unlock";
   if (idea.sensing) return "Activate";
   if (idea.sleeping) return "Wake";
+  if (idea.hatchesTo) return "Hatch";
   if (idea.grows) return "Grow";
   if (idea.cooksTo) return "Cook";
   if (idea.thirsty) return "Hydrate";
@@ -721,9 +722,10 @@ export function river(
     // Resolve cooling before taking the list of heat sources. Fire spreads one contact at a time.
     const fires = props.filter((p) => p.burning);
     const cooks = props.filter((p) => p.cookRange);
+    const brooders = props.filter((p) => p.broodRange);
     const powered = (p: Prop) =>
       p.vessel === "kettle" && p.needsPower && p.energized && !p.sleeping;
-    if (!fires.length && !cooks.length && !props.some(powered)) {
+    if (!brooders.length && !fires.length && !cooks.length && !props.some(powered)) {
       for (const prop of props) prop.heat = 0;
       return;
     }
@@ -748,7 +750,34 @@ export function river(
     let dried = false;
     let cooked = false;
     let boiled = false;
+    let hatch: "hatched" | "crowded" | undefined;
     for (const prop of props) {
+      if (prop.hatchesTo && !prop.burning) {
+        const at = prop.body.translation();
+        const warm =
+          !prop.broken &&
+          !prop.locked &&
+          !prop.sleeping &&
+          brooders.some((source) => {
+            const from = source.body.translation();
+            return Math.hypot(at.x - from.x, at.y - from.y) <= source.broodRange;
+          });
+        const ready = prop.heat >= 0.75;
+        prop.heat = Math.max(0, Math.min(0.75, prop.heat + world.timestep * (warm ? 1 : -2)));
+        if (prop.heat < 0.75) continue;
+        const young = describe([...prop.modifiers, prop.hatchesTo].join(" "));
+        // Hatch upright, preserving ground clearance even if the egg rolled.
+        const bottom = prop.round
+          ? prop.h / 2
+          : (Math.abs(Math.cos(prop.body.rotation())) * prop.h +
+              Math.abs(Math.sin(prop.body.rotation())) * prop.w) /
+            2;
+        const rise = Math.max(0, young.h / 2 - bottom);
+        if (edit(prop, young, { x: at.x, y: at.y - rise }, 0, "Hatch", young.name))
+          hatch = "hatched";
+        else if (!ready && !hatch) hatch = "crowded";
+        continue;
+      }
       if (prop.burning || (!prop.wet && !prop.flammable && !prop.cooksTo)) continue;
       const touching = active.some((f) =>
         f.body.collider(0).contactCollider(prop.body.collider(0), 1),
@@ -792,6 +821,7 @@ export function river(
       return "burned";
     }
     if (melting.size) return "quenched";
+    if (hatch) return hatch;
     if (dried) return "dried";
     if (boiled) return "boiled";
     if (cooked) return "cooked";
