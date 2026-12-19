@@ -44,6 +44,9 @@ function placementHint(idea: Idea) {
     return "Edit with insulated to break the circuit, conductive to reconnect.";
   if (idea.conductive && idea.electrical === "cable")
     return "Runs power between a battery and a wired creation. Leave only a small gap.";
+  if (idea.caffeinated) return "Wakes sleeping creations on contact. Edit with decaf to stop it.";
+  if (idea.vessel === "kettle" && idea.cooksTo)
+    return "Set it near a stove to make it whistle and wake sleeping creations.";
   if (idea.cooksTo) return `Makes ${idea.cooksTo} near a stove, chef or open flame.`;
   if (idea.cookRange) return "Cooks nearby ingredients. Try bread, pizza dough or a corn kernel.";
   if (idea.noise)
@@ -109,6 +112,7 @@ export async function play() {
       playNote(source);
       if (!selected && !input.value && !writing) say(`The ${source.word} woke the ${target.word}.`);
     },
+    playNote,
   );
   document.body.innerHTML = `
     <main>
@@ -941,6 +945,8 @@ export async function play() {
       if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
       if (event === "coated") say("Surface changed! Touch it with a sponge to clean it.");
       if (event === "washed") say("Clean again! The original grip is back.");
+      if (event === "boiled")
+        say("Ready! A whistling kettle wakes sleepers. Coffee wakes them by touch.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");
       if (event === "watered") say("Water put out the fire.");

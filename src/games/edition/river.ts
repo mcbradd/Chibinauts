@@ -107,6 +107,7 @@ function configure(body: R.RigidBody, idea: Idea) {
 export function river(
   onLift?: (carrier: Prop, cargo: Prop) => void,
   onWake?: (source: Prop, target: Prop) => void,
+  onWhistle?: (source: Idea) => void,
 ) {
   let world = new R.World({ x: 0, y: 1300 });
   world.lengthUnit = 40;
@@ -433,7 +434,9 @@ export function river(
     // Resolve cooling before taking the list of heat sources. Fire spreads one contact at a time.
     const fires = props.filter((p) => p.burning);
     const cooks = props.filter((p) => p.cookRange);
-    if (!fires.length && !cooks.length) {
+    const powered = (p: Prop) =>
+      p.vessel === "kettle" && p.needsPower && p.energized && !p.sleeping;
+    if (!fires.length && !cooks.length && !props.some(powered)) {
       for (const prop of props) prop.heat = 0;
       return;
     }
@@ -456,6 +459,7 @@ export function river(
       if (!fire.flame) fire.fuel -= world.timestep;
     }
     let cooked = false;
+    let boiled = false;
     for (const prop of props) {
       if (prop.burning || (!prop.flammable && !prop.cooksTo)) continue;
       const touching = active.some((f) =>
@@ -464,6 +468,7 @@ export function river(
       if (prop.cooksTo) {
         const at = prop.body.translation();
         const heated =
+          powered(prop) ||
           touching ||
           cooks.some((cook) => {
             const p = cook.body.translation();
@@ -472,8 +477,15 @@ export function river(
         prop.heat = Math.max(0, prop.heat + world.timestep * (heated ? 1 : -2));
         if (prop.heat >= 0.6) {
           const meal = describe([...prop.modifiers, prop.cooksTo].join(" "));
-          if (edit(prop, meal)) cooked = true;
-          else prop.heat = 0;
+          const hadPower = prop.energized;
+          if (edit(prop, meal)) {
+            if (meal.vessel) {
+              boiled = true;
+              if (meal.outputs.noise && (!meal.needsPower || hadPower)) {
+                onWhistle?.({ ...meal, noise: meal.outputs.noise });
+              }
+            } else cooked = true;
+          } else prop.heat = 0;
         }
         continue;
       }
@@ -487,6 +499,7 @@ export function river(
       return "burned";
     }
     if (melting.size) return "quenched";
+    if (boiled) return "boiled";
     if (cooked) return "cooked";
   }
   function follows(actor: Idea, target: Idea, live?: Prop) {
@@ -766,13 +779,16 @@ export function river(
   function wakeNearby() {
     // Newly awakened instruments start their own wave on the next step.
     if (!props.some((p) => p.sleeping)) return;
-    const sources = props.filter((p) => p.noise > 0);
+    const sources = props.filter((p) => p.noise > 0 || p.caffeinated);
     for (const sleeper of props) {
       if (!sleeper.sleeping) continue;
       const at = sleeper.body.translation();
       for (const source of sources) {
         const p = source.body.translation();
-        if (!audibleAt(source, p, at)) continue;
+        const sip =
+          source.caffeinated &&
+          source.body.collider(0).contactCollider(sleeper.body.collider(0), 2);
+        if (!sip && !audibleAt(source, p, at)) continue;
         if (edit(sleeper, describe("awake", sleeper))) onWake?.(source, sleeper);
         break;
       }

@@ -908,6 +908,35 @@ export function painter(c: CanvasRenderingContext2D) {
         return;
       }
     }
+    if (o.vessel) {
+      c.scale(w / 68, h / 53);
+      const pot = o.vessel === "kettle";
+      if (pot) {
+        box(-20, -26, 39, 26, ink, 11);
+        box(-16, -22, 31, 19, cream, 9);
+        path(ink, -16, 20, -34, -10, -34, -15, -24, -15, -13, -2);
+        path(color, -16, 14, -30, -11, -26, -11, -10, 3);
+        box(-23, -12, 54, 38, ink, 15);
+        box(-20, -9, 48, 32, color, 12);
+        box(-16, -15, 36, 5, ink, 2);
+        disk(2, -17, 4, ink);
+        if (o.noise || o.caffeinated)
+          for (let i = 0; i < 3; i++) {
+            const phase = (time / 800 + i / 3) % 1;
+            disk(-29 + Math.sin(phase * 6) * 4, -18 - phase * 20, 2 + 3 * phase, "#ffffffe0");
+          }
+      } else {
+        box(7, -14, 27, 31, ink, 12);
+        box(14, -9, 15, 21, cream, 8);
+        box(-33, -24, 51, 49, ink, 10);
+        box(-29, -20, 43, 41, color, 8);
+        box(-26, -18, 37, 8, "#593621", 4);
+        box(-25, -7, 4, 20, cream, 2);
+      }
+      if (o.caffeinated) path("#ffeb76", 2, -4, -9, 7, -3, 7, -6, 17, 7, 3, 0, 3);
+      c.restore();
+      return;
+    }
     if (o.kitchen) {
       if (o.cookRange) {
         c.strokeStyle = "#fc8035aa";

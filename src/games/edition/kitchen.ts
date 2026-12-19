@@ -180,4 +180,84 @@ export function kitchen(inherit: Inherit) {
     "pasta|spaghetti|macaroni|noodles|ramen|ravioli|dumpling|gnocchi|chips|crisps|fries|french fries|potato chips|baked potato|roast potato|mashed potatoes|hash browns|tater tots",
     { kitchen: "puffs", color: "#ffd470" },
   );
+
+  inherit(
+    "block",
+    "kettle|tea kettle|teakettle|tea pot|teapot|coffee pot|coffeepot|percolator|camping kettle|water kettle|stovetop kettle|boiler|steam boiler|samovar|cauldron|stockpot|stock pot|saucepan|cooking pot|soup pot",
+    {
+      vessel: "kettle",
+      w: 68,
+      h: 53,
+      metal: true,
+      cooksTo: "whistling kettle",
+      color: "#e76349",
+    },
+  );
+  inherit(
+    "kettle",
+    "electric kettle|hot water dispenser|electric teapot|electric boiler|water heater",
+    {
+      needsPower: true,
+      cooksTo: "wired whistling kettle",
+      color: "#61bfd5",
+    },
+  );
+  inherit(
+    "kettle",
+    "whistling kettle|boiling kettle|steaming kettle|steam whistle|steam horn|whistling teapot",
+    {
+      cooksTo: undefined,
+      instrument: "flute",
+      noise: 203,
+    },
+  );
+  inherit(
+    "kettle",
+    "coffee maker|coffee machine|espresso machine|coffee brewer|espresso maker|cappuccino machine|french press|coffee press",
+    {
+      needsPower: true,
+      cooksTo: "fresh coffee",
+      color: "#785450",
+    },
+  );
+  inherit("kettle", "fresh coffee|pot of coffee|brewed coffee", {
+    cooksTo: undefined,
+    caffeinated: true,
+    color: "#a46340",
+  });
+  inherit(
+    "mug",
+    "coffee|cup of coffee|coffee mug|coffee cup|travel mug|cup of joe|espresso|espresso cup|double espresso|cappuccino|latte|caffe latte|iced latte|coffee drink|americano|flat white|mocha|macchiato|iced coffee|cold brew|black coffee|cafe au lait|caffeine|coffee bean|coffee beans|coffee grounds|instant coffee|energy drink|energy shot",
+    {
+      vessel: "mug",
+      art: undefined,
+      caffeinated: true,
+      w: 43,
+      h: 35,
+      color: "#955e44",
+    },
+  );
+  inherit(
+    "coffee",
+    "tea|cup of tea|tea bag|teabag|tea leaves|tea leaf|black tea|green tea|white tea|earl grey|oolong|chai|chai latte|matcha|bubble tea|boba|boba tea|iced tea|sweet tea|milk tea|cola|diet cola",
+    {
+      color: "#74bb66",
+    },
+  );
+  inherit(
+    "coffee",
+    "hot chocolate|cocoa|hot cocoa|chocolate milk|strawberry milk|warm milk|milk drink|eggnog|herbal tea|mint tea|peppermint tea|chamomile tea|decaf|cider|apple cider|broth|soup|tomato soup|chicken soup|stew|gravy|chowder",
+    {
+      caffeinated: false,
+      color: "#cb8057",
+    },
+  );
+  inherit(
+    "hot chocolate",
+    "juice|fruit juice|orange juice|apple juice|grape juice|pineapple juice|cranberry juice|tomato juice|lemonade|pink lemonade|limeade|soda|soft drink|pop|soda pop|soda can|root beer|ginger ale|fizzy drink|punch|fruit punch|smoothie|fruit smoothie|protein shake|sports drink|drink|beverage|water bottle|bottled water|cup of water|glass of water|sparkling water|mineral water",
+    {
+      color: "#ffa841",
+      lure: "produce",
+    },
+  );
 }

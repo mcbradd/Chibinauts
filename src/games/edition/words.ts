@@ -42,6 +42,8 @@ export type Traits = {
   powerSource?: boolean;
   needsPower?: boolean;
   canopy?: "chute" | "wing" | "umbrella" | "jumper";
+  vessel?: "kettle" | "mug";
+  caffeinated?: boolean;
   kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
   cooksTo?: string;
   cookRange?: number;
@@ -442,6 +444,8 @@ for (const group of [
   "invisible hidden unseen camouflaged cloaked",
   "translucent transparent see-through ghostly faint",
   "visible opaque revealed",
+  "caffeinated energizing energising",
+  "decaf decaffeinated caffeine-free",
   "scanning searching detecting all-seeing",
   "glowing luminous radiant shining bright illuminated fluorescent neon lit bioluminescent",
   "unlit dim dark",
@@ -654,6 +658,7 @@ for (const group of [
   "brave cautious",
   "noisy silent",
   "sleeping awake",
+  "caffeinated decaf",
   "electric wired unpowered",
   "conductive insulated",
   "flying parachuting",
@@ -865,6 +870,8 @@ export function describe(text: string, selected?: Existing) {
     tool: base.tool,
     instrument: base.instrument,
     kitchen: base.kitchen,
+    vessel: base.vessel,
+    caffeinated: !has("sleeping") && !has("decaf") && (has("caffeinated") || !!base.caffeinated),
     canopy: base.canopy,
     fallSpeed: descent
       ? (base.canopy === "umbrella" ? 104 : 62) * (heavy ? 2.25 : has("light") ? 0.7 : 1)
