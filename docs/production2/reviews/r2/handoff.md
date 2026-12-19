@@ -20,3 +20,14 @@ Read with [moderation](moderation.md) and the ten original reports. These decisi
 * Controls specifies “Back to play” at the normal header anchor. Tap or click, fresh East on an armed pad, Esc only when delivered, or Tab to the next enabled Back to play button and fresh Space. Under a live alarm this exits editing without committing a popup or composition. Fence old events, then require a fresh Move or Jump. Invalidate receipts for lost focus, blocked inputs and obscured response. Controls requests +10 active and +19 runner including Q14 56 sites × 504 traces, 26 active and 100 runner overall for Q14. Additional C08 1 active and G3 Parity 3 active +7 runner. Separate from Systems and Craft.
 * Community now budgets 144 active hours (+48, S1–7 totals 6/13/47/62/5/7/4) and 178 runner (+154). Reserve public comparison readers distinct from the U examiner. Protect all sealed cases. CO-05 owns four new analogue probes, CO-08 owns four 15-minute status lookups. Never assume a missing volunteer supplies them. Use the full booking and independent access rules in the final community annex, including the explicit blind cutoff.
 * Local preview “Grant number entered · check issue 5”, then “Copied locally · post on issue 5” or explain copying failed. Only the bot on issue 5 knows the time and validity. New desk commands use /release STORY GRANT and /offer STORY GRANT JSON. Use agree-v1, independent optional attribution. Classic remains unchanged.
+
+## Remaining 2.3 operating requests
+
+| Duty | Increment above the 2.2 total, without removing existing bookings |
+| --- | --- |
+| Direction | +136 active, +30 runner. S1 +1/0, S3 +28/6, S4 +42/9, S6 +65/15. Count 2,736, 4,608 and 7,200 motion reads at G3, X and S6 respectively, no assumed reuse. Include real opposing seats for Studio 1/50/100 with companions and planted negative, Technical 2, contact controls, rhythm reversal and overload. Separate from B5 goal logic and 0.25 Atlas. |
+| Content | +6 active, +0.5 runner. S3 +1/0.5 Neighbors/Auditor, S4 +4 U custody and +1 B5. Bring contracts and pilot forward. Logic-w-i AH signs J.goal. Stranger-w-i-rN AH receives only the playable U package, Stranger-press-w AH is independent and Eye-close-w-i-rN TH uncued. Inspector after U. |
+| Discovery | +3 active and +1 runner. C07 Decisions 1, Access 1, G3.D Access with Transport 1 +1 runner. |
+| Verification | Own fourth policy (+1 active and 0.48 runner G3, +2 active and 1.92 runner Q07), Q16 primary stratum failure review (+1 active) and three spontaneous Longs (+3.5 active and 3.5 runner). Move existing 4 Screening hours to code the latter. Keep actual Q13 suffixes and reseals separate. Additional work needs explicit pricing. |
+
+Carry all active and machine increments once. Preserve prior reserve logic and recalculate operating, replay and rework estimates. Check the final annex for refinements. Report price uncertainty explicitly. No work earned on paper is a measured release result.
