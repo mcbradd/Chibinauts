@@ -1147,42 +1147,35 @@ export function river(
     return { origin, points, revealed, illuminated };
   }
   function refreshCircuits(running = false, restored = false) {
-    // A turbine cannot bootstrap its own fan. Share the fan's first hits
-    // with the thrust calculation, including stationary receivers.
     const turbines = props.filter((p) => p.sensing && p.windPowered);
-    for (const turbine of turbines) turbine.powerSource = false;
-    if (turbines.length)
-      for (const fan of props) {
-        if (fan.needsPower || !fan.airflow) continue;
-        const { targets } = traceWind(fan, restored);
-        for (const turbine of turbines) {
-          if (!targets.has(turbine.body)) continue;
-          turbine.powerSource = true;
-          if (running && turbine === flagSwitch) openFlag("blown", [fan.name]);
-        }
-      }
-    // Independent lights only. A wired lamp cannot keep its own switch lit after handoff.
     const dials = props.filter((p) => p.sensing && p.sensor === "sundial");
-    for (const dial of dials) dial.powerSource = false;
-    if (dials.length)
-      for (const light of props) {
-        if (light.needsPower || (!light.beam && !light.glow)) continue;
-        const at = light.body.translation();
-        const beam =
-          light.beam && light.opacity ? traceBeam(light, at, light.body.rotation()) : undefined;
-        for (const dial of dials) {
-          if (
-            dial === light ||
-            dial.powerSource ||
-            (!beam?.illuminated.has(dial) && !glowReaches(light, dial))
-          )
-            continue;
-          const p = dial.body.translation();
-          dial.lightAngle = Math.atan2(p.y - at.y, p.x - at.x) - dial.body.rotation();
-          dial.powerSource = true;
-          if (running && dial === flagSwitch) openFlag("lit", [light.name]);
+    for (const receiver of [...turbines, ...dials]) receiver.powerSource = false;
+    function emit(source: Prop, activate: (receiver: Prop) => void) {
+      if (turbines.length && source.airflow) {
+        const { targets } = traceWind(source, restored);
+        for (const turbine of turbines) {
+          if (turbine.powerSource || !targets.has(turbine.body)) continue;
+          activate(turbine);
+          if (running && turbine === flagSwitch) openFlag("blown", [source.name]);
         }
       }
+      if (!dials.length || (!source.beam && !source.glow)) return;
+      const at = source.body.translation();
+      const beam =
+        source.beam && source.opacity ? traceBeam(source, at, source.body.rotation()) : undefined;
+      for (const dial of dials) {
+        if (
+          dial === source ||
+          dial.powerSource ||
+          (!beam?.illuminated.has(dial) && !glowReaches(source, dial))
+        )
+          continue;
+        const p = dial.body.translation();
+        dial.lightAngle = Math.atan2(p.y - at.y, p.x - at.x) - dial.body.rotation();
+        activate(dial);
+        if (running && dial === flagSwitch) openFlag("lit", [source.name]);
+      }
+    }
     for (const pad of props) {
       if (!pad.sensing || pad.sensor === "sundial" || pad.windPowered) continue;
       const angle = pad.body.rotation();
@@ -1201,7 +1194,7 @@ export function river(
       pad.powerSource = count >= (pad.sensor === "abacus" ? 2 : 1);
       if (pad.powerSource && loads) openFlag("loaded", loads);
     }
-    distributePower(props);
+    distributePower(props, turbines.length || dials.length ? emit : undefined);
   }
   function freeze() {
     const state = {

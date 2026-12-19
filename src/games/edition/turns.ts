@@ -97,8 +97,8 @@ export function localTurns(
     ];
   }
   function trigger(prop: Prop) {
-    if (prop.sensor === "wind") return "Aim an unwired fan at";
-    if (prop.sensor === "sundial") return "Shine an unwired light on";
+    if (prop.sensor === "wind") return "Aim a fan at";
+    if (prop.sensor === "sundial") return "Shine a light on";
     if (prop.sensor === "abacus") return "Put two loads side by side on";
     return "Stand or drop a loose object on";
   }

@@ -105,7 +105,10 @@ export function electrical(inherit: Inherit) {
 
 // A short gap makes a connection possible without overlapping two solid bodies.
 // Traverse outward from all sources so an isolated loop cannot sustain itself.
-export function distributePower(props: Prop[]) {
+export function distributePower(
+  props: Prop[],
+  emit?: (source: Prop, activate: (receiver: Prop) => void) => void,
+) {
   const live = new Set<Prop>();
   const waiting = new Set<Prop>();
   for (const p of props) {
@@ -113,7 +116,18 @@ export function distributePower(props: Prop[]) {
     else if (!p.solar && !p.windPowered && p.acceptsPower && (p.conductive || p.needsPower))
       waiting.add(p);
   }
+  function activate(receiver: Prop) {
+    receiver.powerSource = true;
+    waiting.delete(receiver);
+    live.add(receiver);
+  }
+  // Only independent emitters can seed the traversal. Set iteration visits
+  // newly activated receivers once, even when they point back to a source.
+  if (emit) for (const p of props) if (!p.needsPower) emit(p, activate);
   for (const source of live) {
+    if (source.needsPower && !source.energized) Object.assign(source, source.outputs);
+    source.energized = true;
+    if (source.needsPower) emit?.(source, activate);
     if (!source.powerSource && !source.conductive) continue;
     const a = source.body.collider(0);
     for (const p of waiting) {
@@ -123,10 +137,9 @@ export function distributePower(props: Prop[]) {
     }
   }
   for (const p of props) {
-    const energized = live.has(p);
-    if (p.energized === energized) continue;
-    p.energized = energized;
-    if (p.needsPower) Object.assign(p, energized ? p.outputs : offline);
+    if (!p.energized || live.has(p)) continue;
+    p.energized = false;
+    if (p.needsPower) Object.assign(p, offline);
   }
 }
 
