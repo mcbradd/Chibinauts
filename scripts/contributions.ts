@@ -107,14 +107,20 @@ export function listed(collection: string, key: string, kind: "board" | "tactic"
 
 export function summaryLine(line: string) {
   // Keep GitHub metadata as text, never executable workflow commands or Markdown links.
-  return `    ${line.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")}`;
+  return `    ${line.replaceAll("##[", "# #[").replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")}`;
 }
 
 function log(line: string) {
-  const text = summaryLine(line);
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY)
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n\n`);
+  console.log(summaryLine(line));
+}
+
+// Only maintainer-authored Markdown belongs in the job summary.
+export function stewardSummary(passed: boolean) {
+  const status = passed ? "Reconciliation completed" : "Reconciliation failed";
+  return `### ${status}
+
+See the job log for details. [Releases](${url}/actions/workflows/pages.yml) | [Issues](${url}/issues) | [Pull requests](${url}/pulls)
+`;
 }
 const notes = (n: number) => list<Comment>(`issues/${n}/comments`);
 async function say(n: number, key: string, body: string, known?: Note[]) {
@@ -664,4 +670,13 @@ async function reconcile() {
   if (live) for (const i of issues) await attempt(() => follow(i, live, main));
   if (errors.length) throw Error(`${errors.length} reconciliation errors`);
 }
-if (import.meta.main) await reconcile();
+if (import.meta.main) {
+  let passed = false;
+  try {
+    await reconcile();
+    passed = true;
+  } finally {
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, stewardSummary(passed));
+  }
+}

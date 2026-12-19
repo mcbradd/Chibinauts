@@ -8,6 +8,7 @@ import {
   result,
   route,
   sent,
+  stewardSummary,
   summaryLine,
 } from "../../scripts/contributions.ts";
 
@@ -80,6 +81,20 @@ test("published credit requires an exact collection entry", () => {
   assert(!listed(row.replace("arch)", "arch-long)"), "ember-arch", "board"));
   assert(!listed(row.replace("https://", "https://example.org/https://"), "ember-arch", "board"));
 });
-test("summary metadata stays in a single indented text line", () => {
+test("log metadata stays in a single indented text line", () => {
   assert.equal(summaryLine("Reviewed\r\n# Heading"), "    Reviewed  # Heading");
+});
+test("steward summary uses fixed links and reports failure separately", () => {
+  assert.match(stewardSummary(false), /Reconciliation failed/);
+  assert.match(stewardSummary(true), /Reconciliation completed/);
+  for (const passed of [false, true]) {
+    const links = [...stewardSummary(passed).matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+    assert.deepEqual(
+      links,
+      ["actions/workflows/pages.yml", "issues", "pulls"].map(
+        (path) => `https://github.com/mcbradd/GTFM_Party/${path}`,
+      ),
+    );
+  }
+  assert(!summaryLine("##[warning]message").includes("##["));
 });
