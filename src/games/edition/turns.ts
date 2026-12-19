@@ -16,6 +16,8 @@ type SavedRound = {
   layout: string;
   attempts: { outcome: Outcome; words: string[] }[];
 };
+declare const __BUILD__: { sha: string };
+
 type Turn = "solo" | "build" | "pass" | "race" | "score";
 
 export function localTurns(
@@ -288,6 +290,7 @@ export function localTurns(
     link: string;
     restore: () => void;
     attempts: HTMLElement[];
+    draft?: string;
   }[] = [];
   // Keep only locked challenges and finished attempts in this navigation entry.
   // A refresh must never restart a running clock or carry a private draft to a rival.
@@ -312,6 +315,66 @@ export function localTurns(
     }
   }
   let reviewing = 0;
+  const notes = document.querySelector<HTMLDialogElement>("#notes")!;
+  const draft = notes.querySelector("textarea")!;
+  const notice = notes.querySelector("div")!;
+  const include = button("includeLink");
+  button("feedback").onclick = () => {
+    const index = rounds.length === 1 ? 0 : reviewing;
+    const result = rounds[index];
+    const heading = "Round " + (index + 1);
+    const rules = [
+      scene.parcel ? "Collect the parcel and reach the flag" : "Reach the flag",
+      scene.singleCreation ? "one creation at a time" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    notes.querySelector("h2")!.textContent = heading + " feedback";
+    draft.value =
+      result.draft ??
+      [
+        "What happened in our game",
+        "",
+        "",
+        `GTFM_Party ${__BUILD__.sha.slice(0, 7)} · ${heading} · ${result.award} (${result.reason})`,
+        rules,
+        "Starting objects include " + scene.props.map((p) => p.name).join(", "),
+        ...result.attempts.map((row) => row.textContent),
+      ].join("\n");
+    function updateDraft() {
+      result.draft = draft.value;
+      include.disabled = draft.value.includes(result.link);
+      notice.textContent = "";
+    }
+    updateDraft();
+    draft.oninput = updateDraft;
+    include.onclick = () => {
+      draft.value += "\n\n" + result.link;
+      updateDraft();
+      draft.scrollTop = draft.scrollHeight;
+    };
+    notes.showModal();
+    draft.setSelectionRange(draft.value.indexOf("\n") + 1, draft.value.indexOf("\n") + 1);
+    draft.scrollTop = 0;
+  };
+  notes.onclose = () => {
+    draft.value = "";
+    draft.oninput = null;
+    include.onclick = null;
+  };
+  button("closeNotes").onclick = () => notes.close();
+  button("copyNotes").onclick = async () => {
+    const value = draft.value;
+    try {
+      await navigator.clipboard.writeText(value);
+      if (value === draft.value) notice.textContent = "Copied. Paste into the issue when ready.";
+    } catch {
+      if (!notes.open || value !== draft.value) return;
+      draft.focus();
+      draft.select();
+      notice.textContent = "Use your device’s Copy command on the selected text.";
+    }
+  };
   function review(index: number) {
     const result = rounds[index];
     paths = result.paths;

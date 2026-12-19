@@ -133,8 +133,18 @@ export async function play() {
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
-      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="sound" aria-pressed="false">Sound off</button><button id="copy" hidden>Copy challenge link</button><a id="feedback" hidden target="_blank" rel="noopener noreferrer" href="https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md">Play feedback on GitHub ↗</a><a href="?classic">Play Classic ↗</a></footer>
-    </main>`;
+      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="sound" aria-pressed="false">Sound off</button><button id="copy" hidden>Copy challenge link</button><button id="feedback" hidden>Round feedback</button><a href="?classic">Play Classic ↗</a></footer>
+    </main>
+    <dialog id="notes" aria-labelledby="notesTitle">
+      <button id="closeNotes">Back to game</button>
+      <h2 id="notesTitle">Round feedback</h2>
+      <label for="draft">Which creation changed the other player’s plan? What surprised you? Would you play again?</label>
+      <textarea id="draft" rows="10" autofocus></textarea>
+      <button id="includeLink">Add challenge link</button>
+      <button id="copyNotes">Copy draft</button>
+      <div role="status"></div>
+      Copy before a reload or rematch. Remove private details before pasting into a <a target="_blank" rel="noopener noreferrer" href="https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md">public GitHub issue ↗</a> to share it. Nothing is sent automatically.
+    </dialog>`;
   document.body.hidden = false;
   const sound = instruments(document.querySelector<HTMLButtonElement>("#sound")!);
   function playNote(o: Idea) {
@@ -627,7 +637,9 @@ export async function play() {
     if (key === " ") jump = 14;
     keys.add(key);
   }
+  const notes = document.querySelector<HTMLDialogElement>("#notes")!;
   window.onkeydown = (e) => {
+    if (notes.open) return;
     if (e.isComposing || e.target === document.getElementById("manualLink")) return;
     if (e.target === slider && e.key.startsWith("Arrow")) return;
     if (
@@ -713,6 +725,10 @@ export async function play() {
   }
   function gamepad(dt: number) {
     const pad = padControl.poll();
+    if (notes.open) {
+      if (pad?.pressed[1]) notes.close();
+      return 0;
+    }
     if (!pad) {
       if (writing) {
         dismissWheel();

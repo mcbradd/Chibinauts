@@ -430,3 +430,51 @@ main:has(#handoff:not([hidden])) .pad {
 footer {
   flex-wrap: wrap;
 }
+
+#notes {
+  width: min(94vw, 560px);
+  background: #fff6dc;
+  color: #192e37;
+  border: 0;
+  border-radius: 16px;
+  padding: 20px;
+  line-height: 1.45;
+}
+#notes::backdrop {
+  background: #071b25bf;
+}
+#notes h2 {
+  margin: 4px 0 18px;
+}
+#closeNotes {
+  float: right;
+}
+#notes label {
+  display: block;
+  clear: both;
+}
+#draft {
+  width: 100%;
+  display: block;
+  margin: 12px 0;
+  font: 500 16px / 1.4 system-ui;
+  color: inherit;
+  padding: 10px;
+  border: 2px solid;
+  border-radius: 9px;
+  resize: vertical;
+}
+#notes button {
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+#includeLink {
+  background: transparent;
+}
+#notes div {
+  color: #00605a;
+  margin-bottom: 8px;
+}
+#notes a {
+  color: #00567a;
+}
