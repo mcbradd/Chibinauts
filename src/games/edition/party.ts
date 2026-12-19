@@ -850,6 +850,9 @@ export async function play() {
   }
   let sent = -1,
     lastPreview = "",
+    acceptedPreview = "",
+    buildDeadline = 0,
+    editSent = false,
     lastSecond = 0,
     previewTime = 0,
     pending = false;
@@ -857,37 +860,78 @@ export async function play() {
   const validMask = (n: unknown): n is number =>
     typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 255;
 
-  function loadLayout(hash: string) {
+  function loadLayout(hash: string, previewOnly = false) {
     const fresh = river();
     fresh.lineUp();
     if (!openRace(fresh, hash)) {
       fresh.dispose();
       return false;
     }
+    if (previewOnly) {
+      fresh.dispose();
+      return true;
+    }
     scene.dispose();
     scene = fresh;
     return true;
+  }
+  function courseRejected() {
+    pending = false;
+    input.hidden = false;
+    get("nav").hidden = false;
+    status.textContent = "This layout cannot be shared. Undo your last edit and race again.";
+  }
+  function startSharedCourse(hash: string) {
+    if (!room) return;
+    if (!loadLayout(hash)) {
+      if (!room.seat) {
+        if (maker === 0) courseRejected();
+        else room.send(["edit", turn()]);
+      } else room.fail("Unable to open the host's course. Refresh and rejoin.");
+      return;
+    }
+    if (!room.seat) room.send(["start", turn(), hash]);
+    buildDeadline = 0;
+    masks.fill(0);
+    queued.clear();
+    lastSample.fill(-1);
+    displayedTick = 0;
+    sent = -1;
+    start();
+  }
+  // P1 owns the deadline and keeps a validated snapshot, even on rounds
+  // where the maker's browser stops sending edits. Never restart on undo.
+  function expireBuild(now: number) {
+    if (!room || room.seat !== 0 || !buildDeadline || now < buildDeadline) return false;
+    startSharedCourse(acceptedPreview);
+    return true;
+  }
+  function publishPreview(now: number) {
+    if (!room || room.seat !== maker || pending || now < previewTime) return;
+    previewTime = now + 120;
+    const hash = new URL(raceLink(scene)).hash;
+    const edited = remaining > 0;
+    if (hash === lastPreview && editSent === edited) return;
+    lastPreview = hash;
+    editSent = edited;
+    const packet = ["preview", turn(), hash, edited];
+    if (room.seat) room.send(packet);
+    else receive(0, packet);
   }
   function submitCourse() {
     if (!room) return start();
     if (pending || room.seat !== maker || phase !== "build") return;
     const hash = new URL(raceLink(scene)).hash;
-    const check = river();
-    check.lineUp();
-    const valid = openRace(check, hash);
-    check.dispose();
-    if (!valid) {
-      remaining = 10;
-      status.textContent = "This layout cannot be shared. Undo your last edit and race again.";
+    if (!room.seat) {
+      if (!expireBuild(performance.now())) startSharedCourse(hash);
       return;
     }
+    if (!loadLayout(hash, true)) return courseRejected();
     input.blur();
     input.hidden = true;
     get("nav").hidden = true;
-    const packet = ["start", turn(), hash];
     pending = true;
-    if (room.seat) room.send(packet);
-    else receive(0, packet);
+    room.send(["start", turn(), hash]);
   }
   function updateControls() {
     if (!room) return;
@@ -917,14 +961,15 @@ export async function play() {
     } else if (
       kind === "clock" &&
       phase === "build" &&
-      (!host || from === maker) &&
+      !host &&
       typeof value === "number" &&
       Number.isInteger(value) &&
       value >= 1 &&
       value <= 35
     ) {
       remaining = value;
-      if (host) room.send(["clock", turn(), value]);
+    } else if (kind === "edit" && !host && phase === "build" && room.seat === maker && pending) {
+      courseRejected();
     } else if (
       (kind === "start" || kind === "preview") &&
       phase === "build" &&
@@ -932,19 +977,17 @@ export async function play() {
       typeof value === "string" &&
       value.length <= 8192
     ) {
-      if (kind === "preview" && room.seat === maker) return;
-      if (!loadLayout(value)) {
-        if (kind === "start") room.fail("Invalid race layout. Rejoin a new room.");
-        return;
-      }
-      if (host) room.send([kind, round, value]);
-      if (kind === "start") {
-        masks.fill(0);
-        queued.clear();
-        lastSample.fill(-1);
-        displayedTick = 0;
-        sent = -1;
-        start();
+      if (host && expireBuild(performance.now())) return;
+      if (kind === "start") return startSharedCourse(value);
+      // Validate P1's own preview without replacing the editor or its undo history.
+      const ownPreview = room.seat === maker;
+      if (ownPreview && !host) return;
+      if (!loadLayout(value, ownPreview)) return;
+      if (host) {
+        const edited = values[0] === true || (acceptedPreview !== "" && acceptedPreview !== value);
+        acceptedPreview = value;
+        if (edited && !buildDeadline) buildDeadline = performance.now() + 35000;
+        room.send(["preview", round, value]);
       }
     } else if (!host && kind === "go" && phase === "ready") {
       launchRace();
@@ -1009,7 +1052,9 @@ export async function play() {
     go.textContent = "Race!";
     roster.hidden = !!room || maker !== 0;
     pending = false;
-    lastPreview = "";
+    lastPreview = acceptedPreview = "";
+    editSent = false;
+    previewTime = buildDeadline = 0;
     go.hidden = false;
     get("nav").hidden = false;
     if (room) {
@@ -1901,22 +1946,19 @@ export async function play() {
       releaseInputs();
     } else if (room && (phase === "race" || phase === "ready")) updateControls();
     if (phase === "build") {
-      if (room && room.seat === maker && !pending && now >= previewTime) {
-        previewTime = now + 120;
-        const hash = new URL(raceLink(scene)).hash;
-        if (hash !== lastPreview) {
-          lastPreview = hash;
-          room.send(["preview", turn(), hash]);
+      if (room) {
+        const current = performance.now();
+        if (!expireBuild(current)) {
+          publishPreview(current);
+          if (!room.seat && buildDeadline) {
+            remaining = Math.min(35, (buildDeadline - current) / 1000);
+            if (Math.ceil(remaining) !== lastSecond) {
+              lastSecond = Math.ceil(remaining);
+              room.send(["clock", turn(), lastSecond]);
+            }
+          }
         }
-      }
-      if (room && room.seat === maker && !pending && Math.ceil(remaining) !== lastSecond) {
-        lastSecond = Math.ceil(remaining);
-        room.send(["clock", turn(), lastSecond]);
-      }
-      if ((!room || room.seat === maker) && !pending && remaining > 0 && (remaining -= dt) <= 0) {
-        remaining = 0;
-        submitCourse();
-      }
+      } else if (remaining > 0 && (remaining -= dt) <= 0) submitCourse();
     } else if (phase === "ready") {
       remaining = Math.max(0, remaining - dt);
       if (!remaining && !room?.seat) {
