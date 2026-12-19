@@ -17,6 +17,12 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "bed",
+    "firm mattress",
+    "sofa",
+    "coffee table",
+    "bookshelf",
+    "chair",
     "jetpack",
     "rocket boots",
     "fast rocket",
@@ -920,6 +926,9 @@ export async function play() {
     else if (idea.switchedOff)
       status.textContent =
         "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone.";
+    else if (idea.bouncy && idea.trigger === "device")
+      status.textContent =
+        "Land on top to bounce. Add firm for a steady surface, or switch the bounce with E, Enter or gamepad X.";
     else if (idea.magnetic)
       status.textContent =
         "Pulls loose metal. Try a steel ball or light metal crate. Grab it to break the pull.";

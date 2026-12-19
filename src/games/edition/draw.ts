@@ -1433,6 +1433,100 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (
+      o.art === "table" ||
+      o.art === "chair" ||
+      o.art === "bed" ||
+      o.art === "sofa" ||
+      o.art === "cushion" ||
+      o.art === "shelf" ||
+      o.art === "cabinet"
+    ) {
+      c.scale(w / 120, h / 72);
+      const legs = (top: number) => {
+        for (const x of [-51, 39]) {
+          box(x, top, 12, 36 - top, ink, 2);
+          box(x + 3, top, 6, 33 - top, color, 1);
+        }
+      };
+      switch (o.art) {
+        case "table":
+        case "chair": {
+          const seat = o.art === "chair";
+          const y = seat ? -4 : -36;
+          legs(y + 10);
+          if (seat) {
+            for (const x of [-52, 40, -20, 8]) box(x, -35, 12, 36, ink, 2);
+            box(-57, -36, 114, 18, ink, 4);
+            box(-52, -33, 104, 12, color, 3);
+          }
+          box(-60, y, 120, 18, ink, 4);
+          box(-57, y + 3, 114, 11, color, 2);
+          box(-53, y + 4, 106, 2, cream, 1);
+          break;
+        }
+        case "shelf":
+        case "cabinet": {
+          box(-60, -36, 120, 72, ink, 3);
+          box(-56, -34, 112, 68, color, 2);
+          for (const y of [-30, -9, 12]) {
+            box(-51, y, 102, 19, ink, 1);
+            if (o.art === "cabinet") {
+              box(-48, y + 2, 96, 15, color, 1);
+              box(-11, y + 6, 22, 4, ink, 2);
+              box(-8, y + 6, 16, 2, "#ffcc55", 1);
+            } else {
+              const spines = ["#e6654b", "#f2ce68", "#56a499", "#6798d3", cream];
+              for (let i = 0; i < 9; i++) {
+                const height = 11 + ((i * 5 + y + 32) % 7);
+                box(-48 + i * 11, y + 18 - height, 9, height, spines[(i + y + 30) % 5], 1);
+                box(-46 + i * 11, y + 15, 5, 1, ink);
+              }
+            }
+          }
+          break;
+        }
+        case "bed": {
+          legs(17);
+          box(-60, -36, 10, 68, ink, 3);
+          box(-56, -29, 115, 55, ink, 6);
+          box(-53, -25, 109, 42, cream, 4);
+          box(-50, -36, 33, 19, ink, 7);
+          box(-47, -33, 27, 13, cream, 5);
+          box(-18, -35, 78, 52, ink, 5);
+          box(-15, -32, 72, 46, color, 4);
+          box(-10, -32, 6, 46, cream);
+          break;
+        }
+        case "sofa":
+          legs(18);
+          box(-53, -36, 106, 61, ink, 10);
+          box(-50, -33, 100, 51, color, 9);
+          for (const x of [-40, 0]) {
+            box(x, -4, 40, 24, ink, 5);
+            box(x + 2, -1, 36, 17, color, 4);
+            disk(x + 20, -15, 2, ink);
+          }
+          for (const x of [-60, 38]) {
+            box(x, -13, 22, 40, ink, 6);
+            box(x + 3, -10, 16, 32, color, 4);
+          }
+          break;
+        case "cushion":
+          box(-60, -36, 120, 72, ink, 18);
+          box(-56, -32, 112, 64, color, 15);
+          box(-51, 10, 102, 4, cream, 2);
+          for (const x of [-33, 0, 33]) disk(x, -9, 3, ink);
+          break;
+      }
+      if (o.bouncy)
+        for (const x of [-24, 0, 24]) {
+          path(ink, x - 9, -17, x, -30, x + 9, -17);
+          path("#ffdf55", x - 5, -19, x, -26, x + 5, -19);
+        }
+      c.restore();
+      return;
+    }
     if (o.art === "apple") {
       c.scale(w / 56, h / 56);
       for (const x of [-8, 8]) disk(x, 5, 20, ink);
