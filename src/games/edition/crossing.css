@@ -388,6 +388,7 @@ main:has(#handoff:not([hidden])) .pad {
   gap: 10px;
   justify-content: center;
 }
+#paths,
 #motion {
   padding: 4px 10px;
   background: #c8e7df;
@@ -395,6 +396,7 @@ main:has(#handoff:not([hidden])) .pad {
   font-size: 14px;
   flex-shrink: 0;
 }
+#paths[aria-pressed="true"],
 #motion[aria-pressed="true"] {
   background: #ffcf58;
 }

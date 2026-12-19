@@ -1,3 +1,4 @@
+import { type Paths, trace } from "./paths";
 import { challengeLink, openChallenge } from "./challenge";
 import {
   audibleAt,
@@ -123,6 +124,11 @@ export function localTurns(
       const source = scene.props.find((p) => audibleAt(p, p.body.translation(), at));
       if (source) effects.push(`in range of the ${source.name}`);
     }
+    if (prop.applies) effects.push(`makes objects ${prop.applies} on contact`);
+    if (prop.waterproof) effects.push("resists spills");
+    if (prop.cleaner) effects.push("removes coatings on contact");
+    if (prop.coating === "muddy") effects.push("slows movement", "water washes off mud");
+    if (prop.coating === "gluey") effects.push("extra grip");
     if (prop.scary) effects.push("scares nearby creatures");
     if (prop.spray)
       effects.push(prop.respondsToFire ? "sprays nearby fires" : "sprays fires and seeds");
@@ -252,7 +258,21 @@ export function localTurns(
   let round = 1;
   const scores = [0, 0];
   const recap = document.getElementById("recap")!;
+  let paths: Paths = [[], []];
+  const compare = button("paths");
+  function showPaths(show: boolean) {
+    compare.hidden = turn !== "score" || !paths.every((path) => path.length);
+    compare.setAttribute("aria-pressed", String(show && !compare.hidden));
+    compare.textContent = show && !compare.hidden ? "Hide paths" : "Compare paths";
+    if (turn === "score")
+      objective.textContent =
+        show && !compare.hidden
+          ? "Starting layout · P1 solid · P2 dashed · Diamond marks a pickup"
+          : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
+  }
+  compare.onclick = () => showPaths(compare.getAttribute("aria-pressed") !== "true");
   const rounds: {
+    paths: Paths;
     award: string;
     reason: string;
     link: string;
@@ -284,6 +304,8 @@ export function localTurns(
   let reviewing = 0;
   function review(index: number) {
     const result = rounds[index];
+    paths = result.paths;
+    showPaths(compare.getAttribute("aria-pressed") === "true");
     reviewing = index;
     checkpoint(true);
     link = result.link;
@@ -312,6 +334,7 @@ export function localTurns(
   motion.onclick = () => stopMotion(!stopped);
   function change(phase: Turn, message: string) {
     turn = phase;
+    showPaths(false);
     if (phase !== "pass" && phase !== "score") checkpoint(false);
     document.getElementById("feedback")!.hidden = phase !== "score";
     copy.hidden = phase !== "pass" && phase !== "score";
@@ -359,6 +382,7 @@ export function localTurns(
     protectedProps.clear();
     scene.hold(true);
     runner = maker;
+    paths = [[], []];
     outcomes.length = 0;
     for (const ideas of creations) ideas.clear();
     deadline = 0;
@@ -409,6 +433,7 @@ export function localTurns(
     next.focus({ preventScroll: true });
   }
   function finish(outcome: Outcome) {
+    if (!recovering) trace(paths[runner], scene.hero.translation());
     savedRounds[round - 1].attempts.push({ outcome, words: [...creations[runner]] });
     outcomes[runner] = outcome;
     if (runner === maker) {
@@ -442,13 +467,17 @@ export function localTurns(
       const label = document.createElement("b");
       label.textContent = `P${seat + 1} ${outcomes[seat]}`;
       const phrases = Array.from(creations[seat]);
+      const collected = paths[seat].some((p) => p.mark === "pickup");
+      const restarts = paths[seat].filter((p) => p.mark === "start").length - 1;
       row.append(
         label,
+        collected ? " · Collected parcel" : "",
+        restarts > 0 ? ` · ${restarts} restart${restarts === 1 ? "" : "s"}` : "",
         phrases.length ? " · Tried " + phrases.join(", ") : " · No added creations",
       );
       attempts.push(row);
     }
-    rounds.push({ award, reason, link, restore, attempts });
+    rounds.push({ award, reason, link, restore, attempts, paths });
     if (round === 2) {
       for (const [i, entry] of rounds.entries()) {
         const choice = document.createElement("button");
@@ -466,6 +495,7 @@ export function localTurns(
 
       next.textContent = `Rematch · P${maker + 1} starts`;
     } else {
+      restore();
       checkpoint(true);
       detail.replaceChildren(...attempts);
       next.textContent = `Player ${runner + 1} · Build from scratch`;
@@ -490,6 +520,7 @@ export function localTurns(
     if (turn === "score") swap(false);
     else if (turn === "pass") {
       if (!prepareRun()) return;
+      trace(paths[runner], scene.hero.translation(), "start");
       deadline = performance.now() + 20000;
       change("race", "Reach the flag!");
     }
@@ -571,6 +602,21 @@ export function localTurns(
     }
   }
   return {
+    track(event: unknown) {
+      if (turn !== "race") return;
+      const mark =
+        event === "burned" || event === "splash"
+          ? "start"
+          : event === "collected"
+            ? "pickup"
+            : undefined;
+      trace(paths[runner], scene.hero.translation(), mark);
+    },
+    get comparison() {
+      return turn === "score" && compare.getAttribute("aria-pressed") === "true"
+        ? paths
+        : undefined;
+    },
     tried(name: string) {
       if (turn === "race" || turn === "pass") creations[runner].add(name);
     },
@@ -604,6 +650,7 @@ export function localTurns(
     retry() {
       if (turn === "race") {
         restartAttempt();
+        trace(paths[runner], scene.hero.translation(), "start");
         if (scene.parcel)
           objective.textContent = "Collect the gold parcel, then reach the red flag.";
       } else scene.reset();

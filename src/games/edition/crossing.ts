@@ -1,4 +1,5 @@
 import { instruments } from "../../audio/instruments";
+import { drawPaths } from "./paths";
 import { localTurns } from "./turns";
 import { controller } from "./controller";
 import { suggestions, UnknownWord } from "./words";
@@ -94,7 +95,7 @@ export async function play() {
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
-      <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button></div>
+      <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button><button id="paths" aria-pressed="false" hidden>Compare paths</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="aim" hidden></div>
@@ -123,7 +124,8 @@ export async function play() {
     if (o.noise) sound(o.instrument ?? "speaker", o.material);
   }
   const canvas = document.querySelector("canvas")!;
-  const draw = painter(canvas.getContext("2d")!);
+  const context = canvas.getContext("2d")!;
+  const draw = painter(context);
   const input = document.querySelector("input")!;
   const padControl = controller(canvas.parentElement!, input);
   const aim = document.getElementById("aim")!;
@@ -715,6 +717,7 @@ export async function play() {
         input.focus();
         say("Shoulders erase / space · Right stick picks a word · Start confirms · Select cancels");
       } else if (pressed[4] || pressed[5]) turns.cycle(pressed[4] ? -1 : 1);
+      else if (pressed[3] && !button("paths").hidden) button("paths").click();
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;
     }
@@ -847,6 +850,7 @@ export async function play() {
         Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
       const event = scene.step(direction, jump > 0);
+      turns.track(event);
       if (selected && !scene.props.includes(selected))
         clearDraft("That creation is gone. Try another.");
       if (jump > 0) jump--;
@@ -891,6 +895,8 @@ export async function play() {
     turns.preview(idea, planned);
     tilt.hidden = !idea;
     draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected, angle);
+    const paths = turns.comparison;
+    if (paths) drawPaths(context, paths);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
