@@ -1727,7 +1727,7 @@ export function river(
   let staging = false;
   function stageRace() {
     staging = true;
-    const direction = Math.sign(flag.x - start.x) || 1;
+    const direction = Math.sign(openingGoal().x - start.x) || 1;
     racers.forEach((r, i) => {
       r.facing = direction;
       // Show the grid during building. At the gun every seat shares the same origin.
@@ -1748,6 +1748,22 @@ export function river(
     stageRace();
   }
   let requireSwitch = false;
+  function nearestDevice(at: Point) {
+    let nearest: Point | undefined;
+    let best = Infinity;
+    for (const device of raceDevices()) {
+      const pos = device.body.translation();
+      const distance = Math.hypot(pos.x - at.x, pos.y - at.y);
+      if (distance < best) {
+        nearest = pos;
+        best = distance;
+      }
+    }
+    return nearest;
+  }
+  function openingGoal() {
+    return (requireSwitch ? nearestDevice(start) : undefined) ?? pickup() ?? finishPoint();
+  }
   function raceDevices() {
     return props.filter(
       (p) =>
@@ -2292,6 +2308,8 @@ export function river(
     racers,
     lineUp,
     raceDevices,
+    nearestDevice,
+    openingGoal,
     get requireSwitch() {
       return requireSwitch;
     },
@@ -2322,6 +2340,7 @@ export function river(
       staging = false;
       if (flagCarrier) flag = flagSpot(flagCarrier);
       for (const r of racers) {
+        r.facing = Math.sign(openingGoal().x - start.x) || 1;
         r.spawn = { ...start };
         r.body.setTranslation(start, true);
       }

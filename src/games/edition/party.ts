@@ -388,20 +388,19 @@ export async function play() {
       if (switchRule.getAttribute("aria-pressed") !== String(scene.requireSwitch))
         switchRule.setAttribute("aria-pressed", String(scene.requireSwitch));
     }
-    if (phase === "race" && scene.requireSwitch) {
-      const count = scene.racers.filter((r) => r.switched).length;
-      const text =
-        count < 6
-          ? "Switch " + count + "/6" + (scene.parcel ? " + parcel" : "") + " then flag"
-          : scene.parcel && scene.racers.some((r) => !r.collected)
-            ? "Parcel, then flag!"
-            : "Reach the flag!";
-      if (title.textContent !== text) title.textContent = text;
-    } else if (phase === "race" && scene.parcel) {
-      const left = scene.racers.filter((r) => !r.collected).length;
-      const text = left
-        ? "Parcel, then flag · " + (6 - left) + "/6 collected"
-        : "All collected! Reach the flag!";
+    if (phase === "race") {
+      const finished = seats.filter((s) => s.finish !== null).length;
+      const objectives = [];
+      if (scene.requireSwitch) {
+        const count = scene.racers.filter((r) => r.switched).length;
+        if (count < 6) objectives.push("Switch " + count + "/6");
+      }
+      if (scene.parcel) {
+        const count = scene.racers.filter((r) => r.collected).length;
+        if (count < 6) objectives.push("Parcel " + count + "/6");
+      }
+      const goal = objectives.length ? objectives.join(" + ") + " then flag" : "Reach the flag!";
+      const text = finished ? finished + "/6 finished · " + goal : goal;
       if (title.textContent !== text) title.textContent = text;
     }
     const loose = scene.props.filter((p) => p.handling === "carry");
@@ -468,13 +467,17 @@ export async function play() {
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     const label =
-      remaining > 0
-        ? Math.ceil(remaining) + "s"
-        : phase === "build"
-          ? seats[maker].control === "CPU"
-            ? "20s race"
-            : "35s"
-          : "";
+      phase === "race" && ticks * scene.dt < 0.45
+        ? "GO!"
+        : phase === "ready"
+          ? "Ready " + Math.ceil(remaining)
+          : remaining > 0
+            ? Math.ceil(remaining) + "s"
+            : phase === "build"
+              ? seats[maker].control === "CPU"
+                ? "20s race"
+                : "35s"
+              : "";
     if (clock.textContent !== label) clock.textContent = label;
   }
   const copy = get<HTMLButtonElement>("#copyCourse");
@@ -995,19 +998,6 @@ export async function play() {
       } else place(pos);
     }
   }
-  function nearestDevice(at: Point) {
-    let nearest: Point | undefined;
-    let best = Infinity;
-    for (const device of scene.raceDevices()) {
-      const pos = device.body.translation();
-      const distance = Math.hypot(pos.x - at.x, pos.y - at.y);
-      if (distance < best) {
-        nearest = pos;
-        best = distance;
-      }
-    }
-    return nearest;
-  }
   function start() {
     opening = raceLink(scene);
     copy.hidden = manual.hidden = true;
@@ -1022,10 +1012,7 @@ export async function play() {
     seats.forEach((s) => {
       s.nextCargo = s.nextDevice = s.take = s.use = s.up = s.down = false;
     });
-    const first =
-      (scene.requireSwitch ? nearestDevice(scene.startPoint) : undefined) ??
-      scene.parcel ??
-      scene.flag;
+    const first = scene.openingGoal();
     title.textContent = first.x < scene.startPoint.x ? "← Start left!" : "Start right! →";
     parcelMode(false);
     routeButton.hidden =
@@ -1078,7 +1065,7 @@ export async function play() {
     if ((phase === "race" || phase === "ready") && keys.flat().includes(e.code)) {
       e.preventDefault();
       pressed.add(e.code);
-      if (!e.repeat) taps.add(e.code);
+      if (phase === "race" && !e.repeat) taps.add(e.code);
     }
   };
   window.onkeyup = (e) => {
@@ -1130,7 +1117,7 @@ export async function play() {
           const started = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6));
           const target = r.collected ? undefined : scene.parcel;
           const needsSwitch = scene.requireSwitch && !r.switched;
-          const device = needsSwitch ? nearestDevice(p) : undefined;
+          const device = needsSwitch ? scene.nearestDevice(p) : undefined;
           const goal = device ?? target ?? scene.flag;
           const forward = goal.x < p.x ? 1000 - p.x : p.x;
           if (started) direction = Math.sign(goal.x - p.x);
@@ -1161,19 +1148,26 @@ export async function play() {
           }
         } else {
           const [left, right, jump, drop, action, grab, cargoKey, deviceKey] = keys[s.i];
-          nextCargo = taps.has(cargoKey);
-          nextDevice = taps.has(deviceKey);
-          take = taps.has(grab);
-          use = taps.has(action);
+          // Only keys still held at the gun count during the countdown, like pads.
+          const actionPressed = (code: string) =>
+            taps.has(code) || (ticks === 0 && pressed.has(code));
+          nextCargo = actionPressed(cargoKey);
+          nextDevice = actionPressed(deviceKey);
+          take = actionPressed(grab);
+          use = actionPressed(action);
           direction = Number(pressed.has(right)) - Number(pressed.has(left));
           up = pressed.has(jump) || taps.has(jump);
           down = pressed.has(drop) || taps.has(drop);
         }
+        // Reach is first known after physics tick one. Carry opening presses to
+        // the first target list, then use normal rising edges for every seat.
+        const actionEdge = (now: boolean, prior: boolean) =>
+          ticks === 0 ? false : ticks === 1 ? now || prior : now && !prior;
         const move = {
-          nextCargo: nextCargo && !s.nextCargo,
-          nextDevice: nextDevice && !s.nextDevice,
-          take: take && !s.take,
-          use: use && !s.use,
+          nextCargo: actionEdge(nextCargo, s.nextCargo),
+          nextDevice: actionEdge(nextDevice, s.nextDevice),
+          take: actionEdge(take, s.take),
+          use: actionEdge(use, s.use),
           direction,
           jump: up && !s.up,
           down,

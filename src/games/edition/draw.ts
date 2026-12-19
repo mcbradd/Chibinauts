@@ -2718,7 +2718,7 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     if (scene.staging) {
       const { x, y } = scene.startPoint;
-      const left = scene.flag.x < x;
+      const left = scene.openingGoal().x < x;
       const labelX = Math.max(56, Math.min(944, x));
       const labelY = y < 100 ? y + 56 : y - 91;
       c.save();
