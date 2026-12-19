@@ -197,6 +197,8 @@ export function river(
       groups,
       finished: false,
       target: undefined as Prop | undefined,
+      nearby: undefined as Prop | undefined,
+      cargo: undefined as { item: Prop; joint: number } | undefined,
       facing: 1,
       stride: 0,
       grace: 0,
@@ -233,8 +235,10 @@ export function river(
           mask &= ~player.bit;
       }
       if (!racers.length) dropping = players[0].dropping;
-      const groups =
-        item.body.handle === hand?.handle
+      // Held pieces touch terrain but cannot pin another runner or block a reach ray.
+      const groups = racers.some((r) => r.cargo?.item === item)
+        ? 0x00800001
+        : item.body.handle === hand?.handle
           ? playerGroups
           : mask === 0xffff
             ? 0xffffffff
@@ -358,12 +362,16 @@ export function river(
       props.some((p) => p.grip?.cargo === item.body.handle)
     )
       return false;
+    hand = attachToRunner(item, hero, courier, facing);
+    return !!hand;
+  }
+  function attachToRunner(item: Prop, hero: R.RigidBody, courier: R.Collider, facing: number) {
     const from = hero.translation(),
       body = item.body;
     const side = Math.sign(body.translation().x - from.x) || facing;
     const offset = { x: side * (19 + item.w / 2), y: Math.min(-4, 5 - item.h / 2) };
     const at = { x: from.x + offset.x, y: from.y + offset.y };
-    if (!fits(item, at, item, 0)) return false;
+    if (!fits(item, at, item, 0)) return;
     const old = body.translation();
     const obstacle = world.castShape(
       old,
@@ -378,7 +386,7 @@ export function river(
       courier,
       body,
     );
-    if (obstacle) return false;
+    if (obstacle) return;
     body.setRotation(0, true);
     body.setTranslation(at, true);
     body.setLinvel(hero.linvel(), true);
@@ -390,9 +398,9 @@ export function river(
       true,
     );
     joint.setContactsEnabled(false);
-    hand = { handle: body.handle, joint: joint.handle };
+
     world.propagateModifiedBodyPositionsToColliders();
-    return true;
+    return { handle: body.handle, joint: joint.handle };
   }
   function toggleDevice(item: Prop) {
     return edit(item, describe(item.switchedOff ? "activated" : "triggered", item));
@@ -1382,6 +1390,7 @@ export function river(
     jump: boolean,
     down: boolean,
     dropPressed: boolean,
+    cargo = held(),
   ): Motion {
     // Sample all terrain, including the lip of a platform still being passed.
     const queryGroups = racers.length ? 0x00010001 : undefined;
@@ -1463,7 +1472,6 @@ export function river(
       );
       const rise = ledge ? 48 - ledge.timeOfImpact : -100;
       const lifted = { x: p.x, y: p.y - rise - 0.5 };
-      const cargo = held();
       const cargoAt = cargo?.body.translation();
       const liftedCargo = cargoAt && { x: cargoAt.x, y: cargoAt.y + lifted.y - p.y };
       if (
@@ -1534,7 +1542,7 @@ export function river(
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     // Snap down short stairs after the leading edge clears the previous tread.
-    if (down && !hit && !hand && v.y >= 0 && dropping === undefined) {
+    if (down && !hit && !cargo && v.y >= 0 && dropping === undefined) {
       const floor = world.castShape(
         p,
         0,
@@ -1589,6 +1597,51 @@ export function river(
     }
     return events;
   }
+  type Racer = ReturnType<typeof runner>;
+  function releaseCargo(r: Racer) {
+    if (!r.cargo) return;
+    const { item, joint } = r.cargo;
+    world.removeImpulseJoint(world.getImpulseJoint(joint), true);
+    r.cargo = undefined;
+    // A runner overlapping a released piece passes through until clear.
+    for (const other of racers) {
+      if (!other.finished && other.shape.contactCollider(item.body.collider(0), 0))
+        other.dropping = item.body.handle;
+    }
+  }
+  function resolveGrabs(inputs: readonly { take: boolean }[]) {
+    const requests = new Map<Prop, { seat: number; distance: number }[]>();
+    const notices: string[] = [];
+    racers.forEach((r, i) => {
+      if (!inputs[i].take || r.finished) return;
+      if (r.cargo) {
+        notices.push("P" + (i + 1) + " dropped " + r.cargo.item.name);
+        releaseCargo(r);
+      } else if (r.nearby) {
+        const list = requests.get(r.nearby) ?? [];
+        list.push({ seat: i, distance: reachDistance(r.nearby, r.shape, r.body) });
+        requests.set(r.nearby, list);
+      }
+    });
+    for (const [item, list] of requests) {
+      list.sort((a, b) => a.distance - b.distance);
+      const { seat, distance } = list[0];
+      if (!Number.isFinite(distance)) continue;
+      if (list.length > 1 && list[1].distance - distance < 0.001) {
+        notices.push("Tied reach for " + item.name + ". Move closer and grab again.");
+        continue;
+      }
+      const r = racers[seat];
+      const grip = attachToRunner(item, r.body, r.shape, r.facing);
+      if (!grip) {
+        notices.push("P" + (seat + 1) + " needs room to lift");
+        continue;
+      }
+      r.cargo = { item, joint: grip.joint };
+      notices.push("P" + (seat + 1) + " took " + item.name);
+    }
+    return notices;
+  }
   function race(
     inputs: readonly {
       direction: number;
@@ -1596,15 +1649,27 @@ export function river(
       down: boolean;
       dropPressed: boolean;
       use: boolean;
+      take: boolean;
     }[],
   ) {
     const events = switchDevices(inputs);
+    const notices = resolveGrabs(inputs);
     racers.forEach((r, i) => {
       if (r.finished) return;
       const m = inputs[i];
       Object.assign(
         r,
-        drive(r.body, r.shape, r.groups, r, m.direction, m.jump, m.down, m.dropPressed),
+        drive(
+          r.body,
+          r.shape,
+          r.groups,
+          r,
+          m.direction,
+          m.jump,
+          m.down,
+          m.dropPressed,
+          r.cargo?.item,
+        ),
       );
     });
     platforms();
@@ -1614,16 +1679,34 @@ export function river(
       if (r.finished) continue;
       const { x, y } = r.body.translation();
       if (y > water + 5) {
+        releaseCargo(r);
         r.body.setTranslation(r.spawn, true);
         r.body.setLinvel({ x: 0, y: 0 }, true);
         Object.assign(r, runner(r.body, racers.indexOf(r)));
       } else if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
+        releaseCargo(r);
         r.finished = true;
         r.body.setEnabled(false);
       }
     }
     const devices = raceDevices();
+    const free = props.filter(
+      (p) => p.handling === "carry" && !racers.some((r) => r.cargo?.item === p),
+    );
+    for (const item of free) if (item.body.translation().y > water + 40) remove(item);
     for (const r of racers) {
+      r.nearby = undefined;
+      if (!r.finished && !r.cargo) {
+        let distance = Infinity;
+        for (const item of free) {
+          if (!props.includes(item)) continue;
+          const d = reachDistance(item, r.shape, r.body);
+          if (d < distance) {
+            distance = d;
+            r.nearby = item;
+          }
+        }
+      }
       r.target = undefined;
       if (r.finished) continue;
       let nearest = Infinity;
@@ -1635,7 +1718,7 @@ export function river(
         }
       }
     }
-    return events;
+    return { events, notices };
   }
   function step(direction: number, jump: boolean, down = false, dropPressed = false) {
     if (won || lostObject) return;

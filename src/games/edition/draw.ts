@@ -2335,6 +2335,27 @@ export function painter(c: CanvasRenderingContext2D) {
     else {
       const tags: Point[] = [];
       scene.racers.forEach((r, i) => {
+        if (!r.cargo) return;
+        const p = r.body.translation();
+        const item = r.cargo.item;
+        const at = item.body.translation();
+        c.save();
+        c.strokeStyle = seatColors[i];
+        c.lineWidth = 7;
+        c.beginPath();
+        c.moveTo(p.x, p.y);
+        c.lineTo(at.x, at.y);
+        c.stroke();
+        disk(at.x, at.y, 13, cream);
+        disk(at.x, at.y, 11, seatColors[i]);
+        c.font = "bold 16px system-ui";
+        c.fillStyle = "#fff";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(String(i + 1), at.x, at.y);
+        c.restore();
+      });
+      scene.racers.forEach((r, i) => {
         if (!r.finished)
           courier(
             r.body.translation(),

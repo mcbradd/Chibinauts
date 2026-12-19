@@ -1324,6 +1324,7 @@ export function describe(text: string, selected?: Existing) {
 const windTraits = new Set(["left", "right", "up", "down", "fast", "slow"]);
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
+  "light",
   "conveying",
   "windy",
   "triggered",
@@ -1361,6 +1362,10 @@ export function coursePiece(text: string) {
       const trait = traits.get(mod) ?? "";
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
+    }
+    // A light, hand-sized piece can move. Keep anchored devices on their existing circuit.
+    if (!piece.fixed && piece.modifiers.some((m) => traits.get(m) === "light")) {
+      return piece.handling === "carry" && !piece.trigger ? piece : undefined;
     }
     const fixed = piece.fixed ? piece : describe("fixed", piece);
     if (fixed.trigger) {

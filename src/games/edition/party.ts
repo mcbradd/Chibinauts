@@ -11,6 +11,8 @@ const pieces = [
     "plank",
     "tiny plank",
     "tiny crate",
+    "light tiny crate",
+    "light box",
     "crate",
     "spring",
     "slippery plank",
@@ -36,8 +38,8 @@ const pieces = [
   ]),
 ];
 const keys = [
-  ["KeyA", "KeyD", "KeyW", "KeyS", "KeyE"],
-  ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter"],
+  ["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "KeyF"],
+  ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "ShiftRight"],
 ];
 const pads = () =>
   Array.from(navigator.getGamepads?.() ?? []).filter(
@@ -78,6 +80,7 @@ export async function play() {
       control: "",
       pad: -1,
       use: false,
+      take: false,
       up: false,
       down: false,
     };
@@ -117,13 +120,26 @@ export async function play() {
       const target = scene.racers[i].target;
       const key =
         control === "WASD" ? "E" : control === "Arrows" ? "Enter" : control === "CPU" ? "CPU" : "X";
+      const { cargo, nearby } = scene.racers[i];
+      const grabKey =
+        control === "WASD"
+          ? "F"
+          : control === "Arrows"
+            ? "RShift"
+            : control === "CPU"
+              ? "CPU"
+              : "LT";
+      const grab =
+        phase === "race" && (cargo || nearby) ? grabKey + (cargo ? " Drop" : " Grab") : "";
       const prompt =
         phase === "race" && target
           ? key +
             " " +
             (target.switchedOff ? "Start " : "Stop ") +
             String.fromCharCode(65 + devices.indexOf(target))
-          : control;
+          : grab
+            ? ""
+            : control;
       const { finish, delta } = seats[i];
       const rank =
         1 + seats.filter((s) => s.finish !== null && finish !== null && s.finish < finish).length;
@@ -132,7 +148,8 @@ export async function play() {
           ? "#" + rank + " " + (finish * scene.dt).toFixed(3) + "s"
           : phase === "result"
             ? "Missed"
-            : prompt) + (phase === "result" ? " / " + (delta > 0 ? "+" : "") + delta : "");
+            : [grab, prompt].filter(Boolean).join(" / ")) +
+        (phase === "result" ? " / " + (delta > 0 ? "+" : "") + delta : "");
       const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt<small>${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
@@ -239,9 +256,12 @@ export async function play() {
     scene.drop(idea, pos);
     scene.refreshRaceWind();
     remaining ||= 35;
-    status.textContent = idea.switchedOff
-      ? "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone."
-      : "Placed " + idea.name + ". Reach the flag in 20 seconds. Up jumps, Down drops through.";
+    status.textContent =
+      idea.handling === "carry"
+        ? "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab."
+        : idea.switchedOff
+          ? "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone."
+          : "Placed " + idea.name + ". Reach the flag in 20 seconds. Up jumps, Down drops through.";
   };
   function start() {
     phase = "ready";
@@ -250,13 +270,15 @@ export async function play() {
     remaining = 2;
     ticks = lag = 0;
     seats.forEach((s) => {
-      s.use = s.up = s.down = false;
+      s.take = s.use = s.up = s.down = false;
     });
     title.textContent = "Get ready!";
     input.hidden = undo.hidden = go.hidden = second.hidden = true;
-    status.textContent = scene.raceDevices().length
-      ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
-      : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+    status.textContent = scene.props.some((p) => p.handling === "carry")
+      ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
+      : scene.raceDevices().length
+        ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
+        : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
   }
   go.onclick = () => {
     if (phase === "build") start();
@@ -302,9 +324,10 @@ export async function play() {
   }
   function tick() {
     const devices = navigator.getGamepads?.() ?? [];
-    const events = scene.race(
+    const { events, notices } = scene.race(
       seats.map((s) => {
         let direction = 0,
+          take = false,
           use = false,
           up = false,
           down = false;
@@ -312,6 +335,7 @@ export async function play() {
           const r = scene.racers[s.i],
             p = r.body.translation();
           direction = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6)) ? 1 : 0;
+          take = !!r.nearby && Math.abs(r.body.linvel().x) < 10 && p.x > 270;
           use = !!r.target?.switchedOff && Math.abs(r.body.linvel().x) < 10;
           up =
             direction !== 0 &&
@@ -322,24 +346,28 @@ export async function play() {
             const button = (n: number) => pad.buttons[n]?.pressed;
             direction =
               Number(button(15) || pad.axes[0] > 0.4) - Number(button(14) || pad.axes[0] < -0.4);
+            take = !!button(6);
             use = !!(button(2) || button(11));
             up = button(0) || button(12) || pad.axes[1] < -0.5;
             down = button(13) || pad.axes[1] > 0.5;
           }
         } else {
-          const [left, right, jump, drop, action] = keys[s.i];
+          const [left, right, jump, drop, action, grab] = keys[s.i];
+          take = taps.has(grab);
           use = taps.has(action);
           direction = Number(pressed.has(right)) - Number(pressed.has(left));
           up = pressed.has(jump) || taps.has(jump);
           down = pressed.has(drop) || taps.has(drop);
         }
         const move = {
+          take: take && !s.take,
           use: use && !s.use,
           direction,
           jump: up && !s.up,
           down,
           dropPressed: down && !s.down,
         };
+        s.take = take;
         s.use = use;
         s.up = up;
         s.down = down;
@@ -361,6 +389,8 @@ export async function play() {
           )
           .join(" / ") + "   ·   E / Enter / gamepad X";
     }
+    if (notices.length)
+      status.textContent = notices.join(" / ") + (events.length ? " / " + status.textContent : "");
     ticks++;
     scene.racers.forEach((r, i) => {
       if (r.finished) seats[i].finish ??= ticks;
