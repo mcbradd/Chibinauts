@@ -337,6 +337,18 @@ export function localTurns(
     if (stopped && scene.props.length) beforeResume();
     stopMotion(!stopped);
   };
+  function raceGoal(pickedUp = false) {
+    const target = pickedUp
+      ? "Parcel collected! Reach the red flag."
+      : scene.parcel
+        ? "Collect the gold parcel, then reach the red flag."
+        : "Reach the flag.";
+    if (scene.singleCreation)
+      return target + " One creation at a time. Edit or remove yours to switch.";
+    return scene.parcel
+      ? target
+      : target + " Add your own creations to get past the maker’s obstacles.";
+  }
   function change(phase: Turn, message: string) {
     turn = phase;
     showPaths(false);
@@ -351,9 +363,7 @@ export function localTurns(
     if (phase !== "build")
       objective.textContent =
         phase === "race"
-          ? scene.parcel
-            ? "Collect the gold parcel, then reach the red flag."
-            : "Reach the flag. Add your own creations to get past the maker’s obstacles."
+          ? raceGoal()
           : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
     remix.hidden = phase !== "score";
@@ -434,6 +444,7 @@ export function localTurns(
       : scene.parcel
         ? "Touch the gold parcel, then reach the red flag in 20 seconds."
         : "Reach the flag in 20 seconds. You can add your own creations.";
+    if (scene.singleCreation) report.textContent += " · One creation at a time";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
@@ -639,6 +650,13 @@ export function localTurns(
     get inspected() {
       return inspected;
     },
+    get atLimit() {
+      return (
+        turn === "race" &&
+        scene.singleCreation &&
+        scene.props.some((prop) => !protectedProps.has(prop))
+      );
+    },
     editable(prop: Prop) {
       return turn !== "race" || !protectedProps.has(prop);
     },
@@ -657,8 +675,7 @@ export function localTurns(
       if (turn === "race") {
         restartAttempt();
         trace(paths[runner], scene.hero.translation(), "start");
-        if (scene.parcel)
-          objective.textContent = "Collect the gold parcel, then reach the red flag.";
+        if (scene.parcel) objective.textContent = raceGoal();
       } else scene.reset();
     },
     tick(time: number) {
@@ -685,7 +702,7 @@ export function localTurns(
       if (title.textContent !== text) title.textContent = text;
     },
     collected() {
-      objective.textContent = "Parcel collected! Reach the red flag.";
+      objective.textContent = raceGoal(true);
     },
     delivered() {
       if (turn !== "race") return false;

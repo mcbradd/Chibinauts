@@ -123,7 +123,7 @@ export async function play() {
         </form>
         <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
-        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
+        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
@@ -364,6 +364,15 @@ export async function play() {
     beginRun,
     () => recordEdit({ layout: scene.freeze(), paused: true }),
   );
+  button("limit").onclick = () => {
+    recordEdit();
+    scene.singleCreation = !scene.singleCreation;
+    clearDraft(
+      scene.singleCreation
+        ? "Each runner can keep one creation in play. Edit it or remove it to try another."
+        : "Both runners can combine multiple creations.",
+    );
+  };
   button("parcel").onclick = () => {
     if (route?.parcel) return clearDraft();
     if (scene.parcel) {
@@ -480,7 +489,7 @@ export async function play() {
     input.select();
   };
   for (const example of document.querySelectorAll<HTMLButtonElement>(
-    "#examples button:not(#route):not(#parcel)",
+    "#examples button:not(#route):not(#parcel):not(#limit)",
   )) {
     example.onclick = () => {
       clearMatches();
@@ -561,6 +570,8 @@ export async function play() {
     if (!idea && input.value.trim()) prepare();
     pos = at;
     if (idea) {
+      if (turns.atLimit)
+        return say("One at a time. Undo removes your creation. Esc lets you select and edit it.");
       if (!scene.fits(idea, pos, undefined, angle))
         return say("Needs open space. Try dropping it from higher up.");
       if (turns.building && scene.props.length >= 12)
@@ -588,10 +599,12 @@ export async function play() {
   }
   button("undo").onclick = () => {
     if (turns.building && !selected) return rewind(true);
+    const replacing = turns.atLimit && !selected && idea;
     const last = selected ?? scene.props.findLast(turns.editable);
     if (last) {
       recordEdit();
       scene.remove(last);
+      if (replacing) return say(`Place your ${replacing.name}. Esc cancels.`);
     }
     clearDraft();
   };
@@ -792,6 +805,10 @@ export async function play() {
       clearDraft(padHint);
       return 0;
     }
+    if (turns.building && pressed[11] && !idea) {
+      button("limit").click();
+      return 0;
+    }
     if (turns.building && pressed[13]) {
       button("motion").click();
       return 0;
@@ -905,6 +922,12 @@ export async function play() {
       ? !selected && !undo.length
       : !scene.props.some(turns.editable) || !button("again").hidden;
     button("redo").hidden = !turns.building || !redo.length || !!selected;
+    const limit = button("limit");
+    limit.hidden = !turns.building;
+    if (limit.getAttribute("aria-pressed") !== String(scene.singleCreation)) {
+      limit.setAttribute("aria-pressed", String(scene.singleCreation));
+      limit.textContent = scene.singleCreation ? "One at a time ON" : "One at a time";
+    }
     button("route").hidden = !turns.building;
     const parcel = button("parcel");
     parcel.hidden = !turns.building;

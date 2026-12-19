@@ -125,6 +125,7 @@ export function river(
   const initialFlag = { x: 884, y: bank - 54 };
   let start = initialStart,
     flag = initialFlag;
+  let singleCreation = false;
   let parcel: Point | undefined;
   let parcelCarrier: Prop | undefined;
   function parcelSpot(carrier: Prop) {
@@ -888,7 +889,7 @@ export function river(
     return heatEvent;
   }
   function freeze() {
-    const state = { grace, launchCooldown, won, start, flag, parcel, collected };
+    const state = { grace, launchCooldown, won, start, flag, parcel, collected, singleCreation };
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
     const bytes = world.takeSnapshot();
     const layout = props.map(({ body, ...idea }) => ({
@@ -905,7 +906,7 @@ export function river(
       props.length = 0;
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
-      ({ grace, launchCooldown, won, start, flag, parcel, collected } = state);
+      ({ grace, launchCooldown, won, start, flag, parcel, collected, singleCreation } = state);
       parcelCarrier = props[carrierIndex];
     };
   }
@@ -944,6 +945,12 @@ export function river(
     },
     pursuit,
     routeError,
+    get singleCreation() {
+      return singleCreation;
+    },
+    set singleCreation(value: boolean) {
+      singleCreation = value;
+    },
     get parcel() {
       return pickup();
     },
@@ -986,6 +993,7 @@ export function river(
     dt: world.timestep,
     reset() {
       for (const prop of [...props]) remove(prop);
+      singleCreation = false;
       start = initialStart;
       parcel = undefined;
       parcelCarrier = undefined;

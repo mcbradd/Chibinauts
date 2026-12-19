@@ -1,6 +1,7 @@
 import { canTurn, describe, type river } from "./river";
 
 type Scene = ReturnType<typeof river>;
+const single = ".one";
 const prefix = "#challenge=1.";
 const delivery = "#challenge=2.";
 const moving = "#challenge=3.";
@@ -44,7 +45,8 @@ export function challengeLink(scene: Scene) {
     location.origin +
     location.pathname +
     (carrier ? moving : parcel ? delivery : prefix) +
-    encodeURIComponent(JSON.stringify(data))
+    encodeURIComponent(JSON.stringify(data)) +
+    (scene.singleCreation ? single : "")
   );
 }
 
@@ -56,6 +58,8 @@ function number(value: unknown, min: number, max: number): number {
   return value;
 }
 export function openChallenge(scene: Scene, hash: string) {
+  const limited = hash.endsWith(single);
+  if (limited) hash = hash.slice(0, -single.length);
   const version = [prefix, delivery, moving].find((v) => hash.startsWith(v));
   check(version && hash.length <= 8192);
   const data: unknown = JSON.parse(decodeURIComponent(hash.slice(version.length)));
@@ -70,6 +74,7 @@ export function openChallenge(scene: Scene, hash: string) {
   const start = { x: number(sx, 16, 984), y: number(sy, 28, 296) };
   const flag = { x: number(fx, 16, 984), y: number(fy, 72, 296) };
   check(!scene.routeError(start) && !scene.routeError(flag, start));
+  scene.singleCreation = limited;
   scene.setRoute(start, flag);
   if (carrier !== undefined) check(Number.isInteger(carrier) && carrier < objects.length);
   const grips: [number, number, number][] = [];
