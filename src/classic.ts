@@ -22,6 +22,7 @@ button.onclick = () => {
   const state = button.querySelector("b") as HTMLElement;
   state.textContent = enabled ? "ON" : "OFF";
 };
+document.body.hidden = false;
 mount();
 
 import "./games/gtfm_party/shell.css";

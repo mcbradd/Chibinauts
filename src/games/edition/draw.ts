@@ -1,4 +1,4 @@
-import { bank, gap, water, type Point, type Idea, type river } from "./river";
+import { bank, gap, type Idea, type Point, type Prop, type river, water } from "./river";
 
 export function painter(c: CanvasRenderingContext2D) {
   function box(x: number, y: number, w: number, h: number, color: string, r = 0) {
@@ -121,11 +121,15 @@ export function painter(c: CanvasRenderingContext2D) {
     path(red, 887, bank - 112, 951, bank - 91 + Math.sin(time / 280) * 5, 887, bank - 67);
     disk(904, bank - 90, 8, cream);
   }
-  function object(o: Idea, p: Point, angle: number) {
+  function object(o: Idea, p: Point, angle: number, selected = false) {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(angle);
     const { w, h } = o;
+    if (selected) {
+      box(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, ink, 8);
+      box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce50", 7);
+    }
     const color = o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49";
     box(-w / 2, -h / 2, w, h, ink, 4);
     box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);
@@ -174,14 +178,21 @@ export function painter(c: CanvasRenderingContext2D) {
     c.restore();
   }
   let facing = 1;
-  return (scene: ReturnType<typeof river>, time: number, preview?: Idea, pos?: Point) => {
+  return (
+    scene: ReturnType<typeof river>,
+    time: number,
+    preview?: Idea,
+    pos?: Point,
+    selected?: Prop,
+  ) => {
     landscape(time);
-    for (const prop of scene.props) object(prop, prop.body.translation(), prop.body.rotation());
+    for (const prop of scene.props)
+      object(prop, prop.body.translation(), prop.body.rotation(), prop === selected);
     const vx = scene.hero.linvel().x;
     if (vx) facing = Math.sign(vx);
     courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
     if (preview && pos) {
-      c.globalAlpha = scene.fits(preview, pos) ? 0.72 : 0.25;
+      c.globalAlpha = scene.fits(preview, pos, selected) ? 0.72 : 0.25;
       object(preview, pos, 0);
       c.globalAlpha = 1;
     }

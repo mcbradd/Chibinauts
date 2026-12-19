@@ -1,6 +1,8 @@
 const params = new URLSearchParams(location.search);
-if (["classic", "board", "tactic"].some((key) => params.has(key))) {
-  document.body.hidden = false;
+if (
+  params.get("game") === "classic" ||
+  ["classic", "board", "tactic"].some((key) => params.has(key))
+) {
   import("./classic.ts");
 } else {
   import("./games/edition/crossing.ts")

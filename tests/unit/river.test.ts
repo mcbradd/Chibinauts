@@ -26,3 +26,25 @@ test("a supported plank is a step but walking into a crate pushes it", async () 
     }
   }
 });
+
+test("changing words keeps the same moving body and rejects overlap", async () => {
+  await R.init();
+  const game = river();
+  game.drop(parse("crate"), { x: 255, y: 175 });
+  game.drop(parse("crate"), { x: 330, y: 175 });
+  game.step(0, false);
+  const prop = game.props[0];
+  const { body } = prop;
+  const speed = body.linvel();
+  const mass = body.mass();
+  assert.equal(game.edit(prop, parse("long crate")), false);
+  assert.equal(prop.name, "crate");
+  assert.equal(game.edit(prop, parse("heavy crate")), true);
+  assert.equal(prop.body, body);
+  assert.deepEqual(body.linvel(), speed);
+  assert.equal(game.props.length, 2);
+  assert.equal(game.edit(prop, parse("heavy crate"), { x: 250, y: 165 }), true);
+  game.step(0, false);
+  assert.equal(body.mass(), mass * 5);
+  assert.equal(body.translation().x, 250);
+});

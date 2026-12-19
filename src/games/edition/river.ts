@@ -11,7 +11,7 @@ export function describe(text: string) {
   const words = text.toLowerCase().trim().split(/\s+/);
   const noun = words.pop();
   if (noun !== "plank" && noun !== "crate" && noun !== "spring")
-    throw Error("Try a plank, crate or spring.");
+    throw Error(`${noun ? `“${noun}” isn't available. ` : ""}Try a plank, crate or spring.`);
   const unknown = words.find((w) => !["long", "bouncy", "floating", "heavy"].includes(w));
   if (unknown) throw Error(`“${unknown}” isn't available. Try long, floating, bouncy or heavy.`);
   return {
@@ -53,14 +53,47 @@ export function river() {
     props.splice(props.indexOf(prop), 1);
     world.removeRigidBody(prop.body);
   }
-  function fits(idea: Idea, pos: Point) {
+  function fits(idea: Idea, pos: Point, selected?: Prop, angle = 0) {
+    const cos = Math.abs(Math.cos(angle)),
+      sin = Math.abs(Math.sin(angle));
+    const halfWidth = (cos * idea.w + sin * idea.h) / 2;
+    const halfHeight = (sin * idea.w + cos * idea.h) / 2;
+    // Allow resting contact within the solver's subpixel tolerance when resizing.
+    const inset = selected ? 0.1 : 0;
+    const shape = new R.Cuboid(idea.w / 2 - inset, idea.h / 2 - inset);
     return (
-      pos.x >= idea.w / 2 &&
-      pos.x <= 1000 - idea.w / 2 &&
-      pos.y >= idea.h / 2 &&
-      pos.y + idea.h / 2 <= 470 &&
-      !world.intersectionWithShape(pos, 0, new R.Cuboid(idea.w / 2, idea.h / 2))
+      pos.x >= halfWidth &&
+      pos.x <= 1000 - halfWidth &&
+      pos.y >= halfHeight &&
+      pos.y + halfHeight <= 470 &&
+      !world.intersectionWithShape(
+        pos,
+        angle,
+        shape,
+        undefined,
+        undefined,
+        undefined,
+        selected?.body,
+      )
     );
+  }
+  function edit(prop: Prop, idea: Idea, moveTo?: Point) {
+    const { body } = prop;
+    const resize = idea.w !== prop.w || idea.h !== prop.h;
+    if (!moveTo && prop.name === idea.name) return true;
+    const angle = moveTo ? 0 : body.rotation();
+    if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) return false;
+    if (moveTo) {
+      body.setTranslation(moveTo, true);
+      body.setRotation(0, true);
+    }
+    const collider = body.collider(0);
+    if (resize) collider.setHalfExtents({ x: idea.w / 2, y: idea.h / 2 });
+    collider.setDensity(idea.heavy ? 5 : 1);
+    collider.setRestitution(idea.bouncy ? 0.85 : 0.03);
+    body.wakeUp();
+    Object.assign(prop, idea);
+    return true;
   }
   function drop(idea: Idea, pos: Point) {
     const body = world.createRigidBody(
@@ -154,6 +187,7 @@ export function river() {
     hero,
     props,
     fits,
+    edit,
     drop,
     step,
     remove,

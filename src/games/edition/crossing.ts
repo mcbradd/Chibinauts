@@ -1,6 +1,6 @@
 import R from "@dimforge/rapier2d-deterministic-compat";
-import { describe, river, type Idea, type Point } from "./river";
 import { painter } from "./draw";
+import { type Idea, type Point, type Prop, describe as parse, river } from "./river";
 import "@fontsource/bangers/latin-400.css";
 import "./crossing.css";
 
@@ -37,19 +37,31 @@ export async function play() {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const keys = new Set<string>();
   let idea: Idea | undefined, pos: Point | undefined;
+  let selected: Prop | undefined;
   let jump = 0;
-  const hint = "Move with A / D or arrows. Space to jump. Click a creation to pick it up.";
+  const controls = "A / D or arrows to move · Space to jump";
+  const hint = `${controls} · Click a creation to edit.`;
+  const editing = "Enter to apply here · Click to move · Esc to cancel";
   const say = (text: string) => {
     status.textContent = text;
   };
-  say("Type a word or pick an example, then click the scene to drop it.");
+  say(`${controls} · Type a word or pick an example, then click to drop.`);
+  function clearDraft(message = hint) {
+    selected = undefined;
+    idea = undefined;
+    input.value = "";
+    input.blur();
+    button("make").textContent = "Create";
+    button("undo").textContent = "Undo";
+    say(message);
+  }
   function prepare() {
     if (!button("again").hidden) return;
     try {
-      idea = describe(input.value);
+      idea = parse(input.value);
       input.blur();
       pos = undefined;
-      say(`Click to drop your ${idea.name}. Esc cancels.`);
+      say(selected ? editing : `Click to drop your ${idea.name}. Esc cancels.`);
     } catch (e) {
       idea = undefined;
       say((e as Error).message);
@@ -59,17 +71,26 @@ export async function play() {
   document.querySelector("form")!.onsubmit = (e) => {
     e.preventDefault();
     prepare();
+    if (selected && idea) {
+      if (scene.edit(selected, idea)) clearDraft();
+      else {
+        say("Not enough room. Change the words or click an open space.");
+        input.focus();
+      }
+    }
   };
   input.oninput = () => {
     idea = undefined;
+    if (selected) say(editing);
   };
   input.onfocus = () => {
     keys.clear();
+    jump = 0;
     input.select();
   };
   for (const example of document.querySelectorAll<HTMLButtonElement>("#examples button")) {
     example.onclick = () => {
-      input.value = example.innerText;
+      input.value = example.textContent;
       prepare();
     };
   }
@@ -88,37 +109,46 @@ export async function play() {
   };
   canvas.onpointerdown = (e) => {
     if (!button("again").hidden) return;
+    // Keep the canvas from taking focus back after we select the words for editing.
+    e.preventDefault();
+    if (selected) {
+      prepare();
+      if (!idea) return;
+      if (!scene.edit(selected, idea, point(e)))
+        return say("Needs open space. Esc keeps the original.");
+      clearDraft();
+      return;
+    }
     if (!idea && input.value.trim()) prepare();
     pos = point(e);
     if (idea) {
       if (!scene.fits(idea, pos)) return say("Needs open space. Try dropping it from higher up.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
-      input.value = "";
-      idea = undefined;
-      say(hint);
+      clearDraft();
     } else if (!input.value.trim()) {
-      const selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
-      if (!selected) return say(hint);
+      selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
+      if (!selected) return clearDraft();
       input.value = selected.name;
-      scene.remove(selected);
-      prepare();
-      say("Click to place again, edit the words, or press Esc to discard.");
+      idea = selected;
+      pos = undefined;
+      button("make").textContent = "Apply";
+      button("undo").textContent = "Remove";
+      input.focus();
+      say(editing);
     }
   };
   button("undo").onclick = () => {
-    const last = scene.props.at(-1);
+    const last = selected ?? scene.props.at(-1);
     if (last) scene.remove(last);
-    say(hint);
+    clearDraft();
   };
   button("again").onclick = button("reset").onclick = () => {
     scene.reset();
     keys.clear();
     jump = 0;
-    idea = undefined;
-    input.value = "";
     button("again").hidden = true;
-    say("Try combining long, floating, heavy or bouncy with a plank, crate or spring.");
+    clearDraft(`${controls} · Try long, floating, heavy or bouncy.`);
   };
   function press(key: string) {
     if (key === " ") jump = 14;
@@ -126,10 +156,7 @@ export async function play() {
   }
   window.onkeydown = (e) => {
     if (e.key === "Escape") {
-      input.blur();
-      input.value = "";
-      idea = undefined;
-      say(hint);
+      clearDraft();
       return;
     }
     if (e.target === input || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -161,19 +188,19 @@ export async function play() {
       Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
       const event = scene.step(direction, jump > 0);
+      if (selected && !scene.props.includes(selected))
+        clearDraft("That creation sank. Try another.");
       if (jump > 0) jump--;
       banked -= scene.dt;
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
       if (event === "won") {
         button("again").hidden = false;
-        input.blur();
-        idea = undefined;
-        say("You made it! Can you cross with a different idea?");
+        clearDraft("You made it! Can you cross with a different idea?");
       }
     }
     button("undo").disabled = !scene.props.length || !button("again").hidden;
     canvas.style.cursor = idea ? "crosshair" : "default";
-    draw(scene, time, idea, pos);
+    draw(scene, time, idea, pos, selected);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
