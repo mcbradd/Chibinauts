@@ -2,7 +2,7 @@ import { instruments } from "../../audio/instruments";
 import { drawPaths } from "./paths";
 import { localTurns } from "./turns";
 import { controller } from "./controller";
-import { suggestions, UnknownWord } from "./words";
+import { meanings, suggestions, UnknownWord } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { painter } from "./draw";
 import { type Idea, type Point, type Prop, describe as parse, flagTask, river } from "./river";
@@ -33,7 +33,7 @@ function placementHint(idea: Idea) {
     return "Use up, down, left, right or tilt to aim the jets. Stopped cuts thrust.";
   if (idea.winged && idea.lift && !idea.fixed)
     return "Can fly with light cargo below. Heavy wings stay grounded.";
-  if (idea.launchSpeed) return "Launches cargo from the top. Tilt the spring to aim.";
+  if (idea.launchSpeed) return "Launches cargo from the top. Tilt it to aim.";
   if (idea.jumpSpeed && !idea.fixed) return "Jumps on landing. Heavy jumpers leap lower.";
   if (idea.fishing && idea.lift)
     return "Place over the river. Reels in fish below. Edit with sleeping to release.";
@@ -532,6 +532,13 @@ export async function play() {
     route = undefined;
     if ((turns.paused && !turns.inspecting) || !button("again").hidden) return;
     try {
+      if (!highlighted && matches.querySelector(".meaning")) {
+        idea = undefined;
+        input.focus();
+        moveHighlight(1);
+        say("Choose a meaning. Use ↑ or ↓ and Enter, or tap a picture.");
+        return;
+      }
       if (highlighted) {
         input.value = highlighted.value;
         if (input.value.endsWith(" ")) {
@@ -618,18 +625,34 @@ export async function play() {
           : "Press Enter to try your phrase.",
       );
     clearMatches();
-    for (const name of suggestions(input.value, !!selected)) {
+    const senses = meanings(input.value, selected);
+    const choices = senses.length
+      ? senses.map((s) => s.idea.name)
+      : suggestions(input.value, !!selected);
+    for (const [index, name] of choices.entries()) {
       const choice = document.createElement("button");
       choice.type = "button";
       choice.tabIndex = -1;
       choice.id = "match-" + matches.childElementCount;
       choice.setAttribute("role", "option");
       choice.setAttribute("aria-selected", "false");
-      choice.value = name;
+      choice.value = senses.length && selected && name === "glass" ? "a glass" : name;
       choice.textContent = name.endsWith(" ") ? name + "…" : name;
+      const sense = senses[index];
+      if (sense) {
+        const icon = document.createElement("canvas");
+        icon.width = icon.height = 88;
+        painter(icon.getContext("2d")!).icon(sense.idea);
+        const picture = document.createElement("img");
+        picture.alt = "";
+        picture.src = icon.toDataURL();
+        choice.className = "meaning";
+        choice.textContent = name + " · " + sense.label;
+        choice.prepend(picture);
+      }
       choice.onclick = () => {
         highlighted = choice;
-        input.value = name;
+        input.value = choice.value;
         input.form!.requestSubmit();
       };
       matches.append(choice);

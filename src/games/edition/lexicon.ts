@@ -1,3 +1,4 @@
+import { homonyms } from "./meanings.ts";
 import type { Traits } from "./words";
 import { sensors } from "./sensors.ts";
 import { sight } from "./sight.ts";
@@ -826,4 +827,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   aquatic(inherit);
   sight(inherit);
   sensors(inherit);
+  homonyms(inherit);
 }

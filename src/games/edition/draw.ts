@@ -633,6 +633,72 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "keys" || o.art === "pointer") {
+      c.scale(w / 100, h / 44);
+      const mouse = o.art === "pointer";
+      const lit = o.powerSource ? "#ffed79" : cream;
+      box(-50, -22, 100, 44, ink, mouse ? 21 : 6);
+      box(-47, -19, 94, 38, color, mouse ? 19 : 4);
+      if (mouse) {
+        box(4, -19, 4, 38, ink);
+        box(4, -2, 43, 4, ink);
+        box(9, -5, 21, 10, ink, 5);
+        box(11, -3, 17, 6, lit, 3);
+      } else {
+        for (let row = 0; row < 3; row++)
+          for (let col = 0; col < 9; col++) {
+            if (row === 2 && col > 1 && col < 7) continue;
+            box(-44 + col * 10, -15 + row * 11, 8, 8, ink, 1);
+          }
+        box(-24, 7, 48, 8, lit, 2);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "slugger") {
+      c.scale(w / 100, h / 20);
+      path(ink, -48, -5, -20, -5, 11, -10, 46, -10, 50, -6, 50, 6, 46, 10, 11, 10, -20, 5, -48, 5);
+      path(color, -47, -3, -19, -3, 12, -7, 45, -7, 47, -4, 47, 4, 45, 7, 12, 7, -19, 3, -47, 3);
+      box(-50, -8, 6, 16, ink, 2);
+      for (let i = 0; i < 5; i++) box(-42 + 4 * i, -4, 2, 8, red);
+      box(22, -5, 20, 2, cream, 1);
+      c.restore();
+      return;
+    }
+    if (o.art === "bat") {
+      c.scale(w / 100, h / 48);
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        c.rotate(Math.sin(time / 130) * 0.12);
+        path(ink, 8, -7, 27, -18, 50, -19, 42, 5, 32, 2, 26, 12, 18, 10, 10, 19);
+        path(color, 10, -4, 28, -15, 46, -16, 40, 1, 30, -2, 25, 8, 18, 6, 11, 14);
+        path(ink, 5, -6, 17, -23, 16, 0);
+        c.restore();
+      }
+      disk(0, 3, 17, ink);
+      disk(0, 3, 14, color);
+      for (const i of [-1, 1]) {
+        disk(i * 6, 0, 4, cream);
+        disk(i * 6, 1, 2, ink);
+        path(cream, i * 7, 7, i * 3, 7, i * 5, 13);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "kiwi") {
+      c.scale(w / 60, h / 40);
+      for (const x of [-17, -5]) box(x, 8, 4, 12, ink);
+      disk(-11, -1, 18, ink);
+      disk(-11, -1, 15, color);
+      disk(3, -8, 11, ink);
+      disk(3, -8, 9, color);
+      path("#edac49", 10, -9, 31, 7, 10, -3);
+      disk(6, -10, 3, cream);
+      disk(7, -10, 2, ink);
+      c.restore();
+      return;
+    }
     if (o.sensor && !o.solar && !o.windPowered) {
       const indicator = o.powerSource ? "#ffec5d" : "#56717f";
       c.scale(w / 100, h / 44);
@@ -1736,7 +1802,7 @@ export function painter(c: CanvasRenderingContext2D) {
     c.restore();
   }
   let facing = 1;
-  return (
+  const drawScene = (
     scene: ReturnType<typeof river>,
     time: number,
     preview?: Idea,
@@ -1898,4 +1964,15 @@ export function painter(c: CanvasRenderingContext2D) {
       c.globalAlpha = 1;
     }
   };
+  return Object.assign(drawScene, {
+    icon(idea: Idea) {
+      const size = c.canvas.width;
+      c.save();
+      c.translate(size / 2, size / 2);
+      const scale = (size * 0.84) / Math.max(idea.w, idea.h);
+      c.scale(scale, scale);
+      object(idea, { x: 0, y: 0 }, idea.initialAngle ?? 0, 0);
+      c.restore();
+    },
+  });
 }

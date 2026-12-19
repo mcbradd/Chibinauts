@@ -260,6 +260,20 @@ a {
 #modifiers:not(:empty) ~ #examples {
   display: none;
 }
+#matches .meaning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  flex: 1 1 150px;
+}
+#matches .meaning img {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 8px;
+  background: #fff6dc;
+}
 #matches button[aria-selected="true"] {
   color: #fff6dc;
   background: #18524e;

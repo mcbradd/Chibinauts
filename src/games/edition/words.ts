@@ -1,6 +1,7 @@
 import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
 import { offline } from "./power.ts";
+import { readings } from "./meanings.ts";
 import { extendLibrary } from "./lexicon.ts";
 
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
@@ -106,6 +107,11 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "bat"
+    | "slugger"
+    | "keys"
+    | "pointer"
+    | "kiwi"
     | "bike"
     | "cart"
     | "tractor"
@@ -261,7 +267,12 @@ refine("piano", {
   color: "#65516c",
   flammable: true,
 });
+refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine(
+  "baseball bat|cricket bat|softball bat|rounders bat|sports bat|batting club|batting paddle",
+  { art: "slugger", launchSpeed: 445, w: 103, h: 18, color: "#e7af69" },
+);
 refine("rabbit|bunny|bunny rabbit|cottontail|lop|cottontail rabbit|hare|jackrabbit|snowshoe hare", {
   jumpSpeed: 275,
 });
@@ -304,7 +315,7 @@ refine(
 );
 refine("firefly|lightning bug|light bulb|lightbulb|moon", { glow: 138 });
 // A plural still names one placement. Keep these forms out of prefix suggestions.
-const forms = new Map<string, Traits>();
+const forms = new Map<string, string>();
 const irregular = new Map(
   Object.entries({
     cactus: "cacti",
@@ -364,7 +375,7 @@ const irregular = new Map(
     birdseed: "",
   }),
 );
-for (const [word, body] of nouns) {
+for (const word of nouns.keys()) {
   const tail = word.split(" ").at(-1)!;
   const plural =
     irregular.get(tail) ??
@@ -376,12 +387,12 @@ for (const [word, body] of nouns) {
   const names = [word];
   if (plural) names.push(word.slice(0, -tail.length) + plural);
   for (const name of names) {
-    forms.set(name, body);
-    forms.set(name.replaceAll(" ", ""), body);
+    forms.set(name, word);
+    forms.set(name.replaceAll(" ", ""), word);
   }
 }
 function lookup(word: string) {
-  return nouns.get(word) ?? forms.get(word.replaceAll("-", " "));
+  return nouns.get(word) ?? nouns.get(forms.get(word.replaceAll("-", " ")) ?? "");
 }
 
 const sharpEdges: Material[] = ["wood", "fabric"];
@@ -630,6 +641,34 @@ function modifierSuggestions(draft: string, editing: boolean) {
   }
   return [];
 }
+export function meanings(text: string, selected?: Existing) {
+  const draft = normalize(text).trimEnd();
+  if (selected && category(draft)) return [];
+  const words = draft.replace(/^(a|an|the) /, "").split(" ");
+  while (words.length) {
+    const tail = words.join(" ");
+    if (lookup(tail)) {
+      const key = nouns.has(tail) ? tail : forms.get(tail.replaceAll("-", " "));
+      const entry = key && readings.get(key);
+      if (!entry || (selected && selected.word === tail)) break;
+      const [label, other, alternative] = entry;
+      const second = draft.slice(0, -tail.length) + other;
+      if (second.length > 64) break;
+      try {
+        return [
+          { idea: describe(draft, selected), label },
+          { idea: describe(second, selected), label: alternative },
+        ];
+      } catch {
+        // Let the normal submit path report an invalid or overlong phrase.
+        break;
+      }
+    }
+    if (!category(words[0]) && words[0] !== "and") break;
+    words.shift();
+  }
+  return [];
+}
 export function suggestions(text: string, editing = false) {
   const draft = normalize(text);
   const names = phraseSuggestions(draft, editing);
@@ -779,6 +818,15 @@ export function describe(text: string, selected?: Existing) {
   if (!base) throw new UnknownWord(text, words);
   const color = colors.get(modifiers.get("color") ?? "");
   const applied = Array.from(modifiers.values());
+  // A bare edit like "hot" on a dog must still name a burning animal
+  // when the resulting phrase is parsed without the selection on reload.
+  const last = applied.at(-1);
+  if (last) {
+    const collision = last + " " + word;
+    const alternative = readings.get(forms.get(collision) ?? collision)?.[1].split(" ");
+    if (alternative && traits.get(last) && traits.get(last) === traits.get(alternative[0]))
+      applied[applied.length - 1] = alternative[0];
+  }
   const resolved = [...applied, word].join(" ");
   if (base.cooksTo && [...applied, base.cooksTo].join(" ").length > 64)
     throw Error("Remove a word to leave room for the cooked food.");
