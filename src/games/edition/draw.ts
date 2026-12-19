@@ -1999,6 +1999,18 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "car") {
+      c.scale((o.speed < 0 ? -w : w) / 150, h / 60);
+      path(ink, -68, -6, -44, -30, 22, -30, 45, -9, 75, -5, 75, 19, -75, 19, -75, -5);
+      path(color, -66, -3, -43, -27, 20, -27, 43, -6, 72, -2, 72, 16, -72, 16, -72, -2);
+      path("#c1f2ff", -56, -6, -40, -24, -14, -24, -14, -6);
+      path("#c1f2ff", -9, -6, -9, -24, 18, -24, 36, -6);
+      box(-70, 0, 10, 6, "#b62633", 2);
+      box(60, 0, 11, 6, "#fff3a6", 2);
+      box(-22, 8, 44, 4, cream, 2);
+      c.restore();
+      return;
+    }
     if (o.art === "vehicle") {
       c.scale(w / 190, h / 70);
       box(-95, -35, 190, 58, ink, 12);
@@ -2477,14 +2489,14 @@ export function painter(c: CanvasRenderingContext2D) {
       for (const item of scene.props) {
         const { x, y } = item.body.translation();
         if (
-          (item.animal || item.flying || item.waterRide) &&
+          (item.animal || item.flying || item.waterRide || item.roadRide) &&
           !item.fixed &&
           item.speed &&
           !item.sleeping
         ) {
           const aim = scene.pursuit(item, { x, y }, preview, pos);
           const { fleeing } = aim;
-          const dx = aim.patrol && !fleeing ? item.speed : aim.dx;
+          const dx = item.roadRide || (aim.patrol && !fleeing) ? item.speed : aim.dx;
           if (Math.abs(dx) >= 5) {
             c.save();
             c.translate(x + Math.sign(dx) * (item.w / 2 + 10), y);

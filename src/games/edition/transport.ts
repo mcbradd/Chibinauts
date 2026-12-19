@@ -83,6 +83,10 @@ export function transport(inherit: Inherit) {
     "race car|racing car|sports car|supercar|rally car|stock car|formula car|dragster|hot rod|racer|speedster|go kart|kart|buggy|dune buggy",
     { w: 128, h: 43, speed: 222, color: "#ef4931" },
   );
+  inherit(
+    "race car",
+    "racecar|racing kart|go-kart|go kart racer|drift car|touring car|drag racer|stockcar|track car|formula one car|rallycross car|muscle car|sprint car|hypercar",
+  );
   inherit("auto", "limousine|limo|stretch limo|hearse|luxury car|classic car|vintage car", {
     w: 206,
     h: 60,
@@ -159,6 +163,14 @@ export function transport(inherit: Inherit) {
       speed: 74,
       color: "#dc6042",
     },
+  );
+  inherit(
+    "bike",
+    "cargo bike|cargo bicycle|freight bicycle|folding bike|folding bicycle|road bicycle|mountain bicycle|cruiser bike|touring bike|balance bike|ten speed|e-bike|ebike|e scooter|e-scooter|motor bike|motor cycle|trail bike|motor trike|motorized tricycle|delivery bike|delivery bicycle",
+  );
+  inherit(
+    "cart",
+    "wheelbarrow|grocery cart|shopping buggy|parcel cart|platform trolley|push cart|utility cart|handcart|rail cart|railcar|rail car|flat cart|hospital trolley|tea trolley|serving cart|food cart|hot dog cart|ice cream cart|baggage trolley|airport trolley|luggage trolley|prison wagon|horse drawn carriage|stagecoach|stage coach|buggy cart",
   );
   inherit("cart", "hay wagon|ox cart|farm wagon|wood cart", {
     material: "wood",

@@ -147,6 +147,7 @@ function configure(body: R.RigidBody, idea: Idea) {
         idea.kitchen === "chef" ||
         idea.flying ||
         idea.waterRide ||
+        idea.roadRide ||
         !!idea.animal ||
         !!idea.mood ||
         idea.respondsToFire),
@@ -1837,6 +1838,16 @@ export function river(
     platforms();
     for (const mount of props) {
       if (mount.fixed) continue;
+      if (mount.roadRide) {
+        const grip = traction(mount);
+        if (grip && mount.speed && !mount.sleeping) {
+          turnAtEdge(mount);
+          const v = mount.body.linvel();
+          const speed = mount.speed * (mount.coating === "muddy" ? 0.35 : 1);
+          mount.body.setLinvel({ x: v.x + (speed - v.x) * grip, y: v.y }, true);
+        }
+        continue;
+      }
       if (mount.waterRide) {
         const y = mount.body.translation().y;
         if (y + mount.h / 2 <= water) continue;
