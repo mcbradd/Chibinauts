@@ -44,7 +44,7 @@ function assign() {
           return post(`@${login} already covered. Post /release ${key} then /join object.`);
         const b = briefs.get(key)!;
         return post(
-          `@${login} active story **${key}** • reservation ${reservation.id} • four hours. ${b.goal} ${b.parent ? "Parent: " + b.parent + ". Use the five-field child format." : ""} ${b.adjective ? "Requires " + b.adjective + "." : ""} Required checks: ${b.checks.join(", ")}. Unlocks ${rank.unlocks.length} immediately, ${rank.downstream.length} downstream. Family demand: ${rank.votes} accounts, ${rank.images} image-label counts. [Copy the object prompt](https://github.com/${repo}/blob/main/docs/AI-CONTRIBUTOR.md) for **${key}**. Deliver one new comment starting with /deliver ${key} followed by the JSON array. Own only ${file}.`,
+          `@${login} active story **${key}** • reservation ${reservation.id} • four hours. ${b.goal} ${b.parent ? "Parent: " + b.parent + ". Use the five-field child format." : ""} ${b.adjective ? "Requires " + b.adjective + "." : ""} Required checks: ${b.checks.join(", ")}. Implementation confidence: **${rank.confidence.level}**. ${rank.confidence.reason} Unlocks ${rank.unlocks.length} immediately, ${rank.downstream.length} downstream. Family demand: ${rank.votes} accounts, ${rank.images} image-label counts. [Copy the object prompt](https://github.com/${repo}/blob/main/docs/AI-CONTRIBUTOR.md) for **${key}**. Deliver one new comment starting with /deliver ${key} followed by the JSON array. Own only ${file}.`,
         );
       }
       if (existsSync(target(key))) {

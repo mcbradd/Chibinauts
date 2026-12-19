@@ -23,6 +23,33 @@ assert(!queue.some((r) => r.key === "object-shoe"));
 const rubber = queue.find((r) => r.key === "adjective-rubberized");
 assert(rubber.unlocks.includes("object-shoe") && rubber.downstream.includes("object-boot"));
 assert.equal(rubber.votes, 1);
+// Confidence precedes fan-out and popularity. Specialty filters retain order.
+const verifiedWords = new Set(["object-shirt", "object-building", "adjective-rubberized"]);
+const sample = new Map(
+  [
+    ...verifiedWords,
+    "adjective-greased",
+    "object-pedal",
+    "object-sign",
+    "object-shoe",
+    "object-boot",
+    "object-glove",
+    "object-tank-top",
+  ].map((key) => [key, briefs.get(key)]),
+);
+const byConfidence = priority(sample, verifiedWords, demand([comment("fan", "/missing glove")]));
+const position = (key) => byConfidence.findIndex((r) => r.key === key);
+assert.equal(byConfidence[0].key, "adjective-greased");
+assert.equal(byConfidence[0].confidence.level, "High");
+assert.equal(byConfidence.find((r) => r.key.startsWith("object-")).key, "object-tank-top");
+assert(position("object-shoe") > position("object-tank-top"));
+assert(position("object-shoe") < position("object-sign"));
+assert(position("object-glove") > position("object-sign"));
+assert(byConfidence.every((r) => r.confidence.reason.trim() && r.confidence.level !== "Unrated"));
+assert(
+  !byConfidence.some((r) => r.key === "object-boot"),
+  "confidence cannot replace a prerequisite",
+);
 const example = (parent, adjective) => ({
   goal: "fixture",
   checks: ["fixture"],
@@ -37,6 +64,7 @@ const plan = new Map([
   ["object-tip", example("left", "soft")],
 ]);
 const [best] = priority(plan, new Set(), new Map());
+assert.equal(best.confidence.level, "Unrated");
 assert.deepEqual([best.key, best.unlocks.length, best.downstream.length], ["object-root", 1, 3]);
 assert.deepEqual(priority(plan, new Set(["object-root", "object-left"]), new Map())[0].unlocks, [
   "object-right",

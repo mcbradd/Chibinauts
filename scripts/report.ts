@@ -2,6 +2,7 @@ import { briefs, prerequisites } from "../src/games/edition/vocabulary.ts";
 import { missingObject } from "../src/games/edition/words.ts";
 import { requests } from "./join.ts";
 import counts from "./object-frequency.json" with { type: "json" };
+import { implementationConfidence } from "./word-confidence.ts";
 import { demand, ranked, slugOf, eligible } from "./object-queue.ts";
 import { evidence } from "./word-evidence.ts";
 import assert from "node:assert/strict";
@@ -162,9 +163,11 @@ page(
 
 ## Ready for a contribution
 
-| Word | Newly ready nouns | All descendants | Distinct reporters | Image-label counts |
-| --- | ---: | ---: | ---: | ---: |
-${queue.map((r) => `| ${r.key} | ${r.unlocks.length} | ${r.downstream.length} | ${r.votes} | ${r.images} |`).join("\n")}
+[Implementation confidence](${github}/blob/main/docs/AI-CONTRIBUTOR.md#implementation-confidence) estimates how clearly the brief specifies a correct first submission. Higher confidence comes first. Within each tier, prefer words that unlock more work.
+
+| Word | Confidence | Reason | Newly ready nouns | All descendants | Distinct reporters | Image-label counts |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+${queue.map((r) => `| ${r.key} | ${r.confidence.level} | ${r.confidence.reason} | ${r.unlocks.length} | ${r.downstream.length} | ${r.votes} | ${r.images} |`).join("\n")}
 
 ## Waiting on a word
 
@@ -172,7 +175,7 @@ ${[...briefs]
   .filter(([, b]) => prerequisites(b).some((k) => !verified.has(k)))
   .map(
     ([key, b]) =>
-      `- ${key} needs ${prerequisites(b)
+      `- ${key} (${implementationConfidence(key, b).level} confidence) needs ${prerequisites(b)
         .filter((k) => !verified.has(k))
         .join(", ")}`,
   )

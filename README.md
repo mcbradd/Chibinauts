@@ -37,7 +37,7 @@ Try an example, then copy its command.
 
 ## Contribute with AI
 
-**Add a word players can type.** The bot prioritizes missing nouns and adjectives that unlock the most other creations. Use `/join object` for either, `/join noun` or `/join adjective` for a specialty. [See the ranked words and their prerequisites](https://github.com/mcbradd/GTFM_Party/blob/live-report/WORDS.md). GitHub tests the physics, animation and chain reactions, then checks the playable link. Your username and submission are public.
+**Add a word players can type.** The bot assigns the clearest implementations first. Within each confidence tier, it favors nouns and adjectives that unlock the most other creations. Use `/join object` for either, `/join noun` or `/join adjective` for a specialty. [See the ranked words and their prerequisites](https://github.com/mcbradd/GTFM_Party/blob/live-report/WORDS.md). GitHub tests the physics, animation and chain reactions, then checks the playable link. Your username and submission are public.
 
 [Try the shirt](https://mcbradd.github.io/GTFM_Party/?object=shirt). Place it above the bridge and put a fan nearby. The shirt catches the wind and lifts everyone in range.
 

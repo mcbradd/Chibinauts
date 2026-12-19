@@ -1,3 +1,4 @@
+import { confidenceOrder, implementationConfidence } from "./word-confidence.ts";
 import { checks } from "./verify-vocabulary.mjs";
 import assert from "node:assert/strict";
 import counts from "./object-frequency.json" with { type: "json" };
@@ -73,10 +74,18 @@ export function priority(
       if (id.startsWith("object-") && Object.hasOwn(counts, word))
         images += counts[word as keyof typeof counts];
     }
-    result.push({ key, unlocks, downstream, votes: reports.size, images });
+    result.push({
+      key,
+      confidence: implementationConfidence(key, plan.get(key)!),
+      unlocks,
+      downstream,
+      votes: reports.size,
+      images,
+    });
   }
   return result.sort(
     (a, b) =>
+      confidenceOrder[b.confidence.level] - confidenceOrder[a.confidence.level] ||
       b.unlocks.length - a.unlocks.length ||
       b.downstream.length - a.downstream.length ||
       b.votes - a.votes ||

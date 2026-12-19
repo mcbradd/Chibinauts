@@ -69,10 +69,23 @@ My confirmed assignment follows
 The [word queue](https://github.com/mcbradd/GTFM_Party/blob/live-report/WORDS.md) tracks words players can type to create or change something. `/join object` chooses either kind. `/join noun` and `/join adjective` filter the same ranking. Each unedited `/missing sewing-machine` or `/missing adjective quilted` report counts once per account and word. Reports without a reviewed implementation plan enter the review backlog.
 
 1. Start with [reviewed briefs](../src/games/edition/vocabulary.ts). Exclude existing words, active reservations, words without executable requirements and children missing a verified parent or adjective. A reservation never unlocks work.
-2. Prefer the word whose completion would make the most nouns immediately ready. A child with two unmet requirements counts for neither until one ships. Break ties by distinct downstream nouns, counting each once even through multiple inheritance paths.
+2. Rank by [implementation confidence](#implementation-confidence), highest first. Within a tier, prefer the word whose completion would make the most nouns immediately ready. A child with two unmet requirements counts for neither until one ships. Break ties by distinct downstream nouns, counting each once even through multiple inheritance paths.
 3. Next compare distinct reporters across the family, then summed image-label counts for its nouns, then the story ID. Frequencies estimate familiarity, not player behavior. No gameplay data is uploaded.
 
 For example, rubberized supplies grip and rebound to shoe. Boot inherits the shoe’s material, reactions, tests and rubberized defaults. Its own frame and dimensions distinguish it. Explicit edits can change an inherited component without changing the parent.
+
+## Implementation confidence
+
+How likely is a contributor to implement the intended behavior correctly on the first attempt? The [ratings](../scripts/word-confidence.ts) are estimates based on each reviewed brief, its inherited behavior and its checks. They are independent of player demand and the [post-Alpha human verification rubric](https://github.com/mcbradd/GTFM_Party/issues/40).
+
+| Priority | What the reviewer looks for |
+| --- | --- |
+| High | The behavior is specified and checked or fully inherited. The remaining choices are straightforward to represent. |
+| Medium | The main effect is clear. A secondary interaction, pose or visual distinction still needs judgment. |
+| Low | Multiple plausible interpretations, competing effects or an unclear cue increase the chance of a wrong implementation. |
+| Unrated | No assessment yet. Assign after rated words if all prerequisites and checks are present. |
+
+Review the reason whenever a brief, parent or check changes. A missing required component still blocks assignment regardless of confidence. Ratings never bypass validation or displace an active reservation.
 
 ## Definition of done
 
