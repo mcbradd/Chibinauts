@@ -455,7 +455,13 @@ refine(
 );
 // A plural still names one placement. Keep these forms out of prefix suggestions.
 const { forms, pluralsOnly } = nounForms(nouns);
-function lookup(word: string) {
+// Parentheses distinguish a painted panda from the species "red panda".
+// Completion and error recovery need the same noun boundary as placement.
+function nounText(word: string) {
+  return word.startsWith("(") ? word.replace(/^\(([^()]+)\)$/, "$1") : word;
+}
+function lookup(text: string) {
+  const word = nounText(text);
   return nouns.get(word) ?? nouns.get(forms.get(word.replaceAll("-", " ")) ?? "");
 }
 
@@ -811,17 +817,19 @@ function phraseSuggestions(
     const tail = words.slice(i).join(" ");
     const prefix = draft.slice(0, draft.length - tail.length);
     if (lookup(tail)) return [...options];
-    const start = tail.replaceAll("-", " ");
+    const noun = nounText(tail);
+    const candidate = (key: string) => prefix + (noun === tail ? key : "(" + key + ")");
+    const start = noun.replaceAll("-", " ");
     for (const key of names ?? nouns.keys()) {
-      if (key.startsWith(start)) offer(prefix + key);
+      if (key.startsWith(start)) offer(candidate(key));
       if (options.size === 4) return [...options];
     }
     const token = words[i];
     if (category(token) || token === "and" || (i === 0 && ["a", "an", "the"].includes(token)))
       continue;
-    if (tail.length >= 4) {
+    if (noun.length >= 4) {
       for (const key of names ?? nouns.keys()) {
-        if (near(tail, key)) offer(prefix + key);
+        if (near(noun, key)) offer(candidate(key));
       }
     }
     // Fix a modifier only if the rest can be applied unchanged.
@@ -908,8 +916,12 @@ export class UnknownWord extends Error {
     const token = [...text.matchAll(/[^,，\s]+/g)].find(
       (part) => normalize(text.slice(part.index)).trimEnd() === tail,
     );
-    const start = token?.index ?? 0;
-    const end = modifier && token ? start + token[0].length : text.replace(/[,，\s]+$/, "").length;
+    const wrapped = !modifier && token && nounText(tail) !== tail;
+    const start = (token?.index ?? 0) + (wrapped ? 1 : 0);
+    const end =
+      modifier && token
+        ? start + token[0].length
+        : text.replace(/[,，\s]+$/, "").length - (wrapped ? 1 : 0);
     super(`I don’t know “${text.slice(start, end)}” yet.`);
     this.start = start;
     this.end = end;
@@ -973,14 +985,18 @@ export function describe(text: string, selected?: Existing) {
     const word = words[0];
     if (category(word)) add(word);
     else if (word !== "and") {
-      if (words.slice(1).some((_, i) => lookup(words.slice(i + 1).join(" "))))
+      // A selection supplies the noun when only adjectives follow the typo.
+      const rest = words.slice(1);
+      if (
+        (selected && rest.some(category) && rest.every((w) => w === "and" || category(w))) ||
+        rest.some((_, i) => lookup(rest.slice(i).join(" ")))
+      )
         throw new UnknownWord(text, words, true);
       break;
     }
     words.shift();
   }
-  // Parentheses keep an edited noun separate from its modifiers on remote peers.
-  const requested = words.join(" ").replace(/^\(([^()]+)\)$/, "$1");
+  const requested = nounText(words.join(" "));
   const age = modifiers.get(category("young")!);
   const word =
     age && traits.get(age) === "grown" ? (lookup(requested)?.maturesTo ?? requested) : requested;
