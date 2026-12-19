@@ -260,6 +260,52 @@ const transfer = shape({
   deck,
 });
 
+type Sample = { tick: number; ref: Parsed<typeof entity> };
+
+/** Only actual observations extend a slot's timeline. Prediction, release
+ * and playback tails do not establish occupancy. Grouping by contest and
+ * slot also keeps generation comparisons independent of packet order. */
+function checkSamples(samples: Sample[]) {
+  samples.sort(
+    (a, b) => a.ref.contest - b.ref.contest || a.ref.slot - b.ref.slot || a.tick - b.tick,
+  );
+  for (const [index, { tick, ref }] of samples.entries()) {
+    requireThat(tick < ends.Run, "cause", "observation outside Run");
+    const previous = samples[index - 1];
+    if (!previous || previous.ref.contest !== ref.contest || previous.ref.slot !== ref.slot)
+      continue;
+    requireThat(
+      previous.tick === tick
+        ? previous.ref.generation === ref.generation
+        : previous.ref.generation <= ref.generation,
+      "cause",
+      "slot history",
+    );
+  }
+}
+
+function checkHistory(t: Parsed<typeof transfer>) {
+  const { deck: d, receipt: r, event: e } = t;
+  // checkSupport already binds each attachment to this exact sample
+  // tick, generation and transform.
+  const live: Sample[] = [
+    { tick: d.acquiredAt, ref: d.ref },
+    { tick: d.sampleTick, ref: d.ref },
+    { tick: r.tick, ref: t.current.ref },
+  ];
+  for (const change of r.affected) live.push({ tick: r.tick, ref: change.ref });
+  // The changed-target receipt names the current occupant. Its retained
+  // attribution belongs to the earlier composition and cannot act on it.
+  const contacts: Sample[] = r.reason === "target changed" ? [] : live;
+  for (const ref of [e.subject, e.emitter.entity, e.receiver])
+    contacts.push({ tick: e.id.tick, ref });
+  for (const s of t.signals) {
+    contacts.push({ tick: s.onset, ref: s.emitter.entity }, { tick: s.onset, ref: s.receiver });
+  }
+  checkSamples(live);
+  if (contacts !== live) checkSamples(contacts);
+}
+
 function checkTransfer(t: Parsed<typeof transfer>) {
   const { command: c, receipt: r, current: now, event: e } = t;
   const i = c.intent;
@@ -297,7 +343,7 @@ function checkTransfer(t: Parsed<typeof transfer>) {
   } else {
     requireThat(!changed && r.reason === "accepted", "receipt", "revision");
     if (r.state === "reserved") {
-      requireThat(r.reservation > 0 && !r.delta && !r.affected.length, "receipt", "reservation");
+      requireThat(r.reservation === 1 && !r.delta && !r.affected.length, "receipt", "reservation");
     } else {
       const [a] = r.affected;
       requireThat(
@@ -324,11 +370,6 @@ function checkTransfer(t: Parsed<typeof transfer>) {
       t.deck.ref.contest === c.contest &&
       matches(e.subject, i.target) &&
       matches(e.emitter.entity, e.subject) &&
-      (e.receiver.slot !== e.subject.slot || e.receiver.generation === e.subject.generation) &&
-      (t.deck.sampleTick !== key.tick ||
-        [e.subject, e.receiver].every(
-          (ref) => ref.slot !== t.deck.ref.slot || matches(ref, t.deck.ref),
-        )) &&
       e.emitter.socket === i.socket,
     "cause",
     "event",
@@ -367,6 +408,7 @@ function checkTransfer(t: Parsed<typeof transfer>) {
       "onset",
     );
   }
+  checkHistory(t);
 }
 
 const support = tuple(id, id, id);
@@ -381,7 +423,8 @@ const frame = shape({
   supports: list(support),
   windows: list(tuple(u32, u32)),
   conditions: list(label),
-  budgets: list(u32),
+  // Remaining stamps in Run, one entry per seat.
+  budgets: list(integer(0, 3)),
   finishMask: mask,
   scores: list(signed),
 });

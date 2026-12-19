@@ -72,6 +72,7 @@ const recipe = shape({
   evidence,
   packet: choice("C2.v1"),
   version: choice(1),
+  identity: shape({ noun: label, alias: label, sound: label, visible: label }),
   sense: shortId,
   form: id,
   operations,
@@ -212,6 +213,7 @@ function readCues(p: RecipePacket) {
 export function readRecipe(value: unknown): RecipePacket {
   const p = recipe(value, "C2");
   geometry(p);
+  requireThat(unique(p.actions) && unique(p.rig), "recipe", "duplicate action or rig layer");
   const ids = p.operations.map(([id]) => id);
   requireThat(
     unique(ids) &&

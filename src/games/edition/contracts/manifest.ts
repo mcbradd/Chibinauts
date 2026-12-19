@@ -704,6 +704,53 @@ function checkDecision(get: GetSource, p: Witnesses["C6"]) {
   agree("close", p.exit.close, layout("input.alarm.S"), alarm("S"));
   agree("uncertainty", p.exit.uncertainty, alarm("uncertainty"));
 }
+// Lexicographer's v1 namespace. A new source meaning needs an explicit
+// binding here. Neither array order nor a locally reissued packet assigns IDs.
+const recipeVocabulary = {
+  actions: new Map([["bounce", 1]]),
+  layers: new Map([["skin compresses", 1]]),
+  sockets: new Map([["top center", 1]]),
+  channels: new Map([
+    ["support", 0],
+    ["sound", 1],
+  ]),
+};
+function capability(space: keyof typeof recipeVocabulary, name: unknown) {
+  const value = recipeVocabulary[space].get(label(name, space));
+  requireThat(value !== undefined, "manifest", space);
+  return value;
+}
+function checkBase(recipe: Witnesses["C2"], get: GetSource) {
+  const base = (key: string) => get("C2.Lexicographer", `input.base.${key}`);
+  for (const key of ["version", "sense", "form", "massG", "material", "stamps"] as const)
+    agree(key, recipe[key], base(key));
+  for (const key of ["noun", "alias", "sound", "visible"] as const)
+    agree(key, recipe.identity[key], base(key));
+  agree("base part", recipe.basePart, base("part"));
+  agree("base cue", recipe.baseCue, base("cue"));
+  agree("needs", recipe.needs, [base("need")]);
+  agree("exclusions", recipe.exclusions, [base("exclusion")]);
+  agree("actuators", recipe.actuators, [base("actuator")]);
+  agree("actions", recipe.actions, [capability("actions", base("action"))]);
+  agree("rig layers", recipe.rig, [capability("layers", base("rig"))]);
+  const channels = list(label, 1, 32)(base("channels"), "channels");
+  requireThat(unique(channels), "manifest", "repeated source channel");
+  const mask = channels.reduce((bits, name) => bits + 2 ** capability("channels", name), 0);
+  agree("channels", recipe.channelMask, mask);
+
+  // The source supplies the unmodified dimensions. Width is resolved by
+  // the operation stack, and the box must occupy that declared envelope.
+  const [width, height] = recipe.dimensionsMm;
+  agree("base dimensions", [recipe.profile.base[0], height], base("dimensionsMm"));
+  agree("resolved hull", recipe.hulls, [
+    { shape: base("hull"), boundsMm: [-width / 2, -height / 2, width / 2, height / 2] },
+  ]);
+  const role = capability("sockets", base("socket"));
+  const socket = recipe.sockets.find((s) => s.role === role);
+  requireThat(socket, "manifest", "missing socket");
+  agree("top center", socket.pointMm, [0, height / 2]);
+}
+
 async function checkJoins(m: Inventory, get: GetSource, v: Witnesses) {
   // The opening and recovery examples share this release. Synthetic IDs
   // from unrelated proposal namespaces are deliberately not resolved here.
@@ -756,19 +803,7 @@ async function checkJoins(m: Inventory, get: GetSource, v: Witnesses) {
   // Reconstruct full and omit-one readings from the independent keys.
   const recipe = v.C2;
   const lex = (path: string) => get("C2.Lexicographer", path);
-  for (const key of ["version", "sense", "form", "massG", "material", "stamps"] as const)
-    agree(key, recipe[key], lex(`input.base.${key}`));
-  agree("base part", recipe.basePart, lex("input.base.part"));
-  agree("base cue", recipe.baseCue, lex("input.base.cue"));
-  agree("base shape", recipe.hulls[0].shape, lex("input.base.hull"));
-  agree(
-    "base dimensions",
-    [recipe.profile.base[0], recipe.dimensionsMm[1]],
-    lex("input.base.dimensionsMm"),
-  );
-  agree("needs", recipe.needs, [lex("input.base.need")]);
-  agree("exclusions", recipe.exclusions, [lex("input.base.exclusion")]);
-  agree("actuators", recipe.actuators, [lex("input.base.actuator")]);
+  checkBase(recipe, get);
   agree("sound", recipe.attacks, lex("expected.sound"));
   agree("marks", recipe.marks, lex("expected.marks"));
   agree("muted", recipe.mutedMarks, lex("expected.muted.marks"));
