@@ -133,6 +133,7 @@ export function localTurns(
     if (prop.fixed) effects.push("fixed in place");
     else {
       if (prop.lift) effects.push("lifts cargo");
+      if (prop.fallSpeed) effects.push("slows descent");
       if (prop.flying) effects.push("flies");
       else if (prop.floating) effects.push("floats");
       if (prop.wheels && !prop.flying)

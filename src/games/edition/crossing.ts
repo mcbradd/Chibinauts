@@ -93,7 +93,7 @@ export async function play() {
         <div id="handoff" hidden><div id="recap" role="group" aria-label="Review a challenge" hidden></div><strong></strong><span></span><button id="inspect" hidden>Inspect</button><button id="next"></button><button id="remix" hidden></button></div>
         <fieldset><form>
           <input role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="matches" aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
-          <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
+          <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" hidden>Redo</button>
         </form>
         <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
@@ -292,11 +292,35 @@ export async function play() {
     }
     return true;
   }
+  // Only makers can rewind the scene. The turn deadline lives outside these snapshots.
+  type Restore = ReturnType<typeof scene.freeze>;
+  const undo: Restore[] = [],
+    redo: Restore[] = [];
+  function snapshot() {
+    return turns.building ? scene.freeze() : undefined;
+  }
+  function recordEdit(previous = snapshot()) {
+    if (!previous) return;
+    undo.push(previous);
+    if (undo.length > 32) undo.shift();
+    redo.length = 0;
+    button("redo").hidden = true;
+  }
+  function rewind(back: boolean) {
+    if (!turns.building) return;
+    const restore = (back ? undo : redo).pop();
+    if (!restore) return;
+    (back ? redo : undo).push(scene.freeze());
+    restore();
+    clearDraft(back ? "Undid your last change." : "Restored your change.");
+  }
   const turns = localTurns(
     scene,
     (message) => {
       keys.clear();
       jump = 0;
+      undo.length = 0;
+      redo.length = 0;
       phrases.length = 0;
       recent.replaceChildren();
       clearDraft(message);
@@ -306,6 +330,7 @@ export async function play() {
   button("parcel").onclick = () => {
     if (route?.parcel) return clearDraft();
     if (scene.parcel) {
+      recordEdit();
       scene.setParcel();
       return clearDraft("Parcel removed. Both players can head straight for the flag.");
     }
@@ -354,6 +379,8 @@ export async function play() {
     e.preventDefault();
     prepare();
     if (selected && idea) {
+      const previous = snapshot();
+      const changed = rotated || selected.name !== idea.name;
       const updated = idea.name;
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
       if (
@@ -364,6 +391,7 @@ export async function play() {
           rotated ? angle : undefined,
         )
       ) {
+        if (changed) recordEdit(previous);
         playNote(idea);
         remember(updated);
         clearDraft(
@@ -452,6 +480,7 @@ export async function play() {
     if (route?.parcel) {
       if (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296)
         return say("Place the parcel above ground and inside the scene.");
+      recordEdit();
       scene.setParcel(at);
       return clearDraft(
         "Both players must touch the parcel before the flag. Add a creation or lock in.",
@@ -469,6 +498,7 @@ export async function play() {
           route.start = undefined;
           return say("The start is blocked. Choose a new start.");
         }
+        recordEdit();
         scene.setRoute(route.start, at);
         clearDraft("Route set. Add creations for both players to face.");
       }
@@ -477,8 +507,10 @@ export async function play() {
     if (selected) {
       prepare();
       if (!idea) return;
+      const previous = snapshot();
       if (!scene.edit(selected, idea, at, angle))
         return say("Needs open space. Esc keeps the original.");
+      recordEdit(previous);
       playNote(idea);
       remember(idea.name);
       clearDraft();
@@ -492,6 +524,7 @@ export async function play() {
       if (turns.building && scene.props.length >= 12)
         return say("12 maker objects in play. Leave room for both players to invent.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
+      recordEdit();
       scene.drop(idea, pos, angle);
       playNote(idea);
       remember(idea.name);
@@ -512,11 +545,17 @@ export async function play() {
     }
   }
   button("undo").onclick = () => {
+    if (turns.building && !selected) return rewind(true);
     const last = selected ?? scene.props.findLast(turns.editable);
-    if (last) scene.remove(last);
+    if (last) {
+      recordEdit();
+      scene.remove(last);
+    }
     clearDraft();
   };
+  button("redo").onclick = () => rewind(false);
   button("again").onclick = button("reset").onclick = () => {
+    recordEdit();
     turns.retry();
     keys.clear();
     jump = 0;
@@ -530,6 +569,17 @@ export async function play() {
   window.onkeydown = (e) => {
     if (e.isComposing || e.target === document.getElementById("manualLink")) return;
     if (e.target === slider && e.key.startsWith("Arrow")) return;
+    if (
+      turns.building &&
+      e.target !== input &&
+      (e.ctrlKey || e.metaKey) &&
+      !e.altKey &&
+      /^[zy]$/i.test(e.key)
+    ) {
+      e.preventDefault();
+      if (!e.repeat) rewind(e.key.toLowerCase() === "z" && !e.shiftKey);
+      return;
+    }
     if (
       idea &&
       e.target !== input &&
@@ -731,6 +781,10 @@ export async function play() {
       say(`${input.value} ready. Shoulders cycle recent creations. Bottom button places.`);
       return 0;
     }
+    if (turns.building && pressed[6]) {
+      rewind(false);
+      return 0;
+    }
     if (pressed[2]) {
       button("undo").click();
       return 0;
@@ -797,7 +851,10 @@ export async function play() {
         clearDraft("You made it! Can you cross with a different idea?");
       }
     }
-    button("undo").disabled = !scene.props.some(turns.editable) || !button("again").hidden;
+    button("undo").disabled = turns.building
+      ? !selected && !undo.length
+      : !scene.props.some(turns.editable) || !button("again").hidden;
+    button("redo").hidden = !turns.building || !redo.length || !!selected;
     button("route").hidden = !turns.building;
     const parcel = button("parcel");
     parcel.hidden = !turns.building;
