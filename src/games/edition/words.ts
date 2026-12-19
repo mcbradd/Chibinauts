@@ -1324,6 +1324,8 @@ export function describe(text: string, selected?: Existing) {
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
   "conveying",
+  "triggered",
+  "activated",
   "stationary",
   "tiny",
   "giant",
@@ -1356,7 +1358,14 @@ export function coursePiece(text: string) {
       if (piece.hasBelt && beltTraits.has(trait)) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
     }
-    return piece.fixed ? piece : describe("fixed", piece);
+    const fixed = piece.fixed ? piece : describe("fixed", piece);
+    if (fixed.trigger) {
+      // Both switch states must fit the phrase budget before the race starts.
+      const off = fixed.switchedOff ? fixed : describe("triggered", fixed);
+      const active = describe("activated", off);
+      if (!active.bouncy && !active.launchSpeed && !active.conveyor) return;
+    }
+    return fixed;
   } catch {
     // Incomplete input has no preview. The maker keeps the original draft.
     return;

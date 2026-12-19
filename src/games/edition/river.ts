@@ -196,6 +196,7 @@ export function river(
       bit,
       groups,
       finished: false,
+      target: undefined as Prop | undefined,
       facing: 1,
       stride: 0,
       grace: 0,
@@ -328,21 +329,24 @@ export function river(
   function reachable(item: Prop) {
     if (hero.isFixed() || lostObject || won || !props.includes(item)) return false;
     if (held() === item) return true;
-    const contact = courier.contactCollider(item.body.collider(0), 44);
-    if (!contact) return false;
-    const from = hero.translation();
+    return reachDistance(item, courier, hero) < Infinity;
+  }
+  function reachDistance(item: Prop, shape: R.Collider, body: R.RigidBody) {
+    const contact = shape.contactCollider(item.body.collider(0), 44);
+    if (!contact) return Infinity;
+    const from = body.translation();
     const ray = new R.Ray(from, { x: contact.point2.x - from.x, y: contact.point2.y - from.y });
     const hit = world.castRay(
       ray,
       1,
       true,
       undefined,
-      undefined,
-      courier,
+      racers.length ? 0x00010001 : undefined,
+      shape,
       undefined,
       (collider) => collider.parent()?.handle !== hand?.handle || !hand,
     );
-    return !hit || hit.collider.parent()?.handle === item.body.handle;
+    return !hit || hit.collider.parent()?.handle === item.body.handle ? contact.distance : Infinity;
   }
   function pickUp(item: Prop) {
     if (
@@ -390,10 +394,12 @@ export function river(
     world.propagateModifiedBodyPositionsToColliders();
     return true;
   }
+  function toggleDevice(item: Prop) {
+    return edit(item, describe(item.switchedOff ? "activated" : "triggered", item));
+  }
   function activate(item: Prop) {
     if (!item.trigger || item.locked || !reachable(item)) return false;
-    const next = describe(item.switchedOff ? "activated" : "triggered", item);
-    if (!edit(item, next)) return false;
+    if (!toggleDevice(item)) return false;
     refreshCircuits();
     return true;
   }
@@ -1547,10 +1553,37 @@ export function river(
     }
     world.propagateModifiedBodyPositionsToColliders();
   }
-  // The party palette contains fixed terrain only. Advance all inputs before the shared tick.
+  function raceDevices() {
+    return props.filter(
+      (p) => p.trigger === "device" && (p.switchedOff || p.bouncy || p.launchSpeed || p.conveyor),
+    );
+  }
+  // Resolve a shared switch once from the inputs for this tick, before anyone moves.
+  // Equal-distance targets use placement order. Other couriers never obstruct reach.
+  function switchDevices(inputs: readonly { use: boolean }[]) {
+    const requests = new Map<Prop, number[]>();
+    racers.forEach((r, i) => {
+      if (r.finished || !inputs[i].use || !r.target) return;
+      const users = requests.get(r.target) ?? [];
+      users.push(i + 1);
+      requests.set(r.target, users);
+    });
+    const events = [];
+    for (const [device, users] of requests) {
+      if (toggleDevice(device)) events.push({ device, users });
+    }
+    return events;
+  }
   function race(
-    inputs: readonly { direction: number; jump: boolean; down: boolean; dropPressed: boolean }[],
+    inputs: readonly {
+      direction: number;
+      jump: boolean;
+      down: boolean;
+      dropPressed: boolean;
+      use: boolean;
+    }[],
   ) {
+    const events = switchDevices(inputs);
     racers.forEach((r, i) => {
       if (r.finished) return;
       const m = inputs[i];
@@ -1573,6 +1606,20 @@ export function river(
         r.body.setEnabled(false);
       }
     }
+    const devices = raceDevices();
+    for (const r of racers) {
+      r.target = undefined;
+      if (r.finished) continue;
+      let nearest = Infinity;
+      for (const item of devices) {
+        const distance = reachDistance(item, r.shape, r.body);
+        if (distance < nearest) {
+          nearest = distance;
+          r.target = item;
+        }
+      }
+    }
+    return events;
   }
   function step(direction: number, jump: boolean, down = false, dropPressed = false) {
     if (won || lostObject) return;
@@ -1900,6 +1947,7 @@ export function river(
     },
     racers,
     lineUp,
+    raceDevices,
     startRace() {
       for (const r of racers) {
         r.spawn = { ...initialStart };

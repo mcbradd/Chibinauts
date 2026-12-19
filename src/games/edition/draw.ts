@@ -2232,6 +2232,21 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
+    if (scene.racers.length) {
+      scene.raceDevices().forEach((device, i) => {
+        const { x, y } = device.body.translation();
+        c.save();
+        const on = !device.switchedOff;
+        const top = Math.min(451, y + device.h / 2 + 6);
+        box(x - 31, top, 62, 23, ink, 7);
+        c.font = "bold 15px system-ui";
+        c.textAlign = "center";
+        c.fillStyle = on ? "#8affcc" : "#ffcf58";
+        c.textBaseline = "middle";
+        c.fillText(String.fromCharCode(65 + i) + (on ? " ON" : " OFF"), x, top + 12);
+        c.restore();
+      });
+    }
     for (const prop of scene.props) {
       if (!prop.sprayTime || !prop.sprayedFrom) continue;
       const from = prop.sprayedFrom,
