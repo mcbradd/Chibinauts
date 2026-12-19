@@ -20,6 +20,8 @@ CPU makers take turns with five courses. Race left across mud, switch a conveyor
 
 Type a few letters to see matching race pieces. For example, type `shy do` and choose `shy dog` with a click or the arrow keys and **Enter**. If a word fails, press **Enter** to highlight it and type a replacement. You can keep the rest of the phrase.
 
+On touchscreens, use the left directional pad during a race. Slide up from Left or Right to jump while running, then slide back to keep running. Down steps down or drops through a platform. The right side holds available object actions.
+
 On touchscreens, hold on the course to magnify your aim. A check means the placement fits. Slide outside the course and release to cancel.
 
 Drag a piece to reposition it, or select it and click a destination. To change the starter bridge, select it, type `slippery` and press **Enter**. Use **Cancel** to keep the original or **Undo** to reverse the last edit. An attached parcel follows the edited piece.

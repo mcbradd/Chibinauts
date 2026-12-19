@@ -1301,7 +1301,7 @@ export async function play() {
         : scene.raceDevices().length
           ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
           : scene.props.some((p) => p.pickupOnly && p.thrust)
-            ? "Collect a jet, then tap Jump again in midair. W, Up or gamepad A."
+            ? "Collect a jet, then tap Up again in midair. W, Up or gamepad A."
             : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
               ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
               : scene.props.some((p) => p.edible || p.drinkable)
@@ -1321,12 +1321,12 @@ export async function play() {
           : cargoCount
             ? "Tap Grab near an item. Tap Drop to let go."
             : scene.props.some((p) => p.pickupOnly && p.thrust)
-              ? "Collect a jet and tap Jump again in midair."
+              ? "Collect a jet and tap Up again in midair."
               : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
                 ? "Hold Down to dive. Release to glide."
                 : scene.props.some((p) => p.drinkable)
-                  ? "Touch drinks to sprint. Hold an arrow to run and tap Jump to leap."
-                  : "Hold an arrow to run. Tap Jump to leap or Down to drop through.";
+                  ? "Touch drinks to sprint. Hold an arrow to run and tap Up to leap."
+                  : "Hold an arrow to run. Tap Up to leap or Down to drop through.";
     if (scene.snackGoal) status.textContent = snackBriefing();
   }
   function advance(reuse?: string) {

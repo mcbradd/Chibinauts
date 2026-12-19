@@ -1,8 +1,8 @@
 // Match the P1 keyboard bindings while keeping held fingers independent of keys.
 export function touchControls(field: HTMLElement, codes: string[], tap: (code: string) => void) {
-  const held = new Map<number, string>();
+  const held = new Map<number, string[]>();
   function down(code: string) {
-    for (const value of held.values()) if (value === code) return true;
+    for (const value of held.values()) if (value.includes(code)) return true;
     return false;
   }
   const panels = ["move", "act"].map((side) => {
@@ -12,32 +12,56 @@ export function touchControls(field: HTMLElement, codes: string[], tap: (code: s
     field.append(panel);
     return panel;
   });
-  const buttons = ["←", "→", "Jump", "Down", "Switch", "Grab", "Next item", "Next switch"].map(
+  const buttons = ["←", "→", "↑", "↓", "Switch", "Grab", "Next item", "Next switch"].map(
     (label, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = label;
       b.dataset.key = codes[i];
-      b.setAttribute("aria-label", ["Move left", "Move right"][i] ?? label);
-      panels[[0, 1, 5, 6].includes(i) ? 0 : 1].append(b);
+      b.setAttribute(
+        "aria-label",
+        ["Move left", "Move right", "Up - jump or step up", "Down - drop through or step down"][
+          i
+        ] ?? label,
+      );
+      panels[i < 4 ? 0 : 1].append(b);
       b.oncontextmenu = (e) => e.preventDefault();
       b.onpointerdown = (e) => {
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
-        held.set(e.pointerId, codes[i]);
-        b.classList.add("held");
-        tap(codes[i]);
+        press(e.pointerId, [codes[i]]);
       };
+      if (i < 4)
+        b.onpointermove = (e) => {
+          if (!held.has(e.pointerId)) return;
+          // Diagonal slides hold a horizontal direction and Up/Down together.
+          const left = buttons[0].getBoundingClientRect();
+          const right = buttons[1].getBoundingClientRect();
+          const next: string[] = [];
+          if (e.clientX <= left.right) next.push(codes[0]);
+          if (e.clientX >= right.left) next.push(codes[1]);
+          if (e.clientY < left.top) next.push(codes[2]);
+          if (e.clientY > left.bottom) next.push(codes[3]);
+          press(e.pointerId, next);
+        };
       b.onpointerup =
         b.onpointercancel =
         b.onlostpointercapture =
           (e) => {
-            held.delete(e.pointerId);
-            if (!down(codes[i])) b.classList.remove("held");
+            if (held.delete(e.pointerId)) highlight();
           };
       return b;
     },
   );
+  function highlight() {
+    buttons.forEach((b, i) => b.classList.toggle("held", down(codes[i])));
+  }
+  function press(id: number, next: string[]) {
+    const fresh = next.filter((code) => !down(code));
+    held.set(id, next);
+    highlight();
+    fresh.forEach(tap);
+  }
   function clear() {
     held.clear();
     for (const b of buttons) b.classList.remove("held");

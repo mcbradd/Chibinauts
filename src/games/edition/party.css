@@ -298,21 +298,36 @@ main:has(.touching) {
   background: #cfefee;
   box-shadow: 0 3px #67a1aa;
 }
-.touch-move [data-key="KeyA"],
-.touch-move [data-key="KeyD"] {
-  grid-column: auto;
-  font-size: clamp(24px, 3.5vw, 42px);
-  min-height: clamp(55px, 17dvh, 100px);
+.touch-move:not([hidden]) {
+  --pad-key: clamp(36px, min(5.8vw, 15dvh), 68px);
+  grid-template-columns: repeat(3, var(--pad-key));
+  grid-template-rows: repeat(3, var(--pad-key));
+  width: auto;
+  gap: 4px;
 }
-.field [data-key="KeyW"] {
+.touch-move button {
+  font-size: clamp(23px, 3.5vw, 40px);
+  min-height: 0;
+}
+.touch-move [data-key="KeyW"] {
+  grid-area: 1 / 2;
   background: #ffd66a;
   box-shadow: 0 3px #bf8c32;
-  min-height: clamp(55px, 17dvh, 100px);
 }
-.field :is([data-key="KeyW"], [data-key="KeyA"], [data-key="KeyD"]) {
-  order: 3;
+.touch-move [data-key="KeyA"] {
+  grid-area: 2 / 1;
 }
-.field [data-key="KeyS"] {
+.touch-move [data-key="KeyD"] {
+  grid-area: 2 / 3;
+}
+.touch-move [data-key="KeyS"] {
+  grid-area: 3 / 2;
+}
+.touch-act button {
+  order: 1;
+}
+.touch-act [data-key="KeyE"],
+.touch-act [data-key="KeyF"] {
   order: 2;
 }
 .field button.held {
@@ -330,8 +345,8 @@ main:has(.touching) {
   .field.touching {
     min-height: 0;
   }
-  .field button {
-    min-height: clamp(35px, 12dvh, 54px);
+  .touch-act button {
+    min-height: clamp(32px, 10dvh, 48px);
   }
   main:has(.touching) p {
     margin-block: 3px;
