@@ -7,15 +7,23 @@
 
 <p align="center"><img src="docs/welcome/banner.svg" width="590" alt="GTFM_Party"></p>
 
-# Can you beat your own obstacle course?
+# How would you cross this river?
 
-**GTFM_Party is a browser game for 1–6 players.** Take turns building obstacle courses and racing through them together. The trick is to slow your friends down without getting stuck yourself.
+**[Play River Run](https://mcbradd.github.io/GTFM_Party/)** · Single-player pre-Alpha. Reach the red flag using whatever you can make. There's no grid. Where you drop an object determines whether it holds up, tips over or drifts away.
+
+Type `plank`, `crate` or `spring`, press Enter and click in open space. Try adding `long`, `floating`, `heavy` or `bouncy` together. Click a creation to pick it up and change the words. Walk with A/D or the arrow keys and jump with Space. Reset to try another solution.
+
+[What we're building](docs/production2/product.md) · [Road to Alpha](docs/production2/production.md)
+
+## Classic obstacle race
+
+**Classic is a browser game for 1–6 players.** Take turns building obstacle courses and racing through them together. The trick is to slow your friends down without getting stuck yourself.
 
 **35 seconds to build.** Choose words to place obstacles on the course. A `crate` blocks the path. A `bouncy crate` launches racers forward. Can you hide a shortcut in plain sight?
 
 **20 seconds to race.** Everyone races for the exit. Beat your own course and earn a point for each rival left behind. Run out of time and lose a point for each rival who made it. The highest score after six rounds wins.
 
-**[Play now](https://mcbradd.github.io/GTFM_Party/)** against five computer opponents or invite your friends. No download or account needed.
+**[Play Classic](https://mcbradd.github.io/GTFM_Party/?classic)** against five computer opponents or invite your friends. No download or account needed.
 
 ## Help build the next race
 
@@ -64,7 +72,7 @@ Find your name on [High Score](https://github.com/mcbradd/GTFM_Party/blob/live-r
 
 ## How to play
 
-**Pick your race.** Choose **Solo** to play against five bots or **Watch** to see six bots compete. On a phone, turn the screen sideways. Sound starts off.
+**[Open Classic](https://mcbradd.github.io/GTFM_Party/?classic) and pick your race.** Choose **Solo** to play against five bots or **Watch** to see six bots compete. On a phone, turn the screen sideways. Sound starts off.
 
 **Bring friends.** Choose **Host** and share the game link and four-letter code. Friends choose **Join** and enter the code on their own devices before you start. Bots fill empty seats. Keep the host tab open and active.
 

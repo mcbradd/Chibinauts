@@ -2,7 +2,7 @@
 
 [Issue #3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Game spec](product.md) · [Release and debugging](verification.md)
 
-**Next commit that changes play** — put a courier, two banks, a flag and a printable plank on screen. Let a player type, place, cross and retry. Put it on [Play the Latest Build](https://mcbradd.github.io/GTFM_Party/) as soon as the loop works. Keep Classic reachable through a separate link and its existing board and tactic URLs. A successful deployment of Classic does not count as progress on the crossing.
+**First playable target** — put a courier, two banks, a flag and a printable plank on screen. Let a player type, place, cross and retry. Put it on [Play the Latest Build](https://mcbradd.github.io/GTFM_Party/) as soon as the loop works. Keep Classic reachable through a separate link and its existing board and tactic URLs. A successful deployment of Classic does not count as progress on the crossing.
 
 ## Work in order
 

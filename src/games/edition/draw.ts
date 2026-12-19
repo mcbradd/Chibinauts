@@ -1,0 +1,189 @@
+import { bank, gap, water, type Point, type Idea, type river } from "./river";
+
+export function painter(c: CanvasRenderingContext2D) {
+  function box(x: number, y: number, w: number, h: number, color: string, r = 0) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  }
+  function disk(x: number, y: number, r: number, color: string) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+  }
+  function path(color: string, ...coords: number[]) {
+    c.fillStyle = color;
+    c.beginPath();
+    for (let i = 0; i < coords.length; i += 2) c.lineTo(coords[i], coords[i + 1]);
+    c.closePath();
+    c.fill();
+  }
+  const ink = "#192e37",
+    cream = "#fff7da",
+    red = "#ef5036";
+  function landscape(time: number) {
+    const sky = c.createLinearGradient(0, 0, 0, 400);
+    sky.addColorStop(0, "#83d4de");
+    sky.addColorStop(1, "#ffedb5");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 1000, 480);
+    disk(715, 104, 61, "#ffe188");
+    for (const [x, y] of [
+      [105, 104],
+      [595, 150],
+      [865, 66],
+      [360, 62],
+    ]) {
+      disk(x, y, 20, cream);
+      disk(x + 29, y - 10, 30, cream);
+      box(x - 40, y, 136, 20, cream, 14);
+    }
+    for (const [x, y] of [
+      [100, 80],
+      [480, 103],
+      [830, 100],
+      [240, 165],
+      [620, 183],
+    ]) {
+      path("#8eb7af", x - 210, 360, x, y, x + 215, 360);
+      path("#6f9fa0", x, y, x + 215, 360, x + 35, 360);
+      path(
+        "#fff5d6",
+        x - 44,
+        y + 55,
+        x,
+        y,
+        x + 44,
+        y + 55,
+        x + 10,
+        y + 40,
+        x - 7,
+        y + 54,
+        x - 14,
+        y + 39,
+      );
+    }
+    for (let i = 0; i < 24; i++) disk(i * 45, 368 + 36 * Math.sin(i), 88, "#508d83");
+    for (let i = 0; i < 36; i++) {
+      const x = i * 29,
+        y = 215 + Math.sin(i * 23) * 27 + 100 * Math.sin(x / 320);
+      path("#2f6a63", x - 43, 400, x, y, x + 43, 400);
+    }
+    box(0, water, 1000, 120, "#25a6b6");
+    for (let i = 0; i < 28; i++)
+      box(
+        305 + ((i * 71 + time * 0.036) % 392),
+        water + 6 + ((i * 37) % 96),
+        12 + (i % 5) * 7,
+        4,
+        "#8ee1d8",
+        3,
+      );
+    for (const x of [0, 500 + gap / 2]) {
+      const w = 500 - gap / 2;
+      box(x, bank, w, 180, "#874e40");
+      box(x, bank + 14, w, 20, "#543b3d");
+      for (let i = 0; i < 20; i++)
+        box(x + 5 + i * 16, bank + 36 + ((i * 31) % 113), 13, 7, "#ac6850", 4);
+      box(x, bank, w, 15, "#83bb46");
+      box(x, bank, w, 6, "#d9e961");
+      for (let i = 0; i < 10; i++) {
+        const a = x + 9 + i * 34;
+        path("#83bb46", a, bank, a - 3, bank - 13, a + 5, bank - 5, a + 10, bank - 16, a + 8, bank);
+        if (i % 3 === 0) disk(a + 9, bank - 14, 4, "#ffcf52");
+      }
+    }
+    for (const [x, h] of [
+      [6, 187],
+      [60, 109],
+      [980, 175],
+      [767, 84],
+      [219, 68],
+    ]) {
+      box(x - 6, bank - h / 2, 12, h / 2, "#654039");
+      for (let i = 0; i < 3; i++) {
+        const y = bank - h - i * h * 0.17;
+        path(
+          ["#145347", "#1f7052", "#31935a"][i],
+          x - h * 0.32,
+          y + h * 0.77,
+          x,
+          y,
+          x + h * 0.32,
+          y + h * 0.77,
+        );
+      }
+    }
+    box(881, bank - 116, 7, 116, ink, 4);
+    disk(884, bank - 117, 8, "#ffb629");
+    path(red, 887, bank - 112, 951, bank - 91 + Math.sin(time / 280) * 5, 887, bank - 67);
+    disk(904, bank - 90, 8, cream);
+  }
+  function object(o: Idea, p: Point, angle: number) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(angle);
+    const { w, h } = o;
+    const color = o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49";
+    box(-w / 2, -h / 2, w, h, ink, 4);
+    box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);
+    box(-w / 2 + 4, -h / 2 + 3, w - 8, 3, cream);
+    if (o.noun === "crate") {
+      path(
+        ink,
+        5 - w / 2,
+        h / 2 - 5,
+        5 - w / 2,
+        h / 2 - 12,
+        w / 2 - 12,
+        6 - h / 2,
+        w / 2 - 5,
+        6 - h / 2,
+        w / 2 - 5,
+        13 - h / 2,
+        12 - w / 2,
+        h / 2 - 5,
+      );
+    }
+    if (o.bouncy)
+      for (let i = -w / 2 + 14; i < w / 2 - 10; i += 22) path(ink, i - 6, 3, i, -4, i + 6, 3);
+    if (o.floating) box(-w / 2 + 6, h / 2 - 7, w - 12, 4, "#5ff6ff");
+    for (const a of [-1, 1]) disk((w / 2 - 8) * a, 0, 2.5, ink);
+    c.restore();
+  }
+  function courier(p: Point, dir: number, time: number, moving: boolean) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.scale(dir, 1);
+    const stride = moving ? Math.sin(time / 60) * 5 : 0;
+    box(-11 - stride, 14, 10, 10, ink, 3);
+    box(3 + stride, 14, 10, 10, ink, 3);
+    box(-17, -5, 13, 20, "#83472d", 4);
+    box(-10, -7, 21, 25, ink, 5);
+    box(-7, -5, 15, 19, "#ffae35", 3);
+    path(red, 2, -4, -28, -10 + stride, -22, 1, -28, 6, 2, 3);
+    box(-15, -23, 32, 24, ink, 10);
+    box(-9, -17, 24, 15, cream, 7);
+    disk(2, -10, 2.5, ink);
+    disk(11, -10, 2.5, ink);
+    box(-15, -28, 28, 11, red, 6);
+    box(-14, -22, 36, 5, red, 3);
+    disk(-4, -24, 3, cream);
+    c.restore();
+  }
+  let facing = 1;
+  return (scene: ReturnType<typeof river>, time: number, preview?: Idea, pos?: Point) => {
+    landscape(time);
+    for (const prop of scene.props) object(prop, prop.body.translation(), prop.body.rotation());
+    const vx = scene.hero.linvel().x;
+    if (vx) facing = Math.sign(vx);
+    courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
+    if (preview && pos) {
+      c.globalAlpha = scene.fits(preview, pos) ? 0.72 : 0.25;
+      object(preview, pos, 0);
+      c.globalAlpha = 1;
+    }
+  };
+}

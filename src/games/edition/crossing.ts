@@ -1,0 +1,180 @@
+import R from "@dimforge/rapier2d-deterministic-compat";
+import { describe, river, type Idea, type Point } from "./river";
+import { painter } from "./draw";
+import "@fontsource/bangers/latin-400.css";
+import "./crossing.css";
+
+declare const __BUILD__: { sha: string };
+export async function play() {
+  await R.init();
+  const scene = river();
+  document.body.innerHTML = `
+    <main>
+      <header><h1>River Run</h1><strong>Reach the red flag!</strong>
+      <button id="reset">↻ Reset</button></header>
+      <div class="stage">
+        <canvas width="1000" height="480" aria-label="Cross the river to the flag on the right. Click to drop a creation."></canvas>
+        <button id="again" hidden>Delivered! Try another way ↻</button>
+        <div class="pad"><button data-key="arrowleft" aria-label="Left">◀</button>
+        <button data-key="arrowright" aria-label="Right">▶</button>
+        <button data-key=" ">Jump</button></div>
+      </div>
+      <section>
+        <form>
+          <input aria-label="Create an object" placeholder="Type an object…" maxlength="64" autocomplete="off" spellcheck="false">
+          <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
+        </form>
+        <div id="examples">Try <button>plank</button><button>floating crate</button><button>spring</button></div>
+        <p role="status"></p>
+      </section>
+      <footer><span>GTFM_Party · Pre-Alpha · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
+    </main>`;
+  document.body.hidden = false;
+  const canvas = document.querySelector("canvas")!;
+  const draw = painter(canvas.getContext("2d")!);
+  const input = document.querySelector("input")!;
+  const status = document.querySelector("p")!;
+  const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
+  const keys = new Set<string>();
+  let idea: Idea | undefined, pos: Point | undefined;
+  let jump = 0;
+  const hint = "Move with A / D or arrows. Space to jump. Click a creation to pick it up.";
+  const say = (text: string) => {
+    status.textContent = text;
+  };
+  say("Type a word or pick an example, then click the scene to drop it.");
+  function prepare() {
+    if (!button("again").hidden) return;
+    try {
+      idea = describe(input.value);
+      input.blur();
+      pos = undefined;
+      say(`Click to drop your ${idea.name}. Esc cancels.`);
+    } catch (e) {
+      idea = undefined;
+      say((e as Error).message);
+      input.focus();
+    }
+  }
+  document.querySelector("form")!.onsubmit = (e) => {
+    e.preventDefault();
+    prepare();
+  };
+  input.oninput = () => {
+    idea = undefined;
+  };
+  input.onfocus = () => {
+    keys.clear();
+    input.select();
+  };
+  for (const example of document.querySelectorAll<HTMLButtonElement>("#examples button")) {
+    example.onclick = () => {
+      input.value = example.innerText;
+      prepare();
+    };
+  }
+  function point(e: PointerEvent) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (1000 * (e.clientX - rect.left)) / rect.width,
+      y: (480 * (e.clientY - rect.top)) / rect.height,
+    };
+  }
+  canvas.onpointermove = (e) => {
+    pos = point(e);
+  };
+  canvas.onpointerleave = () => {
+    pos = undefined;
+  };
+  canvas.onpointerdown = (e) => {
+    if (!button("again").hidden) return;
+    if (!idea && input.value.trim()) prepare();
+    pos = point(e);
+    if (idea) {
+      if (!scene.fits(idea, pos)) return say("Needs open space. Try dropping it from higher up.");
+      if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
+      scene.drop(idea, pos);
+      input.value = "";
+      idea = undefined;
+      say(hint);
+    } else if (!input.value.trim()) {
+      const selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
+      if (!selected) return say(hint);
+      input.value = selected.name;
+      scene.remove(selected);
+      prepare();
+      say("Click to place again, edit the words, or press Esc to discard.");
+    }
+  };
+  button("undo").onclick = () => {
+    const last = scene.props.at(-1);
+    if (last) scene.remove(last);
+    say(hint);
+  };
+  button("again").onclick = button("reset").onclick = () => {
+    scene.reset();
+    keys.clear();
+    jump = 0;
+    idea = undefined;
+    input.value = "";
+    button("again").hidden = true;
+    say("Try combining long, floating, heavy or bouncy with a plank, crate or spring.");
+  };
+  function press(key: string) {
+    if (key === " ") jump = 14;
+    keys.add(key);
+  }
+  window.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      input.blur();
+      input.value = "";
+      idea = undefined;
+      say(hint);
+      return;
+    }
+    if (e.target === input || e.ctrlKey || e.altKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
+    if (["a", "d", "arrowleft", "arrowright", " "].includes(k)) {
+      e.preventDefault();
+      if (!e.repeat) press(k);
+    }
+  };
+  window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
+  window.onblur = () => {
+    keys.clear();
+    jump = 0;
+  };
+  for (const pad of document.querySelectorAll<HTMLButtonElement>("[data-key]")) {
+    pad.onpointerdown = (e) => {
+      pad.setPointerCapture(e.pointerId);
+      press(pad.dataset.key!);
+    };
+    pad.onlostpointercapture = () => keys.delete(pad.dataset.key!);
+  }
+  let last = performance.now(),
+    banked = 0;
+  function animate(time: number) {
+    banked += Math.min(0.05, (time - last) / 1000);
+    last = time;
+    const direction =
+      Number(keys.has("d") || keys.has("arrowright")) -
+      Number(keys.has("a") || keys.has("arrowleft"));
+    while (banked >= scene.dt) {
+      const event = scene.step(direction, jump > 0);
+      if (jump > 0) jump--;
+      banked -= scene.dt;
+      if (event === "splash") say("Back on the bank. Your creations stay in play.");
+      if (event === "won") {
+        button("again").hidden = false;
+        input.blur();
+        idea = undefined;
+        say("You made it! Can you cross with a different idea?");
+      }
+    }
+    button("undo").disabled = !scene.props.length || !button("again").hidden;
+    canvas.style.cursor = idea ? "crosshair" : "default";
+    draw(scene, time, idea, pos);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
