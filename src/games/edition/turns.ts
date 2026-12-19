@@ -678,8 +678,20 @@ export function localTurns(
           ? " to unlock the flag. "
           : " or break it to unlock the flag. ") +
         detail.textContent;
-    if (scene.protectedObject)
-      detail.textContent = `Keep the ${scene.protectedObject.name} intact or retry on the same clock. ${detail.textContent}`;
+    if (scene.protectedObject) {
+      const target = scene.protectedObject;
+      if (
+        target === scene.flagCarrier &&
+        target === scene.flagSwitch &&
+        !scene.parcel &&
+        !target.sensing
+      ) {
+        const finish = target.fixed ? "reach its flag" : "tag it";
+        detail.textContent = `${flagTask(target)} the ${target.name}, then ${finish} within 20 seconds. Keep it intact or retry on the same clock.`;
+      } else {
+        detail.textContent = `Keep the ${target.name} intact or retry on the same clock. ${detail.textContent}`;
+      }
+    }
     if (scene.singleCreation) report.textContent += " · One creation at a time";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
