@@ -1,3 +1,4 @@
+import { glowReaches } from "./sensors";
 import { distributePower } from "./power";
 import R from "@dimforge/rapier2d-deterministic-compat";
 
@@ -796,7 +797,7 @@ export function river(
   }
   function step(direction: number, jump: boolean) {
     if (won) return;
-    distributePower(props);
+    refreshCircuits();
     wakeNearby();
     for (const prop of [...props]) {
       const body = prop.body,
@@ -960,9 +961,12 @@ export function river(
     const points: Point[] = [];
     const revealed = new Set<Prop>();
     const hidden: Prop[] = [];
+    const receivers: Prop[] = [];
+    const illuminated = new Set<Prop>();
     const blockers: R.Collider[] = [];
     for (const p of props) {
       if (p === source || p === ignore) continue;
+      if (p.sensor === "sundial") receivers.push(p);
       if (p.opacity < 1) hidden.push(p);
       else if (p.material !== "glass") blockers.push(p.body.collider(0));
     }
@@ -978,12 +982,54 @@ export function river(
         const t = blocker.castRay(ray, reach, true);
         if (t >= 0) reach = t;
       }
+      for (const p of receivers) {
+        if (!illuminated.has(p) && p.body.collider(0).castRay(ray, reach + 0.01, true) >= 0)
+          illuminated.add(p);
+      }
       for (const p of hidden) {
         if (!revealed.has(p) && p.body.collider(0).castRay(ray, reach, true) >= 0) revealed.add(p);
       }
       points.push({ x: origin.x + dir.x * reach, y: origin.y + dir.y * reach });
     }
-    return { origin, points, revealed };
+    return { origin, points, revealed, illuminated };
+  }
+  function refreshCircuits() {
+    // Independent lights only. A wired lamp cannot keep its own switch lit after handoff.
+    const dials = props.filter((p) => p.sensing && p.sensor === "sundial");
+    for (const dial of dials) dial.powerSource = false;
+    if (dials.length)
+      for (const light of props) {
+        if (light.needsPower || (!light.beam && !light.glow)) continue;
+        const at = light.body.translation();
+        const beam =
+          light.beam && light.opacity ? traceBeam(light, at, light.body.rotation()) : undefined;
+        for (const dial of dials) {
+          if (
+            dial === light ||
+            dial.powerSource ||
+            (!beam?.illuminated.has(dial) && !glowReaches(light, dial))
+          )
+            continue;
+          const p = dial.body.translation();
+          dial.lightAngle = Math.atan2(p.y - at.y, p.x - at.x) - dial.body.rotation();
+          dial.powerSource = true;
+        }
+      }
+    for (const pad of props) {
+      if (!pad.sensing || pad.sensor === "sundial") continue;
+      const angle = pad.body.rotation();
+      const top = (other: R.Collider) => {
+        const hit = pad.body.collider(0).contactCollider(other, 1);
+        return hit && hit.normal1.x * Math.sin(angle) - hit.normal1.y * Math.cos(angle) > 0.75;
+      };
+      let count = !hero.isFixed() && top(courier) ? 1 : 0;
+      for (const item of props) {
+        if (!item.fixed && top(item.body.collider(0))) count++;
+      }
+      pad.readingCount = count;
+      pad.powerSource = count >= (pad.sensor === "abacus" ? 2 : 1);
+    }
+    distributePower(props);
   }
   function freeze() {
     const state = { grace, launchCooldown, won, start, flag, parcel, collected, singleCreation };
@@ -1026,7 +1072,7 @@ export function river(
     },
     syncPositions() {
       world.propagateModifiedBodyPositionsToColliders();
-      distributePower(props);
+      refreshCircuits();
     },
     restoreGrip(carrier: Prop, cargo: Prop, length: number) {
       const a = carrier.body.translation(),

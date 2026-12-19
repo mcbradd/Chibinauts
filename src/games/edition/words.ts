@@ -10,6 +10,7 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  sensor?: "plate" | "abacus" | "sundial";
   optic?: "scope" | "camera" | "giant" | "eye";
   beam?: number;
   aquatic?: "rod" | "sub" | "scope" | "mermaid" | "squid";
@@ -855,6 +856,10 @@ export function describe(text: string, selected?: Existing) {
     outputs,
     powerSource,
     needsPower,
+    sensor: base.sensor,
+    sensing: !!base.sensor && connected && !stopped && !needsPower && !powerSource,
+    readingCount: 0,
+    lightAngle: 0,
     electrical: base.electrical,
     surface: base.surface,
     applies: base.applies,

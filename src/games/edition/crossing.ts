@@ -34,6 +34,13 @@ function placementHint(idea: Idea) {
   if (idea.applies)
     return `Coats what it touches. Try dropping it onto a bridge to make it ${idea.applies}.`;
   if (idea.coating) return "Use a sponge or edit with clean to restore its surface.";
+  if (idea.sensing) {
+    if (idea.sensor === "sundial")
+      return "A lamp or a directed beam powers this dial. Try a wired bell beside it.";
+    if (idea.sensor === "abacus")
+      return "Two loads side by side on top supply power. You count as one.";
+    return "Stand on top or drop a load to power nearby wired creations.";
+  }
   if (idea.powerSource)
     return "Powers wired creations nearby. Bridge gaps with wire or metal objects.";
   if (idea.needsPower && !idea.acceptsPower)

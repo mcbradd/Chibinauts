@@ -1,3 +1,4 @@
+import { glowReaches } from "./sensors";
 import {
   ropeOffset,
   outlet,
@@ -512,6 +513,47 @@ export function painter(c: CanvasRenderingContext2D) {
             disk(i * 6, Math.sin(i * 4) * 5, 3, "#a9deff");
           }
         }
+      }
+      c.restore();
+      return;
+    }
+    if (o.sensor) {
+      const indicator = o.powerSource ? "#ffec5d" : "#56717f";
+      c.scale(w / 100, h / 44);
+      if (o.sensor === "sundial") {
+        box(-50, -22, 100, 44, ink, 20);
+        box(-46, -19, 92, 38, color, 18);
+        c.save();
+        c.scale(1, 0.41);
+        for (let i = 0; i < 12; i++) {
+          c.rotate(Math.PI / 6);
+          box(-2, -40, 4, 7, ink);
+        }
+        if (o.powerSource) {
+          c.rotate(o.lightAngle);
+          path(ink, 0, -5, 36, 0, 0, 5);
+        }
+        c.restore();
+        path(ink, -8, 5, 0, -16, 8, 5);
+        disk(0, 4, 5, indicator);
+      } else if (o.sensor === "abacus") {
+        box(-50, -22, 100, 44, ink, 3);
+        box(-48, -20, 96, 40, color, 2);
+        box(-45, -16, 90, 32, cream);
+        for (let row = 0; row < 2; row++) {
+          const y = row * 15 - 8;
+          box(-45, y - 1, 90, 2, ink);
+          for (let i = 0; i < 10; i++) {
+            const active = o.readingCount > row * 10 + i;
+            box(-43 + i * 7 + (active ? 0 : 17), y - 6, 5.5, 12, active ? red : "#638ea6", 2);
+          }
+        }
+      } else {
+        box(-50, 0, 100, 22, ink, 3);
+        const y = o.readingCount ? -7 : -22;
+        box(-45, y, 90, 28, ink, 4);
+        box(-42, y + 4, 84, 20, color, 3);
+        for (const x of [-12, 0, 12]) box(x - 3, y + 7, 6, 13, indicator, 2);
       }
       c.restore();
       return;
@@ -1658,12 +1700,7 @@ export function painter(c: CanvasRenderingContext2D) {
       c.save();
       const highlighted = prop === selected || prop === inspected;
       if (prop.opacity < 1 && !highlighted && !scanned.has(prop)) {
-        const revealed = scene.props.some((light) => {
-          if (!light.glow || light === prop) return false;
-          const p = light.body.translation();
-          const nearest = prop.body.collider(0).projectPoint(p, true)?.point;
-          return nearest && Math.hypot(nearest.x - p.x, nearest.y - p.y) <= light.glow;
-        });
+        const revealed = scene.props.some((light) => glowReaches(light, prop));
         if (!revealed) c.globalAlpha *= prop.opacity;
       }
       object(
