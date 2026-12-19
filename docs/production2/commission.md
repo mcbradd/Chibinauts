@@ -15,3 +15,7 @@ Each lead has a dedicated checkout. Read mandate.md first and send proposals tha
 | content | GPT-6.3 Astra high | World, lexicon and content pipeline lead | content.md owns catalogue, coverage, curation, theme-specific content briefs and challenge allocation |
 
 The producer will revise this roster as the plan evolves. The above are preproduction duties. The implementation roster is a separate lock requirement. Independent critics will have no authorship duties on the plans they evaluate.
+
+## Additional Atlas commission for 2.1
+
+The first 2.0 product and technology papers are superseded before voting. A six-stop tour is withdrawn. The product director owns revised board stakes and loop. A separate **board** designer, GPT-6.3 Astra xhigh, owns board.md including comparative research on scale, three distinct persistent board designs, spatial economy, traversal choices, resulting encounters, worked turns and proof obligations. Systems revises authority, clocks, state and telemetry. Creative direction includes the board murals, events, camera, travel animation, cues and arrangements. Content owns mapping the landings onto functional terrain and world conditions. Production budgets these separately and verification must test full-length board strategy and presentation. Start the first independent hearing only when these are aligned.
