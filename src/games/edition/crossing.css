@@ -370,3 +370,15 @@ main:has(#handoff:not([hidden])) .pad {
 .planning #undo {
   display: none;
 }
+
+#copy {
+  font-size: 13px;
+  background: #c8e7df;
+  padding: 5px 10px;
+}
+#manualLink {
+  width: 100%;
+}
+footer {
+  flex-wrap: wrap;
+}

@@ -1,3 +1,4 @@
+import { challengeLink, openChallenge } from "./challenge";
 import { outlet, type Prop, type river } from "./river";
 
 type Outcome = "crossed" | "timed out" | "conceded";
@@ -13,6 +14,23 @@ export function localTurns(
     advance = button("advance"),
     motion = button("motion"),
     reset = button("reset");
+  const copy = button("copy");
+  const manual = document.getElementById("manualLink") as HTMLInputElement;
+  let link = "";
+  copy.onclick = async () => {
+    const current = link;
+    try {
+      await navigator.clipboard.writeText(current);
+      if (!copy.hidden && link === current) copy.textContent = "Link copied!";
+    } catch {
+      if (copy.hidden || link !== current) return;
+      manual.value = current;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      copy.textContent = "Select and copy the link above";
+    }
+  };
   const title = document.querySelector("header strong")!;
   const panel = document.getElementById("handoff")!;
   const report = panel.querySelector("strong")!;
@@ -107,6 +125,9 @@ export function localTurns(
   motion.onclick = () => stopMotion(!stopped);
   function change(phase: Turn, message: string) {
     turn = phase;
+    copy.hidden = phase !== "pass" && phase !== "score";
+    copy.textContent = "Copy challenge link";
+    manual.hidden = true;
     motion.hidden = phase !== "build";
     stopMotion(false);
     objective.hidden = phase === "solo";
@@ -256,11 +277,25 @@ export function localTurns(
   advance.onclick = () => {
     if (turn === "build") {
       scene.hold(false);
+      link = challengeLink(scene);
       restore = scene.freeze();
       pass();
     } else if (turn === "race") finish("conceded");
   };
-  if (!new URLSearchParams(location.search).has("solo")) mode.click();
+  if (!new URLSearchParams(location.search).has("solo")) {
+    mode.click();
+    if (location.hash.startsWith("#challenge=")) {
+      try {
+        openChallenge(scene, location.hash);
+        advance.disabled = false;
+        advance.click();
+        title.textContent = "Shared challenge · Player 1 starts";
+      } catch {
+        build();
+        clear("This link can’t be opened in this build. Make a fresh challenge instead.");
+      }
+    }
+  }
   return {
     tried(name: string) {
       if (turn === "race") creations[runner].add(name);

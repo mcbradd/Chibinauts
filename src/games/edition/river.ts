@@ -34,7 +34,7 @@ export type Prop = Idea & {
   heat: number;
   burning: boolean;
   fuel: number;
-  grip?: { cargo: number; joint: number };
+  grip?: { cargo: number; joint: number; length: number };
 };
 
 function geometry(idea: Idea, inset = 0) {
@@ -136,14 +136,19 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     const center = target.translation();
     if (Math.abs(center.x - position.x) > carrier.w * 0.35) return;
     const length = Math.max(10, center.y - position.y - hit.timeOfImpact + 10);
+    attach(carrier, cargo, length);
+    onLift(carrier, cargo);
+  }
+  function attach(carrier: Prop, cargo: Prop, length: number) {
+    const body = carrier.body,
+      target = cargo.body;
     const joint = world.createImpulseJoint(
       R.JointData.rope(length, { x: 0, y: carrier.h / 2 }, { x: 0, y: 0 }),
       body,
       target,
       true,
     );
-    carrier.grip = { cargo: target.handle, joint: joint.handle };
-    onLift(carrier, cargo);
+    carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
     release(prop);
@@ -552,6 +557,33 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       return hero;
     },
     freeze,
+    canRestore(idea: Idea, at: Point, angle: number) {
+      world.propagateModifiedBodyPositionsToColliders();
+      const shape = geometry(idea);
+      let clear = true;
+      world.forEachCollider((collider) => {
+        // Resting contacts can overlap slightly after a solver step.
+        const contact = collider.contactShape(shape, at, angle, 0);
+        if (contact && contact.distance < -2) clear = false;
+      });
+      return clear;
+    },
+    syncPositions() {
+      world.propagateModifiedBodyPositionsToColliders();
+    },
+    restoreGrip(carrier: Prop, cargo: Prop, length: number) {
+      const a = carrier.body.translation(),
+        b = cargo.body.translation();
+      if (
+        !carrier.lift ||
+        !canLift(carrier, cargo) ||
+        props.some((p) => p.grip?.cargo === cargo.body.handle) ||
+        Math.hypot(a.x - b.x, a.y + carrier.h / 2 - b.y) > length + 5
+      )
+        return false;
+      attach(carrier, cargo, length);
+      return true;
+    },
     routeError,
     rainDistance(source: Prop, x: number) {
       const limit = (Math.abs(x - 500) < gap / 2 ? water : 480) - source.body.translation().y;

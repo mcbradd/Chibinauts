@@ -58,8 +58,9 @@ export async function play() {
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
         <div id="examples"><button id="route">Set start &amp; flag</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
+        <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
-      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
+      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="copy" hidden>Copy challenge link</button><a href="?classic">Play Classic ↗</a></footer>
     </main>`;
   document.body.hidden = false;
   const canvas = document.querySelector("canvas")!;
@@ -343,7 +344,7 @@ export async function play() {
     keys.add(key);
   }
   window.onkeydown = (e) => {
-    if (e.isComposing) return;
+    if (e.isComposing || e.target === document.getElementById("manualLink")) return;
     if (
       e.target === input &&
       matches.childElementCount &&
