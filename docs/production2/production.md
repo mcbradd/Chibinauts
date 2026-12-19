@@ -1,8 +1,8 @@
-# GTFM_Party • Production plan through Alpha
+# GTFM_Party • Proof of concept plan
 
 [Issue #3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Game spec](product.md) · [Release and debugging](verification.md)
 
-**First playable target** — put a courier, two banks, a flag and a printable plank on screen. Let a player type, place, cross and retry. Put it on [Play the Latest Build](https://mcbradd.github.io/GTFM_Party/) as soon as the loop works. Keep Classic reachable through a separate link and its existing board and tactic URLs. A successful deployment of Classic does not count as progress on the crossing.
+**Current question** — Will friends enjoy taking turns creating minigame challenges for each other with words? Start [the public build](https://mcbradd.github.io/GTFM_Party/) in a two-player match. Keep solo practice and Classic available separately. The concept must earn a vertical slice through play.
 
 ## Work in order
 
@@ -22,10 +22,10 @@ Use the local dev server for immediate feedback. Make one player-visible change,
 
 Stop the old work queues, including W003, qualification fixtures, staffing approvals, contract reviews, commercial evaluations and sample gates. Preserve earlier work. Do not schedule parallel content or polish while the core idea is uncertain.
 
-## When to call it Alpha
+## What would demonstrate the concept?
 
-On the public build, a newcomer can create, place, modify, cross and retry without coaching. Players have found at least two physically different solutions, including one using combined properties. Two people can take turns as maker, solve the same setup, understand the score and play again. Someone voluntarily tries another idea or asks for a rematch. Record what they did in a sentence. A pipeline cannot supply that observation.
+Observe real players making challenges for each other, playing both roles and understanding the score without coaching. Record which invention changed an opponent’s decisions, whether a plan backfired and what made someone want another round. Look for multiple solutions including a combined property. If a standard answer dominates, focus the next change on the maker’s ability to create a different problem.
 
-Until then, stay on this one scene. At Alpha, review the mistakes that actually interrupted play and restore only the most useful regression checks first. Decide what to expand based on the part people wanted to repeat.
+A working solo interaction, scripted match or deployment establishes only that the mechanics run. The concept remains open until multiplayer play supplies evidence. Use that evidence to decide what belongs in a vertical slice. Keep the broader production and ten stakeholder reviews for later.
 
 [Pre-pivot archive](https://github.com/mcbradd/GTFM_Party/blob/8cb846300122133b1f04493228a928b7b6470d6a/docs/production2/production.md) · Historical reference only.

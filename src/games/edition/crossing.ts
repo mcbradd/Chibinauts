@@ -19,6 +19,7 @@ export async function play() {
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
+      <div id="objective" hidden></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the flag on the right. Click to drop a creation."></canvas>
         <div id="handoff" hidden><strong></strong><span></span><button id="next"></button></div>
@@ -37,7 +38,7 @@ export async function play() {
         <div id="examples">Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button></div>
         </fieldset><p role="status"></p>
       </section>
-      <footer><span>GTFM_Party · Pre-Alpha · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
+      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
     </main>`;
   document.body.hidden = false;
   const canvas = document.querySelector("canvas")!;
@@ -81,7 +82,7 @@ export async function play() {
     if (status.textContent !== text) status.textContent = text;
   };
   say(`${controls} · Enter to write · Click to drop or edit.`);
-  function clearDraft(message = hint) {
+  function clearDraft(message?: string) {
     dismissWheel();
     aim.hidden = true;
     matches.replaceChildren();
@@ -91,7 +92,12 @@ export async function play() {
     input.blur();
     button("make").textContent = "Create";
     button("undo").textContent = "Undo";
-    say(message);
+    say(
+      message ??
+        (turns.building
+          ? "Type another creation or lock in your challenge. You’ll try it first."
+          : hint),
+    );
   }
   const turns = localTurns(scene, (message) => {
     keys.clear();
@@ -183,16 +189,20 @@ export async function play() {
     pos = at;
     if (idea) {
       if (!scene.fits(idea, pos)) return say("Needs open space. Try dropping it from higher up.");
+      if (turns.building && scene.props.length >= 12)
+        return say("12 maker objects in play. Leave room for both players to invent.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
       clearDraft(
         idea.lift && !idea.fixed
           ? "Birds pick up light objects as they fly over them. Try a light crate."
-          : hint,
+          : undefined,
       );
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
       if (!selected) return clearDraft();
+      if (!turns.editable(selected))
+        return clearDraft(`Maker’s ${selected.name}. Use your own words to get around it.`);
       input.value = selected.name;
       idea = selected;
       pos = undefined;
@@ -203,7 +213,7 @@ export async function play() {
     }
   }
   button("undo").onclick = () => {
-    const last = selected ?? scene.props.at(-1);
+    const last = selected ?? scene.props.findLast(turns.editable);
     if (last) scene.remove(last);
     clearDraft();
   };
@@ -377,7 +387,7 @@ export async function play() {
         clearDraft("You made it! Can you cross with a different idea?");
       }
     }
-    button("undo").disabled = !scene.props.length || !button("again").hidden;
+    button("undo").disabled = !scene.props.some(turns.editable) || !button("again").hidden;
     canvas.style.cursor = idea ? "crosshair" : "default";
     draw(scene, time, idea, pos, selected);
     requestAnimationFrame(animate);

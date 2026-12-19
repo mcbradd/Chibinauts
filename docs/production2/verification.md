@@ -1,4 +1,4 @@
-# Pre-Alpha delivery and debugging
+# Proof of concept delivery and debugging
 
 [Production plan](production.md) · [Release workflow](../../.github/workflows/pages.yml)
 

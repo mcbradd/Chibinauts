@@ -4,7 +4,9 @@ Use the exact working title `GTFM_Party` everywhere. Describe scenes and modes w
 
 For every task, research working solutions before designing a new one. Check the project and relevant primary sources, then reuse or adapt proven approaches. Invent a new approach only when a concrete requirement remains unmet. Keep the research proportional to the decision and carry the findings into the work.
 
-Follow the [pre-Alpha plan](docs/production2/production.md) and [game spec](docs/production2/product.md) on #3. They supersede the old assignment lock, work queues and qualification gates. Build one playable interaction at a time. Until Alpha, only run a focused diagnostic when an error occurs.
+We are testing the multiplayer concept before a vertical slice. Prioritize players taking turns inventing minigame challenges for each other with words.
+
+Follow the [proof of concept plan](docs/production2/production.md) and [game spec](docs/production2/product.md) on #3. They supersede the old assignment lock, work queues and qualification gates. Build one playable interaction at a time. Until Alpha, only run a focused diagnostic when an error occurs.
 
 Claim one issue per prototype. Record the intended behavior, paths you own and shared interfaces. Give each developer or agent a separate checkout. For example, in PowerShell from the main checkout
 

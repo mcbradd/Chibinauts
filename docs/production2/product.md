@@ -1,18 +1,18 @@
-# GTFM_Party • Pre-Alpha game spec
+# GTFM_Party • Proof of concept game spec
 
 [Issue #3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Build order](production.md)
 
-**Can I invent a way across, see why it worked, then surprise a friend with a different solution?** Start with one original side-view scene. Aim for the word-driven experimentation of Super Scribblenauts. The fun comes from trying an idea the designer never wrote a special case for.
+**Can friends take turns inventing minigame challenges with words that are fun to play against each other?** GTFM_Party combines the social competition of a party board game with freeform noun and adjective play. The river is the first experiment. The core concept remains unproven. A vertical slice comes later.
 
 ## One crossing
 
 A courier stands on a riverbank with a visible delivery flag on the far ledge. The gap defeats an ordinary jump. The water carries loose objects downstream. Falling in returns the courier to the bank quickly. Keep the whole problem in view.
 
-* Open in play. Show the goal, the word field and the controls. No lobby, tutorial, turn clock or setup on the first attempt.
+* Open directly on Player 1 building for Player 2. Show the objective and word field. Start the clock on the first placement. Keep solo practice a single action away.
 * Walk with A/D or arrows and jump with Space. Type a phrase, press Enter and click to place its preview anywhere it fits. While typing, letters and Space edit the phrase. Escape cancels. Use continuous coordinates for movement, aiming and collisions. No tiles, snapping, lanes or placement sockets.
 * A printed thing has shape, weight and contacts. Drop it, stand on it, push it or combine it with something already there. Let the player pick an existing object and change its properties in place. Keep the results of previous experiments until the player removes an object or resets.
 * Show which word failed and keep the draft editable. Never silently turn an unknown noun into a box. Offer a few examples without prescribing a solution.
-* Reaching the flag on foot or riding something counts. Celebrate with a simple visible response. One action restores the scene for a different attempt. Do not force a menu or a fresh game.
+* Reaching the flag on foot or riding something counts. Celebrate with a simple visible response. In solo, one action restores the scene. In a match, pass control to the next player.
 
 ## Proof of concept for free typing
 
@@ -28,10 +28,10 @@ When the basic crossing works, add one living interaction if it makes the same s
 
 ## Party proof
 
-On one keyboard, the maker gets a short timed turn to change the crossing. Freeze that starting arrangement. The maker and a rival each get a fresh copy and can write while solving. A maker who crosses earns one point per rival who fails. A maker who fails loses one per rival who crosses. Equal outcomes score zero. Swap roles and offer an immediate rematch. This is the smallest experiment with the intended six-seat scoring rule.
+On one keyboard, each player gets one 35-second turn as maker. Freeze the setup, including moving objects. The maker and rival each get a fresh copy and 20 seconds to reach the flag. Each can write and edit their own creations. Keep the maker’s original objects in play for both attempts. Let physical interactions change them. A maker who crosses earns one point per rival who fails. A maker who fails loses one per rival who crosses. Equal outcomes score zero. Swap roles after the first challenge. After the second, show both totals, name the winner or call a draw, and offer a rematch with the starting order reversed. This is the smallest experiment with the intended six-seat scoring rule.
 
 ## Scope
 
-Use placeholder art, one camera, one scene, desktop controls and local turns. Defer the atlas, extra worlds, large dictionary, six simultaneous seats, bots, network play, device parity, progression, polished art and audio. Revisit the broader party game after Alpha. [Classic](../../README.md) remains available for existing courses and tactics.
+Use placeholder art, one camera, one scene, desktop controls and local turns. Defer the atlas, extra worlds, large dictionary, six simultaneous seats, bots, network play, device parity, progression, polished art and audio. Once play establishes the concept, plan the vertical slice around the broader party game, including branching board choices, multiple challenges and six active seats. [Classic](../../README.md) remains available for existing courses and tactics.
 
 [Pre-pivot archive](https://github.com/mcbradd/GTFM_Party/blob/8cb846300122133b1f04493228a928b7b6470d6a/docs/production2/product.md) · Historical reference only.

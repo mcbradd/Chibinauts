@@ -7,15 +7,17 @@
 
 <p align="center"><img src="docs/welcome/banner.svg" width="590" alt="GTFM_Party"></p>
 
-# How would you cross this river?
+# Can you beat your own challenge?
 
-**[Play GTFM_Party](https://mcbradd.github.io/GTFM_Party/)** · Pre-Alpha for one or two local players. Reach the red flag using whatever you can make. There's no grid. Where you drop an object determines whether it holds up, tips over or drifts away.
+**[Play GTFM_Party](https://mcbradd.github.io/GTFM_Party/)** · Two players, one keyboard · Proof of concept
 
-Type a phrase like `fast flying carpet`, `giant red balloon` or `floating crate`, press Enter and click in open space. Try placing a magnet near a steel ball. Click a creation to pick it up and change the words. Walk with A/D or the arrow keys and jump with Space. Reset to try another solution.
+Take turns creating a minigame challenge for each other. Type a phrase like `giant bouncy ball`, `eagle` or `fixed wall`, press Enter and click to place it. The first creation starts a 35-second build turn. Try to make a crossing you can finish and your rival can’t.
 
-Choose **2 players** to take turns on one keyboard. The maker has 35 seconds to change the river and can lock it in early. Each player gets 20 seconds to cross from that same starting point and can keep inventing. Only the maker scores. Crossing alone earns a point, losing to the rival costs one, and ties score zero. Rematch swaps roles. Solo restores your previous sandbox.
+Lock in the challenge. You go first, then your rival gets the same starting scene. Each player has 20 seconds to reach the red flag. Walk with A/D or arrows and jump with Space. Write new objects as you go. You can push the maker’s objects or affect them with other creations.
 
-[Controller controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Road to Alpha](docs/production2/production.md)
+**Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles and compare totals after both players have built. A rematch swaps who builds first.
+
+[Practice solo](https://mcbradd.github.io/GTFM_Party/?solo) · [Controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Proof of concept plan](docs/production2/production.md)
 
 ## Classic obstacle race
 
@@ -70,7 +72,7 @@ Find your name on [High Score](https://github.com/mcbradd/GTFM_Party/blob/live-r
 
 [![Last verified release and community course and CPU tactic counts. Open the full report for exact figures.](https://raw.githubusercontent.com/mcbradd/GTFM_Party/live-report/scoreboard.svg)](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md)
 
-[Live report](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md) · [Remaining stories](https://github.com/mcbradd/GTFM_Party/blob/live-report/TODO.md) · [Pre-Alpha plan](docs/production2/production.md) · [Track development](https://github.com/mcbradd/GTFM_Party/issues/3)
+[Live report](https://github.com/mcbradd/GTFM_Party/blob/live-report/README.md) · [Remaining stories](https://github.com/mcbradd/GTFM_Party/blob/live-report/TODO.md) · [Proof of concept plan](docs/production2/production.md) · [Track development](https://github.com/mcbradd/GTFM_Party/issues/3)
 
 ## How to play
 

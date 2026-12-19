@@ -1,4 +1,4 @@
-import type { river } from "./river";
+import type { Prop, river } from "./river";
 
 type Turn = "solo" | "build" | "pass" | "race" | "score";
 
@@ -20,11 +20,22 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   let restore: () => void,
     solo: () => void,
     deliveredSolo = false;
+  const objective = document.getElementById("objective")!;
+  const protectedProps = new Set<Prop>();
+  let round = 1;
   const scores = [0, 0],
     crossed = [false, false];
 
   function change(phase: Turn, message: string) {
     turn = phase;
+    objective.hidden = phase === "solo";
+    objective.textContent =
+      phase === "build"
+        ? `Round ${round} of 2 · Make a challenge you can beat. Only you score this round.`
+        : phase === "race"
+          ? "Reach the flag. Add your own creations to get past the maker’s obstacles."
+          : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
+    advance.disabled = phase === "build";
     panel.hidden = phase !== "pass" && phase !== "score";
     form.disabled = !panel.hidden;
     advance.hidden = phase !== "build" && phase !== "race";
@@ -39,14 +50,19 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     scene.hold(true);
     runner = maker;
     crossed.fill(false);
-    deadline = performance.now() + 35000;
-    change("build", "Change the crossing for both players. Lock in when ready.");
+    deadline = 0;
+    title.textContent = `P${maker + 1} builds for P${2 - maker}`;
+    change(
+      "build",
+      "Type a phrase, press Enter and click to place it. Your 35 seconds start with the first creation.",
+    );
   }
   mode.onclick = () => {
     if (turn === "solo") {
       solo = scene.freeze();
       deliveredSolo = !button("again").hidden;
       maker = 0;
+      round = 1;
       scores.fill(0);
       build();
     } else {
@@ -56,12 +72,17 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
       button("again").hidden = !deliveredSolo;
     }
   };
-  function pass() {
+  function restartAttempt() {
     restore();
+    protectedProps.clear();
+    for (const prop of scene.props) protectedProps.add(prop);
+  }
+  function pass() {
+    restartAttempt();
     change("pass", "Your clock starts when you press Start.");
     title.textContent = "Pass the keyboard";
     report.textContent = "Player " + (runner + 1) + (runner === maker ? " · Maker" : " · Rival");
-    detail.textContent = "20 seconds to reach the flag. You can still create and edit.";
+    detail.textContent = "20 seconds to reach the flag. You can add and edit your own creations.";
     next.textContent = "Start crossing";
     next.focus({ preventScroll: true });
   }
@@ -82,12 +103,24 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     detail.textContent = crossed
       .map((won, i) => "P" + (i + 1) + (won ? " crossed" : " missed"))
       .join("  ·  ");
-    next.textContent = "Rematch · Player " + (runner + 1) + " builds";
+    if (round === 2) {
+      const result =
+        scores[0] === scores[1] ? "Draw" : `Player ${scores[0] > scores[1] ? 1 : 2} wins!`;
+      report.textContent = `${result} · P1 ${scores[0]} / P2 ${scores[1]}`;
+      detail.textContent += ` · Maker ${delta > 0 ? "+1" : delta < 0 ? "−1" : "0"}`;
+      next.textContent = "Rematch · Swap starting player";
+    } else next.textContent = "Swap roles · Player " + (runner + 1) + " builds";
     next.focus({ preventScroll: true });
   }
   next.onclick = () => {
     if (turn === "score") {
-      maker = 1 - maker;
+      if (round === 2) {
+        round = 1;
+        scores.fill(0);
+      } else {
+        round = 2;
+        maker = 1 - maker;
+      }
       build();
     } else if (turn === "pass") {
       deadline = performance.now() + 20000;
@@ -101,17 +134,35 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
       pass();
     } else if (turn === "race") finish(false);
   };
+  if (!new URLSearchParams(location.search).has("solo")) mode.click();
   return {
+    editable(prop: Prop) {
+      return turn !== "race" || !protectedProps.has(prop);
+    },
+    get building() {
+      return turn === "build";
+    },
     get paused() {
       return !panel.hidden;
     },
 
     retry() {
-      if (turn === "race") restore();
+      if (turn === "race") restartAttempt();
       else scene.reset();
     },
     tick(time: number) {
       if (turn !== "build" && turn !== "race") return;
+      if (turn === "build") {
+        advance.disabled = scene.props.length === 0;
+        if (!deadline) {
+          if (!scene.props.length) return;
+          deadline = time + 35000;
+        }
+        if (time >= deadline && !scene.props.length) {
+          build();
+          return;
+        }
+      }
       const left = Math.ceil((deadline - time) / 1000);
       if (left <= 0) {
         advance.click();

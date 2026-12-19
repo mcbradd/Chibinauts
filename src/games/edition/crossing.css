@@ -319,3 +319,11 @@ fieldset {
     font-size: 13px;
   }
 }
+
+#objective {
+  grid-column: 1 / -1;
+  color: #ffe29a;
+  text-align: center;
+  padding: 0 0 8px;
+  font-size: clamp(12px, 1.8vw, 16px);
+}
