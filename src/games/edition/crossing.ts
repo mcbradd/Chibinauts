@@ -93,7 +93,7 @@ export async function play() {
     idea = undefined;
     input.value = "";
     input.blur();
-    button("make").textContent = "Create";
+    button("make").textContent = input.closest(".planning") ? "Prepare" : "Create";
     button("undo").textContent = "Undo";
     say(
       message ??
@@ -102,11 +102,33 @@ export async function play() {
           : hint),
     );
   }
-  const turns = localTurns(scene, (message) => {
+  function beginRun(): boolean {
+    if (input.value.trim()) {
+      prepare();
+      if (!idea) return false;
+    }
+    const opening = idea;
     keys.clear();
     jump = 0;
-    clearDraft(message);
-  });
+    clearDraft(
+      opening ? `Place your ${opening.name}. Esc cancels.` : `${controls} · Enter to write`,
+    );
+    button("make").textContent = "Create";
+    if (opening) {
+      idea = opening;
+      input.value = opening.name;
+    }
+    return true;
+  }
+  const turns = localTurns(
+    scene,
+    (message) => {
+      keys.clear();
+      jump = 0;
+      clearDraft(message);
+    },
+    beginRun,
+  );
   button("route").onclick = () => {
     if (route) return clearDraft();
     clearDraft("Place the courier above either bank. Then place the flag. Esc cancels.");
@@ -114,12 +136,17 @@ export async function play() {
   };
   function prepare() {
     route = undefined;
-    if (turns.paused || !button("again").hidden) return;
+    if ((turns.paused && !turns.inspecting) || !button("again").hidden) return;
     try {
       idea = parse(input.value, selected);
       matches.replaceChildren();
       input.blur();
       pos = undefined;
+      if (turns.inspecting) {
+        say(`${idea.name} ready. Start the clock to place it.`);
+        button("next").focus({ preventScroll: true });
+        return;
+      }
       say(selected ? editing : `Click to drop your ${idea.name}. Esc cancels.`);
     } catch (e) {
       idea = undefined;
@@ -276,7 +303,11 @@ export async function play() {
   }
   window.onkeydown = (e) => {
     if (turns.paused) {
-      if (turns.inspecting && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      if (turns.inspecting && e.key === "Escape") {
+        clearDraft("Opening phrase cleared. Start when ready.");
+        button("next").focus({ preventScroll: true });
+      }
+      if (turns.inspecting && e.target !== input && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
         turns.cycle(e.key === "ArrowLeft" ? -1 : 1);
       }
@@ -327,9 +358,16 @@ export async function play() {
       return 0;
     }
     const { pressed, x, rx, ry, dx } = pad;
-    if (turns.paused) {
-      if (pressed[0]) button("next").click();
-      else if (turns.inspecting && (pressed[4] || pressed[5])) turns.cycle(pressed[4] ? -1 : 1);
+    if (turns.paused && !writing) {
+      if (pressed[0]) {
+        button("next").click();
+        if (!turns.paused && idea) showAim({ x: 500, y: 220 });
+        if (turns.inspecting && document.activeElement === input) writing = true;
+      } else if (turns.inspecting && (pressed[15] || pressed[3])) {
+        writing = true;
+        input.focus();
+        say("Shoulders erase / space · Start confirms · Select cancels");
+      } else if (turns.inspecting && (pressed[4] || pressed[5])) turns.cycle(pressed[4] ? -1 : 1);
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;
     }
@@ -357,7 +395,7 @@ export async function play() {
         dismissWheel();
         if (selected) input.form!.requestSubmit();
         else prepare();
-        if (idea) {
+        if (idea && !turns.inspecting) {
           showAim({ x: 500, y: 220 });
           say("Right stick aims · Bottom places · Right cancels");
         } else if (document.activeElement === input) writing = true;
@@ -457,7 +495,7 @@ export async function play() {
     const routeLabel = route ? "Cancel route" : "Set start & flag";
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
-    draw(scene, time, idea, pos, turns.inspected ?? selected, route);
+    draw(scene, time, turns.inspecting ? undefined : idea, pos, turns.inspected ?? selected, route);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

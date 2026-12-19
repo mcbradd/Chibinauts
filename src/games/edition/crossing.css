@@ -349,3 +349,11 @@ main:has(#handoff:not([hidden])) .pad {
 #remix {
   background: #9ee6d5;
 }
+
+.planning {
+  margin-top: 10px;
+}
+.planning #examples,
+.planning #undo {
+  display: none;
+}

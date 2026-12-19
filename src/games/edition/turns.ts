@@ -2,7 +2,11 @@ import type { Prop, river } from "./river";
 
 type Turn = "solo" | "build" | "pass" | "race" | "score";
 
-export function localTurns(scene: ReturnType<typeof river>, clear: (message: string) => void) {
+export function localTurns(
+  scene: ReturnType<typeof river>,
+  clear: (message: string) => void,
+  prepareRun: () => boolean,
+) {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const mode = button("mode"),
     advance = button("advance"),
@@ -97,8 +101,11 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     advance.disabled = phase === "build";
     remix.hidden = phase !== "score" || round !== 1;
     panel.hidden = phase !== "pass" && phase !== "score";
-    form.disabled = !panel.hidden;
-    form.hidden = !panel.hidden;
+    form.disabled = phase === "score";
+    form.hidden = phase === "score";
+    form.classList.toggle("planning", phase === "pass");
+    form.querySelector("input")!.placeholder =
+      phase === "pass" ? "Optional · Prepare your first creation…" : "Try a giant red balloon…";
     inspected = undefined;
     inspectButton.hidden = phase !== "pass";
     inspectButton.textContent = "Inspect objects";
@@ -107,7 +114,7 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     mode.textContent = phase === "solo" ? "2 players" : "Solo";
     reset.disabled = !panel.hidden;
     button("again").hidden = true;
-    clear(message);
+    if (phase !== "race") clear(message);
   }
   function build(reuse = false) {
     if (reuse) restore();
@@ -203,8 +210,9 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   next.onclick = () => {
     if (turn === "score") swap(false);
     else if (turn === "pass") {
+      if (!prepareRun()) return;
       deadline = performance.now() + 20000;
-      change("race", "A / D or arrows to move · Space to jump · Enter to write");
+      change("race", "Reach the flag!");
     }
   };
   advance.onclick = () => {
