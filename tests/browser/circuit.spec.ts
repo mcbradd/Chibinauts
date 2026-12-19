@@ -49,3 +49,18 @@ test("maker rejects an adjacent exit and survives rotation", async ({ page }, in
   await page.locator("#home").click();
   await expect(page.locator("#game")).toHaveCount(0);
 });
+test("holding right can finish and input releases for the next phase", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("./");
+  await page.locator("#solo").click();
+  await page.waitForSelector('body[data-phase="build"]');
+  const box = await page.locator("#course").boundingBox();
+  if (!box) throw Error("No course");
+  for (const x of [0, 6])
+    await page.mouse.click(box.x + (box.width * (x + 0.5)) / 13, box.y + box.height / 14);
+  await page.getByRole("button", { name: "Go", exact: true }).click();
+  await page.waitForSelector('body[data-phase="race"]');
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator("#scores .local")).toContainText("✓");
+  await page.keyboard.up("ArrowRight");
+});
