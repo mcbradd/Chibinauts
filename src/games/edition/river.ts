@@ -28,6 +28,8 @@ export function outlet(idea: Idea) {
   };
 }
 export type Prop = Idea & {
+  sprayedFrom?: Point;
+  sprayTime?: number;
   hydrated?: boolean;
   streams?: number[];
   body: R.RigidBody;
@@ -45,7 +47,7 @@ function geometry(idea: Idea, inset = 0) {
 function configure(body: R.RigidBody, idea: Idea) {
   body.setBodyType(idea.fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
   body.setEnabledTranslations(true, !idea.flying, true);
-  body.lockRotations(idea.flying || !!idea.animal, true);
+  body.lockRotations(idea.flying || !!idea.animal || idea.respondsToFire, true);
   if (idea.flying) {
     body.setAngvel(0, true);
     body.setLinvel({ x: idea.sleeping ? 0 : body.linvel().x, y: 0 }, true);
@@ -209,6 +211,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     if (prop.word !== idea.word) prop.hydrated = false;
     Object.assign(prop, idea);
     prop.streams = undefined;
+    prop.sprayTime = 0;
     for (const carrier of props) {
       if (!carrier.grip) continue;
       const cargo = props.find((p) => p.body.handle === carrier.grip!.cargo);
@@ -239,17 +242,48 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       source.body,
     );
   }
+  function spray(source: Prop, target: Prop) {
+    const from = source.body.translation();
+    const point = target.body.translation();
+    const dx = point.x - from.x,
+      dy = point.y - from.y;
+    const distance = Math.hypot(dx, dy);
+    if (!distance || distance > source.spray + Math.hypot(target.w, target.h) / 2) return false;
+    const hit = world.castRay(
+      new R.Ray(from, { x: dx / distance, y: dy / distance }),
+      source.spray,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      source.body,
+    );
+    if (hit?.collider.parent()?.handle !== target.body.handle) return false;
+    target.sprayedFrom = { x: from.x, y: from.y };
+    target.sprayTime = 0.35;
+    return true;
+  }
   function watering() {
     const wet = new Set<Prop>();
     const spent = new Set<Prop>();
-    const sources = props.filter((p) => p.rain || p.waterDrop);
+    const sources = props.filter((p) => p.rain || p.waterDrop || p.spray);
     for (const target of props) {
+      if (target.sprayTime) target.sprayTime = Math.max(0, target.sprayTime - world.timestep);
       if (!target.burning && !target.grows) continue;
       const collider = target.body.collider(0);
       if (target.grows && target.hydrated) wet.add(target);
       if (collider.intersectsShape(riverWater, { x: 500, y: water + 150 }, 0)) wet.add(target);
       for (const source of sources) {
         if (source === target) continue;
+        if (
+          source.spray &&
+          (target.burning || !source.respondsToFire) &&
+          !wet.has(target) &&
+          spray(source, target)
+        ) {
+          wet.add(target);
+          if (target.grows) target.hydrated = true;
+        }
         if (source.waterDrop && collider.contactCollider(source.body.collider(0), 2)) {
           if (target.grows) target.hydrated = true;
           spent.add(source);
@@ -345,7 +379,9 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     let distance = 500;
     let dx = 0;
     for (const target of props) {
-      if (target === prop || (!target.tempting && target.lure !== prop.seeks)) continue;
+      if (target === prop) continue;
+      if (prop.respondsToFire ? !target.burning : !target.tempting && target.lure !== prop.seeks)
+        continue;
       const there = target.body.translation();
       const range = Math.hypot(there.x - here.x, there.y - here.y);
       if (range >= distance) continue;
@@ -457,8 +493,9 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       }
       if (!prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
-        const speed = prop.animal ? follow(prop) : prop.speed;
-        const drive = prop.animal ? 0.36 : 0.08;
+        const pursues = prop.animal || prop.respondsToFire;
+        const speed = pursues ? follow(prop) : prop.speed;
+        const drive = pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
       }
       // A floating body displaces water. Extra mass lowers the waterline.

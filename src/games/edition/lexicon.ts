@@ -715,4 +715,72 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("firefly", "glowworm|glow worm|glowing insect", { glow: 105 });
   inherit("plant", "glowing moss|glow moss|bioluminescent plant", { glow: 96, color: "#a3f886" });
   inherit("mushroom", "glow mushroom|luminescent fungus", { glow: 121, color: "#40fada" });
+
+  inherit(
+    "crate",
+    "firefighter|fire fighter|fireman|firewoman|fire chief|fire captain|fire marshal|volunteer firefighter|fire warden|forest firefighter|smokejumper|wildland firefighter|fire brigade",
+    {
+      art: "firefighter",
+      respondsToFire: true,
+      spray: 125,
+      speed: 124,
+      w: 46,
+      h: 76,
+      color: "#ef5528",
+    },
+  );
+  inherit("firefighter", "fire rescue robot|firefighting robot|fire bot", {
+    metal: true,
+    color: "#ffc040",
+    w: 57,
+    h: 62,
+    speed: 93,
+  });
+  inherit(
+    "truck",
+    "fire truck|fire engine|ladder truck|fire apparatus|pumper truck|fire tender|water tender|rescue truck|crash tender|fire wagon",
+    {
+      respondsToFire: true,
+      spray: 195,
+      w: 154,
+      h: 72,
+      speed: 153,
+      color: "#e93726",
+    },
+  );
+  inherit("boat", "fire boat|rescue boat|fire tug|fire ship", {
+    respondsToFire: true,
+    spray: 180,
+    speed: 107,
+    metal: true,
+    flammable: false,
+    color: "#ec362d",
+  });
+  inherit(
+    "plane",
+    "water bomber|fire plane|air tanker|fire helicopter|water helicopter|firefighting aircraft|fire drone",
+    { respondsToFire: true, spray: 260, speed: 160, color: "#ed5330" },
+  );
+  inherit(
+    "crate",
+    "fire extinguisher|extinguisher|foam extinguisher|spray bottle|water sprayer|sprayer|squirt bottle|garden sprayer|mister",
+    {
+      art: "extinguisher",
+      metal: true,
+      w: 32,
+      h: 55,
+      spray: 117,
+      color: "#ea4431",
+    },
+  );
+  inherit(
+    "extinguisher",
+    "fire hydrant|hydrant|fire plug|standpipe|water pump|pump|fire pump|fire sprinkler|fire suppression system",
+    { w: 53, h: 65, spray: 151 },
+  );
+  inherit(
+    "extinguisher",
+    "fire hose|hose|hosepipe|garden hose|water hose|hose reel|water cannon|water gun|squirt gun|water pistol|water blaster|pressure washer|power washer|fire monitor",
+    { w: 69, h: 34, spray: 205, color: "#218dd0" },
+  );
 }

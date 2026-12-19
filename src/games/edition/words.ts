@@ -5,6 +5,8 @@ type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Traits = {
   pattern?: "striped" | "spotted" | "checked" | "rainbow";
   glow?: number;
+  respondsToFire?: boolean;
+  spray?: number;
   grows?: string;
   rain?: boolean;
   waterDrop?: boolean;
@@ -30,6 +32,8 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "firefighter"
+    | "extinguisher"
     | "lamp"
     | "tree"
     | "leaf"
@@ -180,6 +184,8 @@ const irregular = new Map(
     fungus: "fungi",
     leaf: "leaves",
     bush: "bushes",
+    fireman: "firemen",
+    firewoman: "firewomen",
     goose: "geese",
     mouse: "mice",
     sheep: "sheep",
@@ -329,6 +335,7 @@ for (const group of [
   "windy blowing gusty breezy windblown",
   "calm still windless inactive",
   "stationary fixed rooted anchored immovable frozen static",
+  "firefighting fire-fighting extinguishing",
   "rainy raining drizzling pouring",
   "dry arid",
   "slippery slick",
@@ -539,6 +546,9 @@ export function describe(text: string, selected?: Existing) {
     opacity: has("invisible") ? 0 : has("translucent") ? 0.42 : 1,
     grows: base.grows,
     waterDrop: !!base.waterDrop,
+    respondsToFire: !!base.respondsToFire || has("firefighting"),
+    spray:
+      has("sleeping") || has("dry") ? 0 : (base.spray ?? (has("firefighting") ? 130 : 0)) * size,
     rain: !has("dry") && (has("rainy") || !!base.rain),
     airflow,
     outlet,

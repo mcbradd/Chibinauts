@@ -424,6 +424,35 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "firefighter") {
+      c.scale((o.speed < 0 ? -w : w) / 46, h / 76);
+      for (const x of [-15, 4]) box(x, 18, 12, 20, ink, 3);
+      box(-23, -6, 11, 29, ink, 4);
+      box(-17, -11, 34, 38, ink, 5);
+      box(-14, -8, 28, 31, color, 4);
+      box(-14, 11, 28, 5, "#ffe779");
+      box(-13, -31, 31, 27, ink, 8);
+      box(-7, -25, 22, 15, "#9be3ed", 5);
+      disk(8, -18, 3, ink);
+      box(-16, -38, 34, 15, color, 6);
+      box(-20, -29, 42, 6, ink, 2);
+      box(-3, -35, 8, 8, "#ffe779", 2);
+      box(5, -3, 18, 10, ink, 3);
+      box(17, -2, 6, 8, cream, 2);
+      c.restore();
+      return;
+    }
+    if (o.art === "extinguisher") {
+      c.scale(w / 32, h / 56);
+      box(-14, -16, 28, 44, ink, 7);
+      box(-11, -13, 22, 38, color, 5);
+      box(-11, -4, 22, 15, cream);
+      box(-4, -24, 8, 10, ink);
+      box(-13, -28, 27, 6, ink, 2);
+      disk(0, 3, 5, "#269bc4");
+      c.restore();
+      return;
+    }
     if (o.art === "lamp") {
       c.scale(w / 42, h / 58);
       box(-13, -29, 26, 23, ink, 11);
@@ -470,6 +499,11 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-95, -35, 190, 58, ink, 12);
       box(-92, -32, 184, 52, color, 9);
       for (let i = -80; i < 76; i += 44) box(i, -26, 36, 21, "#c1f2ff", 4);
+      if (o.respondsToFire) {
+        box(-53, -34, 106, 11, ink, 2);
+        for (let x = -49; x < 50; x += 13) box(x, -31, 9, 5, cream);
+        box(-76, 3, 152, 8, cream);
+      }
       for (const x of [-60, 60]) {
         disk(x, 20, 15, ink);
         disk(x, 20, 6, cream);
@@ -635,6 +669,21 @@ export function painter(c: CanvasRenderingContext2D) {
         prop.burning,
         scene.rainDistance,
       );
+      c.restore();
+    }
+    for (const prop of scene.props) {
+      if (!prop.sprayTime || !prop.sprayedFrom) continue;
+      const from = prop.sprayedFrom,
+        to = prop.body.translation();
+      c.save();
+      c.globalAlpha = Math.min(1, prop.sprayTime * 6);
+      for (let i = 0; i < 17; i++) {
+        const t = (i / 17 + time / 360) % 1;
+        const x = from.x + (to.x - from.x) * t;
+        const y = from.y + (to.y - from.y) * t + Math.sin(i * 5) * t * 9;
+        disk(x, y, 3, "#1098d7");
+        disk(x, y, 1.7, "#e6ffff");
+      }
       c.restore();
     }
     if (route) {
