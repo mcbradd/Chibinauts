@@ -129,7 +129,7 @@ const traits = new Map<string, string>();
 for (const group of [
   "long wide stretched elongated",
   "short narrow",
-  "giant big huge enormous massive gigantic large",
+  "giant big huge enormous massive gigantic large colossal",
   "tiny little mini small miniature",
   "heavy dense stone solid",
   "metal metallic iron steel",
@@ -175,7 +175,27 @@ export function suggestions(text: string) {
   }
   return options;
 }
-export function describe(text: string) {
+const categories = new Map<string, string>();
+for (const group of [
+  "heavy light",
+  "metal wooden",
+  "giant tiny",
+  "fast slow",
+  "left right",
+  "floating sinking",
+  "slippery sticky",
+  "long short",
+  "flat tall",
+]) {
+  for (const key of group.split(" ")) categories.set(key, group);
+}
+function category(word: string) {
+  if (colors.has(word)) return "color";
+  const key = traits.get(word);
+  return key && (categories.get(key) ?? key);
+}
+type Existing = { word: string; modifiers: string[] };
+export function describe(text: string, selected?: Existing) {
   const name = text
     .toLowerCase()
     .trim()
@@ -183,12 +203,25 @@ export function describe(text: string) {
     .trim();
   const words = name.replace(/^(a|an|the) /, "").split(" ");
   if (!name) throw Error("Name something to create.");
-  const mods = new Set<string>();
-  let color: string | undefined;
+  const modifiers = new Map<string, string>();
+  function add(word: string) {
+    const key = category(word);
+    if (key) modifiers.set(key, word);
+  }
+  // A complete noun phrase replaces the creation. A list of adjectives edits it.
+  if (
+    selected &&
+    !nouns.has(name) &&
+    words.some(category) &&
+    words.every((w) => w === "and" || category(w))
+  ) {
+    selected.modifiers.forEach(add);
+    words.forEach(add);
+    words.splice(0, words.length, selected.word);
+  }
   while (!nouns.has(words.join(" ")) && words.length > 1) {
     const word = words[0];
-    if (colors.has(word)) color = colors.get(word);
-    else if (traits.has(word)) mods.add(traits.get(word)!);
+    if (category(word)) add(word);
     else if (word !== "and") {
       if (words.slice(1).some((_, i) => nouns.has(words.slice(i + 1).join(" "))))
         throw Error(`I don't know “${word}”. Try giant, flying, fast or bouncy.`);
@@ -199,6 +232,11 @@ export function describe(text: string) {
   const word = words.join(" ");
   const base = nouns.get(word);
   if (!base) throw Error(`I don’t know “${word}” yet. Try a raft, eagle, magnet or cloud.`);
+  const color = colors.get(modifiers.get("color") ?? "");
+  const applied = Array.from(modifiers.values());
+  const resolved = [...applied, word].join(" ");
+  if (resolved.length > 64) throw Error("Remove a word to keep the phrase within 64 characters.");
+  const mods = new Set(applied.map((w) => traits.get(w)));
   const has = (key: string) => mods.has(key);
   const size = has("giant") ? 1.65 : has("tiny") ? 0.55 : 1;
   const w = Math.min(960, base.w * size * (has("long") ? 1.5 : has("short") ? 0.6 : 1));
@@ -212,7 +250,9 @@ export function describe(text: string) {
   const speed = has("fast") ? 210 : has("slow") ? 36 : base.speed;
   return {
     ...base,
-    name,
+    name: resolved,
+    modifiers: applied,
+    word,
     w,
     h,
     color: color ?? base.color,

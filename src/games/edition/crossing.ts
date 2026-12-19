@@ -77,7 +77,8 @@ export async function play() {
   let jump = 0;
   const controls = "A / D or arrows to move · Space to jump";
   const hint = `${controls} · Click a creation to edit.`;
-  const editing = "Enter to apply here · Click to move · Esc to cancel";
+  const editing =
+    "Type an adjective or replace the whole phrase · Enter applies · Click moves · Esc cancels";
   const say = (text: string) => {
     if (status.textContent !== text) status.textContent = text;
   };
@@ -107,7 +108,7 @@ export async function play() {
   function prepare() {
     if (turns.paused || !button("again").hidden) return;
     try {
-      idea = parse(input.value);
+      idea = parse(input.value, selected);
       matches.replaceChildren();
       input.blur();
       pos = undefined;
@@ -122,10 +123,13 @@ export async function play() {
     e.preventDefault();
     prepare();
     if (selected && idea) {
+      const updated = idea.name;
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
       if (scene.edit(selected, idea)) {
         clearDraft(
-          carrier && !carrier.grip ? `The ${carrier.name} let go of the ${idea.name}.` : hint,
+          carrier && !carrier.grip
+            ? `The ${carrier.name} let go of the ${updated}.`
+            : `Now a ${updated}. Click to edit again.`,
         );
       } else {
         say("Not enough room. Change the words or click an open space.");
