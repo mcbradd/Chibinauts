@@ -1,5 +1,7 @@
 # Working together
 
+Use the exact working title `GTFM_Party` everywhere. Describe scenes and modes without introducing another game title.
+
 For every task, research working solutions before designing a new one. Check the project and relevant primary sources, then reuse or adapt proven approaches. Invent a new approach only when a concrete requirement remains unmet. Keep the research proportional to the decision and carry the findings into the work.
 
 Follow the [pre-Alpha plan](docs/production2/production.md) and [game spec](docs/production2/product.md) on #3. They supersede the old assignment lock, work queues and qualification gates. Build one playable interaction at a time. Until Alpha, only run a focused diagnostic when an error occurs.

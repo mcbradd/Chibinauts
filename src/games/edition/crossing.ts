@@ -11,7 +11,7 @@ export async function play() {
   const scene = river();
   document.body.innerHTML = `
     <main>
-      <header><h1>River Run</h1><strong>Reach the red flag!</strong>
+      <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="reset">↻ Reset</button></header>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the flag on the right. Click to drop a creation."></canvas>
