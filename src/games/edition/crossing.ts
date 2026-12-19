@@ -232,7 +232,11 @@ export async function play() {
       input.blur();
       pos = undefined;
       if (turns.inspecting) {
-        say(`${idea.name} ready. Tap a spot to drop it at the start, or place it during the run.`);
+        say(
+          idea.cuts
+            ? `${idea.name} ready. Inspect objects to check what it can cut, then tap a drop point.`
+            : `${idea.name} ready. Tap a spot to drop it at the start, or place it during the run.`,
+        );
         button("next").focus({ preventScroll: true });
         return;
       }
@@ -651,6 +655,7 @@ export async function play() {
     const routeLabel = route && !route.parcel ? "Cancel route" : "Set start & flag";
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
+    turns.preview(idea);
     draw(scene, time, idea, planned ?? pos, idea ? selected : (turns.inspected ?? selected), route);
     requestAnimationFrame(animate);
   }

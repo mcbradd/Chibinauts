@@ -7,6 +7,14 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { describe } from "./words";
 export { describe };
+export function canCut(tool: Idea, target: Idea) {
+  return (
+    tool !== target &&
+    !target.reinforced &&
+    !!target.material &&
+    !!tool.cuts?.includes(target.material)
+  );
+}
 // The renderer uses the same outlet coordinates and blocked distances as the simulation.
 export function outlet(idea: Idea) {
   const alongX = idea.outlet === "left" || idea.outlet === "right";
@@ -402,13 +410,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     for (const tool of props) {
       if (!tool.cuts) continue;
       for (const target of props) {
-        if (
-          tool === target ||
-          target.reinforced ||
-          !target.material ||
-          !tool.cuts.includes(target.material)
-        )
-          continue;
+        if (!canCut(tool, target)) continue;
         if (tool.body.collider(0).contactCollider(target.body.collider(0), 0.5)) {
           cuts.set(target, tool);
         }

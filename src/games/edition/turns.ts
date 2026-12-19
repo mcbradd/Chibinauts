@@ -1,5 +1,5 @@
 import { challengeLink, openChallenge } from "./challenge";
-import { outlet, type Prop, type river } from "./river";
+import { canCut, outlet, type Idea, type Prop, type river } from "./river";
 
 type Outcome = "crossed" | "timed out" | "conceded";
 type Turn = "solo" | "build" | "pass" | "race" | "score";
@@ -39,6 +39,13 @@ export function localTurns(
     remix = button("remix");
   const inspectButton = button("inspect");
   let inspected: Prop | undefined;
+  let opening: Idea | undefined;
+  const materials = new Intl.ListFormat("en");
+  function toolEffect(tool: Idea, target: Idea) {
+    if (canCut(tool, target)) return `The ${tool.word} cuts the ${target.word} on contact.`;
+    if (target.reinforced) return `The ${target.word} is reinforced against tools.`;
+    return `The ${tool.word} cannot cut the ${target.word}.`;
+  }
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
@@ -74,7 +81,10 @@ export function localTurns(
       effects.push(`wind flows ${direction}`, "solid objects block wind");
     }
     if (prop.magnetic) effects.push("pulls metal");
-    if (prop.metal) effects.push("metal");
+    if (prop.material) effects.push(prop.material);
+    if (prop.reinforced) effects.push("resists tools");
+    if (prop.cuts) effects.push("cuts " + materials.format(prop.cuts) + " on contact");
+    else if (prop.tool) effects.push("cutting disabled");
     if (prop.fragile) effects.push("breaks on hard impact");
     if (prop.bouncy) effects.push("launches you");
     if (prop.fixed) effects.push("fixed in place");
@@ -101,6 +111,20 @@ export function localTurns(
     const index = scene.props.indexOf(prop) + 1;
     inspectButton.textContent = `Inspect ${index}/${scene.props.length} ›`;
     detail.textContent = [prop.name, ...effects].join(" · ");
+    if (opening) {
+      const interactions = [];
+      if (opening.cuts) {
+        interactions.push(toolEffect(opening, prop));
+        if (!canCut(opening, prop) && !prop.reinforced)
+          interactions.push(`It cuts ${materials.format(opening.cuts)}.`);
+      }
+      if (prop.cuts) interactions.push(toolEffect(prop, opening));
+      if (interactions.length) {
+        const result = document.createElement("span");
+        result.textContent = interactions.join(" ");
+        detail.append(result);
+      }
+    }
   }
   function cycle(step: number) {
     const count = scene.props.length;
@@ -160,6 +184,7 @@ export function localTurns(
     form.querySelector("input")!.placeholder =
       phase === "pass" ? "Optional · Prepare your first creation…" : "Try a giant red balloon…";
     inspected = undefined;
+    opening = undefined;
     inspectButton.hidden = phase !== "pass";
     inspectButton.textContent = "Inspect objects";
     advance.hidden = phase !== "build" && phase !== "race";
@@ -319,6 +344,11 @@ export function localTurns(
     },
     inspect,
     cycle,
+    preview(idea?: Idea) {
+      if (turn !== "pass" || opening === idea) return;
+      opening = idea;
+      if (inspected) inspect(inspected);
+    },
     get inspecting() {
       return turn === "pass";
     },
