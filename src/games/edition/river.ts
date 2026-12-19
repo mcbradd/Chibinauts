@@ -1128,7 +1128,14 @@ export function river(
       if (target !== prop) consider(target, target.body.translation(), target);
     }
     if (opening && at && opening !== prop) consider(opening, at);
-    return { dx, focus, fleeing: threat < fearRadius, patrol };
+    const cruising = racers.length > 0 && prop.flying && !prop.mood && !focus;
+    return { dx, focus, fleeing: threat < fearRadius, patrol: patrol || cruising };
+  }
+
+  function turnAtEdge(prop: Prop) {
+    const x = prop.body.translation().x;
+    if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
+      prop.speed *= -1;
   }
 
   function follow(prop: Prop) {
@@ -1785,11 +1792,17 @@ export function river(
       );
     });
     platforms();
-    for (const animal of props) {
-      if (!animal.animal || animal.fixed || !animal.speed || animal.sleeping) continue;
-      const v = animal.body.linvel();
-      const speed = follow(animal) * (animal.coating === "muddy" ? 0.35 : 1);
-      animal.body.setLinvel({ x: v.x + (speed - v.x) * 0.36, y: v.y }, true);
+    for (const mount of props) {
+      if (mount.fixed || (!mount.animal && !mount.flying)) continue;
+      if (mount.flying && (!mount.speed || mount.sleeping)) {
+        mount.body.setLinvel({ x: 0, y: 0 }, true);
+        continue;
+      }
+      if (!mount.speed || mount.sleeping) continue;
+      if (mount.flying) turnAtEdge(mount);
+      const v = mount.body.linvel();
+      const speed = follow(mount) * (mount.coating === "muddy" ? 0.35 : 1);
+      mount.body.setLinvel({ x: v.x + (speed - v.x) * 0.36, y: v.y }, true);
     }
     for (const source of props) {
       if (source.magnetic) attract(source);
@@ -1896,9 +1909,7 @@ export function river(
           prop.speed *= -1;
       }
       if (prop.lift || prop.returns || prop.winged) {
-        const x = body.translation().x;
-        if ((prop.speed < 0 && x < prop.w / 2 + 6) || (prop.speed > 0 && x > 994 - prop.w / 2))
-          prop.speed *= -1;
+        turnAtEdge(prop);
         if (prop.lift) carry(prop);
       }
       if (prop.thrust) {

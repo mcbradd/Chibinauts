@@ -2072,6 +2072,47 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     c.scale(o.speed < 0 ? -1 : 1, 1);
+    if (o.art === "dragon" || o.art === "eagle") {
+      const dragon = o.art === "dragon";
+      c.scale(w / 100, h / 48);
+      if (dragon) {
+        path(ink, -12, -8, -32, 6, -50, -13, -41, 12, -17, 18, 2, 12);
+        path(color, -12, -4, -33, 10, -46, -6, -39, 10, -17, 15, 2, 10);
+        for (const x of [4, 12, 20]) path(ink, x, -9, x - 5, -23, x + 8, -11);
+        box(-24, -12, 59, 34, ink, 14);
+        box(-22, -9, 55, 28, color, 12);
+        box(-12, 9, 38, 9, "#ffdf87", 5);
+        box(17, -20, 25, 31, ink, 6);
+        box(19, -17, 21, 25, color, 5);
+        box(32, -8, 18, 17, ink, 4);
+        box(33, -5, 15, 11, color, 3);
+        disk(44, -2, 1.6, ink);
+        path(cream, 36, 6, 40, 6, 37, 12);
+      } else {
+        path(ink, -13, -4, -50, -12, -45, 14, -14, 11);
+        path(cream, -18, 0, -46, -8, -42, 10, -20, 8);
+        for (const x of [-7, 9]) box(x, 13, 12, 9, "#ffab23", 4);
+        box(-32, -16, 66, 34, ink, 16);
+        box(-29, -13, 60, 28, color, 14);
+        disk(22, -5, 18, ink);
+        disk(22, -5, 15, cream);
+        path(ink, 31, -8, 49, -2, 45, 9, 40, 4, 32, 3);
+        path("#ffb62c", 32, -5, 46, -1, 44, 5, 41, 1, 32, 1);
+      }
+      disk(27, -9, 6, cream);
+      disk(29, -9, 3.6, ink);
+      c.translate(4, 2);
+      c.rotate(o.sleeping ? -0.24 : Math.sin(time / 105) * 0.32);
+      if (dragon) {
+        path(ink, 0, 6, -9, -25, -34, -22, -23, -13, -29, -5, -15, -5, -16, 3);
+        path("#ff9760", -3, 2, -11, -22, -28, -20, -20, -13, -24, -8, -13, -8, -13, 0);
+      } else {
+        path(ink, 0, 6, -31, 8, -25, 2, -40, -2, -31, -6, -42, -16, -8, -12);
+        path(color, -4, 3, -24, 5, -18, 1, -31, -2, -25, -6, -34, -12, -10, -9);
+      }
+      c.restore();
+      return;
+    }
     if (o.noun === "fish" || o.noun === "bird") {
       c.scale(w / 100, h / 48);
       path(ink, -22, 0, -50, -21, -50, 21);
@@ -2335,8 +2376,10 @@ export function painter(c: CanvasRenderingContext2D) {
     if (scene.racers.length) {
       for (const item of scene.props) {
         const { x, y } = item.body.translation();
-        if (item.animal && !item.fixed && item.speed && !item.sleeping) {
-          const { dx, fleeing } = scene.pursuit(item, { x, y }, preview, pos);
+        if ((item.animal || item.flying) && !item.fixed && item.speed && !item.sleeping) {
+          const aim = scene.pursuit(item, { x, y }, preview, pos);
+          const { fleeing } = aim;
+          const dx = aim.patrol && !fleeing ? item.speed : aim.dx;
           if (Math.abs(dx) >= 5) {
             c.save();
             c.translate(x + Math.sign(dx) * (item.w / 2 + 10), y);

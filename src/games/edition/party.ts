@@ -15,6 +15,12 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "eagle",
+    "left dragon",
+    "fast magic carpet",
+    "winged plank",
+    "flying pig",
+    "stopped cloud",
     "dog",
     "playful dog",
     "dog bone",
@@ -361,6 +367,8 @@ export async function play() {
             (cargo ? " Drop" : " Grab") +
             (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "")
           : "";
+      const support = scene.racers[i].standing;
+      const riding = phase === "race" && support?.flying && !support.fixed && support.friction;
       const prompt =
         phase === "race" && target
           ? key +
@@ -369,7 +377,9 @@ export async function play() {
             String.fromCharCode(65 + devices.indexOf(target))
           : grab
             ? ""
-            : control;
+            : riding
+              ? control + " · Riding"
+              : control;
       const { finish, delta } = seats[i];
       const rank =
         1 + seats.filter((s) => s.finish !== null && finish !== null && s.finish < finish).length;
@@ -625,7 +635,11 @@ export async function play() {
     edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
-    if (idea.animal && !idea.fixed) status.textContent = animalHint(idea);
+    if (idea.flying && !idea.fixed && !idea.mood)
+      status.textContent = idea.speed
+        ? "Jump aboard and release left or right to ride. Everyone can share the flight."
+        : "Hovers in place. Try fast or slow to make it fly across the river.";
+    else if ((idea.animal || idea.flying) && !idea.fixed) status.textContent = animalHint(idea);
     else if (idea.pickupOnly)
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";
@@ -770,7 +784,9 @@ export async function play() {
         ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
         : scene.props.some((p) => p.edible)
           ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-          : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+          : scene.props.some((p) => p.flying && !p.fixed)
+            ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
+            : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
   }
   go.onclick = () => {
     if (phase === "build") start();

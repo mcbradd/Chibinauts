@@ -139,6 +139,8 @@ export type Traits = {
     | "cart"
     | "tractor"
     | "robot"
+    | "eagle"
+    | "dragon"
     | "ghost"
     | "mask"
     | "firefighter"
@@ -242,6 +244,8 @@ refine("ice|ice block|ice cube|snow|snowball|ice ball", {
   floating: true,
 });
 refine("eagle|dragon|pegasus|pterodactyl", { lift: 1.6 });
+refine("eagle", { art: "eagle", color: "#905633" });
+refine("dragon", { art: "dragon", color: "#43bd82" });
 refine("bee|butterfly", { lift: 0.2 });
 refine("stick|board|log|door|ladder|surfboard|skateboard|diving board", { w: 170 });
 refine("log|surfboard|beach ball|bubble|ice cube", { floating: true });
@@ -1424,8 +1428,32 @@ function courseFood(base: Traits) {
     (base.lure !== "produce" || !!base.flavor || !!base.kitchen)
   );
 }
-function groundAnimal(base: Traits) {
-  return !!base.animal && !base.flying && !base.winged && !base.swimming;
+function courseAnimal(base: Traits) {
+  return !base.swimming && (!!base.animal || base.noun === "bird");
+}
+function courseFlier(base: Traits) {
+  // Weather, rescue craft and their active effects use separate rules.
+  return (
+    base.flying &&
+    !base.respondsToFire &&
+    !base.rain &&
+    !base.mist &&
+    (base.noun === "bird" ||
+      base.winged ||
+      base.art === "plane" ||
+      base.art === "carpet" ||
+      base.art === "ghost" ||
+      (base.noun === "cloud" && !base.art))
+  );
+}
+function raceNoun(base: Traits) {
+  return (
+    base.courseSurface ||
+    base.courseCargo ||
+    courseFood(base) ||
+    courseAnimal(base) ||
+    courseFlier(base)
+  );
 }
 const animalTraits = new Set([
   "angry",
@@ -1447,30 +1475,43 @@ const animalTraits = new Set([
   "sleeping",
   "awake",
 ]);
-export const courseNames = [...nouns]
-  .filter(
-    ([, base]) => base.courseSurface || base.courseCargo || courseFood(base) || groundAnimal(base),
-  )
-  .map(([name]) => name);
-export function coursePiece(text: string, selected?: Existing) {
+export const courseNames = [...nouns].filter(([, base]) => raceNoun(base)).map(([name]) => name);
+export function coursePiece(
+  text: string,
+  selected?: Existing,
+): ReturnType<typeof describe> | undefined {
   try {
     const piece = describe(text, selected);
     const base = lookup(piece.word);
-    if (!base) return;
-    const animal = groundAnimal(base);
-    if (!(base.courseSurface || base.courseCargo || courseFood(base) || animal)) return;
-    // Direction and speed affect the outlet or belt, never the anchored body.
-    const wind = !!base.airflow || piece.modifiers.some((m) => traits.get(m) === "windy");
+    if (!base || !raceNoun(base)) return;
+    const animal = courseAnimal(base);
+    const modifiers = piece.modifiers.map((m) => traits.get(m));
+    const flight = modifiers.includes("flying") || modifiers.includes("winged");
+    if (flight && !piece.flying) return;
+    // The editor adds fixed to ordinary terrain. A subsequent winged or
+    // flying edit can undo that anchor, and a later fixed edit pins it again.
+    const airborne =
+      piece.flying &&
+      (!modifiers.includes("stationary") ||
+        Math.max(modifiers.indexOf("flying"), modifiers.indexOf("winged")) >
+          modifiers.indexOf("stationary"));
+    if (airborne && modifiers.includes("stationary")) {
+      const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
+      return coursePiece([...next, piece.word].join(" "));
+    }
+    const wind = !!base.airflow || modifiers.includes("windy");
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
-      if (animal && animalTraits.has(trait)) continue;
+      if (trait === "flying" || trait === "winged") continue;
+      if (airborne && beltTraits.has(trait)) continue;
+      if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
     }
     // Animals and balls can bounce without being switchable devices.
     // An explicit mechanism anchors the piece instead.
     const passive =
-      !piece.fixed &&
+      (!piece.fixed || airborne) &&
       !piece.magnetic &&
       !piece.hasBelt &&
       !wind &&
@@ -1478,6 +1519,20 @@ export function coursePiece(text: string, selected?: Existing) {
       !piece.modifiers.some((m) =>
         ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
       );
+    if (airborne) {
+      if (!passive) return;
+      const resting = piece.sleeping || modifiers.includes("stopped");
+      const speed = resting ? 0 : piece.speed || (piece.outlet === "left" ? -105 : 105);
+      return {
+        ...piece,
+        fixed: false,
+        handling: "push" as const,
+        trigger: undefined,
+        speed,
+        lift: 0,
+        returns: !piece.animal,
+      };
+    }
     if (animal && passive) return { ...piece, handling: "push" as const, trigger: undefined };
     // Plain food is a pass-through pickup. Preserve solid supports, mechanisms
     // and loose cargo when the maker explicitly asks for them.
