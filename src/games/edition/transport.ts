@@ -199,12 +199,22 @@ export function transport(inherit: Inherit) {
 
   inherit(
     "rocket",
-    "spacecraft|space craft|space shuttle|spaceplane|space plane|space capsule|rocketship|space ship|orbiter|lunar module|lunar lander|moon lander|starship|star ship|space transport|interceptor|orbital shuttle|satellite|artificial satellite|space station|space vehicle|rocket booster|booster rocket|launch vehicle|booster|rocket engine|thruster|jet thruster|turbofan|afterburner|ion engine|warp drive|model rocket|bottle rocket|skyrocket|firework|fireworks|roman candle|flare|signal flare|jet belt|rocket pack|rocket backpack|jet boots|rocket boots|rocket skates",
+    "spacecraft|space craft|space shuttle|spaceplane|space plane|space capsule|rocketship|space ship|orbiter|lunar module|lunar lander|moon lander|starship|star ship|space transport|interceptor|orbital shuttle|satellite|artificial satellite|space station|space vehicle|rocket booster|booster rocket|launch vehicle|booster|rocket engine|thruster|jet thruster|turbofan|afterburner|ion engine|warp drive|model rocket|bottle rocket|skyrocket|firework|fireworks|roman candle|flare|signal flare",
     {
       thrust: 278,
       speed: 0,
       color: "#e96646",
     },
+  );
+  inherit(
+    "jetpack",
+    "jet belt|rocket pack|rocket backpack|jet backpack|jetpack suit|rocket belt|jump pack|jump jets|jump jet|boost pack|booster pack|propulsion pack|flight pack|flight suit|thruster pack|jet suit|rocket suit|rocketpack|jetbelt|jumpjet|jet propulsion pack|flying backpack|hover pack|hoverpack|jet harness|jet propelled backpack|rocket powered backpack",
+    { thrust: 278, speed: 0 },
+  );
+  inherit(
+    "jetpack",
+    "jet boots|rocket boots|rocket skates|jump boots|jet shoes|jet skates|rocket shoes|rocket sneakers|boost boots|jetpack boots|thruster boots|jump shoes|jet sneakers|rocket powered boots|booster boots|anti gravity boots",
+    { art: "jetBoots", thrust: 278, speed: 0, color: "#408dc9" },
   );
   inherit(
     "spacecraft",

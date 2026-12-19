@@ -210,6 +210,9 @@ export function river(
       collected: false,
       switched: false,
       snacks: new Set<Prop>(),
+      refueled: new Set<Prop>(),
+      fuel: [] as number[],
+      exhaust: 0,
       sprint: 0,
       glide: undefined as { limit: number; airborne: boolean; open: boolean } | undefined,
       target: undefined as Prop | undefined,
@@ -1893,6 +1896,14 @@ export function river(
         r.cargo?.item,
         r.sprint > 0,
       );
+      // A ground or late ledge jump always gets priority over stored fuel.
+      if (r.exhaust) r.exhaust--;
+      if (m.jump && !grounded && !r.grace && !r.stride && r.fuel.length) {
+        const thrust = r.fuel.pop()!;
+        const v = r.body.linvel();
+        r.body.setLinvel({ x: v.x, y: Math.min(v.y, -Math.min(720, 320 + thrust * 0.8)) }, true);
+        r.exhaust = Math.round(0.2 / world.timestep);
+      }
       Object.assign(r, motion);
       if (r.glide) {
         if (grounded && r.glide.airborne) r.glide = undefined;
@@ -1971,7 +1982,15 @@ export function river(
         // Each runner can reuse the station. Overlaps choose the slowest descent.
         const canopy =
           item.pickupOnly && item.fallSpeed && (!r.glide || item.fallSpeed < r.glide.limit);
-        if ((!snack && !canopy) || !r.shape.contactCollider(item.body.collider(0), 1)) continue;
+        const fuel = item.pickupOnly && item.thrust && !r.refueled.has(item);
+        if ((!snack && !canopy && !fuel) || !r.shape.contactCollider(item.body.collider(0), 1))
+          continue;
+        if (fuel) {
+          r.refueled.add(item);
+          // Strongest first regardless of simultaneous contact order.
+          r.fuel.push(item.thrust);
+          r.fuel.sort((a, b) => a - b);
+        }
         if (canopy)
           r.glide = { limit: item.fallSpeed, airborne: r.glide?.airborne ?? false, open: false };
         if (snack) {
