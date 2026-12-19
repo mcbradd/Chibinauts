@@ -213,6 +213,8 @@ export function river(
       refueled: new Set<Prop>(),
       fuel: [] as number[],
       exhaust: 0,
+      liftTicks: 0,
+      liftSpeed: 0,
       sprint: 0,
       glide: undefined as { limit: number; airborne: boolean; open: boolean } | undefined,
       target: undefined as Prop | undefined,
@@ -1977,6 +1979,17 @@ export function river(
         r.exhaust = Math.round(0.2 / world.timestep);
       }
       Object.assign(r, motion);
+      if (r.liftTicks) {
+        const v = r.body.linvel();
+        const room = r.body.translation().y - 42;
+        if (m.down || room <= 0) r.liftTicks = 0;
+        else {
+          // Preserve stronger jumps and taper the balloon near the top of the shared view.
+          const speed = Math.min(r.liftSpeed, room * 6);
+          if (v.y > -speed) r.body.setLinvel({ x: v.x, y: -speed }, true);
+          r.liftTicks--;
+        }
+      }
       if (r.glide) {
         if (grounded && r.glide.airborne) r.glide = undefined;
         else {
@@ -2054,14 +2067,19 @@ export function river(
         // Each runner can reuse the station. Overlaps choose the slowest descent.
         const canopy =
           item.pickupOnly && item.fallSpeed && (!r.glide || item.fallSpeed < r.glide.limit);
-        const fuel = item.pickupOnly && item.thrust && !r.refueled.has(item);
+        const fuel = item.pickupOnly && (item.thrust || item.balloonLift) && !r.refueled.has(item);
         if ((!snack && !canopy && !fuel) || !r.shape.contactCollider(item.body.collider(0), 1))
           continue;
         if (fuel) {
           r.refueled.add(item);
-          // Strongest first regardless of simultaneous contact order.
-          r.fuel.push(item.thrust);
-          r.fuel.sort((a, b) => a - b);
+          if (!item.thrust) {
+            r.liftSpeed = Math.max(r.liftTicks ? r.liftSpeed : 0, item.balloonLift);
+            r.liftTicks = Math.round(1.2 / world.timestep);
+          } else {
+            // Strongest first regardless of simultaneous contact order.
+            r.fuel.push(item.thrust);
+            r.fuel.sort((a, b) => a - b);
+          }
         }
         if (canopy)
           r.glide = { limit: item.fallSpeed, airborne: r.glide?.airborne ?? false, open: false };

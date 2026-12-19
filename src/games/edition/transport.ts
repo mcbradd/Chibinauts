@@ -2,6 +2,14 @@ import type { Inherit } from "./lexicon";
 
 export function transport(inherit: Inherit) {
   inherit(
+    "balloon",
+    "helium balloon|helium filled balloon|helium-filled balloon|party balloon|birthday balloon|balloon bouquet|bunch of balloons|bundle of balloons|balloon bunch|balloon cluster|balloon animal|balloon dog|toy balloon|rubber balloon|latex balloon|foil balloon|mylar balloon|heart balloon|heart shaped balloon|star balloon|festive balloon|celebration balloon|confetti balloon|gas balloon|weather balloon|meteorological balloon|research balloon|sounding balloon|spy balloon|high altitude balloon|balloon ride|floating balloon|balloon on a string",
+  );
+  inherit(
+    "hot air balloon",
+    "hot-air balloon|hotair balloon|hot air baloon|balloon basket|passenger balloon|observation balloon|thermal balloon|air balloon|montgolfier|montgolfière",
+  );
+  inherit(
     "block",
     "parachute|chute|parachute canopy|reserve parachute|cargo chute|cargo parachute|rescue parachute|drag chute|drogue|drogue chute|round parachute|supply parachute|airdrop|supply drop",
     {

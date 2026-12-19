@@ -56,6 +56,7 @@ export type Traits = {
     | "panel";
   powerSource?: boolean;
   needsPower?: boolean;
+  balloon?: "gas" | "basket";
   canopy?: "chute" | "wing" | "umbrella" | "jumper";
   vessel?: "kettle" | "mug" | "bottle" | "glass";
   caffeinated?: boolean;
@@ -272,7 +273,8 @@ refine("anvil|safe|rock|boulder|stone|bowling ball|cannonball|steel block", { he
 refine("anvil|safe|cannonball|steel block|car|truck|bus|train|fridge|plane|jet|helicopter|drone", {
   metal: true,
 });
-refine("balloon|hot air balloon", { flying: true, color: "#ef5036" });
+refine("balloon", { balloon: "gas", flying: true, color: "#ef5036" });
+refine("hot air balloon", { balloon: "basket", flying: true, color: "#fc8624", w: 80, h: 80 });
 refine("speedboat|motorboat|plane|airplane|jet", { speed: 95 });
 refine("ball|basketball|tennis ball|beach ball|mattress|diving board", { bouncy: true });
 refine("magnet|electromagnet|lodestone|horseshoe magnet", {
@@ -1317,6 +1319,11 @@ export function describe(text: string, selected?: Existing) {
     kitchen: base.kitchen,
     vessel: base.vessel,
     caffeinated: !has("sleeping") && !has("decaf") && (has("caffeinated") || !!base.caffeinated),
+    balloon: base.balloon,
+    balloonLift:
+      base.balloon && flying
+        ? (base.balloon === "basket" ? 176 : 132) * Math.sqrt(size) * (has("light") ? 1.25 : 1)
+        : 0,
     canopy: base.canopy,
     fallSpeed: descent
       ? (base.canopy === "umbrella" ? 104 : 62) * (heavy ? 2.25 : has("light") ? 0.7 : 1)
@@ -1564,6 +1571,7 @@ function raceNoun(base: Traits) {
     base.courseSurface ||
     (!!base.instrument && !base.role && !base.needsPower && !base.vessel) ||
     base.noun === "rocket" ||
+    !!base.balloon ||
     !!base.canopy ||
     base.courseCargo ||
     courseFood(base) ||
@@ -1725,6 +1733,10 @@ export function coursePiece(
         pickupOnly: true,
         outlet: "up" as const,
       };
+    }
+    if (piece.balloonLift && airborne) {
+      if (!passive || piece.bouncy || piece.trigger) return;
+      return { ...piece, fixed: true, handling: "anchored" as const, pickupOnly: true };
     }
     // Canopies are shared pickup zones. A fixed canopy is a solid platform.
     if (piece.fallSpeed && !piece.fixed) {

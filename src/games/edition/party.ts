@@ -32,6 +32,8 @@ const pieces = [
     "rocket boots",
     "fast rocket",
     "rocket-powered crate",
+    "helium balloon",
+    "hot air balloon",
     "parachute",
     "light umbrella",
     "hang glider",
@@ -588,9 +590,10 @@ export async function play() {
                 : "Flag"
           : "";
       const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
+      const rising = phase === "race" && finish === null && scene.racers[i].liftTicks;
       const glide = phase === "race" && finish === null && scene.racers[i].glide;
       const fuel = phase === "race" && finish === null ? scene.racers[i].fuel.length : 0;
-      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${fuel ? "Jet ×" + fuel + " · " : ""}${sprint ? "⚡ " : ""}${glide ? (glide.open ? "Gliding · " : "Packed · ") : ""}${state}</small>`;
+      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${fuel ? "Jet ×" + fuel + " · " : ""}${sprint ? "⚡ " : ""}${rising ? "Rising · " : glide ? (glide.open ? "Gliding · " : "Packed · ") : ""}${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     const label =
@@ -1005,15 +1008,19 @@ export async function play() {
     if (aiming) return parcelAllowed(at);
     return !!fits(at) && (!!selected || scene.props.length < 8);
   }
+  function boundaryHint(at: Point, piece: { w: number; h: number }) {
+    if (piece.w > 550) return "Too wide for the course. Try short or tiny.";
+    if (at.x - piece.w / 2 < 280)
+      return "Move right until the whole piece is inside the build area.";
+    if (at.x + piece.w / 2 > 830)
+      return "Move left until the whole piece is inside the build area.";
+    if (at.y + piece.h / 2 > 365)
+      return "Move the piece higher, above the bottom of the build area.";
+    if (at.y < piece.h / 2) return "Move the piece down until it fits on screen.";
+  }
   function fits(at: Point) {
     const idea = piece();
-    return idea &&
-      at.x - idea.w / 2 >= 280 &&
-      at.x + idea.w / 2 <= 830 &&
-      at.y + idea.h / 2 <= 365 &&
-      scene.fits(idea, at, selected)
-      ? idea
-      : undefined;
+    return idea && !boundaryHint(at, idea) && scene.fits(idea, at, selected) ? idea : undefined;
   }
   function place(at: Point) {
     pos = at;
@@ -1044,9 +1051,7 @@ export async function play() {
         return;
       }
       status.textContent =
-        surface.w > 550
-          ? "Too wide for the course. Try short or tiny."
-          : "Leave the start, flag and other pieces clear.";
+        boundaryHint(at, surface) ?? "Leave the start, flag and other pieces clear.";
       return;
     }
     if (selected) {
@@ -1117,6 +1122,9 @@ export async function play() {
         idea.objectSpec.rules
           .map(([when, signal, effect]) => when + " → " + signal + " + " + effect)
           .join(" · ");
+    else if (idea.pickupOnly && idea.balloonLift)
+      status.textContent =
+        "Touch to rise for 1.2 seconds. Down releases early. Each runner gets a lift. Try giant for more height.";
     else if (idea.pickupOnly && idea.fallSpeed)
       status.textContent =
         "Touch to glide until landing. Hold Down to dive. Everyone can reuse this pickup.";
@@ -1319,15 +1327,17 @@ export async function play() {
           ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
           : scene.props.some((p) => p.pickupOnly && p.thrust)
             ? "Collect a jet, then tap Up again in midair. W, Up or gamepad A."
-            : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
-              ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
-              : scene.props.some((p) => p.edible || p.drinkable)
-                ? "Touch food or drinks to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-                : scene.props.some((p) => p.waterRide || p.roadRide)
-                  ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
-                  : scene.props.some((p) => p.flying && !p.fixed)
-                    ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
-                    : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+            : scene.props.some((p) => p.pickupOnly && p.balloonLift)
+              ? "Touch a balloon to rise. Steer across, then press Down to drop early."
+              : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
+                ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
+                : scene.props.some((p) => p.edible || p.drinkable)
+                  ? "Touch food or drinks to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
+                  : scene.props.some((p) => p.waterRide || p.roadRide)
+                    ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
+                    : scene.props.some((p) => p.flying && !p.fixed)
+                      ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
+                      : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
     if (cpuBriefing) status.textContent = cpuBriefing;
     if (onScreen && !cpuBriefing)
       status.textContent = scene.requireSwitch
@@ -1339,11 +1349,13 @@ export async function play() {
             ? "Tap Grab near an item. Tap Drop to let go."
             : scene.props.some((p) => p.pickupOnly && p.thrust)
               ? "Collect a jet and tap Up again in midair."
-              : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
-                ? "Hold Down to dive. Release to glide."
-                : scene.props.some((p) => p.drinkable)
-                  ? "Touch drinks to sprint. Hold an arrow to run and tap Up to leap."
-                  : "Hold an arrow to run. Tap Up to leap or Down to drop through.";
+              : scene.props.some((p) => p.pickupOnly && p.balloonLift)
+                ? "Touch to rise. Down lets go."
+                : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
+                  ? "Hold Down to dive. Release to glide."
+                  : scene.props.some((p) => p.drinkable)
+                    ? "Touch drinks to sprint. Hold an arrow to run and tap Up to leap."
+                    : "Hold an arrow to run. Tap Up to leap or Down to drop through.";
     if (scene.snackGoal) status.textContent = snackBriefing();
   }
   function advance(reuse?: string) {

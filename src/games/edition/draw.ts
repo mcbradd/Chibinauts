@@ -2176,6 +2176,34 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.noun === "ball") {
       disk(0, 0, w / 2, ink);
       disk(0, 0, w / 2 - Math.min(3, w * 0.16), color);
+      if (o.balloon) {
+        c.save();
+        c.scale(w / 56, h / 56);
+        if (o.balloon === "basket") {
+          c.strokeStyle = cream;
+          c.lineWidth = 4;
+          for (const side of [-1, 1]) {
+            c.beginPath();
+            c.moveTo(0, -25);
+            c.bezierCurveTo(21 * side, -18, 19 * side, 14, 0, 25);
+            c.stroke();
+            path(ink, side * 13, 21, side * 8, 35, side * 6, 35, side * 10, 21);
+          }
+          box(-10, 32, 20, 12, ink, 3);
+          box(-8, 34, 16, 7, "#d7944b", 2);
+        } else {
+          path(ink, 0, 24, -6, 33, 6, 33);
+          c.beginPath();
+          c.moveTo(0, 32);
+          c.bezierCurveTo(-10, 40, 10, 46, Math.sin(time / 240) * 6, 52);
+          c.strokeStyle = ink;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        disk(-11, -13, 5, cream);
+        disk(-16, -5, 2, cream);
+        c.restore();
+      }
       if (o.ballStyle) {
         c.save();
         const radius = w / 2 - Math.min(3, w * 0.16);
@@ -2664,12 +2692,12 @@ export function painter(c: CanvasRenderingContext2D) {
             c.restore();
           }
         }
-        const rocket = item.pickupOnly && item.thrust;
-        if (!item.edible && !item.drinkable && !rocket) continue;
+        const boost = item.pickupOnly && (item.thrust || item.balloonLift);
+        if (!item.edible && !item.drinkable && !boost) continue;
         const top = Math.max(8, y - item.h / 2 - 9);
         box(x - 25, top - 6, 50, 12, ink, 6);
         scene.racers.forEach((runner, i) => {
-          if (!(rocket ? runner.refueled : runner.snacks).has(item))
+          if (!(boost ? runner.refueled : runner.snacks).has(item))
             disk(x + 8 * i - 20, top, 3.3, seatColors[i]);
         });
       }
@@ -2845,6 +2873,15 @@ export function painter(c: CanvasRenderingContext2D) {
           path(ink, -6, 7, -6, -4, 0, -12, 6, -4, 6, 7);
           path("#ffbd39", -4, 4, -4, -3, 0, -8, 4, -3, 4, 4);
           disk(0, -1, 2, ink);
+          c.restore();
+        }
+        if (r.liftTicks) {
+          c.save();
+          c.translate(x + 21, y);
+          path(ink, -1, -1, 1, -1, 1, 11, -1, 11);
+          disk(0, -5, 9, ink);
+          disk(0, -5, 7, seatColors[i]);
+          disk(-3, -8, 2, cream);
           c.restore();
         }
         if (r.glide?.open) {
