@@ -6,6 +6,7 @@ import {
   mayRetry,
   objections,
   result,
+  review,
   route,
   sent,
   stewardSummary,
@@ -97,4 +98,108 @@ test("steward summary uses fixed links and reports failure separately", () => {
     );
   }
   assert(!summaryLine("##[warning]message").includes("##["));
+});
+test("each pass updates a CR or merges the tested head and dispatches live publication", async (t) => {
+  const pr = {
+    state: "open",
+    base: { ref: "main", sha: "base" },
+    head: { sha: "abc", ref: "feature", repo: { full_name: "mcbradd/GTFM_Party" } },
+    user: { login: "mcbradd" },
+    changed_files: 1,
+    mergeable_state: "clean",
+    draft: true,
+  };
+  const writes: string[] = [];
+  const comments: { body: string; id: number; user: { login: string } }[] = [];
+  const release = { ...run, display_title: "Release PR 7 base base" };
+  let filename = "src/game.ts";
+  let unresolved = true;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const path = new URL(url).pathname.replace("/repos/mcbradd/GTFM_Party/", "");
+    const reply = (value: unknown) => Response.json(value);
+    if (init.method === "GET") {
+      switch (path) {
+        case "pulls/7":
+          return reply(pr);
+        case "issues/7/comments":
+          return reply(comments);
+        case "pulls/7/reviews":
+          return reply([]);
+        case "pulls/7/files":
+          return reply([{ filename }]);
+        case "actions/workflows/pages.yml/runs":
+          return reply({ workflow_runs: [release] });
+        case "actions/runs/1/jobs":
+          return reply({ jobs: suite(release.conclusion) });
+      }
+    }
+    const data = JSON.parse(String(init.body));
+    if (path === "/graphql")
+      return reply({
+        data: {
+          repository: {
+            pullRequest: {
+              reviewThreads: { nodes: [{ isResolved: !unresolved }], pageInfo: {} },
+              commits: { nodes: [{ commit: { statusCheckRollup: { state: "SUCCESS" } } }] },
+            },
+          },
+        },
+      });
+    writes.push(path);
+    switch (path) {
+      case "issues/7/comments":
+        comments.push({ ...data, id: 9, user: { login: "github-actions[bot]" } });
+        return reply(data);
+      case "issues/comments/9":
+        comments[0].body = data.body;
+        return reply(data);
+      case "pulls/7/reviews":
+        assert.equal(data.event, "REQUEST_CHANGES");
+        return new Response(null, { status: 403 });
+      case "pulls/7/merge":
+        assert.equal(data.sha, "abc");
+        return reply({ merged: true, sha: "merged" });
+      case "actions/workflows/pages.yml/dispatches":
+        assert.equal(data.ref, "main");
+        return reply({});
+      default:
+        throw Error(path);
+    }
+  });
+  async function cr(pattern: RegExp) {
+    await review(7, "base", []);
+    assert.equal(comments.length, 1);
+    assert.match(comments[0].body, pattern);
+    assert(!writes.includes("pulls/7/merge"));
+  }
+  await cr(/ready for review/);
+  await cr(/ready for review/);
+  assert.deepEqual(writes, ["issues/7/comments"]);
+  pr.draft = false;
+  pr.base.ref = "other";
+  await cr(/Retarget/);
+  pr.base.ref = "main";
+  filename = "boards/test.json";
+  await cr(/Reserve/);
+  filename = "package.json";
+  await cr(/owner approval/);
+  filename = "src/game.ts";
+  release.conclusion = "failure";
+  await cr(/failing npm test/);
+  assert(writes.includes("pulls/7/reviews"));
+  release.conclusion = "cancelled";
+  await cr(/cancellations/);
+  release.conclusion = "success";
+  release.display_title = "Release PR 7 base old";
+  await cr(/combined revision/);
+  release.display_title = "Release PR 7 base base";
+  await cr(/discussions/);
+  unresolved = false;
+  await review(7, "base", []);
+  assert.deepEqual(writes.slice(-3), [
+    "pulls/7/merge",
+    "actions/workflows/pages.yml/dispatches",
+    "issues/7/comments",
+  ]);
+  assert.match(comments[1].body, /Accepted/);
 });
