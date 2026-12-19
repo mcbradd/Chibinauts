@@ -1,3 +1,4 @@
+import { raceTags, type RaceMarker } from "./raceTags";
 import { glowReaches } from "./sensors";
 import {
   plume,
@@ -2515,6 +2516,7 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
+    const markers: RaceMarker[] = [];
     if (scene.racers.length) {
       for (const item of scene.props) {
         const { x, y } = item.body.translation();
@@ -2550,6 +2552,7 @@ export function painter(c: CanvasRenderingContext2D) {
         c.save();
         const on = !device.switchedOff;
         const top = Math.min(451, y + device.h / 2 + 6);
+        markers.push({ x, y: top + 12, left: 31, right: 31, height: 12 });
         box(x - 31, top, 62, 23, ink, 7);
         c.font = "bold 15px system-ui";
         c.textAlign = "center";
@@ -2645,13 +2648,13 @@ export function painter(c: CanvasRenderingContext2D) {
     if (held) facing = Math.sign(held.body.translation().x - person.x) || facing;
     if (!scene.racers.length) courier(person, facing, time, Math.abs(vx) > 5);
     else {
-      const tags: Point[] = [];
       const loose = scene.props.filter((p) => p.handling === "carry");
       if (loose.length > 1)
         loose.forEach((item, i) => {
           if (scene.racers.some((r) => r.cargo?.item === item)) return;
           const p = item.body.translation();
           c.save();
+          markers.push({ ...p, left: 10, right: 10, height: 10 });
           box(p.x - 10, p.y - 10, 20, 20, ink, 4);
           c.font = "bold 15px system-ui";
           c.fillStyle = cream;
@@ -2672,6 +2675,7 @@ export function painter(c: CanvasRenderingContext2D) {
         c.moveTo(p.x, p.y);
         c.lineTo(at.x, at.y);
         c.stroke();
+        markers.push({ ...at, left: 13, right: 13, height: 13 });
         disk(at.x, at.y, 13, cream);
         disk(at.x, at.y, 11, seatColors[i]);
         c.font = "bold 16px system-ui";
@@ -2691,21 +2695,23 @@ export function painter(c: CanvasRenderingContext2D) {
             seatColors[i],
           );
       });
-      scene.racers.forEach((r, i) => {
-        if (r.finished) return;
-        const p = r.body.translation();
-        const x = Math.max(15, Math.min(985, p.x));
-        let y = Math.max(15, p.y - 46);
-        while (tags.some((t) => Math.abs(x - t.x) < 30 && Math.abs(y - t.y) < 30)) y -= 30;
-        if (y < 15) {
-          y = Math.max(16, p.y + 44);
-          while (tags.some((t) => Math.abs(x - t.x) < 30 && Math.abs(y - t.y) < 30)) y += 30;
-        }
-        tags.push({ x, y });
+      const tags = raceTags(scene, markers);
+      // Paint every connector before any badge so lines never cross the digits.
+      c.save();
+      c.lineWidth = 2;
+      for (const { x, y, p, i } of tags) {
+        c.strokeStyle = seatColors[i];
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(p.x, p.y + (y > p.y ? 24 : -26));
+        c.stroke();
+      }
+      c.restore();
+      tags.forEach(({ x, y, r, i }) => {
         c.save();
         if (r.fuel.length || r.exhaust) {
           c.save();
-          c.translate(x < 40 ? x + 21 : x - 21, y);
+          c.translate(x - 21, y);
           if (r.exhaust) {
             path(red, -6, 4, 0, 17, 6, 4);
             path("#ffea77", -3, 4, 0, 12, 3, 4);
@@ -2718,7 +2724,7 @@ export function painter(c: CanvasRenderingContext2D) {
         if (r.glide?.open) {
           c.save();
           // Keep each canopy beside its own number when riders overlap.
-          c.translate(x > 960 ? x - 22 : x + 22, y);
+          c.translate(x + 22, y);
           c.scale(0.52, 0.65);
           path(ink, -22, 0, 0, 15, 22, 0, 17, 0, 0, 11, -17, 0);
           path(ink, -23, 1, -18, -8, -8, -13, 8, -13, 18, -8, 23, 1);
@@ -2726,12 +2732,6 @@ export function painter(c: CanvasRenderingContext2D) {
           path(cream, -5, -1, -2, -11, 2, -11, 5, -1);
           c.restore();
         }
-        c.strokeStyle = ink;
-        c.lineWidth = 2;
-        c.beginPath();
-        c.moveTo(x, y);
-        c.lineTo(p.x, p.y - 26);
-        c.stroke();
         disk(x, y, 15, cream);
         disk(x, y, 13, seatColors[i]);
         c.font = "bold 18px system-ui";
