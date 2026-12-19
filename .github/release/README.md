@@ -37,6 +37,22 @@ git push https://github.com/mcbradd/Chibinauts.git HEAD:refs/heads/main
 
 A successful run may add a sync commit. Run the local helper again to pick it up. Compare `git rev-parse HEAD`, `Get-Content .github/release/upstream` and `Invoke-RestMethod https://mcbradd.github.io/Chibinauts/build.json`. The optional command `node .github/release/rooms.mjs` tests live PeerJS signaling with isolated Chromium clients, six simultaneous seats, spectator delivery, seat rejection and rejoin.
 
+### Windows backup check
+
+The linked development machine also has a signed-in, limited Windows task named `Chibinauts - verified sync`. Every ten minutes it checks the two public main branches and the public build. A clean, non-diverged checkout can fast-forward to the deployed revision when both published IDs match. Pending releases, local edits, another checked-out branch, and unpushed commits stop the check. When the upstream pin lags, the task requests the same hosted release workflow via the signed-in GitHub CLI. It records the revision pair to avoid repeating a failed request. After a failure inspect the run, correct the problem, then retry via Actions.
+
+The local task stores no credentials and executes a fixed reviewed script in the linked worktree's private Git directory. Updates fetched from GitHub never replace that script. There is no local install step for other contributors. The repository variable `PAUSE_SYNC=true` pauses the local check as well as hosted upstream incorporation. To inspect or control only the local backup, run the relevant PowerShell commands from the product checkout.
+
+```powershell
+$name = 'Chibinauts - verified sync'
+$metadata = git rev-parse --absolute-git-dir
+Get-Content "$metadata/poll.ps1"
+Get-Content "$metadata/poll.log" -Tail 10
+Get-ScheduledTaskInfo -TaskName $name
+```
+
+To pause locally, run `Disable-ScheduledTask -TaskName 'Chibinauts - verified sync'`. To resume, run `Enable-ScheduledTask -TaskName 'Chibinauts - verified sync'`. To remove the task entirely, run `Unregister-ScheduledTask -TaskName 'Chibinauts - verified sync'` and confirm. The hosted workflow remains active.
+
 ## Recovery
 
 - If the candidate fails to merge or build, the existing Pages deployment remains. Inspect the run. Address incompatible interfaces in product code. If a shared file needs a manual merge, reproduce the sync on a disposable branch from product main, fetch the upstream tip, apply `node .github/release/sync.mjs <full-upstream-sha>`, resolve conflicts, record the reviewed upstream SHA in the pin, test, commit and integrate the reviewed result.
