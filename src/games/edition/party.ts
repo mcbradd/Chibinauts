@@ -87,6 +87,7 @@ export async function play() {
     lag = 0;
   let pos: Point | undefined;
   const pressed = new Set<string>();
+  const taps = new Set<string>();
   // Pointer previews redraw each frame. Parse only when the maker edits.
   let draft = input.value;
   let preview = coursePiece(draft);
@@ -192,7 +193,7 @@ export async function play() {
     let y = ((event.clientY - b.top) * 480) / b.height;
     const surface = piece();
     if (surface?.oneWay && surface.h <= 17 && Math.abs(x - 500) + surface.w / 2 >= gap / 2) {
-      const flush = bank - surface.h / 2;
+      const flush = bank - surface.h / 2 - 0.1;
       if (Math.abs(y - flush) <= 7) y = flush;
     }
     return { x, y };
@@ -239,6 +240,7 @@ export async function play() {
   function start() {
     phase = "ready";
     pressed.clear();
+    taps.clear();
     remaining = 2;
     ticks = lag = 0;
     seats.forEach((s) => {
@@ -262,12 +264,16 @@ export async function play() {
     if ((phase === "race" || phase === "ready") && keys.flat().includes(e.code)) {
       e.preventDefault();
       pressed.add(e.code);
+      if (!e.repeat) taps.add(e.code);
     }
   };
   window.onkeyup = (e) => {
     pressed.delete(e.code);
   };
-  window.onblur = () => pressed.clear();
+  window.onblur = () => {
+    pressed.clear();
+    taps.clear();
+  };
   function finish() {
     phase = "result";
     remaining = 0;
@@ -316,10 +322,10 @@ export async function play() {
           }
         } else {
           const [left, right, jump, drop, action] = keys[s.i];
-          use = pressed.has(action);
+          use = taps.has(action);
           direction = Number(pressed.has(right)) - Number(pressed.has(left));
-          up = pressed.has(jump);
-          down = pressed.has(drop);
+          up = pressed.has(jump) || taps.has(jump);
+          down = pressed.has(drop) || taps.has(drop);
         }
         const move = {
           use: use && !s.use,
@@ -334,6 +340,7 @@ export async function play() {
         return move;
       }),
     );
+    taps.clear();
     if (events.length) {
       const devices = scene.raceDevices();
       status.textContent =
