@@ -917,6 +917,23 @@ export class UnknownWord extends Error {
 }
 
 type Existing = { word: string; modifiers: string[] };
+const movementTraits = new Set([
+  "flying",
+  "winged",
+  "floating",
+  "swimming",
+  "wheeled",
+  "parachuting",
+  "rocket-powered",
+]);
+
+function objectPhrase(modifiers: string[], word: string) {
+  // An edited panda stays full size even if its new color is red. The parser
+  // prefers the longest noun after each modifier, so check every suffix.
+  const ambiguous = modifiers.some((_, i) => lookup([...modifiers.slice(i), word].join(" ")));
+  return [...modifiers, ambiguous ? "(" + word + ")" : word].join(" ");
+}
+
 export function describe(text: string, selected?: Existing) {
   const invalid = invalidDraft(text);
   if (invalid) throw Error(invalid);
@@ -934,6 +951,11 @@ export function describe(text: string, selected?: Existing) {
       traits.get(modifiers.get("bouncy") ?? "") === "firm"
     )
       modifiers.delete("bouncy");
+    // Map.set alone leaves a repeated motion word before a later "fixed".
+    // Preserve the order of the last pin and movement commands.
+    const trait = traits.get(word);
+    if (key && trait && (trait === "stationary" || movementTraits.has(trait)))
+      modifiers.delete(key);
     if (key) modifiers.set(key, word);
   }
   // A bare dual-use word edits a selection. An article forces the noun ("a light").
@@ -978,11 +1000,7 @@ export function describe(text: string, selected?: Existing) {
     if (alternative && traits.get(last) && traits.get(last) === traits.get(alternative[0]))
       applied[applied.length - 1] = alternative[0];
   }
-  // A player painting a panda red still owns a full-size panda. Typing
-  // "red panda" directly keeps the smaller species. Check every suffix
-  // because the parser prefers the longest noun after each modifier.
-  const ambiguous = applied.some((_, i) => lookup([...applied.slice(i), word].join(" ")));
-  const resolved = [...applied, ambiguous ? "(" + word + ")" : word].join(" ");
+  const resolved = objectPhrase(applied, word);
   if (base.hatchesTo && [...applied, base.hatchesTo].join(" ").length > 64)
     throw Error("Remove a word to leave room for the hatchling.");
   if (base.cooksTo && [...applied, base.cooksTo].join(" ").length > 64)
@@ -1686,9 +1704,7 @@ export function coursePiece(
     const anchor = modifiers.indexOf("stationary");
     const mobile =
       anchor < 0 ||
-      ["flying", "winged", "floating", "swimming", "wheeled", "parachuting", "rocket-powered"].some(
-        (t) => modifiers.indexOf(t) > anchor,
-      );
+      modifiers.some((t, i) => i > anchor && t !== undefined && movementTraits.has(t));
     const airborne = piece.flying && mobile;
     const afloat =
       !piece.flying &&
@@ -1701,7 +1717,7 @@ export function coursePiece(
       anchor >= 0
     ) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
-      return coursePiece([...next, piece.word].join(" "));
+      return coursePiece(objectPhrase(next, piece.word));
     }
     const wind = !!base.airflow || modifiers.includes("windy");
     for (const mod of piece.modifiers) {
