@@ -293,13 +293,15 @@ export async function play() {
       clearDraft(
         idea.flame
           ? "Fire spreads to wood. Try ice to quench it or metal to resist it."
-          : idea.sleeping
-            ? "Select it and write awake to wake it up."
-            : idea.seeks && !idea.fixed
-              ? `Try ${{ toy: "a tennis ball", fish: "a salmon", produce: "an apple", meat: "a steak", cheese: "cheese" }[idea.seeks]} to lead the ${idea.word}, or make any object irresistible.`
-              : idea.lift && !idea.fixed
-                ? "Birds pick up light objects as they fly over them. Try a light crate."
-                : undefined,
+          : idea.airflow
+            ? "Wind pushes you and loose objects. Aim with left, right, up or down. Walls block it."
+            : idea.sleeping
+              ? "Select it and write awake to wake it up."
+              : idea.seeks && !idea.fixed
+                ? `Try ${{ toy: "a tennis ball", fish: "a salmon", produce: "an apple", meat: "a steak", cheese: "cheese" }[idea.seeks]} to lead the ${idea.word}, or make any object irresistible.`
+                : idea.lift && !idea.fixed
+                  ? "Birds pick up light objects as they fly over them. Try a light crate."
+                  : undefined,
       );
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));

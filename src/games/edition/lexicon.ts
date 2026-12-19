@@ -459,4 +459,79 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     color: "#baf1ff",
   });
   inherit("crystal ball", "soap bubble|bubble gum bubble", { w: 33, h: 33, floating: true });
+
+  inherit(
+    "crate",
+    "fan|electric fan|desk fan|table fan|box fan|cooling fan|oscillating fan|ventilator|air circulator",
+    {
+      art: "fan",
+      w: 62,
+      h: 62,
+      metal: true,
+      airflow: 1,
+      color: "#59c3c2",
+    },
+  );
+  inherit(
+    "fan",
+    "blower|leaf blower|air blower|air compressor|air cannon|wind cannon|jet engine|turbine|wind machine|industrial fan|exhaust fan",
+    {
+      w: 86,
+      h: 74,
+      airflow: 1.5,
+      color: "#f5a643",
+    },
+  );
+  inherit("fan", "hair dryer|blow dryer|hand dryer|portable fan|hand fan|computer fan", {
+    w: 39,
+    h: 39,
+    airflow: 0.78,
+    color: "#ef7895",
+  });
+  inherit("fan", "bellows|accordion bellows|fire bellows|hand pump|air pump", {
+    metal: false,
+    flammable: true,
+    w: 70,
+    h: 44,
+    color: "#b66744",
+  });
+  inherit("fan", "air vent|vent|floor fan|floor vent|air cushion|air jet|launch fan", {
+    w: 108,
+    h: 32,
+    outlet: "up",
+    airflow: 1.25,
+  });
+  inherit("air vent", "ceiling fan|ceiling vent|air curtain", { outlet: "down" });
+  inherit(
+    "crate",
+    "wind|gust|gust of wind|wind gust|draft|draught|tailwind|air current|crosswind|jet stream",
+    {
+      art: "gust",
+      w: 28,
+      h: 94,
+      airflow: 1,
+      color: "#d5faff",
+    },
+  );
+  inherit("wind", "breeze|gentle breeze|sea breeze|zephyr|puff of air|breath", {
+    airflow: 0.52,
+    h: 69,
+  });
+  inherit("wind", "headwind|head wind|countercurrent", { outlet: "left" });
+  inherit(
+    "wind",
+    "gale|windstorm|wind storm|hurricane|typhoon|squall|tempest|storm|blizzard|sandstorm",
+    { airflow: 1.65, h: 155 },
+  );
+  inherit(
+    "wind",
+    "updraft|updraught|thermal|upwind|rising air|air spout|geyser|waterspout|whirlwind|tornado|twister|dust devil|vortex|cyclone",
+    {
+      w: 94,
+      h: 26,
+      outlet: "up",
+      airflow: 1.45,
+    },
+  );
+  inherit("updraft", "downdraft|downdraught|downburst|microburst", { outlet: "down" });
 }

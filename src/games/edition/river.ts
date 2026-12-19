@@ -7,7 +7,28 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { describe } from "./words";
 export { describe };
+// The renderer uses the same outlet coordinates and blocked distances as the simulation.
+export function outlet(idea: Idea) {
+  const alongX = idea.outlet === "left" || idea.outlet === "right";
+  const width = alongX ? idea.h : idea.w;
+  const count = Math.max(3, 2 * Math.ceil(width / 32) + 1);
+  return {
+    angle:
+      idea.outlet === "right"
+        ? 0
+        : idea.outlet === "left"
+          ? Math.PI
+          : idea.outlet === "up"
+            ? -Math.PI / 2
+            : Math.PI / 2,
+    offset: (alongX ? idea.w : idea.h) / 2,
+    count,
+    side: (i: number) => width * ((i + 0.5) / count - 0.5),
+    reach: Math.min(425, 285 * idea.airflow),
+  };
+}
 export type Prop = Idea & {
+  streams?: number[];
   body: R.RigidBody;
   heat: number;
   burning: boolean;
@@ -180,6 +201,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       prop.fuel = 4;
     }
     Object.assign(prop, idea);
+    prop.streams = undefined;
     for (const carrier of props) {
       if (!carrier.grip) continue;
       const cargo = props.find((p) => p.body.handle === carrier.grip!.cargo);
@@ -275,6 +297,54 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     return heatStep() ?? (broken.length ? "shattered" : undefined);
   }
 
+  function blow(source: Prop) {
+    const { angle, offset, count, side, reach } = outlet(source);
+    const heading = angle + source.body.rotation();
+    const dx = Math.cos(heading),
+      dy = Math.sin(heading);
+    const origin = source.body.translation();
+    const streams = (source.streams ??= []);
+    const targets = new Map<R.RigidBody, number>();
+    for (let i = 0; i < count; i++) {
+      const cross = side(i);
+      const start = {
+        x: origin.x + dx * offset - dy * cross,
+        y: origin.y + dy * offset + dx * cross,
+      };
+      const hit = world.castRay(
+        new R.Ray(start, { x: dx, y: dy }),
+        reach,
+        true,
+        undefined,
+        undefined,
+        undefined,
+        source.body,
+      );
+      streams[i] = hit?.timeOfImpact ?? reach;
+      const target = hit?.collider.parent();
+      if (!target?.isDynamic()) continue;
+      // Wider objects intercept several streams but receive one push.
+      targets.set(target, Math.min(targets.get(target) ?? reach, streams[i]));
+    }
+    for (const [target, distance] of targets) {
+      const player = target.handle === hero.handle;
+      const density = player ? 1 : target.collider(0).density();
+      const strength = (source.airflow * (1 - distance / reach)) / Math.sqrt(density);
+      const v = target.linvel();
+      // Walking sets horizontal velocity each tick. Add drift after steering.
+      const drift = player ? 340 : 2900 * world.timestep;
+      const x = dx * strength * drift;
+      const y = dy * strength * 3100 * world.timestep;
+      const limit = (v: number, delta: number) =>
+        delta > 0 ? Math.min(delta, Math.max(0, 490 - v)) : Math.max(delta, Math.min(0, -490 - v));
+      target.setLinvel({ x: v.x + limit(v.x, x), y: v.y + limit(v.y, y) }, true);
+    }
+  }
+  function advance() {
+    for (const prop of props) if (prop.airflow) blow(prop);
+    world.step();
+    return contacts();
+  }
   const riverWater = new R.Cuboid(gap / 2, 150);
   function step(direction: number, jump: boolean) {
     if (won) return;
@@ -324,10 +394,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
         body.setAngvel(body.angvel() * 0.9 - Math.sin(body.rotation() * 2) * 0.3, true);
       }
     }
-    if (hero.isFixed()) {
-      world.step();
-      return contacts();
-    }
+    if (hero.isFixed()) return advance();
     const p = hero.translation(),
       v = hero.linvel();
     const hit = world.castRay(
@@ -373,8 +440,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     const target = direction * 280 + ride;
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
-    world.step();
-    const heatEvent = contacts();
+    const heatEvent = advance();
     if (heatEvent === "burned") return heatEvent;
     const { x, y } = hero.translation();
     if (y > water + 5) {
@@ -390,7 +456,10 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
   function freeze() {
     const state = { grace, launchCooldown, won, start, flag };
     const bytes = world.takeSnapshot();
-    const layout = props.map(({ body, ...idea }) => ({ handle: body.handle, idea }));
+    const layout = props.map(({ body, ...idea }) => ({
+      handle: body.handle,
+      idea: { ...idea, streams: undefined },
+    }));
     const handle = hero.handle;
     return () => {
       const restored = R.World.restoreSnapshot(bytes);

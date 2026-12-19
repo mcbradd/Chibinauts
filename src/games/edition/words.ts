@@ -3,6 +3,8 @@ import { extendLibrary } from "./lexicon.ts";
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Traits = {
+  airflow?: number;
+  outlet?: "up" | "down" | "left" | "right";
   fragile?: boolean;
   lure?: Lure;
   seeks?: Lure;
@@ -22,7 +24,7 @@ export type Traits = {
   flame: boolean;
   cold: boolean;
   color?: string;
-  art?: "carpet" | "vehicle" | "magnet" | "plane" | "stone" | "ladder";
+  art?: "fan" | "gust" | "carpet" | "vehicle" | "magnet" | "plane" | "stone" | "ladder";
 };
 const defaults = {
   speed: 0,
@@ -226,8 +228,12 @@ for (const group of [
   "flying hovering airborne levitating magical anti-gravity weightless",
   "fast speedy motorized powered moving racing",
   "slow sluggish",
-  "left leftward backwards reversed",
-  "right rightward",
+  "left leftward backwards reversed westward westbound",
+  "right rightward eastward eastbound",
+  "up upward upwards vertical rising skyward",
+  "down downward downwards descending",
+  "windy blowing gusty breezy windblown",
+  "calm still windless inactive",
   "stationary fixed anchored immovable frozen static",
   "slippery slick",
   "icy cold freezing frosty",
@@ -316,7 +322,8 @@ for (const group of [
   "fragile sturdy",
   "giant tiny",
   "fast slow",
-  "left right",
+  "left right up down",
+  "windy calm",
   "floating sinking",
   "slippery sticky",
   "long short",
@@ -384,11 +391,27 @@ export function describe(text: string, selected?: Existing) {
   const flying = has("flying") || (!heavy && base.flying);
   const cold = has("icy") || (base.cold && !has("burning"));
   const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
-  const speed = has("sleeping") ? 0 : has("fast") ? 210 : has("slow") ? 36 : base.speed;
+  const airflow =
+    has("calm") || has("sleeping")
+      ? 0
+      : (base.airflow ?? (has("windy") ? 1 : 0)) * (has("fast") ? 1.5 : has("slow") ? 0.55 : 1);
+  const outlet = has("left")
+    ? "left"
+    : has("right")
+      ? "right"
+      : has("up")
+        ? "up"
+        : has("down")
+          ? "down"
+          : (base.outlet ?? "right");
+  const speed =
+    has("sleeping") || base.airflow ? 0 : has("fast") ? 210 : has("slow") ? 36 : base.speed;
   return {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
+    airflow,
+    outlet,
     animal: base.animal,
     seeks: base.seeks,
     lure: base.lure,
@@ -415,7 +438,7 @@ export function describe(text: string, selected?: Existing) {
     lift: flying && !has("sleeping") ? base.lift * w * h : 0,
     magnetic: has("magnetic") || base.magnetic,
     speed: speed * (has("left") ? -1 : 1),
-    fixed: has("stationary"),
+    fixed: has("stationary") || base.art === "gust",
     friction: has("sticky") ? 3 : has("slippery") || cold ? 0 : 0.85,
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || has("wooden") || base.floating),

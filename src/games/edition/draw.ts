@@ -1,4 +1,4 @@
-import { bank, gap, type Idea, type Point, type Prop, type river, water } from "./river";
+import { outlet, bank, gap, type Idea, type Point, type Prop, type river, water } from "./river";
 
 export function painter(c: CanvasRenderingContext2D) {
   function box(x: number, y: number, w: number, h: number, color: string, r = 0) {
@@ -178,6 +178,25 @@ export function painter(c: CanvasRenderingContext2D) {
     selected = false,
     burning = o.flame,
   ) {
+    if (o.airflow) {
+      const jet = outlet(o);
+      const lengths = (o as Partial<Prop>).streams;
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle + jet.angle);
+      c.translate(jet.offset, 0);
+      for (let i = 0; i < jet.count; i++) {
+        const y = jet.side(i);
+        const length = lengths?.[i] ?? jet.reach;
+        c.globalAlpha *= 0.65;
+        box(0, y - 1, length, 2, "#ecffff", 1);
+        c.globalAlpha /= 0.65;
+        for (let x = (time * 0.22 * o.airflow + i * 23) % 68; x + 9 < length; x += 68) {
+          path("#127987", x, y - 5, x + 9, y, x, y + 5, x + 3, y);
+        }
+      }
+      c.restore();
+    }
     drawBody(o, p, angle, time, selected, burning);
     if (!o.fragile) return;
     c.save();
@@ -267,6 +286,26 @@ export function painter(c: CanvasRenderingContext2D) {
       box(3 - w / 2, 3 - h / 2, w - 6, h - 6, color, 6);
       path(cream, 5 - w / 2, -h / 4, -w / 4, 5 - h / 2, 2, 5 - h / 2, 5 - w / 2, 3);
       box(-w / 2 + 6, h / 2 - 9, w - 12, 4, "#56bcd7", 2);
+      c.restore();
+      return;
+    }
+    if (o.art === "fan" || o.art === "gust") {
+      c.scale(w / 64, h / 64);
+      box(-32, -32, 64, 64, ink, 12);
+      box(-28, -28, 56, 56, color, 9);
+      if (o.art === "fan") {
+        disk(0, 0, 25, ink);
+        c.rotate(time * 0.009 * o.airflow);
+        for (let i = 0; i < 4; i++) {
+          c.rotate(Math.PI / 2);
+          box(1, -22, 10, 21, cream, 5);
+        }
+        disk(0, 0, 6, color);
+      } else {
+        c.rotate(outlet(o).angle);
+        for (const y of [-14, 0, 14])
+          path(ink, -20, y - 3, 8, y - 3, 8, y - 8, 21, y, 8, y + 8, 8, y + 3, -20, y + 3);
+      }
       c.restore();
       return;
     }
