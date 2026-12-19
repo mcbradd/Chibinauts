@@ -180,6 +180,7 @@ export async function play() {
       const updated = idea.name;
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
       if (scene.edit(selected, idea)) {
+        turns.tried(updated);
         clearDraft(
           carrier && !carrier.grip
             ? `The ${carrier.name} let go of the ${updated}.`
@@ -276,6 +277,7 @@ export async function play() {
       prepare();
       if (!idea) return;
       if (!scene.edit(selected, idea, at)) return say("Needs open space. Esc keeps the original.");
+      turns.tried(idea.name);
       clearDraft();
       return;
     }
@@ -287,6 +289,7 @@ export async function play() {
         return say("12 maker objects in play. Leave room for both players to invent.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
+      turns.tried(idea.name);
       clearDraft(
         idea.flame
           ? "Fire spreads to wood. Try ice to quench it or metal to resist it."

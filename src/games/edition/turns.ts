@@ -1,5 +1,6 @@
 import type { Prop, river } from "./river";
 
+type Outcome = "crossed" | "timed out" | "conceded";
 type Turn = "solo" | "build" | "pass" | "race" | "score";
 
 export function localTurns(
@@ -75,8 +76,9 @@ export function localTurns(
   const objective = document.getElementById("objective")!;
   const protectedProps = new Set<Prop>();
   let round = 1;
-  const scores = [0, 0],
-    crossed = [false, false];
+  const scores = [0, 0];
+  const outcomes: Outcome[] = [];
+  const creations = [new Set<string>(), new Set<string>()];
 
   let stopped = false;
   function stopMotion(stop: boolean) {
@@ -123,7 +125,8 @@ export function localTurns(
     protectedProps.clear();
     scene.hold(true);
     runner = maker;
-    crossed.fill(false);
+    outcomes.length = 0;
+    for (const ideas of creations) ideas.clear();
     deadline = 0;
     title.textContent = `P${maker + 1} builds for P${2 - maker}`;
     change(
@@ -166,28 +169,48 @@ export function localTurns(
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
-  function finish(success: boolean) {
-    crossed[runner] = success;
+  function finish(outcome: Outcome) {
+    outcomes[runner] = outcome;
     if (runner === maker) {
       runner = 1 - maker;
       pass();
-      title.textContent = "Maker " + (success ? "crossed!" : "missed") + " · Pass to rival";
+      title.textContent = `Maker ${outcome} · Pass to rival`;
       return;
     }
-    const delta = Number(crossed[maker]) - Number(crossed[runner]);
+    const delta = Number(outcomes[maker] === "crossed") - Number(outcomes[runner] === "crossed");
     scores[maker] += delta;
-    change("score", "Only the maker scores. Beat your rival for +1 or lose to them for −1.");
+    const reason =
+      delta > 0
+        ? "Only the maker crossed"
+        : delta < 0
+          ? "Only the rival crossed"
+          : outcome === "crossed"
+            ? "Both crossed"
+            : "Neither crossed";
+    const award = `P${maker + 1} as maker ${delta > 0 ? "+1" : delta < 0 ? "−1" : "0"}`;
+    change(
+      "score",
+      round === 1 ? `${reason}. Swap roles and create the next challenge.` : `${reason} · ${award}`,
+    );
     title.textContent = "P1 " + scores[0] + "  ·  P2 " + scores[1];
-    report.textContent =
-      "Player " + (maker + 1) + " as maker " + (delta > 0 ? "+1" : delta < 0 ? "−1" : "±0");
-    detail.textContent = crossed
-      .map((won, i) => "P" + (i + 1) + (won ? " crossed" : " missed"))
-      .join("  ·  ");
+    report.textContent = award;
+    detail.replaceChildren();
+    for (const seat of [maker, runner]) {
+      const row = document.createElement("span");
+      const label = document.createElement("b");
+      label.textContent = `P${seat + 1} ${outcomes[seat]}`;
+      const phrases = Array.from(creations[seat]);
+      row.append(
+        label,
+        phrases.length ? " · Tried " + phrases.join(", ") : " · No added creations",
+      );
+      detail.append(row);
+    }
     if (round === 2) {
       const result =
         scores[0] === scores[1] ? "Draw" : `Player ${scores[0] > scores[1] ? 1 : 2} wins!`;
       report.textContent = `${result} · P1 ${scores[0]} / P2 ${scores[1]}`;
-      detail.textContent += ` · Maker ${delta > 0 ? "+1" : delta < 0 ? "−1" : "0"}`;
+
       next.textContent = "Rematch · Swap starting player";
     } else {
       next.textContent = `Player ${runner + 1} · Build from scratch`;
@@ -221,10 +244,13 @@ export function localTurns(
       scene.hold(false);
       restore = scene.freeze();
       pass();
-    } else if (turn === "race") finish(false);
+    } else if (turn === "race") finish("conceded");
   };
   if (!new URLSearchParams(location.search).has("solo")) mode.click();
   return {
+    tried(name: string) {
+      if (turn === "race") creations[runner].add(name);
+    },
     inspect,
     cycle,
     get inspecting() {
@@ -265,7 +291,8 @@ export function localTurns(
       }
       const left = Math.ceil((deadline - time) / 1000);
       if (left <= 0) {
-        advance.click();
+        if (turn === "race") finish("timed out");
+        else advance.click();
         return;
       }
       const text =
@@ -274,7 +301,7 @@ export function localTurns(
     },
     delivered() {
       if (turn !== "race") return false;
-      finish(true);
+      finish("crossed");
       return true;
     },
   };

@@ -304,10 +304,17 @@ main:has(#handoff:not([hidden])) .pad {
   flex: 0 1 auto;
   color: #18524e;
 }
-#handoff span {
+#handoff > span {
   flex: 1 1 190px;
   overflow-wrap: anywhere;
   font-size: 15px;
+}
+#handoff span span {
+  display: block;
+  line-height: 1.55;
+}
+#handoff b {
+  color: #18524e;
 }
 #inspect {
   background: #c8e7df;
