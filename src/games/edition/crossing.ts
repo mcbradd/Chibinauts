@@ -11,6 +11,10 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.paint)
+    return "Paints by touch. Try a blue brush or red paint. Waterproof objects resist it.";
+  if (idea.unpainted && !idea.waterproof)
+    return "Drop paint on it or touch it with a colored brush.";
   if (idea.windPowered)
     return idea.sensing
       ? "Aim a fan at it to power it and nearby wired objects. Walls block wind."
@@ -1129,6 +1133,7 @@ export async function play() {
       if (event === "washed") say("Clean again! The original grip is back.");
       if (event === "boiled")
         say("Ready! A whistling kettle wakes sleepers. Coffee wakes them by touch.");
+      if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");
       if (event === "watered") say("Water put out the fire.");

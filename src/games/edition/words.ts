@@ -35,6 +35,7 @@ export type Traits = {
   surface?: "soap" | "sponge" | "sand" | "spill";
   cleaner?: boolean;
   waterproof?: boolean;
+  paint?: "pen" | "can" | "drop" | "brush";
   mist?: boolean;
   applies?: Coating;
   gripFactor?: number;
@@ -108,6 +109,7 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "canvas"
     | "bat"
     | "slugger"
     | "keys"
@@ -270,6 +272,10 @@ refine("piano", {
 });
 refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine("canvas|sketchbook", { art: "canvas" });
+refine("paintbrush", { paint: "brush", color: "#fb6590" });
+refine("pencil|chalk", { paint: "pen", color: "#484559" });
+refine("artist|painter|illustrator", { paint: "brush" });
 refine(
   "baseball bat|cricket bat|softball bat|rounders bat|sports bat|batting club|batting paddle",
   { art: "slugger", launchSpeed: 445, w: 103, h: 18, color: "#e7af69" },
@@ -467,6 +473,9 @@ for (const group of [
   "wet damp drenched soaked soggy dripping moist waterlogged sodden saturated",
   "smoky smokey smoking hazy misty foggy smoggy",
   "smokeless",
+  "unpainted blank uncolored uncoloured colourless colorless undyed",
+  "painted dyed tinted colored coloured",
+  "painting dyeing coloring colouring inky",
   "slippery slick",
   "oily greasy lubricated oiled",
   "gluey gummy tacky gooey adhesive",
@@ -682,7 +691,7 @@ for (const group of [
   for (const key of group.split(" ")) categories.set(key, group);
 }
 function category(word: string) {
-  if (colors.has(word)) return "color";
+  if (colors.has(word) || traits.get(word) === "unpainted") return "color";
   const key = traits.get(word);
   return key && (categories.get(key) ?? key);
 }
@@ -740,7 +749,8 @@ export function describe(text: string, selected?: Existing) {
   const word = words.join(" ");
   const base = lookup(word);
   if (!base) throw new UnknownWord(text, words);
-  const color = colors.get(modifiers.get("color") ?? "");
+  const hue = modifiers.get("color");
+  const color = colors.get(hue ?? "");
   const applied = Array.from(modifiers.values());
   // A bare edit like "hot" on a dog must still name a burning animal
   // when the resulting phrase is parsed without the selection on reload.
@@ -846,6 +856,27 @@ export function describe(text: string, selected?: Existing) {
   const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
   const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
   const coating = (["oily", "gluey", "muddy"] as const).find(has);
+  const paint = has("sleeping")
+    ? undefined
+    : (base.paint ?? (has("painting") ? "brush" : undefined));
+  const painted = has("painted") && !has("unpainted");
+  const unpainted =
+    !paint &&
+    !base.applies &&
+    !base.cleaner &&
+    !has("cleaning") &&
+    (has("unpainted") || (base.art === "canvas" && !color && !painted && !has("rainbow")));
+  const pigment = has("rainbow")
+    ? "rainbow"
+    : color && hue
+      ? hue
+      : base.paint === "pen"
+        ? "black"
+        : base.paint === "can"
+          ? "blue"
+          : base.paint === "brush"
+            ? "pink"
+            : "red";
   const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
   const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
   const nativePower =
@@ -911,6 +942,11 @@ export function describe(text: string, selected?: Existing) {
     gripFactor: base.gripFactor,
     coating,
     waterproof,
+    paint,
+    paintTool: base.paint,
+    pigment,
+    unpainted,
+    painted,
     wet,
     mist: base.mist,
     smoky: !wet && (has("smoky") || (!!base.mist && !has("smokeless"))),
@@ -1004,7 +1040,11 @@ export function describe(text: string, selected?: Existing) {
     word,
     w,
     h,
-    color: color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : base.color),
+    color: unpainted
+      ? "#f5eedc"
+      : paint && !color
+        ? colors.get(pigment)
+        : (color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : base.color)),
     cold,
     flame,
     flammable:
@@ -1042,6 +1082,15 @@ export function describe(text: string, selected?: Existing) {
   };
 }
 
+// Separate a transferred color from the noun so e.g. painting a fox red
+// cannot silently change it to the distinct "red fox" vocabulary entry.
+export function repaint(target: ReturnType<typeof describe>, pigment: string) {
+  const mods = target.modifiers.filter(
+    (w) => category(w) !== "color" && traits.get(w) !== "painted" && traits.get(w) !== "rainbow",
+  );
+  return changeFinish(target, [...mods, pigment, "painted"]);
+}
+
 export function clearState(target: Existing, state: "wet" | "smoky") {
   const remaining = target.modifiers.filter((w) => traits.get(w) !== state);
   return describe([...remaining, target.word].join(" "));
@@ -1051,6 +1100,9 @@ export function clearState(target: Existing, state: "wet" | "smoky") {
 export function recoat(target: ReturnType<typeof describe>, coating?: Coating) {
   const modifiers = target.modifiers.filter((w) => category(w) !== categories.get("clean"));
   if (coating) modifiers.push(coating);
+  return changeFinish(target, modifiers);
+}
+function changeFinish(target: ReturnType<typeof describe>, modifiers: string[]) {
   const phrase = [...modifiers, target.word].join(" ");
   const recipe = lookup(target.word)?.cooksTo;
   if (

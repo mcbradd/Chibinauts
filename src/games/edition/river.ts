@@ -7,13 +7,14 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
-import { describe, recoat, clearState } from "./words";
+import { describe, recoat, clearState, repaint } from "./words";
 export { describe };
 export function flagTask(idea: Idea) {
   if (idea.sensing) return "Activate";
   if (idea.sleeping) return "Wake";
   if (idea.grows) return "Grow";
   if (idea.cooksTo) return "Cook";
+  if (idea.unpainted && !idea.waterproof && repaint(idea, "red")) return "Paint";
 }
 type Transformation = Exclude<ReturnType<typeof flagTask>, "Activate" | undefined>;
 export function audibleAt(source: Idea, from: Point, to: Point) {
@@ -383,7 +384,8 @@ export function river(
     }
     if (prop.word !== idea.word) prop.hydrated = false;
     if (prop === flagSwitch) {
-      if (completed && flagTask(prop) === completed) openFlag(completed, [idea.word]);
+      if (completed && flagTask(prop) === completed)
+        openFlag(completed, [completed === "Paint" ? idea.pigment : idea.word]);
       else if (!flagTask(idea)) {
         flagSwitch = undefined;
         taskFinish = false;
@@ -754,15 +756,28 @@ export function river(
     // Resolve all touches before consuming spills. Cleaning wins simultaneous contacts.
     const cleaners = props.filter((p) => p.cleaner);
     const spills = props.filter((p) => p.applies);
-    if (!cleaners.length && !spills.length) return;
+    const paints = props.filter((p) => p.paint);
+    if (!cleaners.length && !spills.length && !paints.length) return;
     const spent = new Set<Prop>();
-    let event: "washed" | "coated" | undefined;
+    let event: "painted" | "washed" | "coated" | undefined;
     for (const target of props) {
-      if (target.applies || target.cleaner || target.burning) continue;
+      if (target.paint || target.applies || target.cleaner || target.burning) continue;
       const collider = target.body.collider(0);
       const touches = (p: Prop) => !!collider.contactCollider(p.body.collider(0), 1);
       const wash = cleaners.some(touches);
       const spill = !target.waterproof && spills.find(touches);
+      const brush = !wash && !target.waterproof && paints.find(touches);
+      if (brush && brush.pigment && !(target.painted && target.pigment === brush.pigment)) {
+        const colored = repaint(target, brush.pigment);
+        if (
+          colored &&
+          colored.name !== target.name &&
+          edit(target, colored, undefined, undefined, "Paint")
+        ) {
+          if (brush.paint === "drop") spent.add(brush);
+          event = "painted";
+        }
+      }
       if (!wash && !spill) continue;
       const finish = wash || !spill ? undefined : spill.applies;
       if (target.coating === finish) continue;

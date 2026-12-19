@@ -115,9 +115,13 @@ export function localTurns(
           ? "wake with sound or caffeine" + purpose
           : prop.grows
             ? "grow" + purpose
-            : "cook" + purpose,
+            : prop.cooksTo
+              ? "cook" + purpose
+              : "touch with paint or a brush" + purpose,
       );
     }
+    if (prop.paint) effects.push("paints objects " + prop.pigment + " by touch");
+    if (prop.unpainted && !prop.waterproof) effects.push("ready for paint");
     if (prop.sensing) {
       effects.push(
         trigger(prop) + " this switch" + (scene.flagSwitch === prop ? purpose : " to supply power"),
@@ -760,6 +764,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Paint":
+          parts.push(target + " painted " + names);
+          break;
         case "Wake":
           parts.push(target + " woke up");
           break;

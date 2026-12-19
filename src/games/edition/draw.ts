@@ -607,6 +607,56 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "canvas") {
+      c.scale(w / 100, h / 70);
+      box(-50, -35, 100, 70, ink, 4);
+      box(-47, -32, 94, 64, "#c08e5d", 3);
+      box(-43, -28, 86, 56, color, 2);
+      if (o.unpainted) {
+        c.setLineDash([4, 4]);
+        c.strokeStyle = "#ae9f89";
+        c.lineWidth = 2;
+        c.strokeRect(-35, -20, 70, 40);
+      } else {
+        path("#ffffff55", -43, 18, -12, -9, 5, 7, 17, -4, 43, 22, 43, 28, -43, 28);
+        disk(26, -15, 7, "#ffffff88");
+      }
+      c.restore();
+      return;
+    }
+    if (o.paintTool && !o.role) {
+      if (o.paintTool === "drop") {
+        c.scale(w / 40, h / 40);
+        path(ink, 0, -21, 16, 0, -16, 0);
+        disk(0, 3, 17, ink);
+        path(color, 0, -16, 12, 0, -12, 0);
+        disk(0, 3, 14, color);
+        disk(-5, 0, 4, cream);
+      } else if (o.paintTool === "can") {
+        c.scale(w / 48, h / 50);
+        box(-24, -25, 48, 50, ink, 6);
+        box(-21, -21, 42, 42, "#c3d0d4", 3);
+        box(-21, -13, 42, 27, color);
+        box(-18, -21, 36, 5, color, 2);
+        box(6, -19, 8, 14, color, 4);
+        box(-16, -12, 5, 25, "#ffffff77", 2);
+      } else {
+        c.scale(w / 100, h / 20);
+        box(-50, -7, 79, 14, ink, 6);
+        box(-47, -4, 71, 8, o.paintTool === "pen" ? color : "#d09a57", 4);
+        if (o.paintTool === "pen") {
+          path(ink, 26, -7, 50, 0, 26, 7);
+          path(cream, 27, -4, 42, 0, 27, 4);
+          box(-33, -6, 5, 12, cream);
+        } else {
+          path(ink, 20, -7, 50, -10, 50, 10, 20, 7);
+          path(color, 25, -5, 47, -7, 47, 7, 25, 5);
+          box(12, -7, 12, 14, "#93adbb");
+        }
+      }
+      c.restore();
+      return;
+    }
     if (o.surface) {
       c.scale(w / 60, h / 32);
       if (o.surface === "spill" || o.surface === "sand") {

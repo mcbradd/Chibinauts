@@ -1,3 +1,4 @@
+import { artSupplies } from "./paint.ts";
 import { homonyms } from "./meanings.ts";
 import type { Traits } from "./words";
 import { sensors } from "./sensors.ts";
@@ -828,6 +829,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   sight(inherit);
   sensors(inherit);
   homonyms(inherit);
+  artSupplies(inherit);
   inherit(
     "kitchen knife",
     "chef's knife|chefs knife|chef knife|cook's knife|cooks knife|butcher's knife|butchers knife|butcher knife",
