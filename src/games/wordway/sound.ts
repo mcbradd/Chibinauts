@@ -17,7 +17,8 @@ export function cue(name: keyof typeof melodies, enabled: boolean): void {
     return;
   }
   if (typeof AudioContext === "undefined") return;
-  const audio = (context ??= new AudioContext());
+  context ??= new AudioContext();
+  const audio = context;
   void audio.resume().catch(() => {
     if (context === audio) silence();
   });

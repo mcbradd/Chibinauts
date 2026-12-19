@@ -8,7 +8,7 @@ async function open() {
   page.on("pageerror", (e) => console.error(e));
   await page.addInitScript(() => {
     const interval = window.setInterval.bind(window);
-    window.setInterval = (fn, ms, ...args) => interval(fn, ms === 100 ? 12 : ms, ...args);
+    window.setInterval = (fn, ms, ...args) => interval(fn, ms === 100 ? 22 : ms, ...args);
   });
   await page.goto(url);
   return page;
@@ -30,25 +30,53 @@ try {
   await host.locator('[data-count="6"]').waitFor({ timeout: 25000 });
   console.log("Six seats connected");
   await host.locator("#start").click();
-  await host.waitForSelector('body[data-phase="build"]');
-  const b = await host.locator("#course").boundingBox();
-  for (const col of [0, 6])
-    await host.touchscreen.tap(b.x + (b.width * (col + 0.5)) / 13, b.y + b.height / 14);
-  await host.getByRole("button", { name: "Go", exact: true }).click();
-  await Promise.all(
-    pages.slice(0, 6).map(async (p) => {
-      await p.waitForSelector('body[data-phase="race"]');
-      await p.keyboard.down("ArrowRight");
-      await p.waitForFunction(
-        () => document.querySelector("#scores .local")?.textContent.includes("✓"),
-        undefined,
-        { timeout: 4500 },
+  const late = join(guests[5]);
+  const racers = pages.slice(0, 6);
+  for (const [turn, cell] of [0, 5, 28, 0, 0, 0].entries()) {
+    const maker = await Promise.race(
+      racers.map(async (p) => {
+        await p.waitForFunction(
+          (t) =>
+            document.body.dataset.phase === "build" &&
+            document.querySelector("#status")?.textContent.startsWith(`${t}/6`) &&
+            document.querySelector("#editor input"),
+          turn + 1,
+          { timeout: 18000 },
+        );
+        return p;
+      }),
+    );
+    const b = await maker.locator("#course").boundingBox();
+    for (const spot of [cell, cell + (turn === 3 ? 78 : 6)]) {
+      await maker.touchscreen.tap(
+        b.x + (b.width * ((spot % 13) + 0.5)) / 13,
+        b.y + (b.height * (Math.floor(spot / 13) + 0.5)) / 7,
       );
-      await p.keyboard.up("ArrowRight");
-    }),
-  );
-  console.log("All six players reached the first exit");
-  await join(guests[5]);
+      if (spot === cell)
+        await maker
+          .locator("#editor")
+          .getByText(/distant floor/)
+          .waitFor({ timeout: 2500 });
+    }
+    await maker.locator("#editor input").waitFor();
+    await maker.waitForFunction(() => !document.querySelector("#editor input").disabled);
+    await maker.getByRole("button", { name: "Go", exact: true }).click();
+    await Promise.all(
+      racers.map(async (p) => {
+        await p.waitForSelector('body[data-phase="race"]', { timeout: 7000 });
+        const key = turn === 3 ? "ArrowDown" : "ArrowRight";
+        await p.keyboard.down(key);
+        await p.waitForFunction(
+          () => document.querySelector("#scores .local")?.textContent.includes("✓"),
+          undefined,
+          { timeout: 4500 },
+        );
+        await p.keyboard.up(key);
+      }),
+    );
+    console.log("Six arrivals on course", turn + 1);
+  }
+  await late;
   await guests[5].locator("#problem").waitFor({ timeout: 22000 });
   console.log("late", await guests[5].locator("#problem").innerText());
   await Promise.all(
