@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mayRetry, objections, result, route, sent } from "../../scripts/contributions.ts";
+import {
+  linkedRequests,
+  mayRetry,
+  objections,
+  result,
+  route,
+  sent,
+} from "../../scripts/contributions.ts";
 
 const run = {
   id: 1,
@@ -53,4 +60,12 @@ test("one reviewer cannot clear another reviewer's objection", () => {
   const ok = { ...objection, state: "APPROVED" };
   assert(objections([objection, { ...ok, user: { login: "b" } }]));
   assert(!objections([objection, ok]));
+});
+test("deduplicate local CR links and ignore other repositories", () => {
+  assert.deepEqual(
+    linkedRequests(
+      "Fix #12 and #12 via https://github.com/mcbradd/GTFM_Party/pull/14 https://github.com/other/project/pull/15",
+    ),
+    [12, 14],
+  );
 });

@@ -7,7 +7,10 @@ const repo = "mcbradd/GTFM_Party";
 const url = `https://github.com/${repo}`;
 const site = "https://mcbradd.github.io/GTFM_Party/";
 const bot = "github-actions[bot]";
-const since = "2026-12-19T08:05:57Z"; // Start at issue #16. Earlier releases are already reconciled.
+// Limit lookback on settled work. Open issues, active PRs and their checks are always read.
+const since = new Date(
+  Math.max(Date.parse("2026-12-19T08:05:57Z"), Date.now() - 7 * 86400000),
+).toISOString();
 type Run = {
   id: number;
   head_sha: string;
@@ -25,6 +28,7 @@ type Issue = Note & {
   number: number;
   state: string;
   title: string;
+  labels: { name: string }[];
   pull_request?: { merged_at: string | null };
 };
 type Review = Note & { state: string; commit_id: string };
@@ -225,7 +229,7 @@ async function review(n: number, main: string, runs: Run[]) {
   if (outcome === "fail")
     return request(n, sha, run, comments, reviews, "The Arcade npm test step failed.");
   if (outcome !== "pass") {
-    await retry(run);
+    if (pr.head.repo?.full_name === repo && pr.user.login === "mcbradd") await retry(run);
     return;
   }
   if (pr.draft) return;
@@ -278,7 +282,7 @@ async function report(file: string) {
   return Buffer.from(data.content, "base64").toString();
 }
 async function release(main: string, runs: Run[], issues: Issue[]) {
-  const latest = runs.find(
+  let latest = runs.find(
     (r) =>
       r.path === ".github/workflows/pages.yml" &&
       r.head_sha === main &&
@@ -290,7 +294,10 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
       `actions/workflows/pages.yml/runs?head_sha=${main}`,
       "workflow_runs",
     );
-    if (!history.some((r) => r.head_branch === "main" && r.event !== "pull_request")) {
+    latest = history.find(
+      (r) => r.head_branch === "main" && ["push", "workflow_dispatch"].includes(r.event),
+    );
+    if (!latest) {
       const commit = await api(`commits/${main}`);
       if (
         Date.now() - Date.parse(commit.commit.committer.date) > 180000 &&
@@ -299,8 +306,8 @@ async function release(main: string, runs: Run[], issues: Issue[]) {
         await api("actions/workflows/pages.yml/dispatches", "POST", { ref: "main" });
         log(`Recovered missing Arcade deployment for ${main}`);
       }
+      return;
     }
-    return;
   }
   if (!latest.conclusion) return;
   const checks = await jobs(latest);
@@ -429,7 +436,7 @@ async function studio(runs: Run[], issues: Issue[], live: Release) {
       }
       continue;
     }
-    if (run.conclusion !== "failure") continue;
+    if (run.conclusion !== "failure" || issues.some((i) => sent([i], `studio-${c.id}`))) continue;
     const steps = await jobs(run);
     const failed = steps.flatMap((j) => j.steps).find((s) => s.conclusion === "failure");
     if (
@@ -528,6 +535,74 @@ async function follow(i: Issue, live: NonNullable<Release>, main: string) {
     await api(`issues/${i.number}`, "PATCH", { state: "closed", state_reason: "completed" });
   }
 }
+// Track explicitly marked change requests without turning general project issues into a queue.
+export function linkedRequests(text: string) {
+  return [
+    ...new Set(
+      [
+        ...text.matchAll(
+          /(?:^|\s)(?:#|https:\/\/github\.com\/mcbradd\/GTFM_Party\/pull\/)(\d+)\b/g,
+        ),
+      ].map((m) => Number(m[1])),
+    ),
+  ];
+}
+async function triage(i: Issue, issues: Issue[], live: Release) {
+  if (
+    i.pull_request ||
+    i.number === 5 ||
+    i.user.login === bot ||
+    !(
+      /^\s*(?:change request\b|\[CR\]|CR\b)/i.test(i.title) ||
+      i.labels.some((l) => /^(change request|cr)$/i.test(l.name))
+    )
+  )
+    return;
+  const comments = await notes(i.number);
+  const refs = linkedRequests(
+    [i.body, ...comments.filter((c) => c.user.login !== bot).map((c) => c.body)].join("\n"),
+  );
+  const linked = issues.filter((x) => x.pull_request && refs.includes(x.number));
+  if (!linked.length) {
+    await say(
+      i.number,
+      "needs-link",
+      "Link the implementing PR by number so its Arcade checks and published revision can be tracked here.",
+      comments,
+    );
+    return;
+  }
+  for (const item of linked) {
+    const pr = await api(`pulls/${item.number}`);
+    const sha = pr.head.sha;
+    if (pr.merged) {
+      if (live && [pr.merge_commit_sha, sha].some((h) => live.changes.includes(`/commit/${h})`)))
+        await say(
+          i.number,
+          `verified-pr-${item.number}`,
+          `#${item.number} is included in the [verified public release](${live.link}).`,
+          comments,
+        );
+      continue;
+    }
+    if (pr.state !== "open") continue;
+    const run = (
+      await list<Run>(
+        `actions/workflows/pages.yml/runs?event=pull_request&head_sha=${sha}`,
+        "workflow_runs",
+      )
+    ).find((r) => r.display_title.startsWith(`Arcade PR ${item.number} base `));
+    if (!run?.conclusion) continue;
+    const state = result(run, await jobs(run));
+    if (state !== "wait")
+      await say(
+        i.number,
+        `checks-${sha}-${state}`,
+        `[Arcade](${run.html_url}) ${state === "pass" ? "passed" : "failed"} for #${item.number} at \`${sha.slice(0, 7)}\`. ${state === "pass" ? "Public verification is pending." : "Correct the failing suite and push a new revision."}`,
+        comments,
+      );
+  }
+}
 async function reconcile() {
   assert(
     process.env.GITHUB_REPOSITORY === repo &&
@@ -557,6 +632,23 @@ async function reconcile() {
   const live = await attempt(() => release(main, runs, issues));
   await attempt(() => studio(runs, issues, live));
   for (const i of open) if (i.pull_request) await attempt(() => review(i.number, main, runs));
+  for (const i of open) await attempt(() => triage(i, issues, live));
+  const audit = runs.find(
+    (r) =>
+      r.path === ".github/workflows/audit.yml" && r.head_sha === main && r.head_branch === "main",
+  );
+  if (audit?.conclusion === "failure")
+    await attempt(async () => {
+      if (audit.run_attempt < 3) await retry(audit);
+      else
+        await change(
+          issues,
+          `drift-${main}`,
+          `Live drift at ${main.slice(0, 7)}`,
+          `[Public audit](${audit.html_url}) failed after retries. Check the deployed files against the verified manifest and rerun the audit.`,
+          main,
+        );
+    });
   if (live) for (const i of issues) await attempt(() => follow(i, live, main));
   if (errors.length) throw Error(`${errors.length} reconciliation errors`);
 }
