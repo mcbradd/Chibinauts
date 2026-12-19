@@ -46,6 +46,7 @@ export function challengeLink(scene: Scene) {
     location.pathname +
     (carrier ? moving : parcel ? delivery : prefix) +
     encodeURIComponent(JSON.stringify(data)) +
+    (scene.requiredCargo ? ".carry" + scene.props.indexOf(scene.requiredCargo) : "") +
     (scene.protectedObject ? ".keep" + scene.props.indexOf(scene.protectedObject) : "") +
     (scene.flagCarrier ? ".chase" + scene.props.indexOf(scene.flagCarrier) : "") +
     (scene.flagSwitch ? ".switch" + scene.props.indexOf(scene.flagSwitch) : "") +
@@ -78,6 +79,8 @@ export function openChallenge(scene: Scene, hash: string) {
   if (chase) hash = hash.slice(0, chase.index);
   const keep = /\.keep(\d{1,2})$/.exec(hash);
   if (keep) hash = hash.slice(0, keep.index);
+  const carry = /\.carry(\d{1,2})$/.exec(hash);
+  if (carry) hash = hash.slice(0, carry.index);
   const version = [prefix, delivery, moving].find((v) => hash.startsWith(v));
   check(version && hash.length <= 8192);
   const data: unknown = JSON.parse(decodeURIComponent(hash.slice(version.length)));
@@ -143,6 +146,10 @@ export function openChallenge(scene: Scene, hash: string) {
   const finish = chase ? scene.props[Number(chase[1])] : undefined;
   check(!chase || finish);
   if (finish) scene.setRoute(start, flag, finish);
+  if (carry) {
+    scene.requiredCargo = scene.props[Number(carry[1])];
+    check(scene.requiredCargo);
+  }
   check(!task || gate);
   check(!second || task);
   if (gate) {

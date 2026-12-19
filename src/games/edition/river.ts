@@ -220,6 +220,12 @@ export function river(
   let secondTask: Prop | undefined;
   let flagCarrier: Prop | undefined;
   let protectedObject: Prop | undefined;
+  let requiredCargo: Prop | undefined;
+  function loseCargo(prop: Prop) {
+    if (requiredCargo !== prop) return;
+    if (!hero.isFixed()) lostObject = prop.name;
+    requiredCargo = undefined;
+  }
   let lostObject: string | undefined;
   function flagSpot(carrier: Prop) {
     const spot = parcelSpot(carrier);
@@ -314,7 +320,7 @@ export function river(
     const from = hero.translation(),
       body = item.body;
     const side = Math.sign(body.translation().x - from.x) || facing;
-    const offset = { x: side * (19 + item.w / 2), y: Math.min(-4, 17 - item.h / 2) };
+    const offset = { x: side * (19 + item.w / 2), y: Math.min(-4, 5 - item.h / 2) };
     const at = { x: from.x + offset.x, y: from.y + offset.y };
     if (!fits(item, at, item, 0)) return false;
     const old = body.translation();
@@ -460,6 +466,7 @@ export function river(
     carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
+    loseCargo(prop);
     if (prop.body.handle === dropping) dropping = undefined;
     if (prop === protectedObject) {
       if (!hero.isFixed()) lostObject = prop.name;
@@ -563,6 +570,7 @@ export function river(
         ]);
       else if (!flagTask(idea)) openFlag(prop, "removed", []);
     }
+    if (idea.handling !== "carry") loseCargo(prop);
     Object.assign(prop, idea);
     prop.streams = undefined;
     prop.sprayTime = 0;
@@ -1406,12 +1414,35 @@ export function river(
       );
       const rise = ledge ? 48 - ledge.timeOfImpact : -100;
       const lifted = { x: p.x, y: p.y - rise - 0.5 };
+      const cargo = held();
+      const cargoAt = cargo?.body.translation();
+      const liftedCargo = cargoAt && { x: cargoAt.x, y: cargoAt.y + lifted.y - p.y };
       if (
         !down &&
         rise > 0.8 &&
-        rise <= (jump ? 43 : 17) &&
-        !hand &&
-        !world.intersectionWithShape(lifted, 0, courier.shape, undefined, undefined, courier) &&
+        rise <= (jump ? 43 : 17) + 0.1 &&
+        !(
+          cargo &&
+          liftedCargo &&
+          world.intersectionWithShape(
+            liftedCargo,
+            cargo.body.rotation(),
+            cargo.body.collider(0).shape,
+            undefined,
+            undefined,
+            courier,
+            cargo.body,
+          )
+        ) &&
+        !world.intersectionWithShape(
+          lifted,
+          0,
+          courier.shape,
+          undefined,
+          undefined,
+          courier,
+          cargo?.body,
+        ) &&
         !world.intersectionWithShape(
           { x: ahead.x, y: lifted.y },
           0,
@@ -1419,8 +1450,10 @@ export function river(
           undefined,
           undefined,
           courier,
+          cargo?.body,
         )
       ) {
+        if (cargo && liftedCargo) cargo.body.setTranslation(liftedCargo, true);
         hero.setTranslation(lifted, true);
         if (jump) {
           direction = facing;
@@ -1484,6 +1517,7 @@ export function river(
       }
       return heatEvent;
     }
+    if (requiredCargo && held() !== requiredCargo) return heatEvent;
     if (taskFinish) {
       if (!unlock) return heatEvent;
       won = true;
@@ -1617,6 +1651,7 @@ export function river(
       firstDone,
       unlock,
     };
+    const cargoIndex = requiredCargo ? props.indexOf(requiredCargo) : -1;
     const protectedIndex = protectedObject ? props.indexOf(protectedObject) : -1;
     const finishIndex = flagCarrier ? props.indexOf(flagCarrier) : -1;
     const secondIndex = secondTask ? props.indexOf(secondTask) : -1;
@@ -1658,6 +1693,7 @@ export function river(
         unlock,
       } = state);
       lostObject = undefined;
+      requiredCargo = props[cargoIndex];
       protectedObject = props[protectedIndex];
       flagCarrier = props[finishIndex];
       flagSwitch = props[switchIndex];
@@ -1807,6 +1843,12 @@ export function river(
     },
     get flagAnchor() {
       return flag;
+    },
+    get requiredCargo() {
+      return requiredCargo;
+    },
+    set requiredCargo(prop: Prop | undefined) {
+      requiredCargo = prop?.handling === "carry" && prop !== flagCarrier ? prop : undefined;
     },
     get protectedObject() {
       return protectedObject;
