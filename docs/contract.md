@@ -21,3 +21,15 @@ export type Effect = "solid"|"reset"|"slow"|"slide"|"jump"|"clear";
 - editor.ts exports editor(root:HTMLElement,send:(a:Action)=>void):{update(s:State):void;tap(cell:number):void}. Recreate each build. Own scoped editor.css imported by integrator.
 - panels.ts exports panel(root:HTMLElement,s:State,seat:number):void for board/score/final only. Own scoped panels.css imported by integrator.
 - room.ts exports host(onSeats:(humans:boolean[])=>void,onInput:(seat:number,a:Action,turn:number,phase:Phase)=>void,onLost:(reason:string)=>void):Promise<{code:string;start():void;publish(s:State):void;close():void}> and join(code:string,onState:(s:State)=>void,onLost:(reason:string)=>void):Promise<{seat:number;send(a:Action,s:State):void;close():void}>.
+
+## Event boundaries
+
+Integrator reacts to phase edges once per (turn,phase) for ready, go, score and win. Place on increased stamp count, finish on local false to true, error on local rejection. No fan-out of six arrival sounds. Repeated identical snapshots do nothing. No queued playback after mute, navigation or teardown. Unlock with user gesture. Verify in Gate 2.
+
+## Simulation fixtures
+
+Cell zero and 90 always floor. Missing start/end = -1. Zero-based seats/turn, -1 viewer. Wait=2 ticks for floor, 6 slow. Slide until non-slide or obstacle. Jump up to three cells total, stop on collision, reset or exit. Never wrap. Route uses only clear cells, length <=50. Water adjacent orthogonally to fire clears it. Nouns rock tree crate fire spike water mud ice spring star. Water/mud slow, star/spring jump. Adjectives frozen fiery sticky bouncy override to slide reset slow jump. Lowercase single spaces. Door commands use empty word. CPU build actions paced by match. CPU pilots called once per available tick. score lasts 4s, board 3s, ready 2s. Room join accepts only before start. Canonical input, bound peer seat, matching turn and phase, and throttle by runner wait.
+
+## Presentation fixture
+
+Keep gate outline and top 18 of 80 world pixels clear of faces, or repaint the symbol over the crowd. Preserve static identity, safe steam versus flame and overlap count when motion is reduced. Draw from snapshots without accumulating particles. Discard effects on phase exit. Editor width 32vw, max 340px, height at least 250px at 640×360. Panels receive width 96vw and height 75svh. Integrator owns external timer, identity and score strip. Gate 2 includes repeated states, expiry during typing, rotation and armed selection, occupied gate and eight stamps. Record Chromium 640×360 draw cost target p95 under 16 ms, separate from device frame pacing.

@@ -27,3 +27,7 @@ Legal entry is any bare floor. Exit requires at least six Manhattan steps. Undo 
 Compact view reserves at least 24 CSS pixels per tile in normal landscape. Use visible target hints for gates. Picker shortcuts and text share a selected stamp. While typing, prioritize text, dismiss with Done and restore the course with selection intact. Portrait suspends controls, never the shared clock. Prioritize local numbered face, gate symbols, effective terrain marks, other seats and decorative bursts in that order. Show stacked occupancy and a steam mark on quenched fire. Silent and reduced-motion play retain static state.
 
 Offer random four-letter codes with bounded collision retry. Show only after registration. Fail failed connections visibly within 20 seconds with a path home and to retry. Direct connections can fail behind restricted networks. Share the site and code with trusted friends. No relay promised. Use “Pick from our word list” and a worked phrase on the entry surface.
+
+## Revision 1.2 · entry and feedback
+
+The maker has planning time. No secret information. Both doors precede all stamps, reserving defaults until resolved. Every rejected route explains that ordinary floor must connect the gates. Top band of occupied gates stays visible. Phase edges and local successes own audio priority. Expiry closes the input. A closed room requires a fresh game and code after the circuit. See contract.md for all movement and timing constants.
