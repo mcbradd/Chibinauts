@@ -209,17 +209,16 @@ export function river(
     });
     return open;
   }
-  function edit(prop: Prop, idea: Idea, moveTo?: Point) {
+  function edit(prop: Prop, idea: Idea, moveTo?: Point, angle = moveTo ? 0 : prop.body.rotation()) {
     const { body } = prop;
     const resize =
       (idea.noun === "ball") !== (prop.noun === "ball") || idea.w !== prop.w || idea.h !== prop.h;
     if (!moveTo && prop.name === idea.name) return true;
-    const angle = moveTo ? 0 : body.rotation();
     if ((resize || moveTo) && !fits(idea, moveTo ?? body.translation(), prop, angle)) return false;
     if (moveTo || resize) release(prop);
     if (moveTo) {
       body.setTranslation(moveTo, true);
-      body.setRotation(0, true);
+      body.setRotation(angle, true);
       world.propagateModifiedBodyPositionsToColliders();
     }
     const collider = body.collider(0);
@@ -245,9 +244,9 @@ export function river(
     }
     return true;
   }
-  function drop(idea: Idea, pos: Point) {
+  function drop(idea: Idea, pos: Point, angle = 0) {
     const body = world.createRigidBody(
-      R.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y).setCcdEnabled(true),
+      R.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y).setRotation(angle).setCcdEnabled(true),
     );
     world.createCollider(
       new R.ColliderDesc(geometry(idea)).setRestitutionCombineRule(R.CoefficientCombineRule.Max),

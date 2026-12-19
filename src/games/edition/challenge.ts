@@ -82,9 +82,8 @@ export function openChallenge(scene: Scene, hash: string) {
     const position = { x: number(x, 0, 1000), y: number(y, -480, 650) };
     const rotation = number(angle, -3.142, 3.142);
     check(scene.canRestore(idea, position, rotation));
-    scene.drop(idea, position);
+    scene.drop(idea, position, rotation);
     const prop = scene.props.at(-1)!;
-    prop.body.setRotation(rotation, true);
     prop.body.setLinvel({ x: number(vx, -4000, 4000), y: number(vy, -4000, 4000) }, true);
     prop.body.setAngvel(number(spin, -200, 200), true);
     check(

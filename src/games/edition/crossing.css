@@ -87,6 +87,23 @@ button:hover:enabled {
 #undo {
   background: #ede6d3;
 }
+#tilt:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin-top: 6px;
+}
+#angle {
+  accent-color: #18524e;
+  padding: 0;
+  flex: 1;
+}
+#tilt output {
+  text-align: right;
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
 #examples {
   margin-top: 10px;
   font-size: 14px;

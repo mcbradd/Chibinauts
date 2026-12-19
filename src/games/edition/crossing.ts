@@ -90,6 +90,7 @@ export async function play() {
           <input role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="matches" aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
+        <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
         <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
@@ -154,6 +155,30 @@ export async function play() {
   const keys = new Set<string>();
   let idea: Idea | undefined, pos: Point | undefined;
   let planned: Point | undefined;
+  const tilt = document.getElementById("tilt")!;
+  const slider = document.getElementById("angle") as HTMLInputElement;
+  const degrees = tilt.querySelector("output")!;
+  let angle = 0;
+  let rotated = false;
+  function setAngle(value: number) {
+    angle = value;
+    slider.value = String(Math.round((value * 180) / Math.PI));
+    degrees.textContent = slider.value + "°";
+  }
+  function rotate(value: number) {
+    if (!idea) return;
+    setAngle((value * Math.PI) / 180);
+    rotated = true;
+    pos ??= selected?.body.translation() ?? { x: 500, y: 200 };
+    if (planned) plan(planned);
+    else if (selected) say("Apply to turn in place or click an open spot to move it. Esc cancels.");
+    else say("Pick an open spot for the tilted creation. Fixed objects keep this angle.");
+  }
+  slider.oninput = () => rotate(slider.valueAsNumber);
+  function nudge(sign: number) {
+    const value = slider.valueAsNumber + sign * 15;
+    rotate(value > 180 ? value - 360 : value < -180 ? value + 360 : value);
+  }
   function unpin() {
     if (planned) button("next").textContent = "Start · 20s";
     planned = undefined;
@@ -161,7 +186,7 @@ export async function play() {
   function plan(at: Point) {
     if (!idea) return;
     unpin();
-    if (!scene.fits(idea, at)) {
+    if (!scene.fits(idea, at, undefined, angle)) {
       say("Needs open space. Choose another spot or start and place it during the run.");
       return;
     }
@@ -217,6 +242,8 @@ export async function play() {
     clearMatches();
     route = undefined;
     selected = undefined;
+    rotated = false;
+    setAngle(0);
     idea = undefined;
     input.value = "";
     input.blur();
@@ -236,7 +263,8 @@ export async function play() {
     }
     const opening = idea;
     const at = planned;
-    if (opening && at && !scene.fits(opening, at)) {
+    const openingAngle = angle;
+    if (opening && at && !scene.fits(opening, at, undefined, openingAngle)) {
       unpin();
       say("Choose an open spot for your creation.");
       return false;
@@ -248,11 +276,12 @@ export async function play() {
     );
     button("make").textContent = "Create";
     if (opening && at) {
-      scene.drop(opening, at);
+      scene.drop(opening, at, openingAngle);
       playNote(opening);
       remember(opening.name);
       say(placementHint(opening) ?? controls);
     } else if (opening) {
+      setAngle(openingAngle);
       idea = opening;
       input.value = opening.name;
     }
@@ -322,7 +351,14 @@ export async function play() {
     if (selected && idea) {
       const updated = idea.name;
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
-      if (scene.edit(selected, idea)) {
+      if (
+        scene.edit(
+          selected,
+          idea,
+          rotated ? selected.body.translation() : undefined,
+          rotated ? angle : undefined,
+        )
+      ) {
         playNote(idea);
         remember(updated);
         clearDraft(
@@ -436,7 +472,8 @@ export async function play() {
     if (selected) {
       prepare();
       if (!idea) return;
-      if (!scene.edit(selected, idea, at)) return say("Needs open space. Esc keeps the original.");
+      if (!scene.edit(selected, idea, at, angle))
+        return say("Needs open space. Esc keeps the original.");
       playNote(idea);
       remember(idea.name);
       clearDraft();
@@ -445,11 +482,12 @@ export async function play() {
     if (!idea && input.value.trim()) prepare();
     pos = at;
     if (idea) {
-      if (!scene.fits(idea, pos)) return say("Needs open space. Try dropping it from higher up.");
+      if (!scene.fits(idea, pos, undefined, angle))
+        return say("Needs open space. Try dropping it from higher up.");
       if (turns.building && scene.props.length >= 12)
         return say("12 maker objects in play. Leave room for both players to invent.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
-      scene.drop(idea, pos);
+      scene.drop(idea, pos, angle);
       playNote(idea);
       remember(idea.name);
       clearDraft(placementHint(idea));
@@ -459,6 +497,7 @@ export async function play() {
       if (!turns.editable(selected))
         return clearDraft(`Maker’s ${selected.name}. Use your own words to get around it.`);
       input.value = selected.name;
+      setAngle(selected.body.rotation());
       idea = selected;
       pos = undefined;
       button("make").textContent = "Apply";
@@ -485,6 +524,19 @@ export async function play() {
   }
   window.onkeydown = (e) => {
     if (e.isComposing || e.target === document.getElementById("manualLink")) return;
+    if (e.target === slider && e.key.startsWith("Arrow")) return;
+    if (
+      idea &&
+      e.target !== input &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      /^[qe]$/i.test(e.key)
+    ) {
+      e.preventDefault();
+      nudge(e.key.toLowerCase() === "q" ? -1 : 1);
+      return;
+    }
     if (
       e.target === input &&
       matches.childElementCount &&
@@ -554,6 +606,11 @@ export async function play() {
       return 0;
     }
     const { pressed, x, rx, ry, dx } = pad;
+    if (idea && !writing && (pressed[10] || pressed[11])) {
+      nudge(pressed[10] ? -1 : 1);
+      if (pos && !planned) showAim(pos);
+      return 0;
+    }
     if (turns.paused && !writing) {
       if (turns.inspecting && idea) {
         if (pressed[1]) {
@@ -749,7 +806,8 @@ export async function play() {
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
     turns.preview(idea, planned);
-    draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected);
+    tilt.hidden = !idea;
+    draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected, angle);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

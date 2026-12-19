@@ -1093,6 +1093,7 @@ export function painter(c: CanvasRenderingContext2D) {
     selected?: Prop,
     route?: { start?: Point; parcel?: boolean },
     inspected?: Prop,
+    angle = 0,
   ) => {
     landscape(time);
     for (const carrier of scene.props) {
@@ -1175,8 +1176,8 @@ export function painter(c: CanvasRenderingContext2D) {
     else if (scene.hero.isFixed()) facing = scene.flag.x > scene.hero.translation().x ? 1 : -1;
     courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
     if (preview && pos) {
-      c.globalAlpha = scene.fits(preview, pos, selected) ? 0.72 : 0.25;
-      object(preview, pos, 0, time);
+      c.globalAlpha = scene.fits(preview, pos, selected, angle) ? 0.72 : 0.25;
+      object(preview, pos, angle, time);
       c.globalAlpha = 1;
     }
   };
