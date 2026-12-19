@@ -414,4 +414,49 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     color: "#ff9d9d",
   });
   inherit("pig", "piglet|potbelly pig|baby pig", { w: 54, h: 36 });
+
+  inherit("block", "glass|glass block|crystal|quartz|gem|gemstone|diamond", {
+    fragile: true,
+    color: "#99e7f2",
+    w: 48,
+    h: 48,
+    art: "stone",
+  });
+  inherit(
+    "glass",
+    "window|windowpane|window pane|pane|pane of glass|mirror|looking glass|windshield|windscreen",
+    { w: 124, h: 76 },
+  );
+  inherit("window", "skylight|glass sheet|sheet of glass|glass panel|solar panel", {
+    w: 185,
+    h: 15,
+  });
+  inherit("mirror", "stained glass|stained glass window", { color: "#c589f8" });
+  inherit(
+    "glass",
+    "vase|urn|jug|pitcher|bottle|flask|beaker|decanter|wine bottle|milk bottle|thermos",
+    { w: 36, h: 61 },
+  );
+  inherit("vase", "jar|mason jar|jam jar|fishbowl|fish bowl|bowl|pot|flower pot|flowerpot", {
+    w: 54,
+    h: 44,
+  });
+  inherit("vase", "goblet|cup|teacup|tea cup|mug|tumbler|drinking glass|wine glass", {
+    w: 32,
+    h: 35,
+  });
+  inherit("glass", "tile|plate|saucer|dish|dinner plate|china plate", {
+    w: 61,
+    h: 12,
+    color: "#fffbea",
+  });
+  inherit("glass", "ruby|garnet", { color: "#f33152" });
+  inherit("glass", "emerald|jade|peridot", { color: "#36d688" });
+  inherit("glass", "sapphire|aquamarine|topaz", { color: "#489bee" });
+  inherit("glass", "amethyst|geode", { color: "#bc6cff" });
+  inherit("orb", "crystal ball|snow globe|bauble|ornament|light bulb|lightbulb", {
+    fragile: true,
+    color: "#baf1ff",
+  });
+  inherit("crystal ball", "soap bubble|bubble gum bubble", { w: 33, h: 33, floating: true });
 }

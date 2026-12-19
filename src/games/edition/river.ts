@@ -258,6 +258,23 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     return prop.speed;
   }
 
+  function contacts() {
+    // Accumulate before removing any bodies. A pair can have multiple contact points.
+    const broken = props.filter((prop) => {
+      if (!prop.fragile) return false;
+      const collider = prop.body.collider(0);
+      let impulse = 0;
+      world.contactPairsWith(collider, (other) => {
+        world.contactPair(collider, other, (manifold) => {
+          for (let i = 0; i < manifold.numContacts(); i++) impulse += manifold.contactImpulse(i);
+        });
+      });
+      return impulse > prop.w * prop.h * 210;
+    });
+    for (const prop of broken) remove(prop);
+    return heatStep() ?? (broken.length ? "shattered" : undefined);
+  }
+
   const riverWater = new R.Cuboid(gap / 2, 150);
   function step(direction: number, jump: boolean) {
     if (won) return;
@@ -309,7 +326,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     }
     if (hero.isFixed()) {
       world.step();
-      return heatStep();
+      return contacts();
     }
     const p = hero.translation(),
       v = hero.linvel();
@@ -357,7 +374,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     world.step();
-    const heatEvent = heatStep();
+    const heatEvent = contacts();
     if (heatEvent === "burned") return heatEvent;
     const { x, y } = hero.translation();
     if (y > water + 5) {

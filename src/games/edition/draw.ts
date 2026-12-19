@@ -178,6 +178,24 @@ export function painter(c: CanvasRenderingContext2D) {
     selected = false,
     burning = o.flame,
   ) {
+    drawBody(o, p, angle, time, selected, burning);
+    if (!o.fragile) return;
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(angle);
+    c.scale(Math.min(o.w, o.h * 2) / 40, o.h / 40);
+    path(ink, -4, -19, 5, -4, 0, -2, 6, 16, -6, -4, -1, -6);
+    path(cream, -1, -18, 9, -3, 4, -1, 6, 9, 0, -2, 5, -4);
+    c.restore();
+  }
+  function drawBody(
+    o: Idea,
+    p: Point,
+    angle: number,
+    time: number,
+    selected = false,
+    burning = o.flame,
+  ) {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(angle);

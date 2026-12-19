@@ -479,6 +479,7 @@ export async function play() {
       if (jump > 0) jump--;
       banked -= scene.dt;
       if (event === "burned") say("Too hot! Jump over the fire or cool it with ice.");
+      if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
       if (event === "quenched") say("The ice melted and put out the fire.");
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
       if (event === "won") {

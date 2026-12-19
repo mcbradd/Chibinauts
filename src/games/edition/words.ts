@@ -3,6 +3,7 @@ import { extendLibrary } from "./lexicon.ts";
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Traits = {
+  fragile?: boolean;
   lure?: Lure;
   seeks?: Lure;
   animal?: "hound" | "cat" | "rabbit" | "horse" | "bear" | "mouse" | "cow" | "pig";
@@ -136,6 +137,7 @@ refine("ball|tennis ball|football|soccer ball|beach ball|basketball|bowling ball
 });
 refine("fish|goldfish|tuna|salmon", { lure: "fish" });
 refine("apple|orange|melon|pumpkin", { lure: "produce" });
+refine("egg|bubble", { fragile: true });
 extendLibrary(nouns);
 
 // A plural still names one placement. Keep these forms out of prefix suggestions.
@@ -216,6 +218,9 @@ for (const group of [
   "light lightweight featherweight",
   "floating buoyant floaty inflatable",
   "wooden",
+  "glass glassy crystal porcelain ceramic",
+  "fragile breakable brittle delicate flimsy cracked frail",
+  "sturdy reinforced unbreakable tough durable shatterproof indestructible",
   "sinking sunken",
   "bouncy springy elastic rubber rubbery bouncing",
   "flying hovering airborne levitating magical anti-gravity weightless",
@@ -307,7 +312,8 @@ for (const group of [
   "flammable fireproof",
   "sleeping awake",
   "heavy light",
-  "metal wooden",
+  "metal wooden glass",
+  "fragile sturdy",
   "giant tiny",
   "fast slow",
   "left right",
@@ -373,7 +379,7 @@ export function describe(text: string, selected?: Existing) {
     base.noun === "ball"
       ? w
       : Math.max(10, base.h * size * (has("tall") ? 2 : has("flat") ? 0.5 : 1));
-  const metal = has("metal") || (base.metal && !has("wooden"));
+  const metal = has("metal") || (base.metal && !has("wooden") && !has("glass"));
   const heavy = !has("light") && (has("heavy") || has("metal") || base.heavy);
   const flying = has("flying") || (!heavy && base.flying);
   const cold = has("icy") || (base.cold && !has("burning"));
@@ -388,18 +394,21 @@ export function describe(text: string, selected?: Existing) {
     lure: base.lure,
     name: resolved,
     modifiers: applied,
+    fragile:
+      !has("sturdy") &&
+      (has("fragile") || has("glass") || (!!base.fragile && !has("metal") && !has("wooden"))),
     tempting: has("irresistible"),
     sleeping: has("sleeping"),
     word,
     w,
     h,
-    color: color ?? (cold ? "#a9ebff" : base.color),
+    color: color ?? (has("glass") ? "#9defef" : cold ? "#a9ebff" : base.color),
     cold,
     flame,
     flammable:
       !cold &&
       !has("fireproof") &&
-      (has("flammable") || has("wooden") || (base.flammable && !metal)),
+      (has("flammable") || has("wooden") || (base.flammable && !metal && !has("glass"))),
     heavy,
     flying,
     metal,
