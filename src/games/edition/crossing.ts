@@ -11,6 +11,10 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.cleaner) return "Touch oil, mud or glue on a creation to clean it.";
+  if (idea.applies)
+    return `Coats what it touches. Try dropping it onto a bridge to make it ${idea.applies}.`;
+  if (idea.coating) return "Use a sponge or edit with clean to restore its surface.";
   if (idea.powerSource)
     return "Powers wired creations nearby. Bridge gaps with wire or metal objects.";
   if (idea.needsPower && !idea.acceptsPower)
@@ -38,7 +42,7 @@ function placementHint(idea: Idea) {
     return "Follows fires and sprays them when in reach. Walls block the water.";
   if (idea.spray) return "Sprays nearby fires and seeds. Keep the path clear.";
   if (idea.grows) return "Drop it into the river or add rain above it. Leave room to grow.";
-  if (idea.rain || idea.waterDrop) return "Water grows seeds and puts out fires.";
+  if (idea.rain || idea.waterDrop) return "Water grows seeds, washes off mud and puts out fires.";
   if (idea.airflow)
     return "Wind pushes you and loose objects. Aim with left, right, up or down. Walls block it.";
   if (idea.sleeping) return "Put a bell nearby or select it and write awake.";
@@ -851,6 +855,8 @@ export async function play() {
       if (typeof event === "object")
         say(`The ${event.tool} broke through the ${event.target} (${event.material}).`);
       if (event === "shattered") say("It shattered! Place it gently or make it sturdy.");
+      if (event === "coated") say("Surface changed! Touch it with a sponge to clean it.");
+      if (event === "washed") say("Clean again! The original grip is back.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");
       if (event === "watered") say("Water put out the fire.");

@@ -1,3 +1,4 @@
+import type { Coating } from "./surfaces";
 import { offline } from "./power.ts";
 import { extendLibrary } from "./lexicon.ts";
 
@@ -8,6 +9,11 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  surface?: "soap" | "sponge" | "sand" | "spill";
+  cleaner?: boolean;
+  waterproof?: boolean;
+  applies?: Coating;
+  gripFactor?: number;
   electrical?:
     | "battery"
     | "gear"
@@ -232,6 +238,8 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine("towel|rag|broom|napkin|handkerchief", { cleaner: true });
+refine("cooking oil|olive oil|vegetable oil", { applies: "oily" });
 refine("solar panel", { electrical: "panel", powerSource: true });
 refine("wire|cable|steel cable", { electrical: "cable" });
 refine("electric eel", { powerSource: true });
@@ -435,6 +443,13 @@ for (const group of [
   "rainy raining drizzling pouring",
   "dry arid",
   "slippery slick",
+  "oily greasy lubricated oiled",
+  "gluey gummy tacky gooey adhesive",
+  "muddy dirty filthy dusty grimy soiled mucky",
+  "clean spotless washed pristine",
+  "waterproof stainproof water-resistant water-repellent",
+  "absorbent porous",
+  "cleaning scrubbing cleansing soapy",
   "icy cold freezing frosty",
   "burning flaming fiery hot blazing fire",
   "fireproof nonflammable",
@@ -566,6 +581,8 @@ for (const group of [
   "rainy dry",
   "floating sinking",
   "slippery sticky",
+  "oily gluey muddy clean",
+  "waterproof absorbent",
   "long short",
   "flat tall",
 ]) {
@@ -702,6 +719,8 @@ export function describe(text: string, selected?: Existing) {
               : pace;
   const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
   const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
+  const coating = (["oily", "gluey", "muddy"] as const).find(has);
+  const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
   const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
   const powerSource =
     connected &&
@@ -727,6 +746,12 @@ export function describe(text: string, selected?: Existing) {
     powerSource,
     needsPower,
     electrical: base.electrical,
+    surface: base.surface,
+    applies: base.applies,
+    gripFactor: base.gripFactor,
+    coating,
+    waterproof,
+    cleaner: !has("sleeping") && (has("cleaning") || !!base.cleaner),
     conductive: connected && !has("unpowered") && (metal || has("conductive")),
     acceptsPower: connected && !has("unpowered"),
     energized: powerSource,
@@ -806,9 +831,35 @@ export function describe(text: string, selected?: Existing) {
 
     speed: speed * (has("left") ? -1 : 1),
     fixed: has("stationary") || base.art === "gust" || !!base.conveyor,
-    friction: has("sticky") ? 3 : has("slippery") || cold ? 0 : 0.85,
+    friction:
+      coating === "oily"
+        ? 0
+        : coating === "gluey"
+          ? 4
+          : coating === "muddy"
+            ? 1.7
+            : has("sticky")
+              ? 3
+              : has("slippery") || cold
+                ? 0
+                : (base.gripFactor ?? 0.85),
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || has("wooden") || base.floating),
     bouncy: has("bouncy") || base.bouncy,
   };
+}
+
+// Keep the underlying finish (including deliberately slippery surfaces) after washing.
+export function recoat(target: ReturnType<typeof describe>, coating?: Coating) {
+  const modifiers = target.modifiers.filter((w) => category(w) !== categories.get("clean"));
+  if (coating) modifiers.push(coating);
+  const phrase = [...modifiers, target.word].join(" ");
+  const recipe = lookup(target.word)?.cooksTo;
+  if (
+    phrase.length > 64 ||
+    (target.grows && [...modifiers, "rooted", target.grows].join(" ").length > 64) ||
+    (recipe && [...modifiers, recipe].join(" ").length > 64)
+  )
+    return;
+  return describe(phrase);
 }

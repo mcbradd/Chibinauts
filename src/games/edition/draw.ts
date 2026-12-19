@@ -289,6 +289,21 @@ export function painter(c: CanvasRenderingContext2D) {
       c.fillRect(p.x - o.glow, p.y - o.glow, o.glow * 2, o.glow * 2);
     }
     drawBody(o, p, angle, time, selected, burning);
+    if (o.coating) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const color = { oily: "#453753", muddy: "#814322", gluey: "#b4dc41" }[o.coating];
+      const r = Math.min(o.h / 5, 6);
+      const y = -o.h / 2 + r;
+      box(-o.w * 0.43, y - r, o.w * 0.86, r * 2, color, r);
+      for (const i of [-3, 0, 2]) {
+        const x = (o.w * i) / 9;
+        box(x - r * 0.7, y, 1.4 * r, (i === 0 ? 3 : 2) * r, color, r);
+        disk(x, y, r * 0.35, cream);
+      }
+      c.restore();
+    }
     if (o.powerSource || o.needsPower || o.energized) {
       const y =
         p.y - (Math.abs(Math.cos(angle)) * o.h) / 2 - (Math.abs(Math.sin(angle)) * o.w) / 2 - 13;
@@ -472,6 +487,32 @@ export function painter(c: CanvasRenderingContext2D) {
         c.restore();
       }
       path("#ffcf58", 0, -9, 4, -3, 0, 5, -4, -3);
+      c.restore();
+      return;
+    }
+    if (o.surface) {
+      c.scale(w / 60, h / 32);
+      if (o.surface === "spill" || o.surface === "sand") {
+        path(ink, -30, 14, -28, 3, -13, -11, -4, -16, 10, -14, 26, 2, 30, 14);
+        path(color, -27, 11, -25, 4, -12, -8, -4, -13, 9, -11, 23, 3, 26, 11);
+        if (o.surface === "sand") {
+          for (let i = -4; i <= 4; i++) disk(i * 4, 4 + Math.sin(i * 2) * 4, 1.2, "#915420");
+        } else box(-11, -6, 13, 4, cream, 2);
+      } else {
+        const sponge = o.surface === "sponge";
+        box(-30, -16, 60, 32, ink, sponge ? 5 : 14);
+        box(-27, -13, 54, 26, color, sponge ? 3 : 12);
+        if (sponge) {
+          box(-27, 6, 54, 7, "#448e68", 2);
+          for (const i of [-3, -1, 0, 2, 3]) disk(i * 7, Math.cos(i * 2) * 5 - 4, 2.5, "#bd8126");
+        } else {
+          box(-19, -9, 28, 4, cream, 2);
+          for (const i of [1, 2, 3]) {
+            disk(i * 6, Math.sin(i * 4) * 5, 4, cream);
+            disk(i * 6, Math.sin(i * 4) * 5, 3, "#a9deff");
+          }
+        }
+      }
       c.restore();
       return;
     }

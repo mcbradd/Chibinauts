@@ -6,7 +6,7 @@ export const bank = 320,
   gap = 320;
 export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
-import { describe } from "./words";
+import { describe, recoat } from "./words";
 export { describe };
 export function audibleAt(source: Idea, from: Point, to: Point) {
   return source.noise > 0 && Math.hypot(from.x - to.x, from.y - to.y) <= source.noise;
@@ -332,7 +332,7 @@ export function river(
     const sources = props.filter((p) => p.rain || p.waterDrop || p.spray);
     for (const target of props) {
       if (target.sprayTime) target.sprayTime = Math.max(0, target.sprayTime - world.timestep);
-      if (!target.burning && !target.grows) continue;
+      if (!target.burning && !target.grows && target.coating !== "muddy") continue;
       const collider = target.body.collider(0);
       if (target.grows && target.hydrated) wet.add(target);
       if (collider.intersectsShape(riverWater, { x: 500, y: water + 150 }, 0)) wet.add(target);
@@ -364,8 +364,12 @@ export function river(
       wet.delete(drop);
       remove(drop);
     }
-    let event: "sprouted" | "watered" | undefined;
+    let event: "sprouted" | "watered" | "washed" | undefined;
     for (const seed of wet) {
+      if (seed.coating === "muddy") {
+        const washed = recoat(seed);
+        if (washed && edit(seed, washed)) event = "washed";
+      }
       if (seed.burning) {
         seed.burning = false;
         seed.heat = 0;
@@ -546,6 +550,30 @@ export function river(
     if (first) return { tool: first[1].word, target: first[0].word, material: first[0].material };
   }
 
+  function coatSurfaces() {
+    // Resolve all touches before consuming spills. Cleaning wins simultaneous contacts.
+    const cleaners = props.filter((p) => p.cleaner);
+    const spills = props.filter((p) => p.applies);
+    if (!cleaners.length && !spills.length) return;
+    const spent = new Set<Prop>();
+    let event: "washed" | "coated" | undefined;
+    for (const target of props) {
+      if (target.applies || target.cleaner || target.burning) continue;
+      const collider = target.body.collider(0);
+      const touches = (p: Prop) => !!collider.contactCollider(p.body.collider(0), 1);
+      const wash = cleaners.some(touches);
+      const spill = !target.waterproof && spills.find(touches);
+      if (!wash && !spill) continue;
+      const finish = wash || !spill ? undefined : spill.applies;
+      if (target.coating === finish) continue;
+      const updated = recoat(target, finish);
+      if (!updated || !edit(target, updated)) continue;
+      if (spill && !wash) spent.add(spill);
+      event = wash ? "washed" : "coated";
+    }
+    for (const spill of spent) remove(spill);
+    return event;
+  }
   function contacts() {
     const cut = cutObstacles();
     // Accumulate before removing any bodies. A pair can have multiple contact points.
@@ -561,8 +589,9 @@ export function river(
       return impulse > prop.w * prop.h * 210;
     });
     for (const prop of broken) remove(prop);
+    const coating = coatSurfaces();
     const growth = watering();
-    return heatStep() ?? growth ?? cut ?? (broken.length ? "shattered" : undefined);
+    return heatStep() ?? growth ?? coating ?? cut ?? (broken.length ? "shattered" : undefined);
   }
 
   function blow(source: Prop) {
@@ -699,7 +728,7 @@ export function river(
         const v = body.linvel();
         const pursues = prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
         const steer = canTurn(prop) && (!prop.canopy || prop.mood || prop.respondsToFire);
-        const speed = steer ? follow(prop) : prop.speed;
+        const speed = (steer ? follow(prop) : prop.speed) * (prop.coating === "muddy" ? 0.35 : 1);
         const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
       }
@@ -772,7 +801,7 @@ export function river(
           Math.min(1, support.friction / 0.85) *
           Math.cos(support.body.rotation())
         : 0;
-    const target = direction * 280 + ride + surface;
+    const target = direction * (support?.coating === "muddy" ? 100 : 280) + ride + surface;
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     const heatEvent = advance();

@@ -1,4 +1,5 @@
 import type { Traits } from "./words";
+import { surfaces } from "./surfaces.ts";
 import { electrical } from "./power.ts";
 import { kitchen } from "./kitchen.ts";
 import { music } from "./music.ts";
@@ -804,4 +805,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   music(inherit);
   kitchen(inherit);
   electrical(inherit);
+  surfaces(inherit);
 }
