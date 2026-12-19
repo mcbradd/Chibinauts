@@ -10,7 +10,25 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { feedPhrase, describe, recoat, clearState, repaint, scrub } from "./words";
 export { describe };
+export function keyFits(lock: Idea, key: Idea) {
+  return (
+    lock.locked &&
+    key.unlocks &&
+    (!lock.sampleColor ||
+      key.keyType === "master" ||
+      lock.sampleColor === key.sampleColor ||
+      (!!key.sampleColor &&
+        lock.sampleColor !== "rainbow" &&
+        key.sampleColor !== "rainbow" &&
+        !!lock.color &&
+        lock.color === key.color))
+  );
+}
+export function lockHint(lock: Idea) {
+  return lock.sampleColor ? "a " + lock.sampleColor + " key or master key" : "any key";
+}
 export function flagTask(idea: Idea) {
+  if (idea.locked) return "Unlock";
   if (idea.sensing) return "Activate";
   if (idea.sleeping) return "Wake";
   if (idea.grows) return "Grow";
@@ -888,6 +906,20 @@ export function river(
     for (const spill of spent) remove(spill);
     return event;
   }
+  function unlockNearby() {
+    if (!props.some((p) => p.locked)) return;
+    const keys = props.filter((p) => p.unlocks);
+    let opened = false;
+    for (const lock of props) {
+      if (!lock.locked) continue;
+      const key = keys.find(
+        (k) => keyFits(lock, k) && lock.body.collider(0).contactCollider(k.body.collider(0), 1),
+      );
+      if (key && edit(lock, describe("open", lock), undefined, undefined, "Unlock", key.name))
+        opened = true;
+    }
+    return opened;
+  }
   function contacts() {
     const cut = cutObstacles();
     // Accumulate before removing any bodies. A pair can have multiple contact points.
@@ -904,10 +936,17 @@ export function river(
     });
     for (const prop of broken) remove(prop);
     const coating = coatSurfaces();
+    const opened = unlockNearby();
     const growth = watering();
     const eaten = feed();
     return (
-      heatStep() ?? eaten ?? growth ?? coating ?? cut ?? (broken.length ? "shattered" : undefined)
+      heatStep() ??
+      (opened ? "unlocked" : undefined) ??
+      eaten ??
+      growth ??
+      coating ??
+      cut ??
+      (broken.length ? "shattered" : undefined)
     );
   }
 
@@ -1113,6 +1152,7 @@ export function river(
         );
       } else if (
         (!prop.needsPower || prop.energized) &&
+        !prop.locked &&
         !prop.sleeping &&
         (!prop.swimming || inWater || prop.flying) &&
         (prop.flying || prop.speed)

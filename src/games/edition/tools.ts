@@ -223,8 +223,39 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "wire",
-    "nail|screw|bolt|pin|needle|sewing needle|safety pin|thumbtack|pushpin|paper clip|staple|hook|fish hook|key|keyring|coin|washer|hinge|latch|lock|padlock|ring|chain link",
+    "nail|screw|bolt|pin|needle|sewing needle|safety pin|thumbtack|pushpin|paper clip|staple|hook|fish hook|coin|washer|hinge|latch|ring|chain link",
     { w: 32, h: 12 },
+  );
+
+  inherit(
+    "wire",
+    "key|key ring|keyring|keychain|key chain|bunch of keys|set of keys|door key|house key|room key|hotel key|spare key|car key|ignition key|bike key|garage key|locker key|mailbox key|vault key|safe key|chest key|treasure key|cabinet key|padlock key|brass key|old key|antique key|iron key|clock key|wind-up key|windup key|key fob|keyfob",
+    { keyType: "regular", w: 54, h: 24, color: "#ffbf35" },
+  );
+  inherit(
+    "key",
+    "master key|masterkey|skeleton key|passkey|pass key|universal key|magic key|golden master key",
+    { keyType: "master", color: "#79eed8" },
+  );
+  inherit(
+    "key",
+    "keycard|key card|swipe card|access card|hotel key card|room card|security pass|entry card|access pass|id card|badge key",
+    { keyType: "card", w: 48, h: 31, color: "#58bdf1" },
+  );
+  inherit(
+    "steel block",
+    "lock|padlock|door lock|bike lock|bicycle lock|chain lock|cable lock|luggage lock|combination lock|deadbolt|dead bolt|lockbox|lock box|safe deposit box|safety deposit box|security box",
+    { hasLock: true, heavy: false, w: 48, h: 48, color: "#d99231" },
+  );
+  inherit(
+    "safe",
+    "vault|bank vault|vault door|bank safe|floor safe|wall safe|gun safe|hotel safe|money safe|safe door",
+    { hasLock: true, w: 90, h: 95 },
+  );
+  inherit(
+    "gate",
+    "security gate|prison gate|castle gate|portcullis|iron gate|jail door|cell door|security door|bank door|iron door|steel door|airlock|air lock",
+    { hasLock: true, metal: true, material: "metal", flammable: false, w: 35, h: 142 },
   );
 
   // A built-in belt stays anchored. A conveying object can still drift or fly.

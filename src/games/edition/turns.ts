@@ -1,6 +1,8 @@
 import { type Paths, trace } from "./paths";
 import { challengeLink, openChallenge } from "./challenge";
 import {
+  keyFits,
+  lockHint,
   audibleAt,
   flagTask,
   canCut,
@@ -112,23 +114,28 @@ export function localTurns(
     const purpose = scene.taskFinish ? " to complete the task" : " to unlock the flag";
     if (scene.pending(prop) && !prop.sensing) {
       effects.push(
-        prop.sleeping
-          ? "wake with sound or caffeine" + purpose
-          : prop.grows
-            ? "grow" + purpose
-            : prop.cooksTo
-              ? "cook" + purpose
-              : prop.thirsty
-                ? "offer a loose drink" + purpose
-                : prop.hungry
-                  ? "offer " + prop.meal + purpose
-                  : flagTask(prop) === "Clean"
-                    ? "clean with a sponge" + purpose
-                    : prop.colorChanging
-                      ? "touch with a colored object" + purpose
-                      : "touch with paint or a brush" + purpose,
+        prop.locked
+          ? "touch with " + lockHint(prop) + purpose
+          : prop.sleeping
+            ? "wake with sound or caffeine" + purpose
+            : prop.grows
+              ? "grow" + purpose
+              : prop.cooksTo
+                ? "cook" + purpose
+                : prop.thirsty
+                  ? "offer a loose drink" + purpose
+                  : prop.hungry
+                    ? "offer " + prop.meal + purpose
+                    : flagTask(prop) === "Clean"
+                      ? "clean with a sponge" + purpose
+                      : prop.colorChanging
+                        ? "touch with a colored object" + purpose
+                        : "touch with paint or a brush" + purpose,
       );
     }
+    if (prop.locked && !scene.pending(prop)) effects.push("opens with " + lockHint(prop));
+    if (prop.unlocks)
+      effects.push(prop.keyType === "master" ? "opens every lock" : "opens matching locks");
     if (prop.drinkable && !prop.fixed) effects.push("drinkable");
     if (prop.thirsty && !prop.sleeping) effects.push("drinks once on contact");
     else if (prop.hungry && !prop.sleeping) effects.push("eats one loose item of food on contact");
@@ -288,6 +295,12 @@ export function localTurns(
     detail.textContent = [prop.name, ...effects].join(" · ");
     if (opening) {
       const interactions = [];
+      if (prop.locked)
+        interactions.push(
+          keyFits(prop, opening)
+            ? "Your " + opening.name + " fits the lock."
+            : "Try " + lockHint(prop) + ".",
+        );
       if (prop.thirsty && !prop.sleeping) {
         interactions.push(
           scene.canDrink(prop, opening)
@@ -578,6 +591,7 @@ export function localTurns(
     return phase === "race" || phase === "trial" || phase === "practice";
   }
   function taskInstruction(prop: Prop) {
+    if (prop.locked) return "Unlock the marked " + prop.word + " with " + lockHint(prop);
     if (flagTask(prop) === "Feed" && prop.diet)
       return "Offer " + prop.meal + " to the marked " + prop.word;
     return (prop.sensing ? trigger(prop) : flagTask(prop)) + " the marked " + prop.word;
@@ -657,6 +671,7 @@ export function localTurns(
         ? flagTask(gate) +
           " " +
           gate.word +
+          (gate.locked && gate.sampleColor ? " · " + gate.sampleColor : "") +
           (flagTask(gate) === "Feed" && gate.diet ? " · " + gate.meal : "")
         : gate.sensor === "wind"
           ? "Aim wind at the " + gate.word
@@ -974,6 +989,9 @@ export function localTurns(
       );
       const target = opened.target[0].toUpperCase() + opened.target.slice(1);
       switch (opened.method) {
+        case "Unlock":
+          parts.push(target + " unlocked with " + names);
+          break;
         case "Hydrate":
           parts.push(target + " drank " + names);
           break;

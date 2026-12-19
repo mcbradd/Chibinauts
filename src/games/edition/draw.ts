@@ -429,6 +429,17 @@ export function painter(c: CanvasRenderingContext2D) {
         y - 2,
       );
     }
+    if (o.locked || o.open) {
+      const x = p.x,
+        y = p.y + 2;
+      const shackle = o.locked ? x : x + 12;
+      box(shackle - 9, y - 17, 18, 20, ink, 8);
+      box(shackle - 5, y - 13, 10, 15, cream, 5);
+      box(x - 13, y - 6, 26, 21, ink, 5);
+      box(x - 10, y - 3, 20, 15, o.open ? "#66d895" : "#ffca42", 3);
+      disk(x, y + 2, 3, ink);
+      box(x - 2, y + 2, 4, 7, ink);
+    }
     if (o.thirsty || o.hungry || o.fed) {
       const x = p.x + (o.powerSource || o.needsPower ? 26 : 0);
       const y = p.y - (Math.abs(Math.cos(angle)) * o.h + Math.abs(Math.sin(angle)) * o.w) / 2 - 16;
@@ -620,6 +631,27 @@ export function painter(c: CanvasRenderingContext2D) {
       const y = -h / 2 - 5;
       for (const side of [-1, 1])
         path(ink, side * 6, y, side * 12, y - 12, side * 13, y - 6, side * 23, y - 9, side * 14, y);
+    }
+    if (o.keyType) {
+      c.scale(w / 54, h / 24);
+      if (o.keyType === "card") {
+        box(-27, -12, 54, 24, ink, 4);
+        box(-24, -10, 48, 20, color, 2);
+        box(-24, -6, 48, 5, ink);
+        box(-20, 2, 13, 5, cream, 1);
+      } else {
+        disk(-15, 0, 12, ink);
+        box(-8, -5, 35, 10, ink, 2);
+        for (const x of [10, 20]) box(x, 0, 7, 11, ink, 1);
+        disk(-15, 0, 9, color);
+        box(-8, -2, 32, 4, color);
+        for (const x of [12, 22]) box(x, 0, 3, 8, color);
+        if (o.keyType === "master")
+          path(cream, -15, -8, -12, -3, -7, 0, -12, 3, -15, 8, -18, 3, -23, 0, -18, -3);
+        else disk(-16, 0, 5, ink);
+      }
+      c.restore();
+      return;
     }
     if (o.art === "mask") {
       c.scale(w / 70, h / 40);

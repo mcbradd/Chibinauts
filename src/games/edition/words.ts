@@ -74,6 +74,8 @@ export type Traits = {
   rain?: boolean;
   waterDrop?: boolean;
   drinkable?: boolean;
+  hasLock?: boolean;
+  keyType?: "regular" | "master" | "card";
   airflow?: number;
   outlet?: "up" | "down" | "left" | "right";
   fragile?: boolean;
@@ -278,6 +280,7 @@ refine("piano", {
 });
 refine("bat", { art: "bat", color: "#72587c" });
 extendLibrary(nouns);
+refine("cash box|strongbox|strong box", { hasLock: true });
 refine(
   "cotton candy|candy floss|fairy floss|marshmallow|meringue|whipped cream|sugar|honey|caramel|maple syrup|syrup|jam|jelly|jello|french toast|waffle|pancake|crepe|crêpe",
   { flavor: "sweet" },
@@ -547,6 +550,9 @@ for (const group of [
   "irresistible tempting delicious tasty appetizing",
   "noisy loud blaring booming roaring musical singing ringing buzzing deafening thunderous clanging rattling honking whistling",
   "silent quiet muted mute soundless hushed noiseless silenced",
+  "locked padlocked bolted latched secured",
+  "open unlocked unlatched unbolted",
+  "unlocking key-shaped",
   "sleeping sleepy asleep resting",
   "awake alert",
   "tall high",
@@ -716,6 +722,7 @@ for (const group of [
   "scary gentle",
   "brave cautious",
   "noisy silent",
+  "locked open",
   "sleeping awake",
   "caffeinated decaf",
   "electric wired unpowered solar-powered wind-powered",
@@ -809,6 +816,8 @@ export function describe(text: string, selected?: Existing) {
   const word = words.join(" ");
   const base = lookup(word);
   if (!base) throw new UnknownWord(text, words);
+  // Make the built-in lock explicit so opening it always fits in the phrase budget.
+  if (base.hasLock && !modifiers.has(category("locked")!)) add("locked");
   const hue = modifiers.get("color");
   const color = colors.get(hue ?? "");
   const applied = Array.from(modifiers.values());
@@ -867,8 +876,10 @@ export function describe(text: string, selected?: Existing) {
   const cold = has("icy") || (base.cold && !has("burning"));
   const wet = has("wet");
   const flame = !wet && !cold && !has("fireproof") && (has("burning") || base.flame);
+  const locked = has("locked");
+  const stopped = locked || has("sleeping") || has("stopped");
   const airflow =
-    has("calm") || has("sleeping") || has("stopped")
+    has("calm") || stopped
       ? 0
       : (base.airflow ?? (has("windy") ? 1 : 0)) * (has("fast") ? 1.5 : has("slow") ? 0.55 : 1);
   const outlet = has("left")
@@ -920,7 +931,6 @@ export function describe(text: string, selected?: Existing) {
     (base.wheels && !wheels ? 0 : base.speed) ||
     (mood || wheels || swimming || (winged && flying) || has("self-propelled") ? 105 : 0);
   const belt = base.conveyor ?? (has("conveying") ? 160 : 0);
-  const stopped = has("sleeping") || has("stopped");
   const conveyor =
     !belt || stopped
       ? 0
@@ -1156,6 +1166,10 @@ export function describe(text: string, selected?: Existing) {
         has("glass") ||
         (!!base.fragile && !has("metal") && !has("wooden") && !has("stone") && !has("fabric"))),
     tempting: has("irresistible"),
+    locked,
+    open: has("open"),
+    keyType: base.keyType,
+    unlocks: !locked && !has("sleeping") && (!!base.keyType || has("unlocking")),
     sleeping: has("sleeping"),
     word,
     w,

@@ -5,12 +5,25 @@ import { controller } from "./controller";
 import { meanings, suggestions, UnknownWord } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { painter } from "./draw";
-import { type Idea, type Point, type Prop, describe as parse, flagTask, river } from "./river";
+import {
+  lockHint,
+  type Idea,
+  type Point,
+  type Prop,
+  describe as parse,
+  flagTask,
+  river,
+} from "./river";
 import "@fontsource/bangers/latin-400.css";
 import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.locked) return "Touch with " + lockHint(idea) + " to unlock.";
+  if (idea.unlocks)
+    return idea.keyType === "master"
+      ? "Opens any lock by touch."
+      : "Opens plain locks and matching colors. Try painting it.";
   if (flagTask(idea) === "Hydrate")
     return "Offer a loose drink by touch. Try water, lemonade or a drinkable ball.";
   if (idea.diet && idea.hungry && flagTask(idea) === "Feed")
@@ -1260,6 +1273,7 @@ export async function play() {
       if (event === "matched")
         say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
+      if (event === "unlocked") say("Unlocked! The key can be used again.");
       if (event === "drank") say("Thirst quenched! Add thirsty to offer another drink.");
       if (event === "fed") say("Fed! The food is gone. Add hungry to feed it again.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
