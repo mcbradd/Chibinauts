@@ -1,3 +1,4 @@
+import { localTurns } from "./turns";
 import { controller } from "./controller";
 import { suggestions } from "./words";
 import R from "@dimforge/rapier2d-deterministic-compat";
@@ -13,9 +14,10 @@ export async function play() {
   document.body.innerHTML = `
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
-      <button id="reset">↻ Reset</button></header>
+      <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the flag on the right. Click to drop a creation."></canvas>
+        <div id="handoff" hidden><strong></strong><span></span><button id="next"></button></div>
         <div id="aim" hidden></div>
         <button id="again" hidden>Delivered! Try another way ↻</button>
         <div class="pad"><button data-key="arrowleft" aria-label="Left">◀</button>
@@ -23,13 +25,13 @@ export async function play() {
         <button data-key=" ">Jump</button></div>
       </div>
       <section>
-        <form>
+        <fieldset><form>
           <input aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
         <div id="matches"></div>
         <div id="examples">Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button></div>
-        <p role="status"></p>
+        </fieldset><p role="status"></p>
       </section>
       <footer><span>GTFM_Party · Pre-Alpha · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
     </main>`;
@@ -87,8 +89,13 @@ export async function play() {
     button("undo").textContent = "Undo";
     say(message);
   }
+  const turns = localTurns(scene, (message) => {
+    keys.clear();
+    jump = 0;
+    clearDraft(message);
+  });
   function prepare() {
-    if (!button("again").hidden) return;
+    if (turns.paused || !button("again").hidden) return;
     try {
       idea = parse(input.value);
       matches.replaceChildren();
@@ -151,7 +158,7 @@ export async function play() {
     pos = undefined;
   };
   canvas.onpointerdown = (e) => {
-    if (!button("again").hidden) return;
+    if (turns.paused || !button("again").hidden) return;
     // Keep the canvas from taking focus back after we select the words for editing.
     e.preventDefault();
     interact(point(e));
@@ -189,7 +196,7 @@ export async function play() {
     clearDraft();
   };
   button("again").onclick = button("reset").onclick = () => {
-    scene.reset();
+    turns.retry();
     keys.clear();
     jump = 0;
     button("again").hidden = true;
@@ -200,6 +207,7 @@ export async function play() {
     keys.add(key);
   }
   window.onkeydown = (e) => {
+    if (turns.paused) return;
     if (e.key === "Escape") {
       clearDraft();
       return;
@@ -245,6 +253,10 @@ export async function play() {
       return 0;
     }
     const { pressed, x, rx, ry, dx } = pad;
+    if (turns.paused) {
+      if (pressed[0]) button("next").click();
+      return 0;
+    }
     if (!button("again").hidden) {
       if (pressed[0]) button("again").click();
       return 0;
@@ -274,6 +286,14 @@ export async function play() {
           say("Right stick aims · Bottom places · Right cancels");
         } else if (document.activeElement === input) writing = true;
       } else padControl.write(pad);
+      return 0;
+    }
+    if (pressed[8]) {
+      button("mode").click();
+      return 0;
+    }
+    if (pressed[7] && !button("advance").hidden) {
+      button("advance").click();
       return 0;
     }
     if (pressed[1]) {
@@ -321,8 +341,9 @@ export async function play() {
     banked = 0;
   function animate(time: number) {
     const dt = Math.min(0.05, (time - last) / 1000);
+    turns.tick(time);
     const stick = gamepad(dt);
-    banked += dt;
+    banked = turns.paused ? 0 : banked + dt;
     last = time;
     const direction =
       stick ||
@@ -336,6 +357,10 @@ export async function play() {
       banked -= scene.dt;
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
       if (event === "won") {
+        if (turns.delivered()) {
+          banked = 0;
+          break;
+        }
         button("again").hidden = false;
         clearDraft("You made it! Can you cross with a different idea?");
       }

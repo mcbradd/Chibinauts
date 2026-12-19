@@ -9,11 +9,13 @@
 
 # How would you cross this river?
 
-**[Play GTFM_Party](https://mcbradd.github.io/GTFM_Party/)** · Single-player pre-Alpha. Reach the red flag using whatever you can make. There's no grid. Where you drop an object determines whether it holds up, tips over or drifts away.
+**[Play GTFM_Party](https://mcbradd.github.io/GTFM_Party/)** · Pre-Alpha for one or two local players. Reach the red flag using whatever you can make. There's no grid. Where you drop an object determines whether it holds up, tips over or drifts away.
 
 Type a phrase like `fast flying carpet`, `giant red balloon` or `floating crate`, press Enter and click in open space. Try placing a magnet near a steel ball. Click a creation to pick it up and change the words. Walk with A/D or the arrow keys and jump with Space. Reset to try another solution.
 
-[What we're building](docs/production2/product.md) · [Road to Alpha](docs/production2/production.md)
+Choose **2 players** to take turns on one keyboard. The maker has 35 seconds to change the river and can lock it in early. Each player gets 20 seconds to cross from that same starting point and can keep inventing. Only the maker scores. Crossing alone earns a point, losing to the rival costs one, and ties score zero. Rematch swaps roles. Solo restores your previous sandbox.
+
+[Controller controls](docs/production2/controls.md) · [What we're building](docs/production2/product.md) · [Road to Alpha](docs/production2/production.md)
 
 ## Classic obstacle race
 

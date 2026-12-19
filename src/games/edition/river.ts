@@ -30,7 +30,7 @@ function configure(body: R.RigidBody, idea: Idea) {
 }
 
 export function river() {
-  const world = new R.World({ x: 0, y: 1300 });
+  let world = new R.World({ x: 0, y: 1300 });
   world.lengthUnit = 40;
   world.timestep = 1 / 120;
   const props: Prop[] = [];
@@ -38,8 +38,8 @@ export function river() {
     world.createCollider(R.ColliderDesc.cuboid(170, 120).setTranslation(x, bank + 120));
   for (const x of [-10, 1010])
     world.createCollider(R.ColliderDesc.cuboid(10, 600).setTranslation(x, 0));
-  const hero = world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
-  const courier = world.createCollider(
+  let hero = world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
+  let courier = world.createCollider(
     R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5),
     hero,
   );
@@ -156,6 +156,10 @@ export function river() {
         body.setAngvel(body.angvel() * 0.9 - Math.sin(body.rotation() * 2) * 0.3, true);
       }
     }
+    if (hero.isFixed()) {
+      world.step();
+      return;
+    }
     const p = hero.translation(),
       v = hero.linvel();
     const hit = world.castRay(
@@ -212,8 +216,31 @@ export function river() {
       return "won";
     }
   }
+  function freeze() {
+    const state = { grace, launchCooldown, won };
+    const bytes = world.takeSnapshot();
+    const layout = props.map(({ body, ...idea }) => ({ handle: body.handle, idea }));
+    const handle = hero.handle;
+    return () => {
+      const restored = R.World.restoreSnapshot(bytes);
+      world.free();
+      world = restored;
+      hero = world.getRigidBody(handle);
+      courier = hero.collider(0);
+      props.length = 0;
+      for (const { handle, idea } of layout)
+        props.push({ ...idea, body: world.getRigidBody(handle) });
+      ({ grace, launchCooldown, won } = state);
+    };
+  }
   return {
-    hero,
+    get hero() {
+      return hero;
+    },
+    freeze,
+    hold(active: boolean) {
+      hero.setBodyType(active ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
+    },
     props,
     fits,
     edit,
