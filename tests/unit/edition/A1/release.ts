@@ -132,6 +132,8 @@ test("Node 24 loads the deterministic solver and losslessly exports the offline 
   try {
     const unladen = world.createRigidBody(rapier.RigidBodyDesc.dynamic());
     const body = world.createRigidBody(rapier.RigidBodyDesc.dynamic());
+    world.createCollider(rapier.ColliderDesc.ball(0.5), body);
+    assert.ok(body.mass() > 0);
     assert.equal(body.translation().y, 0);
     world.step();
     assert.equal(unladen.mass(), 0);
