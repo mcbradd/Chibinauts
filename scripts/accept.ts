@@ -1,11 +1,20 @@
 // Run only from trusted main. Never check out a contributor's tree.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { claims } from "./join.ts";
 import { layout } from "./stories.ts";
 
-const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
+const { issue, comment } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
+assert(Number.isSafeInteger(issue.number) && comment.body === "/submit");
+const pr = JSON.parse(
+  execFileSync("gh", ["api", `repos/mcbradd/GTFM_Party/pulls/${issue.number}`], {
+    encoding: "utf8",
+  }),
+);
+assert(
+  pr.user.id === comment.user.id && pr.base.ref === "main" && pr.state === "open" && !pr.draft,
+);
 const sha = pr.head.sha;
 assert(/^[0-9a-f]{40}$/.test(sha) && Number.isSafeInteger(pr.number));
 const match = /^board\/([a-z]+-[a-z]+)-(\d+)$/.exec(pr.head.ref);
@@ -39,3 +48,4 @@ const raw = execFileSync("git", ["cat-file", "blob", `${sha}:${file}`], { encodi
 assert(/^[[\]",.# \r\n\t]+$/.test(raw));
 layout(key, JSON.parse(raw));
 writeFileSync(file, raw, { flag: "wx" });
+appendFileSync(process.env.GITHUB_OUTPUT ?? "", `sha=${sha}\n`);
