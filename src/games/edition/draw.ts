@@ -2090,7 +2090,7 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     for (const prop of scene.props) {
       c.save();
-      const highlighted = prop === selected || prop === inspected;
+      const highlighted = prop === selected || prop === inspected || prop === scene.held();
       if (prop.opacity < 1 && !highlighted && !scanned.has(prop)) {
         const revealed = scene.props.some((light) => glowReaches(light, prop));
         if (!revealed) c.globalAlpha *= prop.opacity;
@@ -2104,6 +2104,18 @@ export function painter(c: CanvasRenderingContext2D) {
         prop.burning,
         scene.rainDistance,
       );
+      if (prop.switchedOff) {
+        const at = prop.body.translation();
+        const x = at.x + prop.w / 2 - 4,
+          y = at.y - prop.h / 2 + 4;
+        disk(x, y, 11, ink);
+        c.strokeStyle = "#ffcf58";
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.arc(x, y + 1, 5, -1, Math.PI + 1);
+        c.stroke();
+        box(x - 1.25, y - 7, 2.5, 7, "#ffcf58");
+      }
       c.restore();
     }
     for (const prop of scene.props) {
@@ -2168,7 +2180,28 @@ export function painter(c: CanvasRenderingContext2D) {
     const vx = scene.hero.linvel().x;
     if (vx) facing = Math.sign(vx);
     else if (scene.hero.isFixed()) facing = scene.flag.x > scene.hero.translation().x ? 1 : -1;
-    courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
+    const held = scene.held();
+    const person = scene.hero.translation();
+    if (held) facing = Math.sign(held.body.translation().x - person.x) || facing;
+    courier(person, facing, time, Math.abs(vx) > 5);
+    if (held) {
+      const handX = held.body.translation().x - (facing * held.w) / 2;
+      const handY = person.y - 1;
+      c.save();
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(person.x + facing * 5, person.y + 6);
+      c.lineTo(handX, handY);
+      c.lineWidth = 10;
+      c.strokeStyle = ink;
+      c.stroke();
+      c.lineWidth = 5;
+      c.strokeStyle = "#ffae35";
+      c.stroke();
+      disk(handX, handY, 6, ink);
+      disk(handX, handY, 4, cream);
+      c.restore();
+    }
     if (preview && pos) {
       c.globalAlpha =
         !scene.blocked(preview, pos, angle) && scene.fits(preview, pos, selected, angle)

@@ -245,6 +245,11 @@ export function localTurns(
     if (prop.launchSpeed) effects.push("launches objects and the courier");
     else if (prop.bouncy) effects.push("launches you");
     if (prop.fixed) effects.push("fixed in place");
+    else
+      effects.push(prop.handling === "carry" ? "pick up nearby with F" : "push by walking into it");
+    if (prop.oneWay) effects.push("jump through from below, Down to drop");
+    if (prop.trigger)
+      effects.push(prop.switchedOff ? "activate nearby with E" : "switch off nearby with E");
     else {
       if (prop.jumpSpeed) effects.push("jumps from a surface");
       if (prop.thrust)
@@ -978,8 +983,9 @@ export function localTurns(
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
+  const actions = new Set<string>();
   function progressReport() {
-    const parts: string[] = [];
+    const parts: string[] = [...actions];
     if (scene.lostObject) parts.push("Lost " + scene.lostObject);
     else if (scene.protectedObject) parts.push("Kept " + scene.protectedObject.name + " intact");
     for (const opened of [scene.firstDone, scene.unlock]) {
@@ -1163,6 +1169,7 @@ export function localTurns(
     else if (turn === "pass") {
       if (!prepareRun()) return;
       trace(paths[runner], scene.hero.translation(), "start");
+      actions.clear();
       deadline = performance.now() + 20000;
       change("race", "Go!");
     }
@@ -1266,6 +1273,9 @@ export function localTurns(
         compare.getAttribute("aria-pressed") === "true"
         ? paths
         : undefined;
+    },
+    action(name: string) {
+      if (turn === "race" && actions.size < 8) actions.add(name);
     },
     tried(name: string) {
       if (turn === "race" || turn === "pass") creations[runner].add(name);

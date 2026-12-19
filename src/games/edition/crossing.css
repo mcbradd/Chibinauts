@@ -171,24 +171,31 @@ a {
   width: max-content;
   max-width: 96%;
 }
-.pad {
-  display: none;
+.pad:not([hidden]), #actions:not([hidden]) {
+  display: grid;
   position: absolute;
-  inset: auto 8px 6px;
+  bottom: 5px;
+  gap: 3px;
   pointer-events: none;
+  --key: clamp(30px, 4.35vw, 44px);
 }
-.pad button {
+.pad {left: 8px; grid-template-columns: repeat(3,var(--key));}
+.pad button, #actions button {
   pointer-events: auto;
-  opacity: 0.9;
+  height: var(--key);
+  padding: 2px 7px;
+  touch-action: none;
+  background: #ffcf58;
+  color: #152e38;
 }
-.pad button:last-child {
-  margin-left: auto;
-}
-@media (pointer: coarse) {
-  .pad {
-    display: flex;
-  }
-}
+.pad [data-key="arrowup"] {grid-area: 1/2;}
+.pad [data-key="arrowleft"] {grid-area: 2/1;}
+.pad [data-key="arrowright"] {grid-area: 2/3;}
+.pad [data-key="arrowdown"] {grid-area: 2/2;}
+#actions {right: 8px; grid-template-columns: auto auto; max-width: 55%; font-size: clamp(11px,1.6vw,15px);}
+#nearby {grid-column: 1/-1; background: #152e38e6; padding: 4px 8px; border-radius: 8px; text-align: center; overflow-wrap: anywhere;}
+#actions button:disabled {background: #dae6e4;opacity:.8;}
+#use:enabled {background: #98f7cd;}
 @media (max-width: 580px), (max-height: 550px) {
   main {
     margin: 4px auto;

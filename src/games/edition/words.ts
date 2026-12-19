@@ -482,6 +482,8 @@ for (const group of [
   "wheeled rolling wheely wheeling",
   "wheel-less wheelless",
   "conveying conveyor-powered",
+  "triggered manual switched-off",
+  "activated switched-on",
   "stopped halted motionless",
   "fast speedy motorized powered moving racing",
   "slow sluggish",
@@ -738,6 +740,7 @@ for (const group of [
   "fragile sturdy",
   "giant tiny",
   "fast slow stopped",
+  "triggered activated",
   "spinning nonspinning",
   "jumping grounded",
   "upside-down upright sideways",
@@ -990,7 +993,9 @@ export function describe(text: string, selected?: Existing) {
               ? "pink"
               : "red");
   const waterproof = has("waterproof") || (!!base.waterproof && !has("absorbent"));
-  const connected = !has("insulated") && !(base.electrical === "switch" && stopped);
+  const switchedOff = has("triggered");
+  const connected =
+    !has("insulated") && !(base.electrical === "switch" && (stopped || switchedOff));
   const nativePower =
     !has("electric") &&
     !has("wired") &&
@@ -1036,11 +1041,35 @@ export function describe(text: string, selected?: Existing) {
     spray:
       has("sleeping") || has("dry") ? 0 : (base.spray ?? (has("firefighting") ? 130 : 0)) * size,
   };
+  // Every phrase resolves to movement and use capabilities independently.
+  const fixed = doorway || !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor;
+  const handling = fixed
+    ? ("anchored" as const)
+    : heavy || flying || w > 100 || h > 96 || w * h > 6500 || spin || flame
+      ? ("push" as const)
+      : ("carry" as const);
+  const device = Object.values(outputs).some(Boolean);
+  const switchable = base.electrical === "switch" && !has("insulated") && !stopped;
+  const trigger = switchable
+    ? ("switch" as const)
+    : device
+      ? ("device" as const)
+      : powerSource || switchedOff || has("activated")
+        ? ("source" as const)
+        : undefined;
+  const supplies =
+    !switchedOff &&
+    (powerSource ||
+      (trigger === "source" && has("activated") && connected && !needsPower && !stopped));
   return {
     ...base,
-    ...(needsPower ? offline : outputs),
-    outputs,
-    powerSource,
+    handling,
+    trigger,
+    switchedOff,
+    oneWay: !doorway && !round && w >= 48 && h <= 42 && w >= h * 2,
+    ...(needsPower || switchedOff ? offline : outputs),
+    outputs: switchedOff ? offline : outputs,
+    powerSource: supplies,
     needsPower,
     sensor,
     solar,
@@ -1074,7 +1103,7 @@ export function describe(text: string, selected?: Existing) {
     cleaner: !has("sleeping") && (has("cleaning") || !!base.cleaner),
     conductive: connected && !has("unpowered") && (metal || has("conductive")),
     acceptsPower: connected && !has("unpowered"),
-    energized: powerSource,
+    energized: supplies,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
     tool: base.tool,
@@ -1204,7 +1233,7 @@ export function describe(text: string, selected?: Existing) {
         : 0,
 
     speed: speed * (has("left") ? -1 : 1),
-    fixed: doorway || !!base.pinned || has("stationary") || base.art === "gust" || !!base.conveyor,
+    fixed,
     friction:
       coating === "oily"
         ? 0

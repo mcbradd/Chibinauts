@@ -28,6 +28,7 @@ function placementHint(idea: Idea) {
       : "Opens plain locks and matching colors. Try painting it.";
   if (flagTask(idea) === "Hydrate")
     return "Offer a loose drink by touch. Try water, lemonade or a drinkable ball.";
+  if (idea.switchedOff) return "Starts off. Move close and press E or tap Activate.";
   if (idea.diet && idea.hungry && flagTask(idea) === "Feed")
     return "Only eats " + idea.meal + ". Offer it loose food by touch.";
   if (idea.hungry && flagTask(idea) === "Feed")
@@ -181,9 +182,17 @@ export async function play() {
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="aim" hidden></div>
         <button id="again" hidden>Delivered! Try another way ↻</button>
-        <div class="pad"><button data-key="arrowleft" aria-label="Left">◀</button>
-        <button data-key="arrowright" aria-label="Right">▶</button>
-        <button data-key=" ">Jump</button></div>
+        <div class="pad" hidden>
+          <button data-key="arrowup" aria-label="Up - jump or step up">&#9650;</button>
+          <button data-key="arrowleft" aria-label="Left">&#9664;</button>
+          <button data-key="arrowright" aria-label="Right">&#9654;</button>
+          <button data-key="arrowdown" aria-label="Down - drop through or step down">&#9660;</button>
+        </div>
+        <div id="actions" hidden>
+          <span id="nearby"></span>
+          <button id="take" aria-keyshortcuts="F">Pick up</button>
+          <button id="use" aria-keyshortcuts="E">Activate</button>
+        </div>
       </div>
       <section>
         <div id="handoff" hidden><div id="recap" role="group" aria-label="Review a challenge" hidden></div><strong></strong><span></span><button id="inspect" hidden>Inspect</button><button id="next"></button><button id="remix" hidden></button></div>
@@ -221,7 +230,7 @@ export async function play() {
   const input = document.querySelector("input")!;
   const padControl = controller(canvas.parentElement!, input);
   const aim = document.getElementById("aim")!;
-  const padHint = "Left stick moves · Bottom button jumps · D-pad right writes · Right stick aims";
+  const padHint = "Left stick moves or jumps · LT carry · R3 activate · Right stick aims";
   let writing = false;
   function dismissWheel() {
     writing = false;
@@ -317,8 +326,17 @@ export async function play() {
   }
   let selected: Prop | undefined;
   let route: { start?: Point; parcel?: boolean; zone?: boolean } | undefined;
-  let jump = 0;
-  const controls = "A / D or arrows to move · Space to jump";
+  let jump = 0,
+    dropPressed = false,
+    stickDown = false,
+    stickUp = false;
+  let focusObject: Prop | undefined;
+  const padButtons = document.querySelector<HTMLElement>(".pad")!;
+  const actions = document.getElementById("actions")!;
+  const nearby = document.getElementById("nearby")!;
+  const take = button("take"),
+    use = button("use");
+  const controls = "Arrows or WASD · Up jumps · Down drops · F carry · E use";
   const hint = `${controls} · Click a creation to edit.`;
   const editing =
     "Type an adjective or replace the whole phrase · Enter applies · Click moves · Esc cancels";
@@ -359,6 +377,19 @@ export async function play() {
   const modifiers = document.getElementById("modifiers")!;
   function showModifiers(prop: Prop) {
     modifiers.replaceChildren();
+    const move = document.createElement("button");
+    move.type = "button";
+    move.textContent = "Move";
+    move.onclick = () => {
+      if (selected !== prop) return;
+      prepare();
+      if (!idea) return;
+      move.textContent = "Moving";
+      move.setAttribute("aria-pressed", "true");
+      pos = prop.body.translation();
+      say("Choose an open spot to move this object. Esc cancels.");
+    };
+    modifiers.append(move);
     if (turns.building) {
       const protect = document.createElement("button");
       protect.type = "button";
@@ -458,6 +489,7 @@ export async function play() {
   }
   function clearDraft(message?: string) {
     asTask = false;
+    focusObject = undefined;
     modifiers.replaceChildren();
     unpin();
     dismissWheel();
@@ -552,6 +584,7 @@ export async function play() {
     scene,
     (message, preserveEdits, picks = []) => {
       keys.clear();
+      dropPressed = false;
       jump = 0;
       if (!preserveEdits) {
         undo.length = 0;
@@ -703,6 +736,7 @@ export async function play() {
   };
   input.oninput = () => {
     asTask = false;
+    focusObject = undefined;
     modifiers.replaceChildren();
     unpin();
     idea = undefined;
@@ -809,8 +843,26 @@ export async function play() {
       y: (480 * (e.clientY - rect.top)) / rect.height,
     };
   }
+  let drag: { id: number; start: Point; object: Prop } | undefined;
   canvas.onpointermove = (e) => {
     pos = point(e);
+  };
+  canvas.onpointercancel = () => {
+    drag = undefined;
+  };
+  canvas.onpointerup = (e) => {
+    const active = drag;
+    if (!active || active.id !== e.pointerId) return;
+    drag = undefined;
+    const at = point(e);
+    if (
+      turns.paused ||
+      active.object !== selected ||
+      !scene.props.includes(active.object) ||
+      Math.hypot(at.x - active.start.x, at.y - active.start.y) < 9
+    )
+      return;
+    interact(at);
   };
   canvas.onpointerleave = () => {
     pos = undefined;
@@ -827,7 +879,13 @@ export async function play() {
     if (turns.paused || !button("again").hidden) return;
     // Keep the canvas from taking focus back after we select the words for editing.
     e.preventDefault();
-    interact(point(e));
+    const start = point(e);
+    const picking = !selected && !idea && !route && !input.value.trim();
+    interact(start);
+    if (picking && selected) {
+      canvas.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, start, object: selected };
+    }
   };
   function interact(at: Point) {
     if (route?.zone) {
@@ -931,8 +989,16 @@ export async function play() {
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
       if (!selected) return clearDraft();
-      if (!turns.editable(selected))
-        return clearDraft(`Maker’s ${selected.name}. Use your own words to get around it.`);
+      if (!turns.editable(selected) || scene.held() === selected) {
+        const target = selected;
+        clearDraft(
+          scene.reachable(target)
+            ? objectHint(target)
+            : "Move closer to interact with the " + target.word + ".",
+        );
+        focusObject = target;
+        return;
+      }
       input.value = selected.name;
       showModifiers(selected);
       draftAngle = selected.initialAngle;
@@ -965,8 +1031,98 @@ export async function play() {
     button("again").hidden = true;
     clearDraft(`${controls} · Try long, floating, heavy or bouncy.`);
   };
+  function objectHint(item: Prop) {
+    const move =
+      item.handling === "anchored"
+        ? "Anchored"
+        : item.handling === "push"
+          ? "Push by walking into it"
+          : "F to pick up";
+    return item.name + " - " + move + (item.trigger ? " - E to toggle" : "");
+  }
+  function targetForAction() {
+    if (selected) return selected;
+    if (focusObject && scene.props.includes(focusObject) && scene.reachable(focusObject))
+      return focusObject;
+    const carried = scene.held();
+    if (carried?.trigger) return carried;
+    const p = scene.hero.translation();
+    let closest: Prop | undefined,
+      best = Infinity;
+    for (const item of scene.props) {
+      if (carried === item || (!item.trigger && item.handling !== "carry")) continue;
+      const at = item.body.translation(),
+        distance = Math.hypot(at.x - p.x, at.y - p.y);
+      if (distance < best && scene.reachable(item)) {
+        closest = item;
+        best = distance;
+      }
+    }
+    return closest ?? carried;
+  }
+  function canAct() {
+    return !turns.paused && !turns.building && !scene.lostObject && button("again").hidden;
+  }
+  function showActions() {
+    const visible = canAct();
+    padButtons.hidden = actions.hidden = !visible;
+    if (!visible) return;
+    const target = targetForAction(),
+      carried = scene.held();
+    const close = target && scene.reachable(target);
+    const label = target
+      ? target.word + (close ? "" : " - move closer")
+      : scene.standing
+        ? "On " + scene.standing.word + " · Down to drop"
+        : "Move near an object";
+    if (nearby.textContent !== label) nearby.textContent = label;
+    const takeLabel = carried ? "Drop " + carried.word : "Pick up";
+    if (take.textContent !== takeLabel) take.textContent = takeLabel;
+    take.disabled =
+      !carried && !(close && target.handling === "carry" && !target.burning && !target.grip);
+    use.disabled = !close || !target?.trigger;
+    const useLabel = !target?.trigger || target.switchedOff ? "Activate" : "Turn off";
+    if (use.textContent !== useLabel) use.textContent = useLabel;
+  }
+  take.onclick = () => {
+    if (!canAct()) return;
+    const carried = scene.held(),
+      item = targetForAction();
+    if (carried) {
+      turns.action("Dropped " + carried.word);
+      scene.letGo();
+      clearDraft("Dropped " + carried.name + ".");
+    } else if (item && scene.pickUp(item)) {
+      turns.action("Picked up " + item.word);
+      clearDraft("Carrying " + item.name + ". Walk or jump, then press F to drop.");
+    } else say("Stand beside a loose, light object with room to lift it.");
+  };
+  use.onclick = () => {
+    const item = targetForAction();
+    if (!canAct() || !item) return;
+    try {
+      if (!scene.activate(item)) return say("Stand closer to a device to activate it.");
+      turns.action((item.switchedOff ? "Switched off " : "Activated ") + item.word);
+      playNote(item);
+      clearDraft(
+        item.word +
+          (item.switchedOff
+            ? " switched off."
+            : item.needsPower && !item.energized
+              ? " switched on. Needs power."
+              : " activated."),
+      );
+      focusObject = item;
+    } catch (error) {
+      say((error as Error).message);
+    }
+  };
   function press(key: string) {
-    if (key === " ") jump = 14;
+    if (key === " " || key === "w" || key === "arrowup") jump = 14;
+    if (key === "s" || key === "arrowdown") {
+      dropPressed = true;
+      jump = 0;
+    }
     keys.add(key);
   }
   const notes = document.querySelector<HTMLDialogElement>("#notes")!;
@@ -1036,7 +1192,11 @@ export async function play() {
       return;
     }
     const k = e.key.toLowerCase();
-    if (["a", "d", "arrowleft", "arrowright", " "].includes(k)) {
+    if (!e.repeat && (k === "f" || k === "e") && canAct()) {
+      (k === "f" ? take : use).click();
+      return;
+    }
+    if (["a", "d", "w", "s", "arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) {
       e.preventDefault();
       if (!e.repeat) press(k);
     }
@@ -1045,11 +1205,14 @@ export async function play() {
     keys.delete(e.key.toLowerCase());
   };
   window.onblur = () => {
+    dropPressed = false;
     keys.clear();
     jump = 0;
   };
   for (const pad of document.querySelectorAll<HTMLButtonElement>("[data-key]")) {
     pad.onpointerdown = (e) => {
+      e.preventDefault();
+      input.blur();
       pad.setPointerCapture(e.pointerId);
       press(pad.dataset.key!);
     };
@@ -1068,6 +1231,7 @@ export async function play() {
       return 0;
     }
     if (!pad) {
+      stickDown = stickUp = false;
       if (writing) {
         dismissWheel();
         say("Continue typing or press Esc to cancel.");
@@ -1075,7 +1239,7 @@ export async function play() {
       aim.hidden = true;
       return 0;
     }
-    const { pressed, x, rx, ry, dx } = pad;
+    const { pressed, x, y, rx, ry, dx } = pad;
     if (idea && !writing && (pressed[10] || pressed[11])) {
       nudge(pressed[10] ? -1 : 1);
       if (pos && !planned) showAim(pos);
@@ -1155,6 +1319,14 @@ export async function play() {
         } else if (document.activeElement === input) writing = true;
       } else padControl.write(pad);
       return 0;
+    }
+    if (canAct()) {
+      if (pressed[6]) take.click();
+      if (pressed[11]) use.click();
+      if (pressed[12] || (y < -0.65 && !stickUp)) jump = 14;
+      if ((pressed[13] || y > 0.65) && !stickDown) dropPressed = true;
+      stickUp = y < -0.65;
+      stickDown = y > 0.65 || pad.dy > 0;
     }
     if (pressed[8]) {
       button("mode").click();
@@ -1250,7 +1422,14 @@ export async function play() {
       Number(keys.has("d") || keys.has("arrowright")) -
         Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
-      const event = scene.step(direction, jump > 0);
+      const event = scene.step(
+        direction,
+        jump > 0,
+        keys.has("s") || keys.has("arrowdown") || stickDown || dropPressed,
+        dropPressed,
+      );
+      dropPressed = false;
+      if (scene.stepping) jump = 0;
       if (scene.lostObject) {
         banked = 0;
         clearDraft(`Lost the ${scene.lostObject}. Try a different approach.`);
@@ -1359,6 +1538,7 @@ export async function play() {
     turns.preview(idea, planned);
     tilt.hidden = !idea;
     draw(scene, time, idea, planned ?? pos, selected, route, turns.inspected, angle);
+    showActions();
     const paths = turns.comparison;
     if (paths) drawPaths(context, paths);
     requestAnimationFrame(animate);
