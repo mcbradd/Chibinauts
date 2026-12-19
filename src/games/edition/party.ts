@@ -1,4 +1,5 @@
 import R from "@dimforge/rapier2d-deterministic-compat";
+import { controller, gamepads } from "./controller";
 import { courseNames, coursePiece } from "./words";
 import { raceScores } from "../../core/raceScores";
 import { painter, seatColors } from "./draw";
@@ -51,17 +52,16 @@ const keys = [
   ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "ShiftRight"],
 ];
 const pads = () =>
-  Array.from(navigator.getGamepads?.() ?? []).filter(
-    (p): p is Gamepad => !!p && p.mapping === "standard",
-  );
+  Array.from(gamepads()).filter((p): p is Gamepad => !!p && p.mapping === "standard");
 
 export async function play() {
   await R.init();
   document.body.innerHTML = `<main>
  <header><h1>GTFM_Party</h1><strong></strong><time></time><a href="./">2 players</a></header>
  <section></section>
- <canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas>
- <nav><input list="pieces" aria-label="Course piece" value="tiny crate"><datalist id="pieces">${pieces.map((p) => "<option>" + p + "</option>").join("")}</datalist>
+ <div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div>
+ <span id="padHelp" hidden></span>
+ <nav><input maxlength="64" list="pieces" aria-label="Course piece" value="tiny crate"><datalist id="pieces">${pieces.map((p) => "<option>" + p + "</option>").join("")}</datalist>
  <button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="second">Add arrows</button><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
@@ -75,8 +75,19 @@ export async function play() {
     parcel = get<HTMLButtonElement>("#parcel"),
     undo = get<HTMLButtonElement>("#undo");
   const status = get("p"),
-    title = get("strong"),
+    title = get("header strong"),
     clock = get("time");
+  const makerPad = controller(get(".arena"), input);
+  const aim = get("#aim"),
+    help = get("#padHelp");
+  let writing = false,
+    cursor: Point | undefined;
+  function closeEditor() {
+    makerPad.close();
+    writing = false;
+    cursor = undefined;
+    aim.hidden = help.hidden = true;
+  }
   const seats = seatColors.map((color, i) => {
     const card = document.createElement("article");
     card.style.backgroundColor = color;
@@ -215,6 +226,7 @@ export async function play() {
     seats.forEach((s) => {
       s.finish = null;
     });
+    closeEditor();
     phase = "build";
     remaining = 0;
     pos = undefined;
@@ -266,6 +278,7 @@ export async function play() {
   };
   input.onfocus = () => {
     if (aiming) parcelMode(false);
+    if (writing) closeEditor();
     input.select();
   };
   input.onkeydown = (e) => {
@@ -280,7 +293,9 @@ export async function play() {
   const locate = (event: PointerEvent | MouseEvent) => {
     const b = canvas.getBoundingClientRect();
     const x = ((event.clientX - b.left) * 1000) / b.width;
-    let y = ((event.clientY - b.top) * 480) / b.height;
+    return snap(x, ((event.clientY - b.top) * 480) / b.height);
+  };
+  function snap(x: number, y: number) {
     const surface = piece();
     if (
       !aiming &&
@@ -292,8 +307,9 @@ export async function play() {
       if (Math.abs(y - flush) <= 7) y = flush;
     }
     return { x, y };
-  };
+  }
   canvas.onpointermove = (e) => {
+    aim.hidden = true;
     pos = locate(e);
   };
   canvas.onpointerleave = () => {
@@ -311,7 +327,10 @@ export async function play() {
   }
   canvas.onclick = (e) => {
     if (input.hidden) return;
-    pos = locate(e);
+    place(locate(e));
+  };
+  function place(at: Point) {
+    pos = at;
     if (aiming) {
       const carrier = scene.carrierAt(pos);
       if (!carrier && (pos.x < 20 || pos.x > 980 || pos.y < 28 || pos.y > 296)) {
@@ -359,8 +378,76 @@ export async function play() {
     else
       status.textContent =
         "Placed " + idea.name + ". Reach the flag in 20 seconds. Up jumps, Down drops through.";
-  };
+  }
+  function makerControls(dt: number) {
+    const seat = seats[phase === "result" ? (maker + 1) % 6 : maker];
+    if (seat.pad < 0) return;
+    const pad = makerPad.poll(seat.pad);
+    help.hidden = false;
+    if (!pad) {
+      closeEditor();
+      help.hidden = false;
+      help.textContent = seat.control + " disconnected or inactive. Reconnect it or use the mouse.";
+      return;
+    }
+    const { pressed: edge, rx, ry, dx, dy } = pad;
+    if (phase === "result") {
+      help.textContent = seat.control + " · Start to build";
+      if (edge[9]) go.click();
+      return;
+    }
+    if (writing) {
+      if (edge[8] || edge[9]) {
+        writing = false;
+        makerPad.close();
+        status.textContent = piece()
+          ? "Aim and place " + input.value + "."
+          : "Choose a course piece or edit the word.";
+      } else {
+        help.textContent =
+          "Left stick + face buttons type · LB erase · RB space · Start returns to course";
+        makerPad.write(pad);
+      }
+      return;
+    }
+    help.textContent =
+      seat.control +
+      " · Stick aim · LB/RB piece · A place · B undo · X parcel · Y type · Start race";
+    if (edge[9]) {
+      go.click();
+      return;
+    }
+    if (edge[3]) {
+      input.blur();
+      writing = true;
+      aim.hidden = true;
+      parcelMode(false);
+      input.setSelectionRange(0, input.value.length);
+      return;
+    }
+    if (edge[1]) undo.click();
+    if (edge[2]) parcel.click();
+    if (edge[4] || edge[5]) {
+      const i = pieces.indexOf(input.value);
+      input.value = pieces[(Math.max(0, i) + (edge[5] ? 1 : -1) + pieces.length) % pieces.length];
+      parcelMode(false);
+      status.textContent = "Selected " + input.value + ".";
+    }
+    const axis = (v: number) => (Math.abs(v) > 0.2 ? v : 0);
+    const vx = rx || dx || axis(pad.x),
+      vy = ry || dy || axis(pad.y);
+    if (cursor && aim.hidden && !vx && !vy && !edge.some(Boolean)) return;
+    if (!cursor) cursor = { x: 500, y: 267 };
+    cursor.x = Math.max(0, Math.min(1000, cursor.x + vx * dt * 440));
+    cursor.y = Math.max(0, Math.min(480, cursor.y + vy * dt * 440));
+    pos = snap(cursor.x, cursor.y);
+    aim.hidden = false;
+    aim.style.left = pos.x / 10 + "%";
+    aim.style.top = pos.y / 4.8 + "%";
+    if (edge[0]) place(pos);
+  }
   function start() {
+    closeEditor();
     phase = "ready";
     pressed.clear();
     taps.clear();
@@ -421,7 +508,7 @@ export async function play() {
     go.textContent = maker === 5 ? "Rematch" : "P" + (maker + 2) + " builds";
   }
   function tick() {
-    const devices = navigator.getGamepads?.() ?? [];
+    const devices = gamepads();
     const { events, notices } = scene.race(
       seats.map((s) => {
         let direction = 0,
@@ -434,7 +521,7 @@ export async function play() {
             p = r.body.translation();
           direction = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6)) ? 1 : 0;
           const target = r.collected ? undefined : scene.parcel;
-          if (direction && target) direction = Math.sign(target.x - p.x);
+          if (direction) direction = Math.sign((target ?? scene.flag).x - p.x);
           take = !!r.nearby && Math.abs(r.body.linvel().x) < 10 && p.x > 270;
           use = !!r.target?.switchedOff && Math.abs(r.body.linvel().x) < 10;
           up =
@@ -505,6 +592,7 @@ export async function play() {
   function frame(now: number) {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
+    if (phase === "result" || phase === "build") makerControls(dt);
     if (phase === "build") {
       if (maker === 0) assign();
       if (remaining > 0 && (remaining -= dt) <= 0) start();

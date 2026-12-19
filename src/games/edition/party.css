@@ -54,6 +54,11 @@ small {
 }
 canvas {
   display: block;
+  width: 100%;
+  border-radius: 16px;
+}
+.arena {
+  position: relative;
   width: min(100%, max(55vw, calc((100dvh - 235px) * 2.08)));
   margin: 8px auto 14px;
   border-radius: 16px;
@@ -90,10 +95,27 @@ p {
   article {
     padding: 0;
   }
-  canvas {
+  .arena {
     width: min(100%, calc((100dvh - 175px) * 2.08));
   }
   body {
     font-size: 12px;
   }
+}
+
+#padHelp {
+  display: block;
+  margin: 0 auto 6px;
+  color: #ffdc80;
+  font-size: 0.88em;
+}
+#padHelp[hidden] {
+  display: none;
+}
+#wheel strong {
+  font: 600 0.8em system-ui;
+  letter-spacing: normal;
+}
+nav {
+  flex-wrap: wrap;
 }

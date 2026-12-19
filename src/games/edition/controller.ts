@@ -1,3 +1,13 @@
+import "./controller.css";
+
+export function gamepads() {
+  try {
+    return navigator.getGamepads?.() ?? [];
+  } catch {
+    return [];
+  }
+}
+
 const groups = ["abcd", "efgh", "ijkl", "mnop", "qrst", "uvwx", "yz -", "⌫ ⌫ "];
 
 // Each group reads clockwise from the top face button, independent of the pad's labels.
@@ -27,18 +37,21 @@ export function controller(stage: HTMLElement, input: HTMLInputElement) {
   function close() {
     wheel.hidden = true;
   }
-  function activePad() {
+  function activePad(requested?: number) {
     try {
       return (
-        document.hasFocus() && navigator.getGamepads?.().find((p) => p?.mapping === "standard")
+        document.hasFocus() &&
+        gamepads().find(
+          (p) => p?.mapping === "standard" && (requested === undefined || p.index === requested),
+        )
       );
     } catch {
       // An embedded browser may deny gamepad access.
       return undefined;
     }
   }
-  function poll() {
-    const pad = activePad();
+  function poll(requested?: number) {
+    const pad = activePad(requested);
     if (!pad) {
       prior = [];
       index = -1;
