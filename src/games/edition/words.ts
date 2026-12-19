@@ -4,7 +4,11 @@ type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" 
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Material = "wood" | "metal" | "stone" | "fabric" | "glass" | "ice";
 export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
+export type Instrument =
+  "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  instrument?: Instrument;
+  noise?: number;
   mood?: Mood;
   scary?: boolean;
   material?: Material;
@@ -203,6 +207,14 @@ refine("brick|boulder|rock|stone|wall|tower|pillar", { material: "stone" });
 refine("ice|ice cube|ice block|iceberg|ice ball", { material: "ice" });
 refine("iceberg", { cold: true, flammable: false });
 refine("pool float|float|tub|bathtub|lily pad", { material: undefined, flammable: false });
+refine("piano", {
+  instrument: "keys",
+  noise: 198,
+  w: 115,
+  h: 75,
+  color: "#65516c",
+  flammable: true,
+});
 extendLibrary(nouns);
 refine(
   "bee|honeybee|honey bee|bumblebee|bumble bee|wasp|hornet|yellow jacket|tiger|bengal tiger|saber toothed tiger|tiger shark|tabby|tabby cat|clownfish|clown fish",
@@ -412,6 +424,8 @@ for (const group of [
   "brave fearless courageous heroic bold daring unafraid",
   "cautious wary",
   "irresistible tempting delicious tasty appetizing",
+  "noisy loud blaring booming roaring musical singing ringing buzzing deafening thunderous clanging rattling honking whistling",
+  "silent quiet muted mute soundless hushed noiseless silenced",
   "sleeping sleepy asleep resting",
   "awake alert",
   "tall high",
@@ -507,6 +521,7 @@ for (const group of [
   "loyal shy angry curious hungry playful independent",
   "scary gentle",
   "brave cautious",
+  "noisy silent",
   "sleeping awake",
   "heavy light",
   "metal wooden glass stone fabric",
@@ -651,11 +666,15 @@ export function describe(text: string, selected?: Existing) {
             : mood === "angry"
               ? pace * 1.5
               : pace;
+  const resonance = material === "fabric" ? 0.42 : material === "wood" ? 0.8 : 1;
+  const range = has("noisy") ? Math.max(240, (base.noise ?? 0) * 1.45) : (base.noise ?? 0);
   return {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
     tool: base.tool,
+    instrument: base.instrument,
+    noise: has("silent") || has("sleeping") ? 0 : Math.min(480, range * size * resonance),
     wheels,
     mood,
     brave: has("brave"),

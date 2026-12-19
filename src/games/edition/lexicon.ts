@@ -1,4 +1,5 @@
 import type { Traits } from "./words";
+import { music } from "./music.ts";
 import { transport } from "./transport.ts";
 import { wildlife } from "./wildlife.ts";
 import { workshop } from "./tools.ts";
@@ -798,4 +799,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   workshop(inherit);
   wildlife(inherit);
   transport(inherit);
+  music(inherit);
 }

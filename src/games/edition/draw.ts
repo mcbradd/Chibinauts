@@ -223,6 +223,25 @@ export function painter(c: CanvasRenderingContext2D) {
     burning = o.flame,
     rainDistance?: (source: Prop, x: number) => number,
   ) {
+    if (o.noise) {
+      c.save();
+      c.translate(p.x, p.y);
+      for (let i = 0; i < 2; i++) {
+        const progress = (time / 1650 + i * 0.5) % 1;
+        c.beginPath();
+        c.arc(0, 0, o.noise * progress, 0, 2 * Math.PI);
+        c.lineWidth = 2;
+        c.strokeStyle = `rgba(255,255,221,${(1 - progress) * 0.77})`;
+        c.stroke();
+      }
+      c.setLineDash([4, 9]);
+      c.strokeStyle = "#25526a88";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(0, 0, o.noise, 0, 2 * Math.PI);
+      c.stroke();
+      c.restore();
+    }
     if (o.rain) {
       c.save();
       c.translate(p.x, p.y);
@@ -422,6 +441,124 @@ export function painter(c: CanvasRenderingContext2D) {
         c.restore();
       }
       path("#ffcf58", 0, -9, 4, -3, 0, 5, -4, -3);
+      c.restore();
+      return;
+    }
+    if (o.instrument) {
+      c.scale(w / 100, h / 66);
+      switch (o.instrument) {
+        case "bell":
+          disk(0, 24, 9, ink);
+          path(
+            ink,
+            -49,
+            24,
+            -47,
+            15,
+            -34,
+            4,
+            -29,
+            -19,
+            -13,
+            -28,
+            13,
+            -28,
+            29,
+            -19,
+            34,
+            4,
+            47,
+            15,
+            49,
+            24,
+          );
+          path(color, -42, 19, -29, 6, -24, -16, -10, -23, 10, -23, 24, -16, 29, 6, 42, 19);
+          disk(0, -27, 6, ink);
+          box(-19, -13, 6, 19, cream, 3);
+          break;
+        case "gong":
+          for (const [r, fill] of [
+            [32, ink],
+            [29, color],
+            [22, ink],
+            [19, color],
+            [8, ink],
+          ] as const)
+            disk(0, 0, r, fill);
+          break;
+        case "drum":
+          box(-50, -33, 100, 66, ink, 10);
+          box(-45, -28, 90, 56, color, 6);
+          for (let x = -42; x < 40; x += 28)
+            path(
+              cream,
+              x,
+              -17,
+              x + 5,
+              -17,
+              x + 14,
+              11,
+              x + 23,
+              -17,
+              x + 28,
+              -17,
+              x + 16,
+              19,
+              x + 12,
+              19,
+            );
+          box(-46, -27, 92, 9, cream, 4);
+          box(-46, 19, 92, 8, cream, 4);
+          break;
+        case "keys":
+          box(-50, -33, 100, 66, ink, 6);
+          box(-46, -29, 92, 27, color, 4);
+          for (let i = 0; i < 9; i++) {
+            const x = -44 + i * 10;
+            box(x, 1, 8, 27, cream, 1);
+            if (![2, 6, 8].includes(i)) box(x + 6, 0, 6, 15, ink, 1);
+          }
+          break;
+        case "strings":
+          disk(-23, 0, 26, ink);
+          disk(-8, 0, 20, ink);
+          disk(-23, 0, 22, color);
+          disk(-8, 0, 16, color);
+          disk(-14, 0, 8, ink);
+          box(0, -6, 48, 12, ink, 2);
+          box(34, -11, 16, 22, ink, 3);
+          for (const y of [-3, 0, 3]) box(-31, y, 72, 1, cream);
+          break;
+        case "horn":
+        case "flute":
+          box(-49, -10, 87, 20, ink, 4);
+          box(-44, -6, 80, 12, color, 3);
+          for (let x = -29; x <= 14; x += 11) disk(x, 0, 3, ink);
+          if (o.instrument === "horn") {
+            path(ink, 12, -10, 49, -32, 49, 32, 12, 10);
+            path(color, 13, -5, 45, -25, 45, 25, 13, 5);
+          }
+          break;
+        case "alarm":
+          disk(-30, -21, 12, ink);
+          disk(30, -21, 12, ink);
+          disk(0, 3, 30, ink);
+          disk(0, 3, 26, color);
+          disk(0, 3, 20, cream);
+          box(-2, -12, 4, 17, ink);
+          box(-2, 1, 14, 4, ink);
+          break;
+        case "speaker":
+          box(-50, -33, 100, 66, ink, 8);
+          box(-45, -28, 90, 56, color, 5);
+          for (const x of [-23, 23]) {
+            disk(x, 4, 20, ink);
+            disk(x, 4, 13, "#728494");
+            disk(x, 4, 7, ink);
+          }
+          box(-15, -23, 30, 4, cream, 2);
+          break;
+      }
       c.restore();
       return;
     }

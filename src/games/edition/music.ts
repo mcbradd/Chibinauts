@@ -1,0 +1,109 @@
+import type { Inherit } from "./lexicon";
+
+export function music(inherit: Inherit) {
+  inherit(
+    "block",
+    "bell|handbell|hand bell|cowbell|cow bell|school bell|dinner bell|doorbell|door bell|bicycle bell|bike bell|shop bell|service bell|ringing bell|jingle bell|sleigh bell|chime|wind chime|wind chimes|triangle|tuning fork",
+    {
+      instrument: "bell",
+      noise: 175,
+      metal: true,
+      w: 45,
+      h: 48,
+      color: "#ffca42",
+    },
+  );
+  inherit(
+    "bell",
+    "church bell|tower bell|alarm bell|fire bell|ship bell|temple bell|liberty bell|carillon|tubular bells",
+    { noise: 325, heavy: true, w: 87, h: 92 },
+  );
+  inherit(
+    "bell",
+    "gong|tam tam|cymbal|cymbals|crash cymbal|ride cymbal|hi hat|finger cymbals|crash|clang",
+    { instrument: "gong", noise: 260, w: 80, h: 80, color: "#ed9c37" },
+  );
+  inherit(
+    "box",
+    "drum|snare|snare drum|drum kit|drum set|drums|side drum|tom tom|tomtom|floor tom|timbale|marching drum|percussion|percussion instrument|djembe|tabla|cajon|conga|conga drum",
+    {
+      instrument: "drum",
+      noise: 215,
+      w: 86,
+      h: 57,
+      color: "#f45443",
+    },
+  );
+  inherit("drum", "bass drum|kettle drum|timpani|taiko|big drum|war drum|steel drum", {
+    noise: 285,
+    w: 115,
+    h: 93,
+    bouncy: true,
+    color: "#397fcd",
+  });
+  inherit(
+    "drum",
+    "bongo|bongos|bongo drum|tambourine|rattle|shaker|maraca|maracas|castanets|clapper|wood block|woodblock|claves|rain stick",
+    { noise: 121, w: 52, h: 44, color: "#75bd62" },
+  );
+  inherit(
+    "piano",
+    "grand piano|upright piano|baby grand|baby grand piano|player piano|pianoforte|harpsichord|organ|pipe organ|church organ|pump organ|concert piano",
+    { w: 148, h: 88, heavy: true, noise: 268 },
+  );
+  inherit(
+    "piano",
+    "keyboard|piano keyboard|electronic keyboard|electric piano|synth|synthesizer|synthesiser|keytar|accordion|concertina|melodica|harmonium|music box|instrument|musical instrument",
+    { w: 96, h: 42, noise: 158 },
+  );
+  inherit(
+    "keyboard",
+    "xylophone|marimba|glockenspiel|vibraphone|metallophone|kalimba|thumb piano|celesta|chimes",
+    { pattern: "rainbow", bouncy: true },
+  );
+  inherit(
+    "box",
+    "guitar|acoustic guitar|classical guitar|electric guitar|bass guitar|electric bass|banjo|mandolin|ukulele|lute|sitar|harp|lyre|zither|dulcimer|balalaika|bouzouki|string instrument|fiddle|violin|viola|cello|double bass|upright bass",
+    {
+      instrument: "strings",
+      noise: 178,
+      w: 110,
+      h: 46,
+      color: "#e8a542",
+    },
+  );
+  inherit(
+    "block",
+    "trumpet|horn|bugle|french horn|trombone|tuba|sousaphone|cornet|flugelhorn|euphonium|brass instrument|sax|saxophone|tenor sax|alto saxophone|baritone horn|vuvuzela|car horn|air horn|foghorn|train horn|party horn|megaphone|bullhorn",
+    {
+      instrument: "horn",
+      noise: 279,
+      w: 92,
+      h: 45,
+      metal: true,
+      color: "#ffbf3e",
+    },
+  );
+  inherit(
+    "horn",
+    "flute|piccolo|whistle|penny whistle|tin whistle|slide whistle|dog whistle|train whistle|referee whistle|kazoo|ocarina|recorder|clarinet|oboe|bassoon|harmonica|mouth organ|pan flute|panpipes|bagpipes|wind instrument|woodwind|reed instrument|didgeridoo",
+    { instrument: "flute", noise: 155, w: 88, h: 26, color: "#92cbc7" },
+  );
+  inherit(
+    "block",
+    "speaker|loudspeaker|sound system|radio|transistor radio|stereo|boombox|boom box|jukebox|record player|turntable|gramophone|phonograph|cassette player|tape recorder|cd player|music player|amplifier|amp|microphone|mic|subwoofer|soundbar|karaoke machine|walkie talkie|intercom|telephone|phone|cell phone|mobile phone|smartphone|television|tv|music|sound|noise",
+    {
+      instrument: "speaker",
+      noise: 202,
+      w: 85,
+      h: 65,
+      metal: true,
+      color: "#495675",
+    },
+  );
+  inherit(
+    "speaker",
+    "alarm|alarm clock|clock|timer|buzzer|siren|fire alarm|smoke alarm|smoke detector|air raid siren|warning siren|police siren|security alarm|car alarm|emergency siren|warning bell|klaxon|school alarm|wake up call",
+    { instrument: "alarm", noise: 307, w: 60, h: 58, color: "#ed4933" },
+  );
+}

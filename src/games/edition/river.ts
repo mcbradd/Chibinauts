@@ -70,7 +70,10 @@ function configure(body: R.RigidBody, idea: Idea) {
   body.wakeUp();
 }
 
-export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
+export function river(
+  onLift?: (carrier: Prop, cargo: Prop) => void,
+  onWake?: (source: Prop, target: Prop) => void,
+) {
   let world = new R.World({ x: 0, y: 1300 });
   world.lengthUnit = 40;
   world.timestep = 1 / 120;
@@ -152,7 +155,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     if (Math.abs(center.x - position.x) > carrier.w * 0.35) return;
     const length = Math.max(10, center.y - position.y - hit.timeOfImpact + 10);
     attach(carrier, cargo, length);
-    onLift(carrier, cargo);
+    onLift?.(carrier, cargo);
   }
   function attach(carrier: Prop, cargo: Prop, length: number) {
     const body = carrier.body,
@@ -578,8 +581,24 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     return contacts();
   }
   const riverWater = new R.Cuboid(gap / 2, 150);
+  function wakeNearby() {
+    // Newly awakened instruments start their own wave on the next step.
+    if (!props.some((p) => p.sleeping)) return;
+    const sources = props.filter((p) => p.noise > 0);
+    for (const sleeper of props) {
+      if (!sleeper.sleeping) continue;
+      const at = sleeper.body.translation();
+      for (const source of sources) {
+        const p = source.body.translation();
+        if (Math.hypot(p.x - at.x, p.y - at.y) > source.noise) continue;
+        if (edit(sleeper, describe("awake", sleeper))) onWake?.(source, sleeper);
+        break;
+      }
+    }
+  }
   function step(direction: number, jump: boolean) {
     if (won) return;
+    wakeNearby();
     for (const prop of [...props]) {
       const body = prop.body,
         { y } = body.translation();

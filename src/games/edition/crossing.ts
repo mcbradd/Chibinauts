@@ -1,3 +1,4 @@
+import { instruments } from "../../audio/instruments";
 import { localTurns } from "./turns";
 import { controller } from "./controller";
 import { suggestions, UnknownWord } from "./words";
@@ -10,6 +11,8 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.noise)
+    return "Sound wakes sleeping creations inside the waves. Edit with silent to stop it.";
   if (idea.glow) return "This light reveals nearby hidden objects. Try an invisible bridge.";
   if (idea.hasBelt && !idea.friction) return "The belt has no grip. Make it sticky to carry cargo.";
   if (idea.hasBelt && !idea.conveyor) return "The belt is stopped. Try fast or slow to restart it.";
@@ -26,7 +29,7 @@ function placementHint(idea: Idea) {
   if (idea.rain || idea.waterDrop) return "Water grows seeds and puts out fires.";
   if (idea.airflow)
     return "Wind pushes you and loose objects. Aim with left, right, up or down. Walls block it.";
-  if (idea.sleeping) return "Select it and write awake to wake it up.";
+  if (idea.sleeping) return "Put a bell nearby or select it and write awake.";
   if (idea.scary) return "Scares nearby creatures away. Make one brave to resist it.";
   if (idea.fixed) return;
   if (idea.wheels && !idea.mood)
@@ -55,11 +58,17 @@ function placementHint(idea: Idea) {
 
 export async function play() {
   await R.init();
-  const scene = river((carrier, cargo) => {
-    if (!selected && !input.value && !writing) {
-      say(`The ${carrier.name} lifted the ${cargo.name}. Edit the cargo to change its weight.`);
-    }
-  });
+  const scene = river(
+    (carrier, cargo) => {
+      if (!selected && !input.value && !writing) {
+        say(`The ${carrier.name} lifted the ${cargo.name}. Edit the cargo to change its weight.`);
+      }
+    },
+    (source, target) => {
+      playNote(source);
+      if (!selected && !input.value && !writing) say(`The ${source.word} woke the ${target.word}.`);
+    },
+  );
   document.body.innerHTML = `
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
@@ -84,9 +93,13 @@ export async function play() {
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
-      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="copy" hidden>Copy challenge link</button><a id="feedback" hidden target="_blank" rel="noopener noreferrer" href="https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md">Play feedback on GitHub ↗</a><a href="?classic">Play Classic ↗</a></footer>
+      <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><button id="sound" aria-pressed="false">Sound off</button><button id="copy" hidden>Copy challenge link</button><a id="feedback" hidden target="_blank" rel="noopener noreferrer" href="https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md">Play feedback on GitHub ↗</a><a href="?classic">Play Classic ↗</a></footer>
     </main>`;
   document.body.hidden = false;
+  const sound = instruments(document.querySelector<HTMLButtonElement>("#sound")!);
+  function playNote(o: Idea) {
+    if (o.noise) sound(o.instrument ?? "speaker", o.material);
+  }
   const canvas = document.querySelector("canvas")!;
   const draw = painter(canvas.getContext("2d")!);
   const input = document.querySelector("input")!;
@@ -207,6 +220,7 @@ export async function play() {
     button("make").textContent = "Create";
     if (opening && at) {
       scene.drop(opening, at);
+      playNote(opening);
       turns.tried(opening.name);
       say(placementHint(opening) ?? controls);
     } else if (opening) {
@@ -278,6 +292,7 @@ export async function play() {
       const updated = idea.name;
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
       if (scene.edit(selected, idea)) {
+        playNote(idea);
         turns.tried(updated);
         clearDraft(
           carrier && !carrier.grip
@@ -391,6 +406,7 @@ export async function play() {
       prepare();
       if (!idea) return;
       if (!scene.edit(selected, idea, at)) return say("Needs open space. Esc keeps the original.");
+      playNote(idea);
       turns.tried(idea.name);
       clearDraft();
       return;
@@ -403,6 +419,7 @@ export async function play() {
         return say("12 maker objects in play. Leave room for both players to invent.");
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
+      playNote(idea);
       turns.tried(idea.name);
       clearDraft(placementHint(idea));
     } else if (!input.value.trim()) {
