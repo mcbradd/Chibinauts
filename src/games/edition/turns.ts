@@ -130,6 +130,10 @@ export function localTurns(
     }
   }
   function cycle(step: number) {
+    if (!recap.hidden) {
+      review(1 - reviewing);
+      return;
+    }
     const count = scene.props.length;
     if (!count || turn !== "pass") return;
     const current = inspected ? scene.props.indexOf(inspected) : step > 0 ? -1 : 0;
@@ -148,6 +152,28 @@ export function localTurns(
   const protectedProps = new Set<Prop>();
   let round = 1;
   const scores = [0, 0];
+  const recap = document.getElementById("recap")!;
+  const rounds: {
+    award: string;
+    reason: string;
+    link: string;
+    restore: () => void;
+    attempts: HTMLElement[];
+  }[] = [];
+  let reviewing = 0;
+  function review(index: number) {
+    const result = rounds[index];
+    reviewing = index;
+    link = result.link;
+    restore = result.restore;
+    restore();
+    for (const [i, choice] of Array.from(recap.children).entries())
+      choice.setAttribute("aria-pressed", String(i === index));
+    detail.replaceChildren(...result.attempts);
+    manual.hidden = true;
+    copy.textContent = `Copy round ${index + 1} link`;
+    remix.textContent = `Remix round ${index + 1}`;
+  }
   const outcomes: Outcome[] = [];
   const creations = [new Set<string>(), new Set<string>()];
 
@@ -179,7 +205,12 @@ export function localTurns(
             : "Reach the flag. Add your own creations to get past the maker’s obstacles."
           : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
-    remix.hidden = phase !== "score" || round !== 1;
+    remix.hidden = phase !== "score";
+    recap.hidden = phase !== "score" || round !== 2;
+    if (phase === "solo" || (phase === "build" && round === 1)) {
+      rounds.length = 0;
+      recap.replaceChildren();
+    }
     panel.hidden = phase !== "pass" && phase !== "score";
     form.disabled = phase === "score";
     form.hidden = phase === "score";
@@ -270,11 +301,13 @@ export function localTurns(
     const award = `P${maker + 1} as maker ${delta > 0 ? "+1" : delta < 0 ? "−1" : "0"}`;
     change(
       "score",
-      round === 1 ? `${reason}. Swap roles and create the next challenge.` : `${reason} · ${award}`,
+      round === 1
+        ? `${reason}. Swap roles and create the next challenge.`
+        : "Select a round to see its starting layout and both attempts. Use arrows or shoulder buttons to switch.",
     );
     title.textContent = "P1 " + scores[0] + "  ·  P2 " + scores[1];
     report.textContent = award;
-    detail.replaceChildren();
+    const attempts: HTMLElement[] = [];
     for (const seat of [maker, runner]) {
       const row = document.createElement("span");
       const label = document.createElement("b");
@@ -284,15 +317,27 @@ export function localTurns(
         label,
         phrases.length ? " · Tried " + phrases.join(", ") : " · No added creations",
       );
-      detail.append(row);
+      attempts.push(row);
     }
+    rounds.push({ award, reason, link, restore, attempts });
     if (round === 2) {
+      for (const [i, entry] of rounds.entries()) {
+        const choice = document.createElement("button");
+        choice.textContent = `Round ${i + 1} · ${entry.award}`;
+        const why = document.createElement("span");
+        why.textContent = entry.reason;
+        choice.append(why);
+        choice.onclick = () => review(i);
+        recap.append(choice);
+      }
+      review(1);
       const result =
         scores[0] === scores[1] ? "Draw" : `Player ${scores[0] > scores[1] ? 1 : 2} wins!`;
       report.textContent = `${result} · P1 ${scores[0]} / P2 ${scores[1]}`;
 
-      next.textContent = "Rematch · Swap starting player";
+      next.textContent = `Rematch · P${maker + 1} starts`;
     } else {
+      detail.replaceChildren(...attempts);
       next.textContent = `Player ${runner + 1} · Build from scratch`;
       remix.textContent = `Player ${runner + 1} · Remix this challenge`;
     }
@@ -309,7 +354,7 @@ export function localTurns(
     build(reuse);
   }
   remix.onclick = () => {
-    if (turn === "score" && round === 1) swap(true);
+    if (turn === "score") swap(true);
   };
   next.onclick = () => {
     if (turn === "score") swap(false);

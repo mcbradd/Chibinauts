@@ -62,7 +62,7 @@ export async function play() {
         <button data-key=" ">Jump</button></div>
       </div>
       <section>
-        <div id="handoff" hidden><strong></strong><span></span><button id="inspect" hidden>Inspect</button><button id="next"></button><button id="remix" hidden></button></div>
+        <div id="handoff" hidden><div id="recap" role="group" aria-label="Review a challenge" hidden></div><strong></strong><span></span><button id="inspect" hidden>Inspect</button><button id="next"></button><button id="remix" hidden></button></div>
         <fieldset><form>
           <input role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="matches" aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
@@ -424,7 +424,7 @@ export async function play() {
         clearDraft("Opening phrase cleared. Start when ready.");
         button("next").focus({ preventScroll: true });
       }
-      if (turns.inspecting && e.target !== input && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      if (e.target !== input && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
         turns.cycle(e.key === "ArrowLeft" ? -1 : 1);
       }
@@ -504,7 +504,7 @@ export async function play() {
         writing = true;
         input.focus();
         say("Shoulders erase / space · Right stick picks a word · Start confirms · Select cancels");
-      } else if (turns.inspecting && (pressed[4] || pressed[5])) turns.cycle(pressed[4] ? -1 : 1);
+      } else if (pressed[4] || pressed[5]) turns.cycle(pressed[4] ? -1 : 1);
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;
     }

@@ -15,7 +15,7 @@ Take turns creating a minigame challenge for each other. Choose **Set start & fl
 
 Lock in the challenge. You go first, then your rival gets the same starting scene. Before starting, type a creation, press Enter and click an open spot to drop it when the clock starts. On a controller, aim with the right stick and confirm with the bottom button. Each player has 20 seconds to reach the red flag. Walk with A/D or arrows and jump with Space. Write new objects as you go. You can push the maker’s objects or affect them with other creations.
 
-**Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles. The second maker can build from scratch or remix the original setup, including the route and moving objects. Compare totals after both players have built. A rematch swaps who builds first.
+**Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles. The second maker can build from scratch or remix the original setup, including the route and moving objects. After both players have built, select either round to review the setup, see how it scored, copy its link or remix it in a new match. A rematch swaps who builds first.
 
 After locking in a challenge, choose **Copy challenge link**. Anyone with the link can see your starting objects and try the setup in a fresh local match. Scores and solver drafts stay out of the link. Physics and word changes in later builds may change how older challenges play.
 

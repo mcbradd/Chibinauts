@@ -300,6 +300,25 @@ main:has(#handoff:not([hidden])) .pad {
   flex-wrap: wrap;
   gap: 10px;
 }
+#recap:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  flex: 1 0 100%;
+}
+#recap button {
+  flex: 1;
+  padding: 6px;
+  font-size: 15px;
+}
+#recap button[aria-pressed="true"] {
+  background: #18524e;
+  color: #fff6dc;
+}
+#recap span {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+}
 #handoff strong {
   flex: 0 1 auto;
   color: #18524e;
