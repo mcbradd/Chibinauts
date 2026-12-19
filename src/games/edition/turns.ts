@@ -42,6 +42,9 @@ export function localTurns(
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
+    if (prop.opacity === 0) effects.push("hidden unless lit or inspected");
+    else if (prop.opacity < 1) effects.push("translucent unless lit or inspected");
+    if (prop.glow > 0) effects.push("reveals nearby hidden objects");
     if (prop.burning) effects.push("burning");
     else if (prop.flame) effects.push("extinguished");
     if (prop.grows)
