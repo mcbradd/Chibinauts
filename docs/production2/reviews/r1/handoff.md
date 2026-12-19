@@ -25,3 +25,16 @@ The authors' revised bookings below are instructions for reconciliation. The nex
 * Systems requests nine active hours and three runner hours specifically for re-entry, skew, warnings, order acceptance, branch checks and cache discipline. Controls reserves an additional five active hours for the pilot readings and six each for the G3 and G4 guest probes. Count them only once across Discovery, Controls and Verification.
 * Craft requests 196 active and 98 runner hours. Include the cross-functional work on audio 6–7, technical 2, 7, 9 and 11, effects 8, and marketing 7 ordinary frequency only once. The art direction annex should distinguish 784 normal directed runs and 320 changed readings across the three surveys. Budget 13,248 readings at each of G4 and S6 and preserve the additional listening passes. Content owns its separate changed-rival and deep-family work.
 * The integrated Product, Atlas and Controls leads are now available. Reconcile P01–P12, AT and IN including their G3 contrasts, late probes and community acceptance against the trial jobs. Preserve the switch counterexample in which Tack withholds his weight at the Line. Record the difference between checking paper legality and measuring play on a build.
+
+## Final cost requests to take into hearings
+
+These requests, together with individual annex bookings, are inputs to the producer's consolidated plan. Match the exact scope behind any overlapping numbers.
+
+| Lead | Request |
+| --- | --- |
+| Discovery | +20 active. Q17 is now 144 readings costing 47 hours in all. Do not double count shared 17 Controls and 4 Craft hours. |
+| Content | +98 active, +8 runner. S3 +2 for global refresh plus transfer one deep family forward. S4 +64 rereads +2 favorites. S6 +26 rereads +2 equivalence +2 favorites. Runner increments by sprint 1, 3 and 4. |
+| Gameplay | Verification to book separately 144 G3 Run windows, 576 Q07, plus Q13 divergent continuations. Include at least two active G3 hours for strategy review, machine time for both sides and investigation. Review synchronization risk in technology.md before approving the timing forecast. |
+| Community | CO-01 to 08 at 5, 10, 11, 10, 13, 21, 17 and 9 active. 96 active in total, by sprint 5, 10, 34, 38, 3, 4, 2. Machine 24. Include supplementary cases and independent proof. Replenishment follows measured demand and a new booking. |
+
+The coordinator is monitoring upstream naming, submission, release and welcome changes on issues 19 and 22 and pull requests 20, 21 and 23. Track any merged replacements. Refer to operating job names at the pinned base and require a fresh compatibility diff on each cut. Do not implement against an unmerged proposal.
