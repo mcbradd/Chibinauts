@@ -1987,6 +1987,64 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.noun === "ball") {
       disk(0, 0, w / 2, ink);
       disk(0, 0, w / 2 - Math.min(3, w * 0.16), color);
+      if (o.ballStyle) {
+        c.save();
+        const radius = w / 2 - Math.min(3, w * 0.16);
+        c.scale(radius, radius);
+        c.beginPath();
+        c.arc(0, 0, 1, 0, 2 * Math.PI);
+        c.clip();
+        c.lineWidth = 0.095;
+        c.strokeStyle = ink;
+        switch (o.ballStyle) {
+          case "football":
+            for (let i = 0; i < 5; i++) {
+              path(ink, 0, 0, 0.39, 0, 0.12, 0.37);
+              path(ink, 0.74, 0, 0.91, -0.31, 1.1, -0.23, 1.1, 0.23, 0.91, 0.31);
+              box(0.34, -0.035, 0.45, 0.07, ink);
+              c.rotate((2 * Math.PI) / 5);
+            }
+            break;
+          case "hoops":
+          case "tennis":
+            if (o.ballStyle === "hoops") {
+              box(-1, -0.05, 2, 0.1, ink);
+              box(-0.05, -1, 0.1, 2, ink);
+            } else {
+              c.strokeStyle = cream;
+              c.lineWidth = 0.16;
+            }
+            for (const side of [-1, 1]) {
+              c.beginPath();
+              c.arc(1.36 * side, 0, 0.94, 0, 2 * Math.PI);
+              c.stroke();
+            }
+            break;
+          case "panels":
+            for (const panel of [cream, "#f55047", cream]) {
+              c.beginPath();
+              c.moveTo(0, 0);
+              c.arc(0, 0, 1, 0, Math.PI / 3);
+              c.fillStyle = panel;
+              c.fill();
+              c.rotate((2 * Math.PI) / 3);
+            }
+            disk(0, 0, 0.18, ink);
+            break;
+          case "bowling":
+            for (const x of [-0.25, 0.25]) disk(x, -0.32, 0.14, ink);
+            disk(0, 0.16, 0.17, ink);
+            break;
+          case "pool":
+            disk(0, 0, 0.6, cream);
+            for (const y of [-0.19, 0.19]) {
+              disk(0, y, 0.23, ink);
+              disk(0, y, 0.1, cream);
+            }
+            break;
+        }
+        c.restore();
+      }
       disk(-w * 0.18, -w * 0.18, w * 0.085, cream);
       c.restore();
       return;

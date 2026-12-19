@@ -258,6 +258,45 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     h: 20,
     color: "#fffdee",
   });
+  inherit("basketball", "basket ball|streetball|street ball|netball|net ball");
+  inherit(
+    "soccer ball",
+    "soccerball|foot ball|futsal ball|match ball|football training ball|training ball",
+  );
+  inherit("beach ball", "beachball|inflatable ball|inflatable beach ball");
+  inherit(
+    "beach ball",
+    "volleyball|volley ball|beach volleyball|beach volley ball|water polo ball|water polo|waterpolo ball",
+    { w: 46, h: 46, color: "#ffca35" },
+  );
+  inherit(
+    "ball",
+    "playground ball|dodgeball|dodge ball|kickball|kick ball|four square ball|foursquare ball|exercise ball|gym ball|yoga ball|balance ball|fitness ball",
+    { w: 58, h: 58, color: "#e54967" },
+  );
+  inherit(
+    "tennis ball",
+    "tennisball|dog tennis ball|padel ball|paddle tennis ball|squash ball|racquetball|racketball|pickleball|pickle ball",
+    { w: 27, h: 27 },
+  );
+  inherit(
+    "ping pong ball",
+    "ping-pong ball|pingpong ball|table-tennis ball|tabletennis ball|practice golf ball|wiffle ball|whiffle ball",
+  );
+  inherit(
+    "marble",
+    "billiard ball|billiards ball|pool ball|snooker ball|eight ball|eightball|8 ball|8-ball",
+    { w: 31, h: 31, ballStyle: "pool", color: "#353044" },
+  );
+  inherit(
+    "marble",
+    "cue ball|cueball|carom ball|croquet ball|bocce ball|boccia ball|boule|petanque ball",
+    { w: 31, h: 31, color: "#fffbee" },
+  );
+  inherit(
+    "bowling ball",
+    "bowlingball|tenpin ball|ten pin ball|ten-pin bowling ball|tenpin bowling ball",
+  );
   inherit("stick", "bone|dog bone|chew toy|rawhide", {
     w: 46,
     h: 14,

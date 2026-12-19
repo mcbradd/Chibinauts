@@ -81,6 +81,7 @@ export type Traits = {
   waterDrop?: boolean;
   drinkable?: boolean;
   courseSurface?: boolean;
+  ballStyle?: "hoops" | "football" | "tennis" | "panels" | "bowling" | "pool";
   repairs?: boolean;
   repairTool?: "kit" | "driver" | "wrench";
   hasLock?: boolean;
@@ -289,6 +290,21 @@ refine("piano", {
   flammable: true,
 });
 refine("bat", { art: "bat", color: "#72587c" });
+// Sports equipment and its variants can be played directly in a shared race.
+refine("ball|basketball|football|soccer ball|tennis ball|beach ball|bowling ball|marble", {
+  courseSurface: true,
+});
+refine("basketball", { ballStyle: "hoops" });
+refine("football|soccer ball", {
+  ballStyle: "football",
+  color: "#fffbee",
+  bouncy: true,
+  w: 48,
+  h: 48,
+});
+refine("tennis ball", { ballStyle: "tennis", color: "#c5eb39" });
+refine("beach ball", { ballStyle: "panels", color: "#38bce3", w: 66, h: 66 });
+refine("bowling ball", { ballStyle: "bowling", color: "#8961ce" });
 extendLibrary(nouns);
 refine("egg", { hatchesTo: "chick", color: "#ffefbb" });
 refine("workbench", { repairs: true });
@@ -1173,6 +1189,7 @@ export function describe(text: string, selected?: Existing) {
     energized: supplies,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
+    ballStyle: base.ballStyle,
     tool: base.tool,
     instrument: base.instrument,
     kitchen: base.kitchen,
@@ -1370,6 +1387,20 @@ export function coursePiece(text: string) {
       const trait = traits.get(mod) ?? "";
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
+    }
+    // A ball's natural bounce is passive. Only anchored mechanisms participate
+    // in the switch circuit, so a rolling ball never competes for a switch key.
+    if (
+      piece.noun === "ball" &&
+      piece.handling === "carry" &&
+      !piece.hasBelt &&
+      !wind &&
+      !piece.launchSpeed &&
+      !piece.modifiers.some((m) =>
+        ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
+      )
+    ) {
+      return { ...piece, trigger: undefined };
     }
     // A light, hand-sized piece can move. Keep anchored devices on their existing circuit.
     if (!piece.fixed && piece.modifiers.some((m) => traits.get(m) === "light")) {
