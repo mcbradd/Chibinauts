@@ -284,7 +284,7 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     if (o.noun === "ball") {
       disk(0, 0, w / 2, ink);
-      disk(0, 0, w / 2 - 3, color);
+      disk(0, 0, w / 2 - Math.min(3, w * 0.16), color);
       disk(-w * 0.18, -w * 0.18, w * 0.085, cream);
       c.restore();
       return;
