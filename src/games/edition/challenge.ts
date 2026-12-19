@@ -50,6 +50,7 @@ export function challengeLink(scene: Scene) {
     (scene.flagCarrier ? ".chase" + scene.props.indexOf(scene.flagCarrier) : "") +
     (scene.flagSwitch ? ".switch" + scene.props.indexOf(scene.flagSwitch) : "") +
     (scene.taskFinish ? ".task" : "") +
+    (scene.zoneLeft === undefined ? "" : ".zone" + scene.zoneLeft) +
     (scene.singleCreation ? single : "")
   );
 }
@@ -64,6 +65,8 @@ function number(value: unknown, min: number, max: number): number {
 export function openChallenge(scene: Scene, hash: string) {
   const limited = hash.endsWith(single);
   if (limited) hash = hash.slice(0, -single.length);
+  const zone = /\.zone(\d{1,3})$/.exec(hash);
+  if (zone) hash = hash.slice(0, zone.index);
   const task = hash.endsWith(".task");
   if (task) hash = hash.slice(0, -5);
   const gate = /\.switch(\d{1,2})$/.exec(hash);
@@ -87,6 +90,7 @@ export function openChallenge(scene: Scene, hash: string) {
   const flag = { x: number(fx, 16, 984), y: number(fy, 72, 296) };
   check(!scene.routeError(start) && !scene.routeError(flag, start));
   scene.singleCreation = limited;
+  scene.zoneLeft = zone ? number(Number(zone[1]), 0, 1000 - scene.zoneWidth) : undefined;
   scene.setRoute(start, flag);
   if (carrier !== undefined) check(Number.isInteger(carrier) && carrier < objects.length);
   const grips: [number, number, number][] = [];

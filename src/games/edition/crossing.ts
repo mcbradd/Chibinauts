@@ -168,7 +168,7 @@ export async function play() {
         <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
         <div id="modifiers" role="group" aria-label="Edit creation"></div>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
-        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
+        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="zone">No-build zone</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
@@ -271,9 +271,12 @@ export async function play() {
     if (planned) button("next").textContent = "Start · 20s";
     planned = undefined;
   }
+  const zoneHint =
+    "Place or edit entirely outside the stripes. Moving creations can travel through.";
   function plan(at: Point) {
     if (!idea) return;
     unpin();
+    if (scene.blocked(idea, at, angle)) return say(zoneHint);
     if (!scene.fits(idea, at, undefined, angle)) {
       say("Needs open space. Choose another spot or start and place it during the run.");
       return;
@@ -286,7 +289,7 @@ export async function play() {
     );
   }
   let selected: Prop | undefined;
-  let route: { start?: Point; parcel?: boolean } | undefined;
+  let route: { start?: Point; parcel?: boolean; zone?: boolean } | undefined;
   let jump = 0;
   const controls = "A / D or arrows to move · Space to jump";
   const hint = `${controls} · Click a creation to edit.`;
@@ -437,6 +440,11 @@ export async function play() {
     const opening = idea;
     const at = planned;
     const openingAngle = angle;
+    if (opening && at && scene.blocked(opening, at, openingAngle)) {
+      unpin();
+      say(zoneHint);
+      return false;
+    }
     if (opening && at && !scene.fits(opening, at, undefined, openingAngle)) {
       unpin();
       say("Choose an open spot for your creation.");
@@ -516,6 +524,16 @@ export async function play() {
         ? "Each runner can keep one creation in play. Edit it or remove it to try another."
         : "Both runners can combine multiple creations.",
     );
+  };
+  button("zone").onclick = () => {
+    if (route?.zone) return clearDraft();
+    if (scene.zoneLeft !== undefined) {
+      recordEdit();
+      scene.zoneLeft = undefined;
+      return clearDraft("No-build zone removed.");
+    }
+    clearDraft("Click to center the stripes. Both runners must create and edit outside them.");
+    route = { zone: true };
   };
   button("parcel").onclick = () => {
     if (route?.parcel) return clearDraft();
@@ -603,6 +621,10 @@ export async function play() {
     prepare();
     if (selected && idea) {
       const previous = snapshot();
+      if (
+        scene.blocked(idea, selected.body.translation(), rotated ? angle : selected.body.rotation())
+      )
+        return say(zoneHint);
       const changed = rotated || selected.name !== idea.name;
       const updated = idea.name;
       const carrier = scene.props.find((p) => p.grip?.cargo === selected?.body.handle);
@@ -681,7 +703,7 @@ export async function play() {
     input.select();
   };
   for (const example of document.querySelectorAll<HTMLButtonElement>(
-    "#examples button:not(#route):not(#parcel):not(#limit)",
+    "#examples button:not(#route):not(#parcel):not(#limit):not(#zone)",
   )) {
     example.onclick = () => {
       clearMatches();
@@ -717,6 +739,13 @@ export async function play() {
     interact(point(e));
   };
   function interact(at: Point) {
+    if (route?.zone) {
+      recordEdit();
+      scene.zoneLeft = scene.zoneStart(at.x);
+      return clearDraft(
+        "Runners must create outside the stripes. Try rolling or blowing objects in.",
+      );
+    }
     if (route?.parcel) {
       const carrier = scene.carrierAt(at);
       if (!carrier && (at.x < 20 || at.x > 980 || at.y < 28 || at.y > 296))
@@ -757,6 +786,7 @@ export async function play() {
       prepare();
       if (!idea) return;
       const previous = snapshot();
+      if (scene.blocked(idea, at, angle)) return say(zoneHint);
       if (!scene.edit(selected, idea, at, angle))
         return say("Needs open space. Esc keeps the original.");
       recordEdit(previous);
@@ -770,6 +800,7 @@ export async function play() {
     if (idea) {
       if (turns.atLimit)
         return say("One at a time. Undo removes your creation. Esc lets you select and edit it.");
+      if (scene.blocked(idea, pos, angle)) return say(zoneHint);
       if (!scene.fits(idea, pos, undefined, angle))
         return say("Needs open space. Try dropping it from higher up.");
       if (turns.building && scene.props.length >= 12)
@@ -1162,6 +1193,14 @@ export async function play() {
       ? !selected && !undo.length
       : !scene.props.some(turns.editable) || !button("again").hidden;
     button("redo").hidden = !turns.building || !redo.length || !!selected;
+    const zone = button("zone");
+    zone.hidden = !turns.building;
+    const zoneLabel = route?.zone
+      ? "Cancel zone"
+      : scene.zoneLeft !== undefined
+        ? "Remove zone"
+        : "No-build zone";
+    if (zone.textContent !== zoneLabel) zone.textContent = zoneLabel;
     const limit = button("limit");
     limit.hidden = !turns.building;
     if (limit.getAttribute("aria-pressed") !== String(scene.singleCreation)) {

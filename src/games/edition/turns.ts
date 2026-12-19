@@ -385,6 +385,7 @@ export function localTurns(
       !scene.taskFinish && scene.flagCarrier ? "flag carried by " + scene.flagCarrier.name : "",
       !scene.taskFinish && scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
       scene.singleCreation ? "one creation at a time" : "",
+      scene.zoneLeft !== undefined ? "no-build zone" : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -521,6 +522,7 @@ export function localTurns(
       goals.push(
         gate || parcelNeeded ? ["pending", "Then " + finish.toLowerCase()] : ["active", finish],
       );
+    if (scene.zoneLeft !== undefined) goals.push(["limit", "Create outside the stripes"]);
     if (scene.singleCreation)
       goals.push([
         "limit",
@@ -747,6 +749,8 @@ export function localTurns(
         detail.textContent = `Keep the ${target.name} intact or retry on the same clock. ${detail.textContent}`;
       }
     }
+    if (scene.zoneLeft !== undefined)
+      report.textContent += " · Create and edit outside the stripes";
     if (scene.singleCreation) report.textContent += " · One creation at a time";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });

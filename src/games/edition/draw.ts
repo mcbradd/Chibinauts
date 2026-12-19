@@ -1858,11 +1858,39 @@ export function painter(c: CanvasRenderingContext2D) {
     preview?: Idea,
     pos?: Point,
     selected?: Prop,
-    route?: { start?: Point; parcel?: boolean },
+    route?: { start?: Point; parcel?: boolean; zone?: boolean },
     inspected?: Prop,
     angle = 0,
   ) => {
     landscape(time);
+    const left = route?.zone && pos ? scene.zoneStart(pos.x) : scene.zoneLeft;
+    if (left !== undefined) {
+      c.save();
+      c.beginPath();
+      c.rect(left, 0, scene.zoneWidth, 480);
+      c.clip();
+      c.fillStyle = "#b43a421c";
+      c.fillRect(left, 0, scene.zoneWidth, 480);
+      c.strokeStyle = "#93233435";
+      c.lineWidth = 6;
+      c.beginPath();
+      for (let x = left - 480; x < left + scene.zoneWidth; x += 28) {
+        c.moveTo(x, 480);
+        c.lineTo(x + 480, 0);
+      }
+      c.stroke();
+      c.strokeStyle = "#852c35";
+      c.lineWidth = 4;
+      c.setLineDash([9, 5]);
+      c.strokeRect(left, -5, scene.zoneWidth, 490);
+      c.fillStyle = "#762535";
+      c.fillRect(left + scene.zoneWidth / 2 - 66, 0, 132, 24);
+      c.fillStyle = "#fff8da";
+      c.textAlign = "center";
+      c.font = "bold 13px system-ui";
+      c.fillText("NO BUILD", left + scene.zoneWidth / 2, 17);
+      c.restore();
+    }
     const scanned = new Set<Prop>();
     function beam(source: Idea, at: Point, rotation: number, ignore?: Prop) {
       const { origin, points, revealed } = scene.traceBeam(source, at, rotation, ignore);
@@ -1884,7 +1912,13 @@ export function painter(c: CanvasRenderingContext2D) {
       if (light.beam && light.opacity && !(light === selected && preview && pos))
         beam(light, light.body.translation(), light.body.rotation());
     }
-    if (preview?.beam && preview.opacity && pos && scene.fits(preview, pos, selected, angle))
+    if (
+      preview?.beam &&
+      preview.opacity &&
+      pos &&
+      !scene.blocked(preview, pos, angle) &&
+      scene.fits(preview, pos, selected, angle)
+    )
       beam(preview, pos, angle, selected);
     for (const carrier of scene.props) {
       if (
@@ -1967,7 +2001,7 @@ export function painter(c: CanvasRenderingContext2D) {
       const carrier = scene.carrierAt(pos);
       parcel(carrier ? scene.parcelSpot(carrier) : pos, time);
     }
-    if (route && !route.parcel) {
+    if (route && !route.parcel && !route.zone) {
       const first = route.start;
       if (first) courier(first, first.x < 500 ? 1 : -1, time, false);
       if (pos) {
@@ -2009,7 +2043,10 @@ export function painter(c: CanvasRenderingContext2D) {
     else if (scene.hero.isFixed()) facing = scene.flag.x > scene.hero.translation().x ? 1 : -1;
     courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
     if (preview && pos) {
-      c.globalAlpha = scene.fits(preview, pos, selected, angle) ? 0.72 : 0.25;
+      c.globalAlpha =
+        !scene.blocked(preview, pos, angle) && scene.fits(preview, pos, selected, angle)
+          ? 0.72
+          : 0.25;
       object(preview, pos, angle, time);
       c.globalAlpha = 1;
     }

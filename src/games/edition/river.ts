@@ -155,6 +155,8 @@ export function river(
   let start = initialStart,
     flag = initialFlag;
   let singleCreation = false;
+  let zoneLeft: number | undefined;
+  const zoneWidth = 240;
   let flagSwitch: Prop | undefined;
   let taskFinish = false;
   let flagCarrier: Prop | undefined;
@@ -1255,6 +1257,7 @@ export function river(
       parcel,
       collected,
       singleCreation,
+      zoneLeft,
       taskFinish,
       unlock,
     };
@@ -1287,6 +1290,7 @@ export function river(
         parcel,
         collected,
         singleCreation,
+        zoneLeft,
         taskFinish,
         unlock,
       } = state);
@@ -1349,6 +1353,24 @@ export function river(
     },
     set taskFinish(value: boolean) {
       taskFinish = value && !!flagSwitch;
+    },
+    zoneWidth,
+    get zoneLeft() {
+      return zoneLeft;
+    },
+    set zoneLeft(value: number | undefined) {
+      zoneLeft = value;
+    },
+    zoneStart(x: number) {
+      return Math.round(Math.max(0, Math.min(1000 - zoneWidth, x - zoneWidth / 2)));
+    },
+    // Restrict player actions only. Physics and transformations can cross the strip.
+    blocked(idea: Idea, at: Point, angle: number) {
+      if (zoneLeft === undefined || hero.isFixed()) return false;
+      const radius = idea.round
+        ? idea.w / 2
+        : (Math.abs(Math.cos(angle)) * idea.w + Math.abs(Math.sin(angle)) * idea.h) / 2;
+      return at.x + radius > zoneLeft && at.x - radius < zoneLeft + zoneWidth;
     },
     get singleCreation() {
       return singleCreation;
@@ -1424,6 +1446,7 @@ export function river(
       lostObject = undefined;
       taskFinish = false;
       singleCreation = false;
+      zoneLeft = undefined;
       start = initialStart;
       parcel = undefined;
       parcelCarrier = undefined;
