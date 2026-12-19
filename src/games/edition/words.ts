@@ -1,5 +1,7 @@
+import { extendLibrary } from "./lexicon.ts";
+
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
-type Traits = {
+export type Traits = {
   noun: Kind;
   w: number;
   h: number;
@@ -125,6 +127,49 @@ refine("plane|airplane|jet|drone|helicopter", { art: "plane", color: "#a9ebff" }
 refine("boulder|stone|rock", { art: "stone", color: "#8d9698" });
 refine("magnet|lodestone|electromagnet|horseshoe magnet", { art: "magnet" });
 refine("ladder", { art: "ladder", h: 26 });
+extendLibrary(nouns);
+
+// A plural still names one placement. Keep these forms out of prefix suggestions.
+const forms = new Map<string, Traits>();
+const irregular = new Map(
+  Object.entries({
+    goose: "geese",
+    fish: "fish",
+    bass: "bass",
+    salmon: "salmon",
+    trout: "trout",
+    cod: "cod",
+    tuna: "tuna",
+    mosquito: "mosquitoes",
+    wood: "",
+    ice: "",
+    snow: "",
+    lava: "",
+    mail: "",
+    freight: "",
+    birdseed: "",
+  }),
+);
+for (const [word, body] of nouns) {
+  const tail = word.split(" ").at(-1)!;
+  const plural =
+    irregular.get(tail) ??
+    (/[^aeiou]y$/.test(tail)
+      ? tail.slice(0, -1) + "ies"
+      : /(?:s|x|z|ch|sh)$/.test(tail)
+        ? tail + "es"
+        : tail + "s");
+  const names = [word];
+  if (plural) names.push(word.slice(0, -tail.length) + plural);
+  for (const name of names) {
+    forms.set(name, body);
+    forms.set(name.replaceAll(" ", ""), body);
+  }
+}
+function lookup(word: string) {
+  return nouns.get(word) ?? forms.get(word.replaceAll("-", " "));
+}
+
 const colors = new Map(
   Object.entries({
     red: "#ef5036",
@@ -174,7 +219,7 @@ for (const group of [
 }
 export function suggestions(text: string) {
   const draft = text.trimStart().toLowerCase();
-  if (!draft || nouns.has(draft)) return [];
+  if (!draft || lookup(draft)) return [];
   const parts = draft.split(/\s+/);
   const options: string[] = [];
   while (parts.length) {
@@ -232,7 +277,7 @@ export function describe(text: string, selected?: Existing) {
   // A complete noun phrase replaces the creation. A list of adjectives edits it.
   if (
     selected &&
-    !nouns.has(name) &&
+    !lookup(name) &&
     words.some(category) &&
     words.every((w) => w === "and" || category(w))
   ) {
@@ -240,18 +285,18 @@ export function describe(text: string, selected?: Existing) {
     words.forEach(add);
     words.splice(0, words.length, selected.word);
   }
-  while (!nouns.has(words.join(" ")) && words.length > 1) {
+  while (!lookup(words.join(" ")) && words.length > 1) {
     const word = words[0];
     if (category(word)) add(word);
     else if (word !== "and") {
-      if (words.slice(1).some((_, i) => nouns.has(words.slice(i + 1).join(" "))))
+      if (words.slice(1).some((_, i) => lookup(words.slice(i + 1).join(" "))))
         throw Error(`I don't know “${word}”. Try giant, flying, fast or bouncy.`);
       break;
     }
     words.shift();
   }
   const word = words.join(" ");
-  const base = nouns.get(word);
+  const base = lookup(word);
   if (!base) throw Error(`I don’t know “${word}” yet. Try a raft, eagle, magnet or cloud.`);
   const color = colors.get(modifiers.get("color") ?? "");
   const applied = Array.from(modifiers.values());
