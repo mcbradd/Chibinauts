@@ -50,6 +50,8 @@ export function mount() {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       if (game.scale.width === Math.round((320 * host.clientWidth) / host.clientHeight)) return;
+      // Phaser completes destruction on its next frame. Detach before remounting.
+      game.canvas.remove();
       game.destroy(true);
       game = start();
     }, 150);

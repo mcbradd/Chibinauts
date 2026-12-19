@@ -311,6 +311,21 @@ function enter() {
   };
 }
 export function boot() {
+  const id = new URLSearchParams(location.search).get("board");
+  const courses = import.meta.glob<string[]>("../../../boards/*.json", {
+    eager: true,
+    import: "default",
+  });
+  const rows = courses[`../../../boards/${id}.json`];
+  if (id && rows) {
+    maps[0] = {
+      ...maps[0],
+      name: id,
+      walls: Array.from(rows.join(""), (tile, i) => (tile === "#" ? i : -1)).filter((i) => i >= 0),
+    };
+    for (const mode of ["host", "join"]) (el(mode) as HTMLButtonElement).disabled = true;
+    el("solo").textContent = "Play board";
+  }
   el("solo").onclick = () => start(1);
   el("watch").onclick = () => start(0);
   el("rules").onclick = () =>
