@@ -55,7 +55,14 @@ export function localTurns(
   let opening: Idea | undefined;
   let planned: Point | undefined;
   function firstMove(actor: Idea, at: Point) {
-    if (!canTurn(actor) || actor.fixed || !actor.speed || actor.sleeping) return "";
+    if (
+      !canTurn(actor) ||
+      actor.fixed ||
+      !actor.speed ||
+      actor.sleeping ||
+      (actor.needsPower && !actor.energized)
+    )
+      return "";
     const { focus, fleeing, patrol, dx } = scene.pursuit(actor, at, opening, planned);
     if (!focus)
       return patrol
@@ -82,6 +89,18 @@ export function localTurns(
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
+    if (prop.powerSource) effects.push("supplies power");
+    else if (prop.needsPower)
+      effects.push(
+        !prop.acceptsPower
+          ? "disconnected"
+          : prop.energized
+            ? "powered"
+            : "needs a nearby power source or live conductor",
+      );
+    else if (prop.conductive)
+      effects.push(prop.energized ? "carries power" : "conducts electricity");
+    else if (prop.metal && !prop.acceptsPower) effects.push("insulated");
     if (prop === scene.parcelCarrier) effects.push("carries the parcel");
     const tilt = Math.round((prop.body.rotation() * 180) / Math.PI);
     if (tilt && prop.noun !== "ball")
@@ -140,6 +159,7 @@ export function localTurns(
       if (prop.wheels && !prop.flying)
         effects.push(!prop.friction ? "wheels have no grip" : "wheels need ground with grip");
       if (prop.sleeping) effects.push("asleep");
+      else if (prop.needsPower && !prop.energized && prop.speed) effects.push("motor off");
       else if (!prop.speed && canTurn(prop)) effects.push("stopped");
       else if (prop.respondsToFire) effects.push("follows fire");
       else if (prop.mood)
@@ -476,6 +496,7 @@ export function localTurns(
   };
   function lock() {
     scene.hold(false);
+    scene.syncPositions();
     link = challengeLink(scene);
     savedRounds.push({ layout: new URL(link).hash, attempts: [] });
     restore = scene.freeze();
