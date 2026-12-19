@@ -161,6 +161,8 @@ export type Traits = {
     | "fan"
     | "gust"
     | "carpet"
+    | "jetpack"
+    | "jetBoots"
     | "car"
     | "vehicle"
     | "apple"
@@ -319,6 +321,7 @@ refine("football|soccer ball", {
 refine("tennis ball", { ballStyle: "tennis", color: "#c5eb39" });
 refine("beach ball", { ballStyle: "panels", color: "#38bce3", w: 66, h: 66 });
 refine("bowling ball", { ballStyle: "bowling", color: "#8961ce" });
+refine("jetpack|jet pack", { art: "jetpack", w: 64, h: 58, color: "#ea644d" });
 refine("car", { art: "car" });
 refine("raft", { art: "raft", color: "#ba8245" });
 refine("speedboat|motorboat", { art: "speedboat", color: "#e95243" });
@@ -1471,6 +1474,7 @@ function riverCraft(base: Traits) {
 function raceNoun(base: Traits) {
   return (
     base.courseSurface ||
+    base.noun === "rocket" ||
     !!base.canopy ||
     base.courseCargo ||
     courseFood(base) ||
@@ -1553,7 +1557,7 @@ export function coursePiece(
     const anchor = modifiers.indexOf("stationary");
     const mobile =
       anchor < 0 ||
-      ["flying", "winged", "floating", "swimming", "wheeled", "parachuting"].some(
+      ["flying", "winged", "floating", "swimming", "wheeled", "parachuting", "rocket-powered"].some(
         (t) => modifiers.indexOf(t) > anchor,
       );
     const airborne = piece.flying && mobile;
@@ -1563,7 +1567,10 @@ export function coursePiece(
       !piece.diving &&
       (riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming"));
     const rolling = mobile && piece.wheels && !airborne && !afloat;
-    if ((airborne || afloat || rolling || (mobile && piece.fallSpeed)) && anchor >= 0) {
+    if (
+      (airborne || afloat || rolling || (mobile && (piece.fallSpeed || piece.thrust))) &&
+      anchor >= 0
+    ) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
       return coursePiece([...next, piece.word].join(" "));
     }
@@ -1573,6 +1580,7 @@ export function coursePiece(
       if (trait === "flying" || trait === "winged") continue;
       if (trait === "floating" || trait === "swimming") continue;
       if (trait === "wheeled" || trait === "wheel-less") continue;
+      if (piece.thrust && ["rocket-powered", "fast", "slow", "heavy"].includes(trait)) continue;
       if (piece.fallSpeed && (trait === "parachuting" || trait === "heavy")) continue;
       if ((airborne || afloat || rolling) && beltTraits.has(trait)) continue;
       if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
@@ -1590,6 +1598,18 @@ export function coursePiece(
       !piece.modifiers.some((m) =>
         ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
       );
+    // Thrust becomes personal jump fuel. Don't register a shared device.
+    if (piece.thrust) {
+      if (!passive || piece.bouncy || piece.fixed || piece.pinned) return;
+      return {
+        ...piece,
+        fixed: true,
+        handling: "anchored" as const,
+        trigger: undefined,
+        pickupOnly: true,
+        outlet: "up" as const,
+      };
+    }
     // Canopies are shared pickup zones. A fixed canopy is a solid platform.
     if (piece.fallSpeed && !piece.fixed) {
       if (!passive || piece.bouncy || piece.trigger || rolling || afloat) return;

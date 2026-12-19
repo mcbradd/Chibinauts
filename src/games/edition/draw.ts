@@ -1999,6 +1999,36 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "jetBoots") {
+      c.scale(w / 64, h / 58);
+      for (const x of [-31, 1]) {
+        box(x, -27, 22, 52, ink, 5);
+        box(x, 4, 30, 22, ink, 6);
+        box(x + 3, -24, 16, 44, color, 3);
+        box(x + 3, 7, 24, 13, color, 4);
+        box(x + 2, -22, 18, 6, cream, 2);
+        for (const y of [-10, -3]) box(x + 10, y, 9, 3, cream, 1);
+        box(x + 3, 22, 15, 7, ink, 2);
+        box(x + 6, 24, 9, 4, "#ffba38", 1);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "jetpack") {
+      c.scale(w / 64, h / 58);
+      box(-24, -19, 48, 38, ink, 6);
+      box(-12, -15, 24, 30, "#64768c", 3);
+      for (const x of [-21, 21]) {
+        box(x - 10, -29, 20, 52, ink, 10);
+        box(x - 7, -26, 14, 46, color, 7);
+        box(x - 7, -14, 14, 6, cream);
+        box(x - 9, 17, 18, 12, ink, 2);
+        box(x - 6, 20, 12, 6, "#a7dcdf", 1);
+      }
+      path("#ffe563", 0, -11, 8, -11, 2, -2, 8, -2, -4, 12, -1, 2, -7, 2);
+      c.restore();
+      return;
+    }
     if (o.art === "car") {
       c.scale((o.speed < 0 ? -w : w) / 150, h / 60);
       path(ink, -68, -6, -44, -30, 22, -30, 45, -9, 75, -5, 75, 19, -75, 19, -75, -5);
@@ -2506,11 +2536,13 @@ export function painter(c: CanvasRenderingContext2D) {
             c.restore();
           }
         }
-        if (!item.edible) continue;
+        const rocket = item.pickupOnly && item.thrust;
+        if (!item.edible && !rocket) continue;
         const top = Math.max(8, y - item.h / 2 - 9);
         box(x - 25, top - 6, 50, 12, ink, 6);
         scene.racers.forEach((runner, i) => {
-          if (!runner.snacks.has(item)) disk(x + 8 * i - 20, top, 3.3, seatColors[i]);
+          if (!(rocket ? runner.refueled : runner.snacks).has(item))
+            disk(x + 8 * i - 20, top, 3.3, seatColors[i]);
         });
       }
       scene.raceDevices().forEach((device, i) => {
@@ -2671,6 +2703,18 @@ export function painter(c: CanvasRenderingContext2D) {
         }
         tags.push({ x, y });
         c.save();
+        if (r.fuel.length || r.exhaust) {
+          c.save();
+          c.translate(x < 40 ? x + 21 : x - 21, y);
+          if (r.exhaust) {
+            path(red, -6, 4, 0, 17, 6, 4);
+            path("#ffea77", -3, 4, 0, 12, 3, 4);
+          }
+          path(ink, -6, 7, -6, -4, 0, -12, 6, -4, 6, 7);
+          path("#ffbd39", -4, 4, -4, -3, 0, -8, 4, -3, 4, 4);
+          disk(0, -1, 2, ink);
+          c.restore();
+        }
         if (r.glide?.open) {
           c.save();
           // Keep each canopy beside its own number when riders overlap.

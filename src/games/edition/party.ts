@@ -17,6 +17,10 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "jetpack",
+    "rocket boots",
+    "fast rocket",
+    "rocket-powered crate",
     "parachute",
     "light umbrella",
     "hang glider",
@@ -464,7 +468,8 @@ export async function play() {
           : "";
       const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
       const glide = phase === "race" && finish === null && scene.racers[i].glide;
-      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${sprint ? "⚡ " : ""}${glide ? (glide.open ? "Gliding · " : "Packed · ") : ""}${state}</small>`;
+      const fuel = phase === "race" && finish === null ? scene.racers[i].fuel.length : 0;
+      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${fuel ? "Jet ×" + fuel + " · " : ""}${sprint ? "⚡ " : ""}${glide ? (glide.open ? "Gliding · " : "Packed · ") : ""}${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     const label =
@@ -845,7 +850,10 @@ export async function play() {
     edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
-    if (idea.roadRide)
+    if (idea.pickupOnly && idea.thrust)
+      status.textContent =
+        "Touch for an extra jump. Press Jump again in midair. Each player gets one charge per rocket.";
+    else if (idea.roadRide)
       status.textContent = !idea.friction
         ? "Slippery wheels have no grip. Try sticky."
         : idea.speed
@@ -1043,15 +1051,17 @@ export async function play() {
         ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
         : scene.raceDevices().length
           ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
-          : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
-            ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
-            : scene.props.some((p) => p.edible)
-              ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-              : scene.props.some((p) => p.waterRide || p.roadRide)
-                ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
-                : scene.props.some((p) => p.flying && !p.fixed)
-                  ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
-                  : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+          : scene.props.some((p) => p.pickupOnly && p.thrust)
+            ? "Collect a jet, then tap Jump again in midair. W, Up or gamepad A."
+            : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
+              ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
+              : scene.props.some((p) => p.edible)
+                ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
+                : scene.props.some((p) => p.waterRide || p.roadRide)
+                  ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
+                  : scene.props.some((p) => p.flying && !p.fixed)
+                    ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
+                    : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
     if (cpuBriefing) status.textContent = cpuBriefing;
   }
   function advance(reuse?: string) {
@@ -1146,6 +1156,15 @@ export async function play() {
               Math.abs(r.body.linvel().y) < 10) ||
               (forward > 295 && forward < 299 && Math.abs(goal.x - p.x) > 135) ||
               (Math.abs(r.body.linvel().x) < 10 && forward > 270));
+          if (
+            r.fuel.length &&
+            !r.grace &&
+            direction &&
+            r.body.linvel().y > 85 &&
+            p.y < 330 &&
+            (Math.abs(p.x - 500) < 160 || goal.y < p.y - 48)
+          )
+            up = true;
         } else if (s.pad >= 0) {
           const pad = devices[s.pad];
           if (pad?.mapping === "standard") {
