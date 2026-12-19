@@ -10,17 +10,17 @@ A push to Chibinauts main or a manual run checks [GTFM_Party main](https://githu
 
 The following paths are owned here and excluded from the upstream diff.
 
-- `src/chibinauts/`, `tests/chibinauts/`, `public/chibinauts/`
+- `src/chibinauts/`, `tests/chibinauts/`, `public/chibinauts/`, `scripts/chibinauts-check.mjs`
 - `index.html`, `vite.config.ts`, `README.md`, `AGENTS.md`
 - `.github/`, `.gitattributes`, `.gitmodules`, `.gitignore`, `.npmrc`
 
-The read-only candidate job runs the sync regression fixture, object checks, TypeScript, production build and Chromium smoke tests. A fresh writer reconstructs the tested commit, checks the exact hash and fast-forwards only Chibinauts main. It runs no candidate dependencies. The same workflow deploys the tested artifact through a separate Pages job. The action run may identify the pre-sync trigger commit. Public `build.json` must show the promoted product commit in `sha` and the incorporated upstream revision in `upstream`. Each deployment has a run-specific version and UTC build time.
+The read-only candidate job runs the sync regression fixture, object checks, 48 layouts and three complete 24-contest CPU journeys, TypeScript, production build and Chromium smoke tests. A fresh writer reconstructs the tested commit, checks the exact hash and fast-forwards only Chibinauts main. It runs no candidate dependencies. The same workflow deploys the tested artifact through a separate Pages job. The action run may identify the pre-sync trigger commit. Public `build.json` must show the promoted product commit in `sha` and the incorporated upstream revision in `upstream`. Each deployment has a run-specific version and UTC build time.
 
 No token shared across repositories is required. Read access to GTFM_Party main is public. No original editor, review or board automation runs in this repository.
 
 ## Local worktree
 
-The linked Windows checkout uses `chibinauts/main` in `C:\Projects\Chibinauts`. Its inherited `origin` points to the original game. Use the explicit product URL below. To update a clean worktree run the helper before work. It only fast-forwards and leaves uncommitted files alone. Nothing runs persistently on the machine.
+The linked Windows checkout uses `chibinauts/main` in `C:\Projects\Chibinauts`. In that checkout alone, `chibinauts-site/main` tracks the product. Plain `git pull` only fast-forwards, and `git push` targets the product. The original game remains readable as `origin`, with pushes disabled in the product worktree. Other checkouts retain their own settings. To update a clean worktree run the helper before work. It only fast-forwards and leaves uncommitted files alone. Nothing runs persistently on the machine.
 
 ```powershell
 Set-Location C:\Projects\Chibinauts

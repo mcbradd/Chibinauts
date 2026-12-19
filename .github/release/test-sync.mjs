@@ -24,6 +24,7 @@ try {
   git("config", "user.email", "test@example.invalid");
   git("config", "core.autocrlf", "false");
   const owned = [
+    "scripts/chibinauts-check.mjs",
     "index.html",
     "src/chibinauts/art/hero.svg",
     ".github/workflows/pages.yml",

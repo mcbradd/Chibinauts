@@ -69,6 +69,7 @@ jobs:
           node .github/release/test-sync.mjs
           npm ci --no-audit --no-fund
           node scripts/check-objects.mjs
+          node scripts/chibinauts-check.mjs
           npx --no-install tsc --noEmit
           npm run build
           npx --no-install playwright install chromium --only-shell

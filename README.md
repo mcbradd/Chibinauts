@@ -10,6 +10,6 @@ The browser host runs the simulation. PeerJS provides public signaling for direc
 
 ## Development
 
-Use Node 24 and run `npm ci` followed by `npm run dev`. Open the printed URL under `/Chibinauts/`. For a production check run `npm run build`, `npx playwright install chromium --only-shell` and `node .github/release/smoke.mjs`. This exercises the opening and a trip from the Atlas to the maker's course on desktop and landscape phone sizes.
+Use Node 24 and run `npm ci` followed by `npm run dev`. Open the printed URL under `/Chibinauts/`. For a production check run `node scripts/chibinauts-check.mjs`, `npm run build`, `npx playwright install chromium --only-shell` and `node .github/release/smoke.mjs`. This exercises the opening and a trip from the Atlas to the maker's course on desktop and landscape phone sizes.
 
 [Release and recovery](.github/release/README.md) explains how shared changes from [GTFM_Party main](https://github.com/mcbradd/GTFM_Party/tree/main) reach this site. Gameplay, art and interface changes specific to Chibinauts live under [src/chibinauts](src/chibinauts/). Existing documentation elsewhere in this repository describes upstream work unless it explicitly refers to Chibinauts.

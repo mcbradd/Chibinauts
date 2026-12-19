@@ -20,6 +20,7 @@ if (next !== base) {
     "src/chibinauts",
     "public/chibinauts",
     "tests/chibinauts",
+    "scripts/chibinauts-check.mjs",
     "AGENTS.md",
     "README.md",
     "index.html",
