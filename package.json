@@ -3,14 +3,15 @@
   "version": "0.1.1",
   "description": "GTFM Party browser arcade",
   "scripts": {
-    "test": "npm run check && npm run unit && npm run build && playwright test",
+    "test": "npm run check && npm run design && npm run unit && npm run build && playwright test",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "check": "biome check . && tsc --noEmit",
     "unit": "node --test tests/unit/*.test.ts",
     "format": "biome check --write .",
-    "live": "node scripts/live.mjs"
+    "live": "node scripts/live.mjs",
+    "design": "impeccable detect --github README.md docs/welcome index.html src"
   },
   "repository": {
     "type": "git",
@@ -26,6 +27,7 @@
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
+    "impeccable": "4.13.8",
     "typescript": "7.1.2",
     "vite": "8.4.4"
   },

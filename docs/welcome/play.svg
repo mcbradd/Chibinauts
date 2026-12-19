@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 188" width="720" height="188" role="img" aria-labelledby="title">
+  <title id="title">Wordway — Play latest prototype</title>
+  <!-- Lettering from Bangers (public/licenses/bangers.txt). Courier shapes from cast.ts. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#26183f"/><stop offset=".6" stop-color="#6a3568"/><stop offset="1" stop-color="#f88274"/>
+    </linearGradient>
+    <clipPath id="edge"><rect width="720" height="184" rx="20"/></clipPath>
+    <path id="star" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12" fill="#fff1ae"/>
+    <g id="lights">
+      <path d="M-10 0Q100 93 218 -7" stroke="#160f2d" fill="none" stroke-width="3"/>
+      <g stroke="#281938" stroke-width="3">
+        <circle cx="17" cy="24" r="7" fill="#ffc667"/><circle cx="50" cy="39" r="7" fill="#ff93bd"/>
+        <circle cx="86" cy="46" r="7" fill="#94f0dd"/><circle cx="123" cy="45" r="7" fill="#fff29d"/>
+        <circle cx="159" cy="34" r="7" fill="#ff9490"/><circle cx="192" cy="16" r="7" fill="#8be6ff"/>
+      </g>
+    </g>
+    <g id="eyes" fill="#281938">
+      <ellipse cx="-5" cy="-3" rx="1.5" ry="2.5"/><ellipse cx="5" cy="-3" rx="1.5" ry="2.5"/>
+      <path d="M-2 0Q0 3 2 0" fill="none" stroke="#281938" stroke-width="1" stroke-linecap="round"/>
+      <rect x="-6" y="4" width="12" height="11" rx="2"/>
+    </g>
+    <g id="logo"><g transform="translate(192 84) scale(0.092257 -.09)">
+<path transform="translate(0)" d="M41 -4 117 706Q140 707 162.5 709.5Q185 712 206 716Q226 720 247.0 722.5Q268 725 288 726L285 706Q284 696 281.5 683.5Q279 671 277 655Q272 620 265.0 575.0Q258 530 249 475Q243 441 235.5 393.0Q228 345 218 284H233Q246 330 257.0 368.0Q268 406 276 435Q284 464 291.5 487.5Q299 511 304 530Q325 604 338.0 651.0Q351 698 355 712H364Q390 712 418.5 716.0Q447 720 470 725Q469 721 466.0 692.0Q463 663 459.0 621.0Q455 579 451 534Q444 449 438.5 386.0Q433 323 429 284H447L542 714L609 723Q623 725 638.0 727.0Q653 729 669 731Q698 735 724 740Q694 656 664.0 542.0Q634 428 604 311Q588 247 572.5 181.5Q557 116 542 48L316 10L360 396H348L249 33Z"/>
+<path transform="translate(636)" d="M181 -4Q115 -4 73.0 47.0Q31 98 31 201Q31 258 45.0 321.0Q59 384 84.0 445.0Q109 506 142 558Q195 642 264.0 695.0Q333 748 409 748Q469 748 501.5 717.5Q534 687 547.0 639.5Q560 592 560 541Q560 422 523.5 319.5Q487 217 429 146Q371 73 305.5 34.5Q240 -4 181 -4ZM235 161Q280 161 314.5 191.0Q349 221 373.0 267.5Q397 314 409.0 365.0Q421 416 421 457Q421 473 418.0 491.5Q415 510 405.0 524.0Q395 538 374 538Q328 538 291.0 504.5Q254 471 229 420Q204 368 192.0 318.0Q180 268 180 227Q180 206 195.0 183.5Q210 161 235 161Z"/>
+<path transform="translate(1164)" d="M4 -1 56 259Q68 331 82.0 407.0Q96 483 108.5 557.0Q121 631 128 696Q185 714 251.0 722.5Q317 731 382 731Q458 731 485.5 698.0Q513 665 513 609Q513 558 489.0 506.5Q465 455 426.5 413.5Q388 372 342 348Q360 308 380.5 260.5Q401 213 419 170Q429 145 439.5 120.0Q450 95 460 70L305 16Q295 51 286.0 83.0Q277 115 269 146Q259 183 250.0 217.5Q241 252 234.5 279.0Q228 306 227 317L214 313Q208 281 199.5 235.0Q191 189 184 146L166 41ZM239 433Q257 435 283.5 448.5Q310 462 336.5 482.0Q363 502 381.0 523.0Q399 544 399 560Q399 580 375.5 586.5Q352 593 314 593H292Q286 592 281.0 592.0Q276 592 271 592Z"/>
+<path transform="translate(1643)" d="M60 -5Q46 -5 32.0 -3.5Q18 -2 4 0L57 269Q67 324 78.5 385.5Q90 447 101.0 507.5Q112 568 120.5 620.0Q129 672 134 708Q177 716 221.0 723.0Q265 730 311 730Q385 730 428.0 699.5Q471 669 490.0 619.5Q509 570 509 511Q509 458 494.0 399.5Q479 341 451.5 283.5Q424 226 386 175Q327 96 242.5 45.5Q158 -5 60 -5ZM179 121Q214 144 245.5 191.0Q277 238 305 304Q330 365 344.0 419.5Q358 474 358 510Q358 547 337.5 568.0Q317 589 273 589Q257 503 240.5 430.0Q224 357 208.5 283.0Q193 209 179 121Z"/>
+<path transform="translate(2119)" d="M41 -4 117 706Q140 707 162.5 709.5Q185 712 206 716Q226 720 247.0 722.5Q268 725 288 726L285 706Q284 696 281.5 683.5Q279 671 277 655Q272 620 265.0 575.0Q258 530 249 475Q243 441 235.5 393.0Q228 345 218 284H233Q246 330 257.0 368.0Q268 406 276 435Q284 464 291.5 487.5Q299 511 304 530Q325 604 338.0 651.0Q351 698 355 712H364Q390 712 418.5 716.0Q447 720 470 725Q469 721 466.0 692.0Q463 663 459.0 621.0Q455 579 451 534Q444 449 438.5 386.0Q433 323 429 284H447L542 714L609 723Q623 725 638.0 727.0Q653 729 669 731Q698 735 724 740Q694 656 664.0 542.0Q634 428 604 311Q588 247 572.5 181.5Q557 116 542 48L316 10L360 396H348L249 33Z"/>
+<path transform="translate(2755)" d="M259 2Q261 19 263.0 35.0Q265 51 267 67L273 123Q274 137 275.0 149.0Q276 161 277 171H190L150 27Q128 24 98.0 20.5Q68 17 42 14Q26 12 10.5 10.0Q-5 8 -21 6L58 268Q72 315 90.0 375.0Q108 435 126.5 498.0Q145 561 161.5 616.5Q178 672 188 710Q256 715 326.5 722.0Q397 729 464 741Q459 685 454.5 614.5Q450 544 446.5 469.0Q443 394 439 321Q437 252 434.0 178.5Q431 105 428 28Q413 26 398.0 24.0Q383 22 368 20Q343 16 313.0 11.0Q283 6 259 2ZM214 271Q220 271 236.5 272.0Q253 273 268.0 274.0Q283 275 286 275Q286 288 290.0 328.0Q294 368 298 412Q300 438 302.5 465.5Q305 493 308 522L314 609L299 608L276 522Z"/>
+<path transform="translate(3223)" d="M77 15 123 216Q123 287 119.5 361.5Q116 436 111 510Q107 584 103.5 629.0Q100 674 100 674L263 736V614Q263 556 262.5 509.5Q262 463 262 428Q275 462 293.5 512.0Q312 562 328 609Q338 637 347.5 665.5Q357 694 367 725L522 690Q479 605 438 519Q414 466 385.5 407.5Q357 349 332.5 298.5Q308 248 294 218Q289 192 281.5 161.0Q274 130 267 102Q263 86 258.0 69.5Q253 53 248 36Z"/></g></g>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="720" height="184" fill="url(#sky)"/>
+    <use xlink:href="#lights"/><use xlink:href="#lights" transform="translate(720) scale(-1 1)"/>
+    <g fill="#ffb293">
+      <path d="M0 97L76 141 144 106 235 158 465 173 579 111 658 151 720 99V188H0Z"/>
+      <path fill="#372049" d="M0 120L110 163 186 135 333 183 496 157 572 141 648 167 720 132V188H0Z"/>
+    </g>
+    <use xlink:href="#star" x="38" y="75"/><use xlink:href="#star" x="685" y="69"/>
+    <use xlink:href="#star" x="172" y="87"/><use xlink:href="#star" x="543" y="53"/>
+    <use xlink:href="#star" x="554" y="120"/><use xlink:href="#star" x="160" y="132"/>
+    <use xlink:href="#logo" fill="#f4796b" stroke="#251532" stroke-width="95" stroke-linejoin="round" transform="translate(0 5)"/>
+    <use xlink:href="#logo" fill="#fff2c7"/>
+    <g transform="translate(93 121) rotate(-12) scale(3.25)" stroke-linejoin="round">
+      <path d="M-12 5Q-17-7-12-16L-5-10Q0-12 5-10L12-16Q17-7 12 5Q12 15 0 13Q-12 15-12 5" fill="#ff9ddb" stroke="#281938" stroke-width="2.1"/>
+      <use xlink:href="#eyes"/><path d="M-2 8L0 6V13" fill="none" stroke="#fff2cb" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(625 119) rotate(11) scale(3.25)" stroke-linejoin="round">
+      <path d="M-12 5Q-19-4-12-9Q-9-17 0-15Q9-17 12-9Q19-4 12 5Q12 15 0 13Q-12 15-12 5" fill="#91e8ff" stroke="#281938" stroke-width="2.1"/>
+      <use xlink:href="#eyes"/><path d="M-2 8C-2 5 3 5 2 8L-2 12H2" fill="none" stroke="#fff2cb" stroke-width="1.5"/>
+    </g>
+    <rect x="193" y="106" width="334" height="60" rx="16" fill="#e57d42" stroke="#281938" stroke-width="5"/>
+    <rect x="196" y="109" width="328" height="49" rx="13" fill="#ffdc76"/>
+    <path d="M222 121L242 133 222 145Z" fill="#301c3f" stroke="#301c3f" stroke-width="3" stroke-linejoin="round"/>
+    <text x="375" y="142" font-family="Arial, sans-serif" font-size="25" font-weight="bold" text-anchor="middle" fill="#281938">Play latest prototype</text>
+  </g>
+</svg>
