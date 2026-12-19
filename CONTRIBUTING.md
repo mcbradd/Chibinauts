@@ -32,7 +32,7 @@ The link uses `?tactic=STORY`. **Watch bot** shows its first turn. In Solo the f
 
 ### How coordination works
 
-The [catalog](scripts/stories.ts) combines 20 themes with eight layouts and five CPU openings. Each story owns a single JSON file. GitHub comment order settles simultaneous claims. Only unedited commands count. Reservations expire after four hours. Files on main retire stories. The [studio workflow](.github/workflows/studio.yml) validates the author, assignment and data, then regenerates the single file in a fresh trusted checkout and pushes without force. Extend the catalog and capacity test through a reviewed PR to replenish work. Executable changes follow the [normal release path](README.md#ship-a-prototype).
+The [catalog](scripts/stories.ts) combines 20 themes with eight layouts and five CPU openings. Each story owns a single JSON file. GitHub comment order settles simultaneous claims. Only unedited commands count. Reservations expire after four hours. Files on main retire stories. The [studio workflow](.github/workflows/studio.yml) validates the author, assignment and data, then regenerates the single file in a fresh trusted checkout and pushes without force. Extend the catalog and capacity test through a reviewed PR to replenish work. Executable changes follow the [normal release path](DEVELOPMENT.md#ship-a-prototype).
 
 ## Optional developer route for boards
 

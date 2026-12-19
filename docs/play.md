@@ -1,0 +1,71 @@
+# How to play GTFM_Party
+
+[Six-player race](#six-player-race) · [Two-player challenge](#two-player-challenge) · [Classic](#classic)
+
+## Six-player race
+
+[Start a race](https://mcbradd.github.io/GTFM_Party/?party) on one screen. This mode is a prototype.
+
+Use WASD, choose **Add arrows** for a second keyboard player and press a button on each standard gamepad before the first race. CPU runners fill empty seats. Place a `tiny crate` over the starter bridge or use **Undo** to build a different crossing.
+
+All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
+
+### Building with a controller
+
+On your gamepad turn, press **Start** to build. Aim with either stick, cycle pieces with **LB/RB**, place with **A**, undo with **B**, and use **X** to place or remove a parcel. Press **Y** for the word wheel. Aim at a group and press the face button matching the letter's position. **Start** closes the wheel. Press **Start** on the course to race.
+
+### Parcels, crates and switches
+
+Choose **Add parcel** and click about a jump height above the bridge or click a movable object to make it carry the parcel. Everyone must touch the parcel before reaching the flag. Your seat changes from **Parcel** to **Flag** when you collect it, even if you fall in afterward.
+
+Place a `light tiny crate` just above the bridge. Grab or drop it with **F**, **right Shift** or **LT**. Closest reach wins. A tie leaves the crate free. A number on the crate identifies its carrier. Dropping, splashing or finishing releases it. Loose items can ride belts, catch wind or bounce off springs.
+
+Try a shared switch. Undo the starter bridge, type `triggered conveying plank` and place it across the water level with the banks. Start the race and use **E**, **Enter** or **gamepad X** when your seat shows **Start A**. Every runner on the belt gets the boost. Switch it off before a rival catches up. Simultaneous presses change the device once.
+
+## Two-player challenge
+
+[Start a challenge](https://mcbradd.github.io/GTFM_Party/) and take turns on one keyboard. [Controller and keyboard controls](production2/controls.md)
+
+### Build the challenge
+
+Choose **Set start & flag** to place the courier over either bank and the goal where you want it, or keep the default route. Use **Add parcel** (D-pad left) to place a pickup both players must touch before the flag. Tap open space for a stationary parcel or tap a creation to have it carry the parcel. Try a moving skateboard on a bridge.
+
+Type a phrase like `giant bouncy ball`, `eagle` or `fixed wall`, press Enter and click to place it. Before placing a creation, use the angle slider, Q/E or the controller stick buttons to tilt it. Try a fixed plank as a ramp or aim a fan diagonally.
+
+The first creation starts a 35-second build turn. Undo and Redo restore the whole layout around a maker edit, including moving objects, the route and the parcel. The build clock keeps running. Use Ctrl+Z and Ctrl+Shift+Z outside the word field, or the left face button and left trigger while aiming. Reuse your last three creations by clicking their numbered buttons, pressing 1 to 3 or cycling with the controller shoulders. Place each copy separately. Your list clears at handoff. Try to make a crossing you can finish and your rival can’t.
+
+### Race one at a time
+
+Lock in the challenge. You go first, then your rival gets the same starting scene. Before starting, type a creation, press Enter and click an open spot to drop it when the clock starts. On a controller, aim with the right stick and confirm with the bottom button. Each player has 20 seconds to reach the red flag. Use the arrows or WASD. Up jumps, Down drops through a platform, F picks up or drops an object, R switches nearby targets and E activates a device. Write new objects as you go. You can push the maker’s objects or affect them with other creations.
+
+### Score and remix
+
+**Only the maker scores.** Cross alone for +1. If only your rival crosses, lose one point. Equal results score zero. Swap roles. The second maker can build from scratch or remix the original setup, including the route and moving objects.
+
+After both players have built, select either round to review the setup, see how it scored, copy its link or remix it in a new match. Choose **Compare paths** after both attempts to see the two routes over the starting layout. A diamond marks a parcel pickup. The paths stay in memory for this match and disappear on reload. A rematch swaps who builds first.
+
+### Save and share
+
+Reloading the same tab at a handoff or score screen restores the locked challenges and completed attempts when browser history is available. Active timed turns and unfinished drafts are not saved.
+
+After locking in a challenge, choose **Copy challenge link**. Anyone with the link can see your starting objects and try the setup in a fresh local match. Scores and solver drafts stay out of the link. Physics and word changes in later builds may change how older challenges play.
+
+## Classic
+
+**[Open Classic](https://mcbradd.github.io/GTFM_Party/?classic) and pick your race.** Choose **Solo** to play against five bots or **Watch** to see six bots compete. On a phone, turn the screen sideways. Sound starts off.
+
+**Bring friends.** Choose **Host** and share the game link and four-letter code. Friends choose **Join** and enter the code on their own devices before you start. Bots fill empty seats. Keep the host tab open and active.
+
+Try `frozen rock` to slide or `sticky tree` to slow runners down.
+
+1. **Build for 35 seconds.** Place the entrance and exit at least six tiles apart. Type or pick a word, then tap an empty tile. Place up to eight objects and leave a clear path. **Undo** takes back a move. **Go** starts the race early.
+2. **Race for 20 seconds.** Use the arrow keys, WASD or the on-screen pad. Hold to keep moving. Run through other players, dodge spikes and avoid fire. Both hazards send you back to the start. Place water beside fire during the build to put it out.
+3. **Score every race.** First through sixth earn 5, 4, 3, 2, 1 and 0 with distinct finishes. The maker adds 1 for finishing or takes −5 for missing. Other misses earn zero. After everyone builds once, tied leaders share the win.
+
+### Playing online
+
+Rooms use [PeerJS](https://peerjs.com/client/getting-started) and WebRTC. Share codes only with friends you trust. Anyone with the code can join before the race starts. If a guest leaves, a bot takes over. If the host leaves, the game ends. Start a new room for a rematch.
+
+The timer keeps running when you rotate your phone. Network restrictions, sleeping browsers and service outages can interrupt play. Scores reset between games. Physical phones and play across different networks haven’t been fully tested.
+
+[Scoring and measured times](production2/scoring.md)
