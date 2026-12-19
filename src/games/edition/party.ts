@@ -64,6 +64,12 @@ const pieces = [
     "apple",
     "pizza",
     "cookie",
+    "water bottle",
+    "coffee",
+    "decaf latte",
+    "lemonade",
+    "thirsty dog",
+    "drinkable plank",
     "edible boardwalk",
     "candied spring",
     "magnet",
@@ -115,6 +121,7 @@ const pads = () =>
 function animalHint(idea: ReturnType<typeof describe>) {
   if (idea.sleeping) return "Sleeping. Select the animal and type awake to wake it.";
   if (!idea.speed) return "Stopped. Select the animal and type fast to get it moving.";
+  if (idea.thirsty) return "Follows the nearest drink. Try water or a light juice box.";
   if (idea.hungry) return "Follows " + (idea.meal || "food") + ". Each runner still gets a boost.";
   switch (idea.mood) {
     case "shy":
@@ -400,14 +407,17 @@ export async function play() {
     }
   }
   const snackRule = get<HTMLButtonElement>("#snackRule");
+  function hasDrinks() {
+    return scene.props.some((p) => p.pickupOnly && p.drinkable);
+  }
   function snackBriefing() {
     const n = scene.snackGoal;
     return (
-      "Collect " +
+      (hasDrinks() ? "Collect snacks or drinks · " : "Collect ") +
       n +
       " of " +
       scene.snackCount() +
-      " snacks" +
+      (hasDrinks() ? "" : " snacks") +
       (scene.requireSwitch ? ", use a switch" : "") +
       (scene.parcel ? ", touch the parcel" : "") +
       " then reach the flag. Each runner collects separately."
@@ -419,7 +429,11 @@ export async function play() {
     edits.push(() => (scene.snackGoal = prior));
     scene.snackGoal = (prior + 1) % (scene.snackCount() + 1);
     remaining ||= 35;
-    status.textContent = scene.snackGoal ? snackBriefing() : "Snacks grant speed only.";
+    status.textContent = scene.snackGoal
+      ? snackBriefing()
+      : hasDrinks()
+        ? "Snacks and drinks grant speed only."
+        : "Snacks grant speed only.";
   };
   const switchRule = get<HTMLButtonElement>("#switchRule");
   switchRule.onclick = () => {
@@ -445,7 +459,9 @@ export async function play() {
     if (!snackRule.hidden) {
       const label = scene.snackGoal
         ? "Collect " + scene.snackGoal + " of " + scene.snackCount()
-        : "Require snacks";
+        : hasDrinks()
+          ? "Require snacks / drinks"
+          : "Require snacks";
       if (snackRule.textContent !== label) snackRule.textContent = label;
     }
     switchRule.hidden = phase !== "build" || !devices.length || seats[maker].control === "CPU";
@@ -539,7 +555,10 @@ export async function play() {
         phase !== "build" &&
         finish === null
           ? scene.snackGoal && scene.snackCount(scene.racers[i]) < scene.snackGoal
-            ? "Snacks " + scene.snackCount(scene.racers[i]) + "/" + scene.snackGoal
+            ? (hasDrinks() ? "Collect " : "Snacks ") +
+              scene.snackCount(scene.racers[i]) +
+              "/" +
+              scene.snackGoal
             : scene.requireSwitch && !scene.racers[i].switched
               ? "Switch"
               : scene.parcel && !scene.racers[i].collected
@@ -649,7 +668,12 @@ export async function play() {
       rounds.length +
       (display.requireSwitch ? " + switch" : "") +
       (display.parcel ? " + parcel" : "") +
-      (display.snackGoal ? " + snacks " + display.snackGoal + "/" + display.snackCount() : "");
+      (display.snackGoal
+        ? (display.props.some((p) => p.pickupOnly && p.drinkable) ? " + collect " : " + snacks ") +
+          display.snackGoal +
+          "/" +
+          display.snackCount()
+        : "");
     copy.hidden = false;
     const next = (maker + 1) % 6;
     remix.hidden = seats[next].control === "CPU";
@@ -1040,6 +1064,10 @@ export async function play() {
     else if (idea.pickupOnly && idea.fallSpeed)
       status.textContent =
         "Touch to glide until landing. Hold Down to dive. Everyone can reuse this pickup.";
+    else if (idea.drinkable && idea.pickupOnly)
+      status.textContent = idea.caffeinated
+        ? "Touch for a longer sprint. Decaf gives the regular boost."
+        : "Each runner can drink once to sprint. Thirsty animals follow drinks.";
     else if (idea.pickupOnly)
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";
@@ -1058,7 +1086,7 @@ export async function play() {
     else if (idea.magnetic)
       status.textContent =
         "Pulls loose metal. Try a steel ball or light metal crate. Grab it to break the pull.";
-    else if (idea.edible)
+    else if (idea.edible || idea.drinkable)
       status.textContent =
         "Touch this piece for a speed boost. Each player gets one boost from it.";
     else if (idea.coating === "muddy")
@@ -1230,8 +1258,8 @@ export async function play() {
             ? "Collect a jet, then tap Jump again in midair. W, Up or gamepad A."
             : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
               ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
-              : scene.props.some((p) => p.edible)
-                ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
+              : scene.props.some((p) => p.edible || p.drinkable)
+                ? "Touch food or drinks to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
                 : scene.props.some((p) => p.waterRide || p.roadRide)
                   ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
                   : scene.props.some((p) => p.flying && !p.fixed)
@@ -1250,7 +1278,9 @@ export async function play() {
               ? "Collect a jet and tap Jump again in midair."
               : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
                 ? "Hold Down to dive. Release to glide."
-                : "Hold an arrow to run. Tap Jump to leap or Down to drop through.";
+                : scene.props.some((p) => p.drinkable)
+                  ? "Touch drinks to sprint. Hold an arrow to run and tap Jump to leap."
+                  : "Hold an arrow to run. Tap Jump to leap or Down to drop through.";
     if (scene.snackGoal) status.textContent = snackBriefing();
   }
   function advance(reuse?: string) {

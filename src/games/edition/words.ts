@@ -57,7 +57,7 @@ export type Traits = {
   powerSource?: boolean;
   needsPower?: boolean;
   canopy?: "chute" | "wing" | "umbrella" | "jumper";
-  vessel?: "kettle" | "mug";
+  vessel?: "kettle" | "mug" | "bottle" | "glass";
   caffeinated?: boolean;
   kitchen?: "chef" | "oven" | "jar" | "loaf" | "layers" | "cookie" | "puffs";
   maturesTo?: string;
@@ -352,6 +352,15 @@ refine("raft", { art: "raft", color: "#ba8245" });
 refine("speedboat|motorboat", { art: "speedboat", color: "#e95243" });
 refine("dolphin", { art: "dolphin", color: "#55adce" });
 extendLibrary(nouns);
+refine(
+  "water bottle|bottled water|sports drink|mineral water|sparkling water|seltzer|flavored water|flavoured water|coconut water|tonic water|soda water|club soda",
+  { vessel: "bottle", w: 31, h: 52, color: "#53c8ec" },
+);
+refine("cup of water|glass of water|iced water|ice water", { vessel: "glass", color: "#6cd3eb" });
+refine(
+  "smoothie|fruit smoothie|berry smoothie|banana smoothie|strawberry smoothie|mango smoothie|green smoothie|protein shake|lassi|mango lassi|slushie|slushy drink",
+  { vessel: "glass", color: "#f479a4" },
+);
 refine("file cabinet|filing cabinet|locker", {
   art: "cabinet",
   courseSurface: true,
@@ -1461,6 +1470,10 @@ export function describe(text: string, selected?: Existing) {
 const windTraits = new Set(["left", "right", "up", "down", "fast", "slow"]);
 const beltTraits = new Set(["left", "right", "fast", "slow", "stopped"]);
 const courseTraits = new Set([
+  "drinkable",
+  "undrinkable",
+  "caffeinated",
+  "decaf",
   "edible",
   "inedible",
   "candied",
@@ -1550,6 +1563,7 @@ function raceNoun(base: Traits) {
     !!base.canopy ||
     base.courseCargo ||
     courseFood(base) ||
+    (!!base.drinkable && !base.needsPower) ||
     courseAnimal(base) ||
     courseFlier(base) ||
     riverCraft(base) ||
@@ -1564,6 +1578,7 @@ const animalTraits = new Set([
   "curious",
   "independent",
   "hungry",
+  "thirsty",
   "picky",
   "fed",
   "omnivorous",
@@ -1640,6 +1655,13 @@ export function coursePiece(
     if (!base || !raceNoun(base)) return;
     const animal = courseAnimal(base) || base.noun === "fish";
     const modifiers = piece.modifiers.map((m) => traits.get(m));
+    if (base.drinkable && !piece.drinkable && !modifiers.includes("edible")) piece.edible = false;
+    if (
+      (modifiers.includes("caffeinated") || modifiers.includes("decaf")) &&
+      !piece.drinkable &&
+      !piece.edible
+    )
+      return;
     const flight = modifiers.includes("flying") || modifiers.includes("winged");
     if (flight && !piece.flying) return;
     // Ordinary terrain starts anchored. A later movement word releases it,
@@ -1753,8 +1775,8 @@ export function coursePiece(
     // Plain food is a pass-through pickup. Preserve solid supports, mechanisms
     // and loose cargo when the maker explicitly asks for them.
     if (
-      courseFood(base) &&
-      piece.edible &&
+      (courseFood(base) || base.drinkable) &&
+      (piece.edible || piece.drinkable) &&
       !piece.fixed &&
       !piece.trigger &&
       !piece.modifiers.some((m) => traits.get(m) === "light")

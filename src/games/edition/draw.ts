@@ -1407,7 +1407,22 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.vessel) {
       c.scale(w / 68, h / 53);
       const pot = o.vessel === "kettle";
-      if (pot) {
+      if (o.vessel === "bottle") {
+        box(-13, -25, 26, 18, ink, 4);
+        box(-10, -23, 20, 12, color, 2);
+        box(-22, -16, 44, 42, ink, 10);
+        box(-18, -13, 36, 36, color, 8);
+        box(-18, -4, 36, 16, cream, 2);
+        path("#2486bc", 0, -3, -6, 6, 0, 11, 6, 6);
+        box(-15, -10, 6, 5, cream, 2);
+      } else if (o.vessel === "glass") {
+        path(ink, -27, -17, 27, -17, 20, 26, -20, 26);
+        path(cream, -23, -14, 23, -14, 17, 23, -17, 23);
+        path(color, -21, -9, 21, -9, 16, 21, -16, 21);
+        path(ink, 1, 0, 10, -26, 26, -26, 26, -22, 14, -22, 6, 0);
+        disk(-11, -5, 5, cream);
+        disk(-8, 9, 3, cream);
+      } else if (pot) {
         box(-20, -26, 39, 26, ink, 11);
         box(-16, -22, 31, 19, cream, 9);
         path(ink, -16, 20, -34, -10, -34, -15, -24, -15, -13, -2);
@@ -2633,7 +2648,7 @@ export function painter(c: CanvasRenderingContext2D) {
           }
         }
         const rocket = item.pickupOnly && item.thrust;
-        if (!item.edible && !rocket) continue;
+        if (!item.edible && !item.drinkable && !rocket) continue;
         const top = Math.max(8, y - item.h / 2 - 9);
         box(x - 25, top - 6, 50, 12, ink, 6);
         scene.racers.forEach((runner, i) => {
