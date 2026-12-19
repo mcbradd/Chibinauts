@@ -11,7 +11,7 @@
 
 **GTFM_Party is a browser game for 1–6 players.** Take turns building obstacle courses and racing through them together. The trick is to slow your friends down without getting stuck yourself.
 
-**35 seconds to build.** Pick a word and tap a square. A `crate` blocks the path. Change it to a `bouncy crate` and it launches you forward. Can you hide a shortcut in plain sight?
+**35 seconds to build.** Choose words to place obstacles on the course. A `crate` blocks the path. A `bouncy crate` launches racers forward. Can you hide a shortcut in plain sight?
 
 **20 seconds to race.** Everyone races for the exit. Beat your own course and earn a point for each rival left behind. Run out of time and lose a point for each rival who made it. The highest score after six rounds wins.
 
@@ -30,7 +30,7 @@ First time on GitHub? All you need is a [free account](https://github.com/signup
 | Make something | Try it | Copy this |
 | --- | --- | --- |
 | Draw a maze with `.` for floor and `#` for walls | [Race Opal Forks](https://mcbradd.github.io/GTFM_Party/?board=opal-forks) | `/join board` |
-| Pick five objects for a bot to place | [Watch Ember Jump](https://mcbradd.github.io/GTFM_Party/?tactic=ember-jump) | `/join tactic` |
+| Choose five objects for a computer opponent to place | [Watch Ember Jump](https://mcbradd.github.io/GTFM_Party/?tactic=ember-jump) | `/join tactic` |
 
 1. **Claim a challenge.** Sign in and open [the sign-up thread](https://github.com/mcbradd/GTFM_Party/issues/5). Paste your command in the box at the bottom and click **Comment**.
 2. **Make it yours.** Look for a reply from **github-actions[bot]** with your name and **active story**. That’s your challenge for the next four hours.
@@ -39,7 +39,7 @@ First time on GitHub? All you need is a [free account](https://github.com/signup
 
 ## Contribute with AI
 
-**Let an AI agent design a course or choose a bot’s moves for you.** Copy the prompt into an AI agent that can read GitHub and post public comments from your account. It submits the design, checks the results and brings you the playable link. Your username and design will be public.
+**Let an AI agent design a course or pick obstacles for you.** Copy the prompt into an AI agent that can read GitHub and post public comments from your account. It submits the design, checks the results and brings you the playable link. Your username and design will be public.
 
 ```text
 Help me develop GTFM_Party at https://github.com/mcbradd/GTFM_Party.
