@@ -22,7 +22,9 @@ You take turns dreaming up challenges that all six of you race through together.
 
 **[Race together](https://mcbradd.github.io/GTFM_Party/?party)** · Six seats, one screen · Proof of concept
 
-Use WASD, choose **Add arrows** for a second keyboard player and press a button on each standard gamepad before the first race. CPU runners fill empty seats. Place a `tiny crate` over the starter bridge or use **Undo** to build a different crossing. Only fixed course pieces are available here. All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
+Use WASD, choose **Add arrows** for a second keyboard player and press a button on each standard gamepad before the first race. CPU runners fill empty seats. Place a `tiny crate` over the starter bridge or use **Undo** to build a different crossing. All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
+
+Choose **Add parcel** and click about a jump height above the bridge or click a movable object to make it carry the parcel. Everyone must touch the parcel before reaching the flag. Your seat changes from **Parcel** to **Flag** when you collect it, even if you fall in afterward.
 
 Place a `light tiny crate` just above the bridge. Grab or drop it with **F**, **right Shift** or **LT**. Closest reach wins. A tie leaves the crate free. A number on the crate identifies its carrier. Dropping, splashing or finishing releases it. Loose items can ride belts, catch wind or bounce off springs.
 

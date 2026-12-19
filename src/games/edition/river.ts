@@ -175,11 +175,15 @@ export function river(
     world.createCollider(R.ColliderDesc.cuboid(170, 120).setTranslation(x, bank + 120));
   for (const x of [-10, 1010])
     world.createCollider(R.ColliderDesc.cuboid(10, 600).setTranslation(x, 0));
+  function courierShape() {
+    // Steering handles traction. Averaging in bank friction pins falling runners against walls.
+    return R.ColliderDesc.capsule(10, 14)
+      .setFriction(0)
+      .setFrictionCombineRule(R.CoefficientCombineRule.Min)
+      .setDensity(0.5);
+  }
   let hero = world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
-  let courier = world.createCollider(
-    R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5),
-    hero,
-  );
+  let courier = world.createCollider(courierShape(), hero);
   const playerGroups = 0x0002ffff;
   courier.setCollisionGroups(playerGroups);
   let dropping: number | undefined;
@@ -196,6 +200,7 @@ export function river(
       bit,
       groups,
       finished: false,
+      collected: false,
       target: undefined as Prop | undefined,
       nearby: undefined as Prop | undefined,
       cargo: undefined as { item: Prop; joint: number } | undefined,
@@ -317,6 +322,9 @@ export function river(
   }
   function pickup() {
     return parcelCarrier ? parcelSpot(parcelCarrier) : parcel;
+  }
+  function touchesParcel(at: Point, goal: Point) {
+    return Math.abs(at.x - goal.x) < 30 && Math.abs(at.y - goal.y) < 38;
   }
   let collected = false;
   let facing = 1,
@@ -1581,8 +1589,7 @@ export function river(
         i === 0
           ? hero
           : world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true));
-      if (i)
-        world.createCollider(R.ColliderDesc.capsule(10, 14).setFriction(0).setDensity(0.5), body);
+      if (i) world.createCollider(courierShape(), body);
       body.setTranslation({ x: 40 + i * 43, y: bank - 26 }, true);
       racers.push(runner(body, i));
     }
@@ -1693,6 +1700,8 @@ export function river(
       if (source.conveyor && source.friction) convey(source);
     }
     world.step();
+    // Sample once so a carrier dropping or finishing cannot change the goal mid-tick.
+    const goal = pickup();
     for (const r of racers) {
       if (r.finished) continue;
       const { x, y } = r.body.translation();
@@ -1700,8 +1709,14 @@ export function river(
         releaseCargo(r);
         r.body.setTranslation(r.spawn, true);
         r.body.setLinvel({ x: 0, y: 0 }, true);
-        Object.assign(r, runner(r.body, racers.indexOf(r)));
-      } else if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
+        Object.assign(r, runner(r.body, racers.indexOf(r)), { collected: r.collected });
+        continue;
+      }
+      if (goal && !r.collected) {
+        if (!touchesParcel({ x, y }, goal)) continue;
+        r.collected = true;
+      }
+      if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
         releaseCargo(r);
         r.finished = true;
         r.body.setEnabled(false);
@@ -1857,7 +1872,7 @@ export function river(
     if (lostObject) return;
     const goal = pickup();
     if (goal && !collected) {
-      if (Math.abs(x - goal.x) < 30 && Math.abs(y - goal.y) < 38) {
+      if (touchesParcel({ x, y }, goal)) {
         collected = true;
         return "collected";
       }
@@ -2187,7 +2202,7 @@ export function river(
       return props.findLast((p) => p.body.collider(0).containsPoint(at));
     },
     get collected() {
-      return collected;
+      return racers.length ? racers.every((r) => r.collected) : collected;
     },
     setParcel(at?: Point, carrier?: Prop) {
       parcelCarrier = carrier;

@@ -57,7 +57,7 @@ export async function play() {
  <section></section>
  <canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas>
  <nav><input list="pieces" aria-label="Course piece" value="tiny crate"><datalist id="pieces">${pieces.map((p) => "<option>" + p + "</option>").join("")}</datalist>
- <button id="undo">Undo</button><button id="second">Add arrows</button><button id="go">Race!</button></nav>
+ <button id="parcel">Add parcel</button><button id="undo">Undo</button><button id="second">Add arrows</button><button id="go">Race!</button></nav>
  <p role="status"></p>
  </main>`;
   document.body.hidden = false;
@@ -67,6 +67,7 @@ export async function play() {
   const input = get<HTMLInputElement>("input"),
     go = get<HTMLButtonElement>("#go"),
     second = get<HTMLButtonElement>("#second"),
+    parcel = get<HTMLButtonElement>("#parcel"),
     undo = get<HTMLButtonElement>("#undo");
   const status = get("p"),
     title = get("strong"),
@@ -97,6 +98,28 @@ export async function play() {
     ticks = 0,
     lag = 0;
   let pos: Point | undefined;
+  let aiming = false;
+  const edits: Array<() => void> = [];
+  function parcelMode(active: boolean) {
+    aiming = active;
+    parcel.textContent = active ? "Cancel" : scene.parcel ? "Remove parcel" : "Add parcel";
+    parcel.setAttribute("aria-pressed", String(active));
+  }
+  parcel.onclick = () => {
+    if (scene.parcel) {
+      const at = scene.parcel,
+        carrier = scene.parcelCarrier;
+      edits.push(() => scene.setParcel(at, carrier));
+      scene.setParcel();
+      parcelMode(false);
+      status.textContent = "Straight race to the red flag.";
+      return;
+    }
+    parcelMode(!aiming);
+    status.textContent = aiming
+      ? "Click open space for a checkpoint, or click an object to attach it. Everyone must touch the parcel."
+      : "Place a course piece or start the race.";
+  };
   const pressed = new Set<string>();
   const taps = new Set<string>();
   // Pointer previews redraw each frame. Parse only when the maker edits.
@@ -119,6 +142,13 @@ export async function play() {
     });
   }
   function hud() {
+    if (phase === "race" && scene.parcel) {
+      const left = scene.racers.filter((r) => !r.collected).length;
+      const text = left
+        ? "Parcel, then flag · " + (6 - left) + "/6 collected"
+        : "All collected! Reach the flag!";
+      if (title.textContent !== text) title.textContent = text;
+    }
     const devices = scene.raceDevices();
     const loose = scene.props.filter((p) => p.handling === "carry");
     seats.forEach(({ card, control, i, score }) => {
@@ -159,7 +189,13 @@ export async function play() {
             ? "Missed"
             : [grab, prompt].filter(Boolean).join(" / ")) +
         (phase === "result" ? " / " + (delta > 0 ? "+" : "") + delta : "");
-      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt<small>${state}</small>`;
+      const task =
+        scene.parcel && phase !== "build" && finish === null
+          ? scene.racers[i].collected
+            ? "Flag"
+            : "Parcel"
+          : "";
+      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     const label = remaining > 0 ? Math.ceil(remaining) + "s" : phase === "build" ? "35s" : "";
@@ -169,6 +205,8 @@ export async function play() {
     scene.dispose();
     scene = river();
     scene.lineUp();
+    edits.length = 0;
+    parcelMode(false);
     seats.forEach((s) => {
       s.finish = null;
     });
@@ -180,16 +218,20 @@ export async function play() {
     go.textContent = "Race!";
     second.hidden = maker !== 0;
     second.textContent = dual ? "Remove arrows" : "Add arrows";
-    input.hidden = undo.hidden = false;
+    parcel.hidden = input.hidden = undo.hidden = false;
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
+    const bridge = scene.props[0];
+    edits.push(() => scene.remove(bridge));
     if (seats[maker].control === "CPU") {
       scene.drop(describe(maker % 2 ? "fixed tiny crate" : "fixed spring"), {
         x: 390 + maker * 48,
         y: 282,
       });
-      input.hidden = undo.hidden = true;
-      status.textContent =
-        "CPU course ready. Reach the red flag in 20 seconds. Up jumps, Down drops through.";
+      if (maker % 2) scene.setParcel(undefined, scene.props.at(-1));
+      parcel.hidden = input.hidden = undo.hidden = true;
+      status.textContent = scene.parcel
+        ? "Jump for the parcel above the crate, then race to the flag."
+        : "CPU course ready. Reach the red flag in 20 seconds. Up jumps, Down drops through.";
     } else
       status.textContent =
         "Click to place a word. Undo can remove the bridge. Maker must finish or lose 5. Join pads now.";
@@ -201,14 +243,26 @@ export async function play() {
     assign();
   };
   undo.onclick = () => {
-    const last = scene.props.at(-1);
+    if (aiming) {
+      parcelMode(false);
+      status.textContent = "Parcel placement canceled.";
+      return;
+    }
+    const last = edits.pop();
     if (last) {
-      scene.remove(last);
+      last();
+      parcelMode(false);
+      status.textContent = scene.parcel
+        ? "Touch the parcel, then reach the flag."
+        : "Reach the red flag.";
       scene.refreshRaceWind();
       remaining ||= 35;
     }
   };
-  input.onfocus = () => input.select();
+  input.onfocus = () => {
+    if (aiming) parcelMode(false);
+    input.select();
+  };
   input.onkeydown = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -223,7 +277,12 @@ export async function play() {
     const x = ((event.clientX - b.left) * 1000) / b.width;
     let y = ((event.clientY - b.top) * 480) / b.height;
     const surface = piece();
-    if (surface?.oneWay && surface.h <= 17 && Math.abs(x - 500) + surface.w / 2 >= gap / 2) {
+    if (
+      !aiming &&
+      surface?.oneWay &&
+      surface.h <= 17 &&
+      Math.abs(x - 500) + surface.w / 2 >= gap / 2
+    ) {
       const flush = bank - surface.h / 2 - 0.1;
       if (Math.abs(y - flush) <= 7) y = flush;
     }
@@ -248,6 +307,21 @@ export async function play() {
   canvas.onclick = (e) => {
     if (input.hidden) return;
     pos = locate(e);
+    if (aiming) {
+      const carrier = scene.carrierAt(pos);
+      if (!carrier && (pos.x < 20 || pos.x > 980 || pos.y < 28 || pos.y > 296)) {
+        status.textContent = "Keep the parcel above ground and inside the course.";
+        return;
+      }
+      scene.setParcel(pos, carrier);
+      edits.push(() => scene.setParcel());
+      remaining ||= 35;
+      parcelMode(false);
+      status.textContent =
+        (carrier ? "Parcel attached to " + carrier.name + ". " : "") +
+        "Each player must touch the parcel before finishing. Splashes keep credit.";
+      return;
+    }
     const idea = fits(pos);
     if (!idea) {
       const surface = piece();
@@ -263,6 +337,8 @@ export async function play() {
       return;
     }
     scene.drop(idea, pos);
+    const placed = scene.props.at(-1)!;
+    edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
     if (idea.handling === "carry")
@@ -289,7 +365,8 @@ export async function play() {
       s.take = s.use = s.up = s.down = false;
     });
     title.textContent = "Get ready!";
-    input.hidden = undo.hidden = go.hidden = second.hidden = true;
+    parcelMode(false);
+    parcel.hidden = input.hidden = undo.hidden = go.hidden = second.hidden = true;
     status.textContent = scene.props.some((p) => p.handling === "carry")
       ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
       : scene.raceDevices().length
@@ -351,11 +428,18 @@ export async function play() {
           const r = scene.racers[s.i],
             p = r.body.translation();
           direction = ticks * scene.dt > 0.1 * (1 + ((s.i - maker + 8) % 6)) ? 1 : 0;
+          const target = r.collected ? undefined : scene.parcel;
+          if (direction && target) direction = Math.sign(target.x - p.x);
           take = !!r.nearby && Math.abs(r.body.linvel().x) < 10 && p.x > 270;
           use = !!r.target?.switchedOff && Math.abs(r.body.linvel().x) < 10;
           up =
             direction !== 0 &&
-            ((p.x > 295 && p.x < 299) || (Math.abs(r.body.linvel().x) < 10 && p.x > 270));
+            ((target &&
+              target.y < p.y - 30 &&
+              Math.abs(target.x - p.x) < 98 &&
+              Math.abs(r.body.linvel().y) < 10) ||
+              (p.x > 295 && p.x < 299 && (!target || target.x > 430)) ||
+              (Math.abs(r.body.linvel().x) < 10 && p.x > 270));
         } else if (s.pad >= 0) {
           const pad = devices[s.pad];
           if (pad) {
@@ -437,7 +521,14 @@ export async function play() {
       if (remaining <= 0 || scene.racers.every((r) => r.finished)) finish();
     }
     hud();
-    draw(scene, now, !input.hidden && pos ? fits(pos) : undefined, pos);
+    draw(
+      scene,
+      now,
+      !aiming && !input.hidden && pos ? fits(pos) : undefined,
+      pos,
+      undefined,
+      aiming ? { parcel: true } : undefined,
+    );
     requestAnimationFrame(frame);
   }
   build();

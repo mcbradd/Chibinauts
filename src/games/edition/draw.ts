@@ -2283,7 +2283,7 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     if (
       scene.flagSwitch ||
-      (target && !scene.collected) ||
+      (target && !scene.collected && !scene.racers.length) ||
       (scene.requiredCargo && scene.held() !== scene.requiredCargo)
     )
       c.globalAlpha = 0.45;
