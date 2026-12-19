@@ -4,23 +4,29 @@ import { coursePiece } from "./words";
 type Scene = ReturnType<typeof river>;
 const prefix = "#race=1.";
 const switchPrefix = "#race=2.";
-const pair = ({ x, y }: Point) => [x, y];
+type XY = [number, number];
+export type RaceLayout = [
+  start: XY,
+  flag: XY | number,
+  parcel: XY | number | null,
+  pieces: [string, number, number][],
+];
+const pair = ({ x, y }: Point): XY => [x, y];
+
+export function courseHash(layout: RaceLayout, switches = false) {
+  return (switches ? switchPrefix : prefix) + encodeURIComponent(JSON.stringify(layout));
+}
 
 export function raceLink(scene: Scene) {
   const marker = (at: Point | undefined, carrier?: Prop) =>
     carrier ? scene.props.indexOf(carrier) : at ? pair(at) : null;
-  const layout = [
+  const layout: RaceLayout = [
     pair(scene.startPoint),
-    marker(scene.flag, scene.flagCarrier),
+    marker(scene.flag, scene.flagCarrier)!,
     marker(scene.parcel, scene.parcelCarrier),
     scene.props.map((p) => [p.name, ...pair(p.body.translation())]),
   ];
-  return (
-    location.origin +
-    location.pathname +
-    (scene.requireSwitch ? switchPrefix : prefix) +
-    encodeURIComponent(JSON.stringify(layout))
-  );
+  return location.origin + location.pathname + courseHash(layout, scene.requireSwitch);
 }
 
 function point(value: unknown): Point {

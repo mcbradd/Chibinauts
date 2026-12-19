@@ -1,3 +1,4 @@
+import { cpuCourse } from "./cpuCourses";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { raceLink, openRace } from "./raceLink";
 import { courseWordMenu } from "./courseWordMenu";
@@ -446,11 +447,20 @@ export async function play() {
       const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${sprint ? "⚡ " : ""}${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
-    const label = remaining > 0 ? Math.ceil(remaining) + "s" : phase === "build" ? "35s" : "";
+    const label =
+      remaining > 0
+        ? Math.ceil(remaining) + "s"
+        : phase === "build"
+          ? seats[maker].control === "CPU"
+            ? "20s race"
+            : "35s"
+          : "";
     if (clock.textContent !== label) clock.textContent = label;
   }
   const copy = get<HTMLButtonElement>("#copyCourse");
   const manual = get<HTMLInputElement>("#manualCourse");
+  let cpuBriefing = "";
+  let rematches = 0;
   let original = "";
   copy.onclick = async () => {
     const world = scene;
@@ -469,6 +479,7 @@ export async function play() {
   };
   manual.onblur = () => (manual.hidden = true);
   function build() {
+    cpuBriefing = "";
     copy.hidden = manual.hidden = true;
     scene.dispose();
     scene = river();
@@ -519,24 +530,28 @@ export async function play() {
       scene = river();
       scene.lineUp();
     }
-    scene.drop(describe("fixed plank"), { x: 500, y: 312 });
-    const bridge = scene.props[0];
-    edits.push(() => scene.remove(bridge));
     if (seats[maker].control === "CPU") {
-      scene.drop(describe(maker % 2 ? "fixed tiny crate" : "fixed spring"), {
-        x: 390 + maker * 48,
-        y: 282,
-      });
-      if (maker % 2) scene.setParcel(undefined, scene.props.at(-1));
+      const course = cpuCourse(maker, rematches);
       routeButton.hidden = parcel.hidden = input.hidden = undo.hidden = true;
-      status.textContent = scene.parcel
-        ? "Jump for the parcel above the crate, then race to the flag."
-        : "CPU course ready. Reach the red flag in 20 seconds. Up jumps, Down drops through.";
+      if (openRace(scene, course.hash)) {
+        title.textContent = `Round ${maker + 1}/6 · P${maker + 1} ready`;
+        cpuBriefing = course.briefing;
+        status.textContent = cpuBriefing;
+        hud();
+        return;
+      }
+      scene.dispose();
+      scene = river();
+      scene.lineUp();
+      status.textContent = "Race across the bridge to the red flag.";
     } else if (!maker && location.hash.startsWith("#race="))
       status.textContent = "Could not open this course. Starting with the default bridge.";
     else
       status.textContent =
         "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
+    scene.drop(describe("fixed plank"), { x: 500, y: 312 });
+    const bridge = scene.props[0];
+    edits.push(() => scene.remove(bridge));
     hud();
   }
   second.onclick = () => {
@@ -930,12 +945,16 @@ export async function play() {
               : scene.props.some((p) => p.flying && !p.fixed)
                 ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
                 : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+    if (cpuBriefing) status.textContent = cpuBriefing;
   }
   go.onclick = () => {
     if (phase === "build") start();
     else if (phase === "result") {
       maker = (maker + 1) % 6;
-      if (!maker) seats.forEach((s) => (s.score = 0));
+      if (!maker) {
+        rematches++;
+        seats.forEach((s) => (s.score = 0));
+      }
       build();
     }
   };

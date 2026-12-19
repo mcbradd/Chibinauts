@@ -12,6 +12,8 @@ Use WASD, choose **Add arrows** for a second keyboard player and press a button 
 
 All six players have 20 seconds to reach the flag. Up jumps, Down drops through. Each rival you beat earns you a point. The maker also earns one for finishing or loses five for missing, even when nobody finishes. Everyone builds once.
 
+CPU makers take turns with five courses. Race left across mud, switch a conveyor, chase a flying flag, jump for a parcel or bring one back across the bridge. Rematching rotates which course each CPU makes. Use **Copy course** to open any of them in the editor as P1.
+
 Type a few letters to see matching race pieces. For example, type `shy do` and choose `shy dog` with a click or the arrow keys and **Enter**. If a word fails, press **Enter** to highlight it and type a replacement. You can keep the rest of the phrase.
 
 Drag a piece to reposition it, or select it and click a destination. To change the starter bridge, select it, type `slippery` and press **Enter**. Use **Cancel** to keep the original or **Undo** to reverse the last edit. An attached parcel follows the edited piece.
