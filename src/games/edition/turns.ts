@@ -14,7 +14,7 @@ import {
 type Outcome = "crossed" | "timed out" | "conceded";
 type SavedRound = {
   layout: string;
-  attempts: { outcome: Outcome; words: string[] }[];
+  attempts: { outcome: Outcome; words: string[]; progress?: string }[];
 };
 declare const __BUILD__: { sha: string };
 
@@ -583,9 +583,45 @@ export function localTurns(
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
-  function finish(outcome: Outcome) {
+  function progressReport() {
+    const parts: string[] = [];
+    const opened = scene.unlock;
+    if (opened) {
+      const counts = new Map<string, number>();
+      for (const name of opened.sources) counts.set(name, (counts.get(name) ?? 0) + 1);
+      const names = new Intl.ListFormat("en").format(
+        Array.from(counts, ([name, n]) => (n > 1 ? `${n} × ${name}` : name)),
+      );
+      const target = opened.target[0].toUpperCase() + opened.target.slice(1);
+      switch (opened.method) {
+        case "lit":
+          parts.push(`${target} lit by ${names}`);
+          break;
+        case "loaded":
+          parts.push(`${target} pressed by ${names}`);
+          break;
+        case "cut":
+          parts.push(`${target} cut by ${names}`);
+          break;
+        case "removed":
+          parts.push(`Flag opened when the ${opened.target} disappeared`);
+      }
+    } else if (scene.flagSwitch) parts.push("Flag still locked");
+    if (scene.collected) parts.push("Collected parcel");
+    else if (scene.parcel)
+      parts.push(
+        paths[runner].some((p) => p.mark === "pickup")
+          ? "Collected parcel before reset"
+          : "Missed parcel",
+      );
+    const restarts = paths[runner].filter((p) => p.mark === "start").length - 1;
+    if (restarts > 0) parts.push(`${restarts} restart${restarts === 1 ? "" : "s"}`);
+    return parts.join(" · ");
+  }
+  function finish(outcome: Outcome, progress = progressReport()) {
     if (!recovering) trace(paths[runner], scene.hero.translation());
-    savedRounds[round - 1].attempts.push({ outcome, words: [...creations[runner]] });
+    const attemptsThisRound = savedRounds[round - 1].attempts;
+    attemptsThisRound.push({ outcome, words: [...creations[runner]], progress });
     outcomes[runner] = outcome;
     if (runner === maker) {
       runner = 1 - maker;
@@ -618,12 +654,10 @@ export function localTurns(
       const label = document.createElement("b");
       label.textContent = `P${seat + 1} ${outcomes[seat]}`;
       const phrases = Array.from(creations[seat]);
-      const collected = paths[seat].some((p) => p.mark === "pickup");
-      const restarts = paths[seat].filter((p) => p.mark === "start").length - 1;
+      const summary = attemptsThisRound[seat === maker ? 0 : 1].progress;
       row.append(
         label,
-        collected ? " · Collected parcel" : "",
-        restarts > 0 ? ` · ${restarts} restart${restarts === 1 ? "" : "s"}` : "",
+        summary ? " · " + summary : "",
         phrases.length ? " · Tried " + phrases.join(", ") : " · No added creations",
       );
       attempts.push(row);
@@ -709,18 +743,20 @@ export function localTurns(
         (index < entries.length - 1 && entry.attempts.length !== 2)
       )
         throw Error("Invalid attempts");
-      for (const { outcome, words } of entry.attempts) {
+      for (const { outcome, words, progress = "" } of entry.attempts) {
         if (
           !["crossed", "conceded", "timed out"].includes(outcome) ||
           !Array.isArray(words) ||
-          words.length > 1024
+          words.length > 1024 ||
+          typeof progress !== "string" ||
+          progress.length > 2048
         )
           throw Error("Invalid outcome");
         for (const word of words) {
           if (typeof word !== "string" || word.length > 64) throw Error("Invalid phrase");
           creations[runner].add(word);
         }
-        finish(outcome);
+        finish(outcome, progress);
       }
     }
     if (rounds.length === 2 && saved.reviewing === 0) review(0);

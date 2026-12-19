@@ -139,6 +139,14 @@ export function river(
     flag = initialFlag;
   let singleCreation = false;
   let flagSwitch: Prop | undefined;
+  let unlock:
+    | { target: string; method: "lit" | "loaded" | "cut" | "removed"; sources: string[] }
+    | undefined;
+  function openFlag(method: NonNullable<typeof unlock>["method"], sources: string[]) {
+    if (!flagSwitch) return;
+    if (!hero.isFixed()) unlock = { target: flagSwitch.word, method, sources };
+    flagSwitch = undefined;
+  }
   let parcel: Point | undefined;
   let parcelCarrier: Prop | undefined;
   function parcelSpot(carrier: Prop) {
@@ -251,7 +259,7 @@ export function river(
     carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
-    if (flagSwitch === prop) flagSwitch = undefined;
+    if (flagSwitch === prop) openFlag("removed", []);
     if (prop === parcelCarrier) {
       parcel = parcelSpot(prop);
       parcelCarrier = undefined;
@@ -647,7 +655,10 @@ export function river(
         }
       }
     }
-    for (const target of cuts.keys()) remove(target);
+    for (const [target, tool] of cuts) {
+      if (target === flagSwitch) openFlag("cut", [tool.name]);
+      remove(target);
+    }
     const first = cuts.entries().next().value;
     if (first) return { tool: first[1].word, target: first[0].word, material: first[0].material };
   }
@@ -835,8 +846,7 @@ export function river(
   }
   function step(direction: number, jump: boolean) {
     if (won) return;
-    refreshCircuits();
-    if (!hero.isFixed() && flagSwitch?.powerSource) flagSwitch = undefined;
+    refreshCircuits(!hero.isFixed());
     wakeNearby();
     for (const prop of [...props]) {
       const body = prop.body,
@@ -1053,7 +1063,7 @@ export function river(
     }
     return { origin, points, revealed, illuminated };
   }
-  function refreshCircuits() {
+  function refreshCircuits(running = false) {
     // Independent lights only. A wired lamp cannot keep its own switch lit after handoff.
     const dials = props.filter((p) => p.sensing && p.sensor === "sundial");
     for (const dial of dials) dial.powerSource = false;
@@ -1073,6 +1083,7 @@ export function river(
           const p = dial.body.translation();
           dial.lightAngle = Math.atan2(p.y - at.y, p.x - at.x) - dial.body.rotation();
           dial.powerSource = true;
+          if (running && dial === flagSwitch) openFlag("lit", [light.name]);
         }
       }
     for (const pad of props) {
@@ -1083,11 +1094,15 @@ export function river(
         return hit && hit.normal1.x * Math.sin(angle) - hit.normal1.y * Math.cos(angle) > 0.75;
       };
       let count = !hero.isFixed() && top(courier) ? 1 : 0;
+      const loads = running && pad === flagSwitch ? (count ? ["courier"] : []) : undefined;
       for (const item of props) {
-        if (!item.fixed && top(item.body.collider(0))) count++;
+        if (item.fixed || !top(item.body.collider(0))) continue;
+        count++;
+        loads?.push(item.name);
       }
       pad.readingCount = count;
       pad.powerSource = count >= (pad.sensor === "abacus" ? 2 : 1);
+      if (pad.powerSource && loads) openFlag("loaded", loads);
     }
     distributePower(props);
   }
@@ -1102,6 +1117,7 @@ export function river(
       parcel,
       collected,
       singleCreation,
+      unlock,
     };
     const switchIndex = flagSwitch ? props.indexOf(flagSwitch) : -1;
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
@@ -1120,8 +1136,18 @@ export function river(
       props.length = 0;
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
-      ({ grace, launchCooldown, launchDrift, won, start, flag, parcel, collected, singleCreation } =
-        state);
+      ({
+        grace,
+        launchCooldown,
+        launchDrift,
+        won,
+        start,
+        flag,
+        parcel,
+        collected,
+        singleCreation,
+        unlock,
+      } = state);
       flagSwitch = props[switchIndex];
       parcelCarrier = props[carrierIndex];
     };
@@ -1162,10 +1188,14 @@ export function river(
     },
     pursuit,
     routeError,
+    get unlock() {
+      return unlock;
+    },
     get flagSwitch() {
       return flagSwitch;
     },
     set flagSwitch(prop: Prop | undefined) {
+      unlock = undefined;
       flagSwitch = prop?.sensing ? prop : undefined;
     },
     get singleCreation() {
@@ -1220,6 +1250,7 @@ export function river(
     dt: world.timestep,
     reset() {
       for (const prop of [...props]) remove(prop);
+      unlock = undefined;
       singleCreation = false;
       start = initialStart;
       parcel = undefined;
