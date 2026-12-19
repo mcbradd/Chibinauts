@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   linkedRequests,
+  listed,
   mayRetry,
   objections,
   result,
   route,
   sent,
+  stewardSummary,
+  summaryLine,
 } from "../../scripts/contributions.ts";
 
 const run = {
@@ -68,4 +71,30 @@ test("deduplicate local CR links and ignore other repositories", () => {
     ),
     [12, 14],
   );
+});
+
+test("published credit requires an exact collection entry", () => {
+  const row = "- [ember-arch](https://mcbradd.github.io/GTFM_Party/?board=ember-arch) · board";
+  assert(listed(`# Collection\r\n${row}\r\n`, "ember-arch", "board"));
+  assert(!listed(row, "ember-arch", "tactic"));
+  assert(!listed(`${row}-other`, "ember-arch", "board"));
+  assert(!listed(row.replace("arch)", "arch-long)"), "ember-arch", "board"));
+  assert(!listed(row.replace("https://", "https://example.org/https://"), "ember-arch", "board"));
+});
+test("log metadata stays in a single indented text line", () => {
+  assert.equal(summaryLine("Reviewed\r\n# Heading"), "    Reviewed  # Heading");
+});
+test("steward summary uses fixed links and reports failure separately", () => {
+  assert.match(stewardSummary(false), /Reconciliation failed/);
+  assert.match(stewardSummary(true), /Reconciliation completed/);
+  for (const passed of [false, true]) {
+    const links = [...stewardSummary(passed).matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+    assert.deepEqual(
+      links,
+      ["actions/workflows/pages.yml", "issues", "pulls"].map(
+        (path) => `https://github.com/mcbradd/GTFM_Party/${path}`,
+      ),
+    );
+  }
+  assert(!summaryLine("##[warning]message").includes("##["));
 });
