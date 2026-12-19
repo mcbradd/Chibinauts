@@ -6,8 +6,8 @@ import {
   contentKeys,
   digest,
   type Input,
-  manifestBytes,
   type Mutation,
+  manifestBytes,
   observe,
   replace,
   traceSeed,
@@ -25,7 +25,12 @@ type Proposal = {
 function control(): Input {
   const slug = "miniature";
   const path = "samples/miniature.txt";
-  const credit = { path, author: "Synthetic author", source: "fixture", terms: "fixture permission" };
+  const credit = {
+    path,
+    author: "Synthetic author",
+    source: "fixture",
+    terms: "fixture permission",
+  };
   const content = Object.fromEntries(
     contentKeys.map((key) => [key, key + "\n"]),
   ) as Input["candidate"]["content"];
@@ -122,7 +127,10 @@ test("C1 portable proposal accepts an updated comparison and refuses each plante
     ["rewrite-reservation", "reservation-changed"],
     ["reuse-proof", "fresh-proof"],
   ];
-  assert.deepEqual(refusals.map((row) => [row.case, row.reason]), expectedRefusals);
+  assert.deepEqual(
+    refusals.map((row) => [row.case, row.reason]),
+    expectedRefusals,
+  );
   for (const refusal of refusals) {
     assert.equal(observe(replace(input, refusal)), refusal.reason, refusal.case);
   }
