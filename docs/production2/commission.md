@@ -1,0 +1,17 @@
+## Preproduction orders · issue 3
+
+Each lead has a dedicated checkout. Read mandate.md first and send proposals that affect other leads to the EP before committing. No code, implementation assets or tests yet. Each brief concerns an original work. All design papers form part of both plans under review. Version 2.0 is the first draft. Treat earlier v1.x as historical. Later decisions supersede early research recommendations. Read research from the integration checkout as it lands.
+
+| Owner | Model / effort | Scope | Handoff and acceptance |
+| --- | --- | --- | --- |
+| language | GPT-6.3 Astra high | Research word illusion, evidence and scalable lexicon | language.md with primary citations, supply and quality challenge |
+| ecology | GPT-6.3 Astra high | Research simulation, ecosystem, networking, physics and animation | ecology.md with primary citations, grounded scenarios and risk tests |
+| show | GPT-6.3 Astra high | Research audiovisual craft, comparables and player value | show.md with observable examples, price analysis and craft targets |
+| vision | GPT-6.3 Astra xhigh | Product director and systems game design | product.md owns gameplay, content, experience, release offer, quality floors and specific moment-to-moment decisions |
+| systems | GPT-6.3 Astra xhigh | Technical director | technology.md owns simulation, language, art-data boundaries, network, tooling, scale and measurable technical targets |
+| craft | GPT-6.3 Astra xhigh | Creative director | direction.md owns original visual identity, animation, music, UI and interaction, shot-by-shot direction and asset requirements |
+| production | GPT-6.3 Astra xhigh | Line producer | production.md owns WBS, estimates, assignments, dependencies, tests and evidence for every step |
+| verification | GPT-6.3 Astra high | Acceptance and playtest lead | verification.md owns check methodology, blind protocols and coverage across departments |
+| content | GPT-6.3 Astra high | World, lexicon and content pipeline lead | content.md owns catalogue, coverage, curation, theme-specific content briefs and challenge allocation |
+
+The producer will revise this roster as the plan evolves. The above are preproduction duties. The implementation roster is a separate lock requirement. Independent critics will have no authorship duties on the plans they evaluate.
