@@ -153,15 +153,68 @@ export function workshop(inherit: Inherit) {
     "fence|picket fence|barricade|barrier|gate|garden gate|palisade|fence panel|wood fence|fence post|railing|wooden gate|shutter|screen",
     { w: 119, h: 88 },
   );
-  inherit(
-    "gate",
-    "bookshelf|bookcase|shelf|cabinet|cupboard|wardrobe|dresser|closet|locker door|hut|shed|cabin|doghouse|treehouse|barn",
-    { w: 112, h: 135 },
-  );
+  inherit("gate", "locker door|hut|shed|cabin|doghouse|treehouse|barn", { w: 112, h: 135 });
   inherit(
     "box",
-    "pallet|shipping pallet|wood pallet|workbench|desk|stool|bench|chair|wooden chair|coffee table|nightstand|drawer|coffin|trunk|treasure chest|cask|bucket|basket|picnic basket",
+    "pallet|shipping pallet|wood pallet|workbench|coffin|trunk|treasure chest|cask|bucket|basket|picnic basket",
     { w: 91, h: 57 },
+  );
+  inherit(
+    "table",
+    "desk|writing desk|office desk|study desk|school desk|computer desk|drafting table|standing desk|teacher desk|student desk|dining table|kitchen table|dining room table|wooden table|folding table|picnic table|banquet table|trestle table|card table|pool table|billiard table|ping pong table|table tennis table|console table|countertop|kitchen counter|kitchen island|breakfast bar|vanity table|dressing table|sideboard|buffet table|altar",
+  );
+  inherit(
+    "table",
+    "coffee table|end table|side table|tea table|accent table|bedside table|night table|nightstand|night stand|stool|step stool|stepstool|footstool|foot stool|milking stool|piano stool|piano bench|bar stool|barstool|low table|folding stool",
+    { w: 82, h: 46 },
+  );
+  inherit(
+    "table",
+    "bench|park bench|garden bench|wooden bench|picnic bench|pew|church pew|seat bench|outdoor bench|bus stop bench|locker room bench|weight bench|bench seat",
+    { w: 170, h: 48 },
+  );
+  inherit(
+    "table",
+    "chair|seat|wooden chair|dining chair|desk chair|folding chair|kitchen chair|school chair|rocking chair|rocker|deck chair|deckchair|patio chair|lawn chair|beach chair|garden chair|office chair|swivel chair|high chair|highchair|director chair|directors chair|throne|barber chair|gaming chair|camp chair|camping chair|plastic chair|wicker chair",
+    { art: "chair", w: 68, h: 86 },
+  );
+  inherit(
+    "table",
+    "bookshelf|bookcase|book shelf|book case|shelving|shelving unit|book rack|display shelf|display case|library shelf|storage rack|shoe rack|shoe shelf|wall unit",
+    { art: "shelf", w: 112, h: 135 },
+  );
+  inherit(
+    "table",
+    "shelf|wall shelf|floating shelf|mantel|mantelpiece|shelf board|shelf plank|shelves",
+    { w: 145, h: 16 },
+  );
+  inherit(
+    "bookshelf",
+    "cabinet|cupboard|wardrobe|dresser|closet|armoire|pantry|kitchen cabinet|medicine cabinet|storage cabinet|china cabinet|linen closet|tool cabinet|chest of drawers|bureau|hutch|credenza|tallboy|drawer unit|chiffonier",
+    { art: "cabinet" },
+  );
+  inherit(
+    "cabinet",
+    "drawer|desk drawer|bedside cabinet|nightstand drawer|dresser drawer|sock drawer|kitchen drawer|cutlery drawer|storage drawer",
+    { w: 82, h: 41 },
+  );
+  inherit(
+    "bed",
+    "double bed|single bed|twin bed|king bed|king size bed|queen bed|queen size bed|four poster bed|canopy bed|hospital bed|waterbed|platform bed|cot|camp bed|daybed|day bed|folding bed|rollaway bed|trundle bed|toddler bed|race car bed|hotel bed|guest bed|bedstead|sofa bed|sleeper sofa|pull out bed|murphy bed",
+  );
+  inherit("bed", "bunk bed|bunk beds|loft bed|raised bed|high sleeper", { h: 121 });
+  inherit(
+    "sofa",
+    "loveseat|love seat|settee|divan|chesterfield|sectional|sectional sofa|leather sofa|leather couch|chaise|chaise longue|chaise lounge|lounge|futon|day sofa|corner sofa|sofabed|sleeper couch|pull out couch|davenport",
+  );
+  inherit(
+    "sofa",
+    "armchair|arm chair|recliner|easy chair|lounge chair|club chair|wingback chair|massage chair|reading chair|upholstered chair|comfy chair|rocking recliner|beanbag chair|bean bag chair",
+    { w: 96, h: 81 },
+  );
+  inherit(
+    "mattress",
+    "air mattress|airbed|inflatable bed|foam mattress|memory foam mattress|box spring|boxspring|mattress topper|bed mattress|sleeping mat|camping mat|gym mat|gymnastics mat|landing mat|tumbling mat|floor mat|sleeping pad",
   );
   inherit(
     "stick",
@@ -185,10 +238,16 @@ export function workshop(inherit: Inherit) {
     "rope|string|thread|twine|yarn|cord|line|fishing line|shoelace|lace|ribbon|strap|belt|lasso|leash|lead rope|harness|hammock|net|fishing net|safety net|spider web|web",
     { w: 195, h: 11, color: "#e0b875" },
   );
+  inherit("cloth", "stuffed animal|plush toy|sleeping bag|airbag|air bag", {
+    w: 89,
+    h: 49,
+    bouncy: true,
+    color: "#ffa7b5",
+  });
   inherit(
-    "cloth",
-    "pillow|cushion|pillowcase|stuffed animal|plush toy|beanbag|bean bag|beanbag chair|seat cushion|sleeping bag|air mattress|airbag|air bag",
-    { w: 89, h: 49, bouncy: true, color: "#ffa7b5" },
+    "mattress",
+    "pillow|cushion|pillowcase|pillow case|throw pillow|body pillow|bed pillow|feather pillow|down pillow|neck pillow|travel pillow|bolster|bolster pillow|sofa cushion|seat cushion|floor cushion|throw cushion|chair cushion|couch cushion|beanbag|bean bag|pouf|pouffe|ottoman|hassock|footrest|foot rest|pet bed|dog bed|cat bed|dog cushion|knee pad|knee cushion",
+    { w: 89, h: 49, color: "#ffa7b5" },
   );
   inherit(
     "cloth",
@@ -213,7 +272,7 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "steel block",
-    "metal|steel|iron|aluminum|aluminium|copper|zinc|lead|tin|bronze|brass|nickel|silver|gold|platinum|titanium|scrap|scrap metal|sheet metal|sheet of metal|metal plate|cash register|filing cabinet|locker",
+    "metal|steel|iron|aluminum|aluminium|copper|zinc|lead|tin|bronze|brass|nickel|silver|gold|platinum|titanium|scrap|scrap metal|sheet metal|sheet of metal|metal plate|cash register|file cabinet|filing cabinet|locker",
     { w: 76, h: 45, color: "#8796a8" },
   );
   inherit(

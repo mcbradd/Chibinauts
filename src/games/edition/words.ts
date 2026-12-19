@@ -161,6 +161,13 @@ export type Traits = {
     | "fan"
     | "gust"
     | "carpet"
+    | "table"
+    | "chair"
+    | "shelf"
+    | "cabinet"
+    | "bed"
+    | "sofa"
+    | "cushion"
     | "jetpack"
     | "jetBoots"
     | "car"
@@ -321,12 +328,39 @@ refine("football|soccer ball", {
 refine("tennis ball", { ballStyle: "tennis", color: "#c5eb39" });
 refine("beach ball", { ballStyle: "panels", color: "#38bce3", w: 66, h: 66 });
 refine("bowling ball", { ballStyle: "bowling", color: "#8961ce" });
+refine("table", { art: "table", courseSurface: true, w: 152, h: 66, color: "#d18b49" });
+refine("bed", { art: "bed", courseSurface: true, bouncy: true, h: 62, color: "#498bd3" });
+refine("sofa|couch", {
+  art: "sofa",
+  courseSurface: true,
+  bouncy: true,
+  h: 72,
+  material: "fabric",
+  color: "#e77956",
+});
+refine("mattress", {
+  art: "cushion",
+  courseSurface: true,
+  material: "fabric",
+  h: 37,
+  color: "#76cacf",
+});
 refine("jetpack|jet pack", { art: "jetpack", w: 64, h: 58, color: "#ea644d" });
 refine("car", { art: "car" });
 refine("raft", { art: "raft", color: "#ba8245" });
 refine("speedboat|motorboat", { art: "speedboat", color: "#e95243" });
 refine("dolphin", { art: "dolphin", color: "#55adce" });
 extendLibrary(nouns);
+refine("file cabinet|filing cabinet|locker", {
+  art: "cabinet",
+  courseSurface: true,
+  w: 73,
+  h: 104,
+});
+refine("spring mattress|spring bed|air bed|water bed|inflatable mattress|exercise mat|yoga mat", {
+  art: "cushion",
+  courseSurface: true,
+});
 refine("apple|red apple|crabapple|crab apple", { art: "apple" });
 refine("green apple", { art: "apple", color: "#9fd339" });
 refine("pizza|pizza slice|slice of pizza|cheese pizza|pepperoni pizza|cheese pizza slice", {
@@ -518,7 +552,8 @@ for (const group of [
   "sinking sunken",
   "swimming aquatic amphibious paddling",
   "diving submerged underwater submersible subaquatic",
-  "bouncy springy elastic rubber rubbery bouncing",
+  "bouncy springy elastic rubber rubbery bouncing cushioned padded squishy",
+  "firm rigid unyielding nonbouncy non-bouncy",
   "electric electrified electrical charged live sparking",
   "wired plug-in battery-operated battery-powered",
   "insulated nonconductive disconnected",
@@ -808,6 +843,7 @@ for (const group of [
   "winged wingless",
   "rocket-powered self-propelled",
   "heavy light",
+  "bouncy firm",
   "metal wooden glass stone fabric",
   "sharp blunt",
   "fragile sturdy",
@@ -869,6 +905,12 @@ export function describe(text: string, selected?: Existing) {
     const key = category(word);
     if (traits.get(word) === "clean" || traits.get(word) === "unpainted")
       modifiers.delete("painted");
+    if (traits.get(word) === "firm") modifiers.delete("spring-loaded");
+    if (
+      traits.get(word) === "spring-loaded" &&
+      traits.get(modifiers.get("bouncy") ?? "") === "firm"
+    )
+      modifiers.delete("bouncy");
     if (key) modifiers.set(key, word);
   }
   // A bare dual-use word edits a selection. An article forces the noun ("a light").
@@ -1134,7 +1176,13 @@ export function describe(text: string, selected?: Existing) {
       stopped || flying || has("grounded")
         ? 0
         : (has("jumping") ? 465 : (base.jumpSpeed ?? 0)) * (heavy ? 0.67 : 1),
-    launchSpeed: stopped ? 0 : has("spring-loaded") ? 625 : (base.launchSpeed ?? 0),
+    launchSpeed: stopped
+      ? 0
+      : has("spring-loaded")
+        ? 625
+        : has("firm")
+          ? 0
+          : (base.launchSpeed ?? 0),
     beam:
       has("sleeping") || has("unlit")
         ? 0
@@ -1159,7 +1207,8 @@ export function describe(text: string, selected?: Existing) {
     : heavy || flying || w > 100 || h > 96 || w * h > 6500 || spin || flame
       ? ("push" as const)
       : ("carry" as const);
-  const device = Object.values(outputs).some(Boolean) || !!sensor || !!base.bouncy || has("bouncy");
+  const bouncy = has("bouncy") || (base.bouncy && !has("firm"));
+  const device = Object.values(outputs).some(Boolean) || !!sensor || bouncy;
   const switchable = base.electrical === "switch" && !has("insulated") && !stopped;
   const trigger = switchable
     ? ("switch" as const)
@@ -1381,7 +1430,7 @@ export function describe(text: string, selected?: Existing) {
                 : (base.gripFactor ?? 0.85),
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || swimming || has("wooden") || base.floating),
-    bouncy: !broken && !switchedOff && (has("bouncy") || base.bouncy),
+    bouncy: !broken && !switchedOff && bouncy,
   };
 }
 
@@ -1418,6 +1467,7 @@ const courseTraits = new Set([
   "square",
   "round",
   "bouncy",
+  "firm",
   "spring-loaded",
   "slippery",
   "sticky",
