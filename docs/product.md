@@ -19,3 +19,11 @@ Dark plum outlines, mint start, gold finish, danger teeth, graphic arrows and nu
 ## Evaluation
 
 A first-time group should explain the score after one results panel, recognize both doors and place a modified object without coaching. Observe willingness to replay, room entry failures and skipped edits in consented playtests. No claim of universal vocabulary, guaranteed Internet connectivity or physical device validation.
+
+## Revision 1.1 · binding clarifications
+
+Legal entry is any bare floor. Exit requires at least six Manhattan steps. Undo pops stamps then exit then entry. Missing entry defaults to cell zero and missing exit to a far bare cell. Reject edits unless a four-neighbor route of at most 50 steps exists over ordinary or cleared floor, excluding every stamp with forced motion, delay, danger or collision. At one move per 200 ms this leaves ten seconds of margin. Immediate resets permit retry. A move received while race ticks remain counts, including the last tick. Zero ticks closes input. CPUs vary their delay, with no teleport or privileged speed.
+
+Compact view reserves at least 24 CSS pixels per tile in normal landscape. Use visible target hints for gates. Picker shortcuts and text share a selected stamp. While typing, prioritize text, dismiss with Done and restore the course with selection intact. Portrait suspends controls, never the shared clock. Prioritize local numbered face, gate symbols, effective terrain marks, other seats and decorative bursts in that order. Show stacked occupancy and a steam mark on quenched fire. Silent and reduced-motion play retain static state.
+
+Offer random four-letter codes with bounded collision retry. Show only after registration. Fail failed connections visibly within 20 seconds with a path home and to retry. Direct connections can fail behind restricted networks. Share the site and code with trusted friends. No relay promised. Use “Pick from our word list” and a worked phrase on the entry surface.
