@@ -50,7 +50,7 @@ if (import.meta.main) {
       break;
     }
     if (mine) {
-      if (mine[0].startsWith("object-")) throw Error("Finish your object assignment first");
+      if (/^(object|adjective)-/.test(mine[0])) throw Error("Finish your object assignment first");
       if (tactics.has(mine[0])) throw Error("Finish your tactics assignment on #5 first");
       if (done.has(`${mine[0]}.json`)) {
         post(`/release ${mine[0]}`);

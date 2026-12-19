@@ -1,3 +1,4 @@
+import {evidence} from "./word-evidence.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -137,6 +138,7 @@ ${catalog
   .join("\n")}`,
 );
 const files = manifest("dist");
+save("words.json",JSON.stringify({sha:build.sha,words:evidence()},null,2));
 save("manifest.json", JSON.stringify(files, null, 2));
 page(
   "README",
@@ -167,6 +169,8 @@ ${readdirSync("objects")
   .map((f) => f.slice(0, -5))
   .map((id) => `- [${id}](${site}?object=${id})`)
   .join("\n")}
+
+${readdirSync("adjectives").filter(f=>f.endsWith(".json")).map(f=>f.slice(0,-5)).map(id=>`- [${id} crate](${site}?adjective=${id})`).join("\n")}
 
 ## Play the collection
 

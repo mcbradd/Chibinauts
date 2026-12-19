@@ -1,4 +1,5 @@
-import { objectSpec, type Definition } from "./objects.ts";
+import { adjectiveSpec, briefs, definition, orderOf } from "./vocabulary.ts";
+import { type Definition } from "./objects.ts";
 import { diets, flavors, mealNames, type Diet, type Flavor } from "./food.ts";
 import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
@@ -680,6 +681,14 @@ function near(a: string, b: string) {
   );
 }
 
+export const communityAdjectives=new Map<string,string[]>();
+const adjectiveFiles=import.meta.env?.MODE?import.meta.glob("../../../adjectives/*.json",{eager:true,import:"default"}):{};
+for(const [path,raw] of Object.entries(adjectiveFiles)){
+  const key=path.split("/").at(-1)!.slice(0,-5);
+  if(!briefs.has("adjective-"+key)||traits.has(key)||colors.has(key)||lookup(key)) throw Error("Unknown or duplicate adjective: "+key);
+  communityAdjectives.set(key,adjectiveSpec(raw));
+  traits.set(key,key);
+}
 const modifierNames = [...traits.keys(), ...colors.keys()];
 // Compound modifiers keep the same meaning in suggestions, creation and edits.
 const compound = new RegExp(
@@ -962,7 +971,17 @@ export function describe(text: string, selected?: Existing) {
   if (base.grows && [...applied, "rooted", base.grows].join(" ").length > 64)
     throw Error("Remove a word to leave room for the grown plant.");
   if (resolved.length > 64) throw Error("Remove a word to keep the phrase within 64 characters.");
-  const mods = new Set(applied.map((w) => traits.get(w)));
+  // Defaults first. Preserve the word in saved phrases, but resolve its existing
+  // components with the same category precedence as explicit edits.
+  const effective=new Map<string,string>();
+  const inherited=defaultsByNoun.get(word);
+  for(const w of inherited?[inherited,...applied]:applied){
+    for(const component of communityAdjectives.get(w)??[w]){
+      const key=category(component);
+      if(key) effective.set(key,component);
+    }
+  }
+  const mods = new Set([...effective.values()].map(w=>traits.get(w)));
   const has = (key: string) => mods.has(key);
   const young = has("young") && !base.maturesTo;
   const size = (has("giant") ? 1.65 : has("tiny") ? 0.55 : 1) * (young ? 0.6 : 1);
@@ -1567,10 +1586,25 @@ export const communityObjects = new Map<string, Definition>();
 const definitions = import.meta.env?.MODE
   ? import.meta.glob("../../../objects/*.json", { eager: true, import: "default" })
   : {};
-for (const [path, data] of Object.entries(definitions)) {
-  const name = path.split("/").at(-1)!.slice(0, -5).replaceAll("-", " ");
-  if (!missingObject(name)) throw Error("Object already exists: " + name);
-  const spec = objectSpec(data);
+const defaultsByNoun=new Map<string,string>();
+const files=new Map(Object.entries(definitions).map(([path,data])=>[path.split("/").at(-1)!.slice(0,-5),data]));
+for(const key of orderOf(briefs)){
+  if(!key.startsWith("object-"))continue;
+  const slug=key.slice(7);
+  if(!files.has(slug))continue;
+  const name=slug.replaceAll("-"," ");
+  if(!missingObject(name))throw Error("Object already exists: "+name);
+  const brief=briefs.get(key)!;
+  const parent=brief.parent?.replaceAll("-"," ");
+  const inherited=parent?communityObjects.get(parent):undefined;
+  if(parent&&!inherited)throw Error("Missing parent "+parent);
+  const adjective=brief.adjective??(parent&&defaultsByNoun.get(parent));
+  if(adjective){
+    if(!communityAdjectives.has(adjective))throw Error("Missing adjective "+adjective);
+    defaultsByNoun.set(name,adjective);
+  }
+  const spec=definition(files.get(slug),inherited);
+  files.delete(slug);
   const { w, h, color, material } = spec;
   nouns.set(name, {
     ...nouns.get("block")!,
@@ -1589,6 +1623,7 @@ for (const [path, data] of Object.entries(definitions)) {
   });
   communityObjects.set(name, spec);
 }
+if(files.size)throw Error("Unreviewed vocabulary: "+[...files.keys()].join(", "));
 export const courseNames = [...nouns].filter(([, base]) => raceNoun(base)).map(([name]) => name);
 export function coursePiece(
   text: string,
@@ -1635,7 +1670,7 @@ export function coursePiece(
       if ((airborne || afloat || rolling) && beltTraits.has(trait)) continue;
       if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
-      if (!colors.has(mod) && !courseTraits.has(trait)) return;
+      if (!communityAdjectives.has(mod) && !colors.has(mod) && !courseTraits.has(trait)) return;
     }
     // Animals and balls can bounce without being switchable devices.
     // An explicit mechanism anchors the piece instead.

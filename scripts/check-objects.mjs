@@ -1,9 +1,11 @@
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier2d-deterministic-compat";
-import { objectDelivery, ranked } from "./object-queue.ts";
+import { objectDelivery, priority,demand } from "./object-queue.ts";
 import { reservations } from "./stories.ts";
 import { objectSpec, react, stimuli } from "../src/games/edition/objects.ts";
+import { briefs,orderOf } from "../src/games/edition/vocabulary.ts";
+import {confirmed,evidence} from "./word-evidence.ts";
 await R.init();
 const now = new Date().toISOString();
 const comment = (login, body, id = 1) => ({
@@ -13,17 +15,29 @@ const comment = (login, body, id = 1) => ({
   created_at: now,
   updated_at: now,
 });
-const newcomer = comment("first-time-user", "/missing thimblewheel");
-const queue = ranked([newcomer, newcomer, comment("someone", "/missing crate")]);
-assert.equal(queue[0].key, "object-thimblewheel");
-assert.equal(queue[0].votes, 1);
-assert(!queue.some((r) => r.key === "object-crate"));
+const newcomer=comment("first-time-user","/missing adjective greased");
+const votes=demand([newcomer,newcomer,comment("other","/missing shoe")]);
+assert.equal(votes.get("adjective-greased").size,1);
+const queue=priority(briefs,new Set(),votes);
+assert(!queue.some(r=>r.key==="object-shoe"));
+const rubber=queue.find(r=>r.key==="adjective-rubberized");
+assert(rubber.unlocks.includes("object-shoe")&&rubber.downstream.includes("object-boot"));
+assert.equal(rubber.votes,1);
+const example=(parent,adjective)=>({goal:"fixture",checks:["fixture"],parent,adjective});
+const plan=new Map([["object-root",example()],["adjective-soft",example()],["object-left",example("root")],["object-right",example("root","soft")],["object-tip",example("left","soft")]]);
+const [best]=priority(plan,new Set(),new Map());
+assert.deepEqual([best.key,best.unlocks.length,best.downstream.length],["object-root",1,3]);
+assert.deepEqual(priority(plan,new Set(["object-root","object-left"]),new Map())[0].unlocks,["object-right","object-tip"]);
+assert.throws(()=>orderOf(new Map([["object-loop",example("loop")]])),/Cyclic/);
+const proof=evidence();
+assert(confirmed(proof).has("object-shirt"));
+assert(!confirmed({...proof,"object-shirt":"stale"}).has("object-shirt"));
 const assignment = comment(
   "github-actions[bot]",
-  "/assign first-time-user object-thimblewheel\nconfirmed",
+  "/assign first-time-user adjective-greased\nconfirmed",
   2,
 );
-assert.equal(reservations([assignment]).get(queue[0].key)?.login, "first-time-user");
+assert.equal(reservations([assignment]).get("adjective-greased")?.login, "first-time-user");
 assert.equal(reservations([comment("other", assignment.body)]).size, 0);
 assert.equal(reservations([assignment], Date.now() + 14400001).size, 0);
 assert.throws(() => objectSpec(["fabric", 9000]));
@@ -35,20 +49,20 @@ try {
   const { communityObjects, coursePiece, courseNames, describe } = await server.ssrLoadModule(
     "/src/games/edition/words.ts",
   );
+  const {verifyVocabulary}=await import("./verify-vocabulary.mjs");
+  await verifyVocabulary(server);
   const { river, canCut } = await server.ssrLoadModule("/src/games/edition/river.ts");
   assert(communityObjects.size > 0);
   // Use the same validation path as Studio with no membership or write permission.
-  const { readFileSync } = await import("node:fs");
-  const payload = JSON.parse(readFileSync("objects/shirt.json", "utf8"));
-  payload[3] = "#019b61";
+  const payload=["slippery","oily","striped"];
   const delivery = comment(
     "first-time-user",
-    "/deliver object-thimblewheel " + JSON.stringify(payload),
+    "/deliver adjective-greased " + JSON.stringify(payload),
     3,
   );
   const thread = [newcomer, assignment, delivery];
-  const verified = objectDelivery(delivery, thread);
-  assert.equal(verified.file, "objects/thimblewheel.json");
+  const verified = objectDelivery(delivery, thread,new Set());
+  assert.equal(verified.file, "adjectives/greased.json");
   assert.deepEqual(JSON.parse(verified.content), payload);
   const impostor = comment("other", delivery.body, 4);
   assert.throws(() => objectDelivery(impostor, [...thread, impostor]), /active object assignment/);

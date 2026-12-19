@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { objectDelivery, objectPath, ranked } from "./object-queue.ts";
+import {briefs} from "../src/games/edition/vocabulary.ts";
+import {confirmed} from "./word-evidence.ts";
+import { isWord,slugOf,objectDelivery, objectPath, ranked } from "./object-queue.ts";
 import { requests } from "./join.ts";
 import { reservations, layout, stories, strategy, tactics, target } from "./stories.ts";
 
@@ -14,6 +16,10 @@ const run = `https://github.com/${repo}/actions/runs/${process.env.GITHUB_RUN_ID
 function post(body: string) {
   execFileSync("gh", ["api", `repos/${repo}/issues/5/comments`, "-f", `body=${body}`]);
 }
+function published(){
+  const proof=execFileSync("gh",["api",`repos/${repo}/contents/words.json?ref=live-report`,"-H","Accept: application/vnd.github.raw+json"],{encoding:"utf8"});
+  return confirmed(JSON.parse(proof).words);
+}
 function assign() {
   const filter = comment.body.trim().split(" ")[1];
   for (let i = 0; i < 12; i++) {
@@ -22,13 +28,14 @@ function assign() {
     const mine = [...held].find(([, owner]) => owner.login === login);
     if (mine) {
       const [key, reservation] = mine;
-      if (key.startsWith("object-")) {
+      if (isWord(key)) {
         const file = objectPath(key);
-        const rank = ranked(comments).find((r) => r.key === key);
+        const rank = ranked(comments,published()).find((r) => r.key === key);
         if (!rank || existsSync(file))
           return post(`@${login} already covered. Post /release ${key} then /join object.`);
+        const b=briefs.get(key)!;
         return post(
-          `@${login} active story **${key}** • reservation ${reservation.id} • four hours. ${rank.votes} player reports, ${rank.images} source images. [Copy the object prompt](https://github.com/${repo}/blob/main/docs/AI-CONTRIBUTOR.md) for **${key}**. Deliver one new comment starting with /deliver ${key} followed by the JSON array. Own only ${file}.`,
+          `@${login} active story **${key}** • reservation ${reservation.id} • four hours. ${b.goal} ${b.parent?"Parent: "+b.parent+". Use the five-field child format.":""} ${b.adjective?"Requires "+b.adjective+".":""} Required checks: ${b.checks.join(", ")}. Unlocks ${rank.unlocks.length} immediately, ${rank.downstream.length} downstream. Family demand: ${rank.votes} accounts, ${rank.images} image-label counts. [Copy the object prompt](https://github.com/${repo}/blob/main/docs/AI-CONTRIBUTOR.md) for **${key}**. Deliver one new comment starting with /deliver ${key} followed by the JSON array. Own only ${file}.`,
         );
       }
       if (existsSync(target(key))) {
@@ -40,9 +47,9 @@ function assign() {
       );
       return;
     }
-    if (filter === "object") {
-      const next = ranked(comments).find(
-        ({ key }) => !held.has(key) && !existsSync(objectPath(key)),
+    if (filter === "object" || filter==="noun" || filter==="adjective") {
+      const next = ranked(comments,published()).find(
+        ({ key }) => !held.has(key) && (filter==="object" || key.startsWith(filter==="noun"?"object-":"adjective-")),
       );
       if (!next)
         return post(`@${login} no available object. Report a missing noun with /missing word.`);
@@ -66,8 +73,8 @@ function assign() {
 }
 
 function delivery() {
-  if (comment.body.startsWith("/deliver object-")) {
-    return objectDelivery(comment, requests());
+  if (/^\/deliver (object|adjective)-/.test(comment.body)) {
+    return objectDelivery(comment, requests(),published());
   }
   const match = /^\/deliver ([a-z]+-[a-z]+) (.{1,512})$/.exec(comment.body.trim());
   assert(match, "Expected /deliver STORY JSON");
@@ -124,9 +131,9 @@ switch (process.argv[2]) {
     const sha = git("rev-parse", "HEAD");
     git("push", "origin", "HEAD:refs/heads/main");
     execFileSync("gh", ["workflow", "run", "pages.yml", "--repo", repo, "--ref", "main"]);
-    if (key.startsWith("object-")) {
+    if (isWord(key)) {
       post(
-        `@${login} accepted **${key}** in [${sha}](https://github.com/${repo}/commit/${sha}). [Six-player tests and public browser verification](${run}). [Play](https://mcbradd.github.io/GTFM_Party/?object=${key.slice(7)}) after verification. Post /release ${key}.`,
+        `@${login} accepted **${key}** in [${sha}](https://github.com/${repo}/commit/${sha}). [Six-player tests and public browser verification](${run}). [Play](https://mcbradd.github.io/GTFM_Party/?${key.split("-")[0]}=${slugOf(key)}) after verification. Post /release ${key}.`,
       );
       break;
     }
