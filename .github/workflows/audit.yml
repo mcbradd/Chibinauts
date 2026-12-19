@@ -1,0 +1,23 @@
+name: Live drift audit
+on:
+  schedule:
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/manifest.json?ref=live-report" > manifest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node scripts/audit.ts

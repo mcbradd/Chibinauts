@@ -42,6 +42,9 @@ jobs:
       - uses: actions/deploy-pages@v5
         id: pages
   verify:
+    permissions:
+      contents: read
+      issues: read
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -58,5 +61,40 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: github-pages
-      - run: mkdir dist && tar -xf artifact.tar -C dist ./build.json
+      - run: mkdir dist && tar -xf artifact.tar -C dist
       - run: npm run live
+      - run: node scripts/report.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: cp report/manifest.json . && node scripts/audit.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-report
+          path: report/
+          if-no-files-found: error
+  publish-report:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-report
+          path: report
+      - name: Publish only the verified report tree
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f report
+          tree=$(git write-tree --prefix=report/)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/live-report; then
+            git fetch --depth=1 origin refs/heads/live-report
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Verified Wordway $GITHUB_SHA")
+          git push origin "$commit:refs/heads/live-report"
