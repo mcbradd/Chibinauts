@@ -1,7 +1,7 @@
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier2d-deterministic-compat";
-import { ranked } from "./object-queue.ts";
+import { objectDelivery, ranked } from "./object-queue.ts";
 import { reservations } from "./stories.ts";
 import { objectSpec, react, stimuli } from "../src/games/edition/objects.ts";
 await R.init();
@@ -37,6 +37,28 @@ try {
   );
   const { river, canCut } = await server.ssrLoadModule("/src/games/edition/river.ts");
   assert(communityObjects.size > 0);
+  // Use the same validation path as Studio with no membership or write permission.
+  const { readFileSync } = await import("node:fs");
+  const payload = JSON.parse(readFileSync("objects/shirt.json", "utf8"));
+  payload[3] = "#019b61";
+  const delivery = comment(
+    "first-time-user",
+    "/deliver object-thimblewheel " + JSON.stringify(payload),
+    3,
+  );
+  const thread = [newcomer, assignment, delivery];
+  const verified = objectDelivery(delivery, thread);
+  assert.equal(verified.file, "objects/thimblewheel.json");
+  assert.deepEqual(JSON.parse(verified.content), payload);
+  const impostor = comment("other", delivery.body, 4);
+  assert.throws(() => objectDelivery(impostor, [...thread, impostor]), /active object assignment/);
+  assert.throws(
+    () => objectDelivery(delivery, [assignment, { ...delivery, updated_at: "edited" }]),
+    /new comment/,
+  );
+  const unsafe = comment("first-time-user", "/deliver object-../../src/main.ts []", 5);
+  assert.throws(() => objectDelivery(unsafe, [assignment, unsafe]));
+  console.log("First-time submission accepted, wrong author, edit and invalid path refused");
   const inputs = Array.from({ length: 6 }, () => ({
     direction: 0,
     jump: false,
@@ -83,6 +105,50 @@ try {
       drop: y >= 279,
     };
     assert(checks[effect], `expected ${effect}, got ${x},${y}`);
+  }
+  // Exercise every ordered pair in both traversal orders. Only one object is
+  // near the racers. Signals, intrinsic traits and named reactions still cross.
+  const pairs = river();
+  let count = 0;
+  try {
+    pairs.lineUp();
+    pairs.startRace();
+    const runners = pairs.racers.map((r) => r.body);
+    for (const body of runners) body.setTranslation({ x: 385, y: 210 }, true);
+    for (const left of communityObjects.keys()) {
+      pairs.drop(coursePiece(left), { x: 450, y: 210 });
+      for (const right of communityObjects.keys()) {
+        pairs.drop(coursePiece(right), { x: 580, y: 210 });
+        const [a, b] = pairs.props;
+        function resolve(order) {
+          for (const body of runners) body.setLinvel({ x: 100, y: 160 }, true);
+          const fired = react(order, runners);
+          const speeds = runners.map((r) => [r.linvel().x, r.linvel().y]);
+          assert(speeds.flat().every(Number.isFinite));
+          for (const v of speeds) assert.deepEqual(v, speeds[0]);
+          return [fired.get(a), fired.get(b), speeds[0]];
+        }
+        const result = resolve([a, b]);
+        assert.deepEqual(result, resolve([b, a]), left + " + " + right);
+        if (left === "building" && right === "shirt") {
+          assert.deepEqual(
+            result[0].map((r) => r[0]),
+            ["near", "sound"],
+          );
+          assert.deepEqual(
+            result[1].map((r) => r[0]),
+            ["wind"],
+          );
+          assert.deepEqual(result[2], [100, 280]);
+        }
+        count++;
+        pairs.remove(b);
+      }
+      pairs.remove(pairs.props[0]);
+    }
+    console.log(count, "ordered object pairs passed with six racers and reversed placement");
+  } finally {
+    pairs.dispose();
   }
   for (const [name, spec] of communityObjects) {
     const piece = coursePiece(name);

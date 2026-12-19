@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { objectPath, ranked } from "./object-queue.ts";
-import { objectSpec } from "../src/games/edition/objects.ts";
-import { missingObject } from "../src/games/edition/words.ts";
+import { objectDelivery, objectPath, ranked } from "./object-queue.ts";
 import { requests } from "./join.ts";
 import { reservations, layout, stories, strategy, tactics, target } from "./stories.ts";
 
@@ -69,25 +67,7 @@ function assign() {
 
 function delivery() {
   if (comment.body.startsWith("/deliver object-")) {
-    const m = /^\/deliver (object-[a-z-]+) (.{1,2048})$/.exec(comment.body.trim());
-    assert(m, "Use a single line of JSON");
-    const key = m[1],
-      file = objectPath(key);
-    const comments = requests();
-    const original = comments.find((c) => c.id === comment.id);
-    assert(
-      original && original.created_at === original.updated_at && original.body === comment.body,
-      "Use a new comment",
-    );
-    const owner = reservations(comments).get(key);
-    assert(
-      owner?.login === login && owner.id < comment.id && !existsSync(file),
-      "Need an active object assignment",
-    );
-    assert(missingObject(key.slice(7).replaceAll("-", " ")), "Already in library");
-    const data = JSON.parse(m[2]);
-    objectSpec(data);
-    return { key, file, content: JSON.stringify(data, null, 2) + "\n" };
+    return objectDelivery(comment, requests());
   }
   const match = /^\/deliver ([a-z]+-[a-z]+) (.{1,512})$/.exec(comment.body.trim());
   assert(match, "Expected /deliver STORY JSON");
