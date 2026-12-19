@@ -77,8 +77,8 @@ footer {
   background: #d3c2ff;
   box-shadow: 0 4px #8253cc;
 }
-#menu .actions button:hover,
-#lobby button:hover {
+#lobby button:hover,
+#menu .actions button:hover {
   background: white;
   transform: translateY(-2px);
 }
@@ -283,4 +283,23 @@ body:has(#game) header {
 #editor[hidden],
 #rail[hidden] {
   display: none;
+}
+#rules {
+  padding: 5px 14px;
+  background: #160f31de;
+  font-size: clamp(11px, 1.7vh, 18px);
+}
+.guide {
+  max-width: 50em;
+  font-size: clamp(12px, 2.4vh, 20px);
+  text-align: left;
+}
+.guide b {
+  color: #65ffce;
+}
+.guide p {
+  margin: 0.6em 0;
+}
+#lobby {
+  padding: 2vh 4vw;
 }

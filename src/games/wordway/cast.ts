@@ -132,6 +132,18 @@ export function drawCast(
   for (const [cell, cluster] of clusters) {
     const x = (cell % 13) * 80;
     const y = Math.floor(cell / 13) * 80;
+    if (cluster.includes(seat)) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + 3, y + 3, 74, 74, 9);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#74ffcf";
+      ctx.stroke();
+      ctx.restore();
+    }
     const columns = Math.min(cluster.length, 3);
     const crowded = cluster.length > 1;
     const order = [
@@ -142,7 +154,7 @@ export function drawCast(
       const slot = cluster.indexOf(index);
       const motion = time / 115 + index * 1.3;
       const bob = reduced ? 0 : Math.sin(motion) * (crowded ? 1 : 2);
-      const scale = crowded ? 0.67 : 1.15;
+      const scale = crowded ? (index === seat ? 1 : 0.67) : index === seat ? 1.55 : 1.35;
       ctx.save();
       ctx.translate(
         x + 39 + ((slot % columns) - (columns - 1) / 2) * 21,
