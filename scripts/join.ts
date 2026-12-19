@@ -18,7 +18,9 @@ function pages(path: string) {
 function post(body: string) {
   return api(`${repo}/issues/5/comments`, "-f", `body=${body}`);
 }
-export function requests(): Comment[] { return pages("/issues/5/comments"); }
+export function requests(): Comment[] {
+  return pages("/issues/5/comments");
+}
 export function claims() {
   return reservations(requests());
 }

@@ -43,4 +43,4 @@ For a new minigame, use src/games/<slug>/ with its own scene, rules and imported
 
 Review the diff and push the topic branch. Maintainers can fast-forward main directly. Include new asset licenses. Confirm Pages serves the expected revision. Share the URL and the action to try.
 
-For the README object prompt follow [object delivery](docs/AI-CONTRIBUTOR.md). A confirmed object assignment on issue #5 owns one JSON file under objects/. For Classic, follow [Comment delivery](CONTRIBUTING.md#comment-delivery). The reservation on issue #5 is the issue claim. Each story owns one JSON file under boards/ or tactics/. The studio validates the submitted data, commits and publishes on the contributor's behalf.
+For the README object prompt follow [object delivery](docs/AI-CONTRIBUTOR.md). A confirmed object assignment on issue #5 owns one JSON file under objects/ or adjectives/. For Classic, follow [Comment delivery](CONTRIBUTING.md#comment-delivery). The reservation on issue #5 is the issue claim. Each story owns one JSON file under boards/ or tactics/. The studio validates the submitted data, commits and publishes on the contributor's behalf.

@@ -98,7 +98,8 @@ export function reservations(comments: Comment[], now = Date.now()) {
     if (
       !m ||
       c.updated_at !== c.created_at ||
-      (!stories.has(m[2]) && !(/^(object|adjective)-/.test(m[2]) && (assignment || m[1] === "release")))
+      (!stories.has(m[2]) &&
+        !(/^(object|adjective)-/.test(m[2]) && (assignment || m[1] === "release")))
     )
       continue;
     const [, action, key] = m;

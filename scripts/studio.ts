@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import {briefs} from "../src/games/edition/vocabulary.ts";
-import {confirmed} from "./word-evidence.ts";
-import { isWord,slugOf,objectDelivery, objectPath, ranked } from "./object-queue.ts";
+import { briefs } from "../src/games/edition/vocabulary.ts";
+import { confirmed } from "./word-evidence.ts";
+import { isWord, slugOf, objectDelivery, objectPath, ranked } from "./object-queue.ts";
 import { requests } from "./join.ts";
 import { reservations, layout, stories, strategy, tactics, target } from "./stories.ts";
 
@@ -16,8 +16,17 @@ const run = `https://github.com/${repo}/actions/runs/${process.env.GITHUB_RUN_ID
 function post(body: string) {
   execFileSync("gh", ["api", `repos/${repo}/issues/5/comments`, "-f", `body=${body}`]);
 }
-function published(){
-  const proof=execFileSync("gh",["api",`repos/${repo}/contents/words.json?ref=live-report`,"-H","Accept: application/vnd.github.raw+json"],{encoding:"utf8"});
+function published() {
+  const proof = execFileSync(
+    "gh",
+    [
+      "api",
+      `repos/${repo}/contents/words.json?ref=live-report`,
+      "-H",
+      "Accept: application/vnd.github.raw+json",
+    ],
+    { encoding: "utf8" },
+  );
   return confirmed(JSON.parse(proof).words);
 }
 function assign() {
@@ -30,12 +39,12 @@ function assign() {
       const [key, reservation] = mine;
       if (isWord(key)) {
         const file = objectPath(key);
-        const rank = ranked(comments,published()).find((r) => r.key === key);
+        const rank = ranked(comments, published()).find((r) => r.key === key);
         if (!rank || existsSync(file))
           return post(`@${login} already covered. Post /release ${key} then /join object.`);
-        const b=briefs.get(key)!;
+        const b = briefs.get(key)!;
         return post(
-          `@${login} active story **${key}** • reservation ${reservation.id} • four hours. ${b.goal} ${b.parent?"Parent: "+b.parent+". Use the five-field child format.":""} ${b.adjective?"Requires "+b.adjective+".":""} Required checks: ${b.checks.join(", ")}. Unlocks ${rank.unlocks.length} immediately, ${rank.downstream.length} downstream. Family demand: ${rank.votes} accounts, ${rank.images} image-label counts. [Copy the object prompt](https://github.com/${repo}/blob/main/docs/AI-CONTRIBUTOR.md) for **${key}**. Deliver one new comment starting with /deliver ${key} followed by the JSON array. Own only ${file}.`,
+          `@${login} active story **${key}** • reservation ${reservation.id} • four hours. ${b.goal} ${b.parent ? "Parent: " + b.parent + ". Use the five-field child format." : ""} ${b.adjective ? "Requires " + b.adjective + "." : ""} Required checks: ${b.checks.join(", ")}. Unlocks ${rank.unlocks.length} immediately, ${rank.downstream.length} downstream. Family demand: ${rank.votes} accounts, ${rank.images} image-label counts. [Copy the object prompt](https://github.com/${repo}/blob/main/docs/AI-CONTRIBUTOR.md) for **${key}**. Deliver one new comment starting with /deliver ${key} followed by the JSON array. Own only ${file}.`,
         );
       }
       if (existsSync(target(key))) {
@@ -47,9 +56,11 @@ function assign() {
       );
       return;
     }
-    if (filter === "object" || filter==="noun" || filter==="adjective") {
-      const next = ranked(comments,published()).find(
-        ({ key }) => !held.has(key) && (filter==="object" || key.startsWith(filter==="noun"?"object-":"adjective-")),
+    if (filter === "object" || filter === "noun" || filter === "adjective") {
+      const next = ranked(comments, published()).find(
+        ({ key }) =>
+          !held.has(key) &&
+          (filter === "object" || key.startsWith(filter === "noun" ? "object-" : "adjective-")),
       );
       if (!next)
         return post(`@${login} no available object. Report a missing noun with /missing word.`);
@@ -74,7 +85,9 @@ function assign() {
 
 function delivery() {
   if (/^\/deliver (object|adjective)-/.test(comment.body)) {
-    return objectDelivery(comment, requests(),published());
+    const submitted = objectDelivery(comment, requests(), published());
+    assert(!existsSync(submitted.file), "Already in library");
+    return submitted;
   }
   const match = /^\/deliver ([a-z]+-[a-z]+) (.{1,512})$/.exec(comment.body.trim());
   assert(match, "Expected /deliver STORY JSON");

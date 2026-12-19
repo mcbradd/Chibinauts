@@ -2,7 +2,7 @@
 
 ## Object library
 
-For the README object prompt, follow [object delivery](docs/AI-CONTRIBUTOR.md). The confirmed `/join object` assignment on #5 reserves one file under `objects/`. The Classic instructions below remain separate.
+For the README object prompt, follow [object delivery](docs/AI-CONTRIBUTOR.md). The confirmed `/join object` assignment on #5 reserves one file under `objects/` or `adjectives/`. The Classic instructions below remain separate.
 
 ## Comment delivery
 

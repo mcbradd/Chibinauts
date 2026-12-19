@@ -1,84 +1,127 @@
 import assert from "node:assert/strict";
-import {briefs,orderOf} from "../src/games/edition/vocabulary.ts";
-import {raceScores} from "../src/core/raceScores.ts";
+import { briefs, orderOf } from "../src/games/edition/vocabulary.ts";
+import { raceScores } from "../src/core/raceScores.ts";
 
-const response=(trigger,effect)=>({piece})=>assert(piece.objectSpec.rules.some(([t,,e])=>t===trigger&&e===effect),trigger+" must cause "+effect);
+const response =
+  (trigger, effect) =>
+  ({ piece }) =>
+    assert(
+      piece.objectSpec.rules.some(([t, , e]) => t === trigger && e === effect),
+      trigger + " must cause " + effect,
+    );
 // Every declared requirement has to execute. Unknown requirements cannot pass.
-const checks=new Map([
-  ["grip",({piece})=>assert.equal(piece.friction,3)],
-  ["rebound",({piece})=>assert(piece.bouncy)],
-  ["slide",({piece})=>assert.equal(piece.friction,0)],
-  ["oil",({piece})=>assert.equal(piece.coating,"oily")],
-  ["updraft",response("wind","lift")],
-  ["elevator",ctx=>{response("charge","lift")(ctx);response("sound","drop")(ctx)}],
-  ["warning",response("near","brake")],
-  ["canopy",response("wind","glide")],
-  ["drive",response("near","east")],
-  ["spring",response("near","lift")],
-  ["inherit",({piece,parent})=>{
-    assert.deepEqual(piece.objectSpec.rules,parent.objectSpec.rules);
-    assert.deepEqual(piece.objectSpec.tests,parent.objectSpec.tests);
-    assert.equal(piece.material,parent.material);
-    assert.notEqual(piece.objectSpec.idle,parent.objectSpec.idle);
-  }]
+export const checks = new Map([
+  ["grip", ({ piece }) => assert.equal(piece.friction, 3)],
+  ["rebound", ({ piece }) => assert(piece.bouncy)],
+  ["slide", ({ piece }) => assert.equal(piece.friction, 0)],
+  ["oil", ({ piece }) => assert.equal(piece.coating, "oily")],
+  ["updraft", response("wind", "lift")],
+  [
+    "elevator",
+    (ctx) => {
+      response("charge", "lift")(ctx);
+      response("sound", "drop")(ctx);
+    },
+  ],
+  ["warning", response("near", "brake")],
+  ["canopy", response("wind", "glide")],
+  ["drive", response("near", "east")],
+  ["spring", response("near", "lift")],
+  [
+    "inherit",
+    ({ piece, parent }) => {
+      assert.deepEqual(piece.objectSpec.rules, parent.objectSpec.rules);
+      assert.deepEqual(piece.objectSpec.tests, parent.objectSpec.tests);
+      assert.equal(piece.material, parent.material);
+      assert.notEqual(piece.objectSpec.idle, parent.objectSpec.idle);
+    },
+  ],
 ]);
-export async function verifyVocabulary(server){
-  const load=name=>server.ssrLoadModule("/src/games/edition/"+name+".ts");
-  const {coursePiece,communityAdjectives,communityObjects}=await load("words");
-  const {river}=await load("river");
-  const {courseHash,openRace}=await load("raceLink");
-  const idle=Array.from({length:6},()=>({direction:0,jump:false,down:false,dropPressed:false,use:false,take:false}));
-  for(const key of orderOf(briefs)){
-    const brief=briefs.get(key);
-    const adjective=key.startsWith("adjective-");
-    const name=key.split("-").slice(1).join(" ");
-    if(!(adjective?communityAdjectives:communityObjects).has(name))continue;
-    const phrase=adjective?name+" crate":name;
-    const piece=coursePiece(phrase);
-    assert(piece?.fixed,phrase);
-    const parent=brief.parent&&coursePiece(brief.parent.replaceAll("-"," "));
-    for(const requirement of brief.checks){
-      const validate=checks.get(requirement);
-      assert(validate,"Unimplemented requirement "+requirement);
-      await validate({piece,parent,server,river,coursePiece});
+export async function verifyVocabulary(server) {
+  const load = (name) => server.ssrLoadModule("/src/games/edition/" + name + ".ts");
+  const { coursePiece, communityAdjectives, communityObjects } = await load("words");
+  const { river } = await load("river");
+  const { courseHash, openRace } = await load("raceLink");
+  const idle = Array.from({ length: 6 }, () => ({
+    direction: 0,
+    jump: false,
+    down: false,
+    dropPressed: false,
+    use: false,
+    take: false,
+  }));
+  for (const key of orderOf(briefs)) {
+    const brief = briefs.get(key);
+    const adjective = key.startsWith("adjective-");
+    const name = key.split("-").slice(1).join(" ");
+    if (!(adjective ? communityAdjectives : communityObjects).has(name)) continue;
+    const phrase = adjective ? name + " crate" : name;
+    const piece = coursePiece(phrase);
+    assert(piece?.fixed, phrase);
+    const parent = brief.parent && coursePiece(brief.parent.replaceAll("-", " "));
+    for (const requirement of brief.checks) {
+      const validate = checks.get(requirement);
+      assert(validate, "Unimplemented requirement " + requirement);
+      await validate({ piece, parent, server, river, coursePiece });
     }
-    if(adjective){
-      const edited=coursePiece(name,coursePiece("crate"));
-      assert.equal(edited.word,piece.word);
-      assert.deepEqual(new Set(edited.modifiers),new Set(piece.modifiers));
-      for(const field of ["friction","bouncy","pattern","coating"])assert.equal(edited[field],piece[field]);
+    if (adjective) {
+      const edited = coursePiece(name, coursePiece("crate"));
+      assert.equal(edited.word, piece.word);
+      assert.deepEqual(new Set(edited.modifiers), new Set(piece.modifiers));
+      for (const field of ["friction", "bouncy", "pattern", "coating"])
+        assert.equal(edited[field], piece[field]);
       assert(piece.pattern);
-      for(const noun of ["crate","plank","shirt"]){
-        const modified=coursePiece(name+" "+noun);
-        const explicit=coursePiece(communityAdjectives.get(name).join(" ")+" "+noun);
-        for(const field of ["friction","bouncy","pattern","coating"]) assert.equal(modified[field],explicit[field],field);
+      for (const noun of ["crate", "plank", "shirt"]) {
+        const modified = coursePiece(name + " " + noun);
+        const explicit = coursePiece(communityAdjectives.get(name).join(" ") + " " + noun);
+        for (const field of ["friction", "bouncy", "pattern", "coating"])
+          assert.equal(modified[field], explicit[field], field);
       }
     }
-    if(brief.adjective||parent){
-      const source=parent||coursePiece(brief.adjective+" crate");
-      for(const field of ["friction","bouncy","pattern","coating"])assert.equal(piece[field],source[field],key+" "+field);
+    if (brief.adjective || parent) {
+      const source = parent || coursePiece(brief.adjective + " crate");
+      for (const field of ["friction", "bouncy", "pattern", "coating"])
+        assert.equal(piece[field], source[field], key + " " + field);
     }
-    const scene=river();
-    try{
+    const scene = river();
+    try {
       scene.lineUp();
-      assert(openRace(scene,courseHash([[100,280],[900,280],null,[[piece.name,500,190]]])),phrase+" course round trip");
-      assert.equal(scene.props[0].name,piece.name);
+      assert(
+        openRace(scene, courseHash([[100, 280], [900, 280], null, [[piece.name, 500, 190]]])),
+        phrase + " course round trip",
+      );
+      assert.equal(scene.props[0].name, piece.name);
       scene.startRace();
-      for(const runner of scene.racers)runner.body.setTranslation({x:500,y:190-piece.h/2-24},true);
-      for(let t=0;t<12;t++)scene.race(idle);
-      const velocity=scene.racers[0].body.linvel();
+      for (const runner of scene.racers)
+        runner.body.setTranslation({ x: 500, y: 190 - piece.h / 2 - 24 }, true);
+      for (let t = 0; t < 12; t++) scene.race(idle);
+      const velocity = scene.racers[0].body.linvel();
       assert(Number.isFinite(velocity.y));
-      for(const runner of scene.racers)assert.deepEqual(runner.body.linvel(),velocity);
-      if(adjective&&piece.bouncy)assert(velocity.y<0,"shared rebound");
+      for (const runner of scene.racers) assert.deepEqual(runner.body.linvel(), velocity);
+      if (adjective && piece.bouncy) assert(velocity.y < 0, "shared rebound");
       // Independent, nonexclusive completion on a common legal tick.
-      for(const runner of scene.racers)runner.body.setTranslation(scene.flag,true);
+      for (const runner of scene.racers) runner.body.setTranslation(scene.flag, true);
       scene.race(idle);
-      assert(scene.racers.every(r=>r.finished));
-      for(let maker=0;maker<6;maker++){
-        assert.deepEqual(raceScores(maker,scene.racers.map(r=>r.finished?2400:null)),idle.map((_,i)=>Number(i===maker)));
-        assert.equal(raceScores(maker,idle.map(()=>null))[maker],-5);
+      assert(scene.racers.every((r) => r.finished));
+      for (let maker = 0; maker < 6; maker++) {
+        assert.deepEqual(
+          raceScores(
+            maker,
+            scene.racers.map((r) => (r.finished ? 2400 : null)),
+          ),
+          idle.map((_, i) => Number(i === maker)),
+        );
+        assert.equal(
+          raceScores(
+            maker,
+            idle.map(() => null),
+          )[maker],
+          -5,
+        );
       }
-    }finally{scene.dispose()}
-    console.log("Functional word",key,brief.checks.join(", "));
+    } finally {
+      scene.dispose();
+    }
+    console.log("Functional word", key, brief.checks.join(", "));
   }
 }

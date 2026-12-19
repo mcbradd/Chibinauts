@@ -1,4 +1,9 @@
-import {evidence} from "./word-evidence.ts";
+import { briefs, prerequisites } from "../src/games/edition/vocabulary.ts";
+import { missingObject } from "../src/games/edition/words.ts";
+import { requests } from "./join.ts";
+import counts from "./object-frequency.json" with { type: "json" };
+import { demand, ranked, slugOf, eligible } from "./object-queue.ts";
+import { evidence } from "./word-evidence.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -138,7 +143,46 @@ ${catalog
   .join("\n")}`,
 );
 const files = manifest("dist");
-save("words.json",JSON.stringify({sha:build.sha,words:evidence()},null,2));
+const comments = requests();
+const verified = new Set(Object.keys(evidence()));
+const queue = ranked(comments, verified);
+const votes = demand(comments);
+const candidates = new Set([
+  ...Object.keys(counts).map((name) => "object-" + name.replaceAll(" ", "-")),
+  ...votes.keys(),
+  ...briefs.keys(),
+]);
+const unreviewed = [...candidates]
+  .filter((key) => !eligible(key) && missingObject(slugOf(key).replaceAll("-", " ")))
+  .sort((a, b) => (votes.get(b)?.size ?? 0) - (votes.get(a)?.size ?? 0));
+page(
+  "WORDS",
+  "Typed vocabulary",
+  `Use \`/join object\` on [#5](${github}/issues/5). Assignments skip current reservations. This release snapshot includes reserved work.
+
+## Ready for a contribution
+
+| Word | Newly ready nouns | All descendants | Distinct reporters | Image-label counts |
+| --- | ---: | ---: | ---: | ---: |
+${queue.map((r) => `| ${r.key} | ${r.unlocks.length} | ${r.downstream.length} | ${r.votes} | ${r.images} |`).join("\n")}
+
+## Waiting on a word
+
+${[...briefs]
+  .filter(([, b]) => prerequisites(b).some((k) => !verified.has(k)))
+  .map(
+    ([key, b]) =>
+      `- ${key} needs ${prerequisites(b)
+        .filter((k) => !verified.has(k))
+        .join(", ")}`,
+  )
+  .join("\n")}
+
+## Needs a functional brief or component tests
+
+${unreviewed.map((key) => `- ${key} (${votes.get(key)?.size ?? 0} reports)`).join("\n")}`,
+);
+save("words.json", JSON.stringify({ sha: build.sha, words: evidence() }, null, 2));
 save("manifest.json", JSON.stringify(files, null, 2));
 page(
   "README",
@@ -164,13 +208,19 @@ ${table}${changes.slice(0, 5).join("\n")}
 
 ## Object library
 
+[Ranked vocabulary, dependencies and review backlog](${branch}/WORDS.md)
+
 ${readdirSync("objects")
   .filter((f) => f.endsWith(".json"))
   .map((f) => f.slice(0, -5))
   .map((id) => `- [${id}](${site}?object=${id})`)
   .join("\n")}
 
-${readdirSync("adjectives").filter(f=>f.endsWith(".json")).map(f=>f.slice(0,-5)).map(id=>`- [${id} crate](${site}?adjective=${id})`).join("\n")}
+${readdirSync("adjectives")
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => f.slice(0, -5))
+  .map((id) => `- [${id} crate](${site}?adjective=${id})`)
+  .join("\n")}
 
 ## Play the collection
 

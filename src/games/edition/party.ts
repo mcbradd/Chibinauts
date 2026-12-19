@@ -305,8 +305,9 @@ export async function play() {
   // Pointer previews redraw each frame. Parse only when the maker edits.
   const requested = new URLSearchParams(location.search).get("object")?.replaceAll("-", " ");
   if (requested && communityObjects.has(requested)) input.value = requested;
-  const adjective=new URLSearchParams(location.search).get("adjective");
-  if(!requested && adjective && communityAdjectives.has(adjective))input.value=adjective+" crate";
+  const adjective = new URLSearchParams(location.search).get("adjective");
+  if (!requested && adjective && communityAdjectives.has(adjective))
+    input.value = adjective + " crate";
   let draft = input.value;
   let draftTarget: Prop | undefined;
   let preview = coursePiece(draft);
@@ -942,11 +943,11 @@ export async function play() {
         ? "Jump aboard and release left or right to ride. Everyone can share the flight."
         : "Hovers in place. Try fast or slow to make it fly across the river.";
     else if ((idea.animal || idea.flying) && !idea.fixed) status.textContent = animalHint(idea);
-    else if (idea.modifiers.some(m=>communityAdjectives.has(m))) {
-      const word=idea.modifiers.find(m=>communityAdjectives.has(m))!;
-      status.textContent=word+" "+idea.word+" · "+communityAdjectives.get(word)!.join(" + ");
-    }
-    else if (idea.objectSpec)
+    else if (idea.modifiers.some((m) => communityAdjectives.has(m))) {
+      const word = idea.modifiers.find((m) => communityAdjectives.has(m))!;
+      status.textContent =
+        word + " " + idea.word + " · " + communityAdjectives.get(word)!.join(" + ");
+    } else if (idea.objectSpec)
       status.textContent =
         idea.word +
         " · " +

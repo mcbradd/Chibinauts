@@ -1,11 +1,11 @@
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier2d-deterministic-compat";
-import { objectDelivery, priority,demand } from "./object-queue.ts";
+import { objectDelivery, priority, demand } from "./object-queue.ts";
 import { reservations } from "./stories.ts";
 import { objectSpec, react, stimuli } from "../src/games/edition/objects.ts";
-import { briefs,orderOf } from "../src/games/edition/vocabulary.ts";
-import {confirmed,evidence} from "./word-evidence.ts";
+import { briefs, orderOf, definition } from "../src/games/edition/vocabulary.ts";
+import { confirmed, evidence } from "./word-evidence.ts";
 await R.init();
 const now = new Date().toISOString();
 const comment = (login, body, id = 1) => ({
@@ -15,23 +15,39 @@ const comment = (login, body, id = 1) => ({
   created_at: now,
   updated_at: now,
 });
-const newcomer=comment("first-time-user","/missing adjective greased");
-const votes=demand([newcomer,newcomer,comment("other","/missing shoe")]);
-assert.equal(votes.get("adjective-greased").size,1);
-const queue=priority(briefs,new Set(),votes);
-assert(!queue.some(r=>r.key==="object-shoe"));
-const rubber=queue.find(r=>r.key==="adjective-rubberized");
-assert(rubber.unlocks.includes("object-shoe")&&rubber.downstream.includes("object-boot"));
-assert.equal(rubber.votes,1);
-const example=(parent,adjective)=>({goal:"fixture",checks:["fixture"],parent,adjective});
-const plan=new Map([["object-root",example()],["adjective-soft",example()],["object-left",example("root")],["object-right",example("root","soft")],["object-tip",example("left","soft")]]);
-const [best]=priority(plan,new Set(),new Map());
-assert.deepEqual([best.key,best.unlocks.length,best.downstream.length],["object-root",1,3]);
-assert.deepEqual(priority(plan,new Set(["object-root","object-left"]),new Map())[0].unlocks,["object-right","object-tip"]);
-assert.throws(()=>orderOf(new Map([["object-loop",example("loop")]])),/Cyclic/);
-const proof=evidence();
+const newcomer = comment("first-time-user", "/missing adjective greased");
+const votes = demand([newcomer, newcomer, comment("other", "/missing shoe")]);
+assert.equal(votes.get("adjective-greased").size, 1);
+const queue = priority(briefs, new Set(), votes);
+assert(!queue.some((r) => r.key === "object-shoe"));
+const rubber = queue.find((r) => r.key === "adjective-rubberized");
+assert(rubber.unlocks.includes("object-shoe") && rubber.downstream.includes("object-boot"));
+assert.equal(rubber.votes, 1);
+const example = (parent, adjective) => ({
+  goal: "fixture",
+  checks: ["fixture"],
+  parent,
+  adjective,
+});
+const plan = new Map([
+  ["object-root", example()],
+  ["adjective-soft", example()],
+  ["object-left", example("root")],
+  ["object-right", example("root", "soft")],
+  ["object-tip", example("left", "soft")],
+]);
+const [best] = priority(plan, new Set(), new Map());
+assert.deepEqual([best.key, best.unlocks.length, best.downstream.length], ["object-root", 1, 3]);
+assert.deepEqual(priority(plan, new Set(["object-root", "object-left"]), new Map())[0].unlocks, [
+  "object-right",
+  "object-tip",
+]);
+assert.throws(() => orderOf(new Map([["object-loop", example("loop")]])), /Cyclic/);
+const noLeft = priority(plan, new Set(), new Map(), (key) => key !== "object-left");
+assert(!noLeft.some((row) => row.downstream.includes("object-tip")));
+const proof = evidence();
 assert(confirmed(proof).has("object-shirt"));
-assert(!confirmed({...proof,"object-shirt":"stale"}).has("object-shirt"));
+assert(!confirmed({ ...proof, "object-shirt": "stale" }).has("object-shirt"));
 const assignment = comment(
   "github-actions[bot]",
   "/assign first-time-user adjective-greased\nconfirmed",
@@ -49,19 +65,26 @@ try {
   const { communityObjects, coursePiece, courseNames, describe } = await server.ssrLoadModule(
     "/src/games/edition/words.ts",
   );
-  const {verifyVocabulary}=await import("./verify-vocabulary.mjs");
+  const { verifyVocabulary } = await import("./verify-vocabulary.mjs");
   await verifyVocabulary(server);
   const { river, canCut } = await server.ssrLoadModule("/src/games/edition/river.ts");
   assert(communityObjects.size > 0);
+  const shirt = communityObjects.get("shirt");
+  const inherited = definition([72, 44, "#3c8bc3", shirt.active, shirt.idle], shirt);
+  assert.deepEqual(inherited.rules, shirt.rules);
+  assert.deepEqual(inherited.tests, shirt.tests);
+  assert.equal(inherited.material, shirt.material);
+  assert.equal(inherited.w, 72);
+  assert.throws(() => definition([72, 44, "#3c8bc3", shirt.active, shirt.idle]));
   // Use the same validation path as Studio with no membership or write permission.
-  const payload=["slippery","oily","striped"];
+  const payload = ["slippery", "oily", "striped"];
   const delivery = comment(
     "first-time-user",
     "/deliver adjective-greased " + JSON.stringify(payload),
     3,
   );
   const thread = [newcomer, assignment, delivery];
-  const verified = objectDelivery(delivery, thread,new Set());
+  const verified = objectDelivery(delivery, thread, new Set());
   assert.equal(verified.file, "adjectives/greased.json");
   assert.deepEqual(JSON.parse(verified.content), payload);
   const impostor = comment("other", delivery.body, 4);
@@ -97,7 +120,20 @@ try {
         },
       },
     );
-    painter(ctx).icon(idea);
+    // Record pattern drawing as well as the foreground silhouette. Production
+    // placement and the patterned body are rendered in Chromium by play-object.
+    globalThis.document = {
+      createElement(tag) {
+        assert.equal(tag, "canvas");
+        return { getContext: () => ctx };
+      },
+    };
+    ctx.createPattern = () => idea.pattern;
+    try {
+      painter(ctx).icon(idea);
+    } finally {
+      delete globalThis.document;
+    }
     return result;
   }
   const tools = {

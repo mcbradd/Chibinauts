@@ -681,13 +681,16 @@ function near(a: string, b: string) {
   );
 }
 
-export const communityAdjectives=new Map<string,string[]>();
-const adjectiveFiles=import.meta.env?.MODE?import.meta.glob("../../../adjectives/*.json",{eager:true,import:"default"}):{};
-for(const [path,raw] of Object.entries(adjectiveFiles)){
-  const key=path.split("/").at(-1)!.slice(0,-5);
-  if(!briefs.has("adjective-"+key)||traits.has(key)||colors.has(key)||lookup(key)) throw Error("Unknown or duplicate adjective: "+key);
-  communityAdjectives.set(key,adjectiveSpec(raw));
-  traits.set(key,key);
+export const communityAdjectives = new Map<string, string[]>();
+const adjectiveFiles = import.meta.env?.MODE
+  ? import.meta.glob("../../../adjectives/*.json", { eager: true, import: "default" })
+  : {};
+for (const [path, raw] of Object.entries(adjectiveFiles)) {
+  const key = path.split("/").at(-1)!.slice(0, -5);
+  if (!briefs.has("adjective-" + key) || traits.has(key) || colors.has(key) || lookup(key))
+    throw Error("Unknown or duplicate adjective: " + key);
+  communityAdjectives.set(key, adjectiveSpec(raw));
+  traits.set(key, key);
 }
 const modifierNames = [...traits.keys(), ...colors.keys()];
 // Compound modifiers keep the same meaning in suggestions, creation and edits.
@@ -973,15 +976,15 @@ export function describe(text: string, selected?: Existing) {
   if (resolved.length > 64) throw Error("Remove a word to keep the phrase within 64 characters.");
   // Defaults first. Preserve the word in saved phrases, but resolve its existing
   // components with the same category precedence as explicit edits.
-  const effective=new Map<string,string>();
-  const inherited=defaultsByNoun.get(word);
-  for(const w of inherited?[inherited,...applied]:applied){
-    for(const component of communityAdjectives.get(w)??[w]){
-      const key=category(component);
-      if(key) effective.set(key,component);
+  const effective = new Map<string, string>();
+  const inherited = defaultsByNoun.get(word);
+  for (const w of inherited ? [inherited, ...applied] : applied) {
+    for (const component of communityAdjectives.get(w) ?? [w]) {
+      const key = category(component);
+      if (key) effective.set(key, component);
     }
   }
-  const mods = new Set([...effective.values()].map(w=>traits.get(w)));
+  const mods = new Set([...effective.values()].map((w) => traits.get(w)));
   const has = (key: string) => mods.has(key);
   const young = has("young") && !base.maturesTo;
   const size = (has("giant") ? 1.65 : has("tiny") ? 0.55 : 1) * (young ? 0.6 : 1);
@@ -1586,24 +1589,26 @@ export const communityObjects = new Map<string, Definition>();
 const definitions = import.meta.env?.MODE
   ? import.meta.glob("../../../objects/*.json", { eager: true, import: "default" })
   : {};
-const defaultsByNoun=new Map<string,string>();
-const files=new Map(Object.entries(definitions).map(([path,data])=>[path.split("/").at(-1)!.slice(0,-5),data]));
-for(const key of orderOf(briefs)){
-  if(!key.startsWith("object-"))continue;
-  const slug=key.slice(7);
-  if(!files.has(slug))continue;
-  const name=slug.replaceAll("-"," ");
-  if(!missingObject(name))throw Error("Object already exists: "+name);
-  const brief=briefs.get(key)!;
-  const parent=brief.parent?.replaceAll("-"," ");
-  const inherited=parent?communityObjects.get(parent):undefined;
-  if(parent&&!inherited)throw Error("Missing parent "+parent);
-  const adjective=brief.adjective??(parent&&defaultsByNoun.get(parent));
-  if(adjective){
-    if(!communityAdjectives.has(adjective))throw Error("Missing adjective "+adjective);
-    defaultsByNoun.set(name,adjective);
+const defaultsByNoun = new Map<string, string>();
+const files = new Map(
+  Object.entries(definitions).map(([path, data]) => [path.split("/").at(-1)!.slice(0, -5), data]),
+);
+for (const key of orderOf(briefs)) {
+  if (!key.startsWith("object-")) continue;
+  const slug = key.slice(7);
+  if (!files.has(slug)) continue;
+  const name = slug.replaceAll("-", " ");
+  if (!missingObject(name)) throw Error("Object already exists: " + name);
+  const brief = briefs.get(key)!;
+  const parent = brief.parent?.replaceAll("-", " ");
+  const inherited = parent ? communityObjects.get(parent) : undefined;
+  if (parent && !inherited) throw Error("Missing parent " + parent);
+  const adjective = brief.adjective ?? (parent && defaultsByNoun.get(parent));
+  if (adjective) {
+    if (!communityAdjectives.has(adjective)) throw Error("Missing adjective " + adjective);
+    defaultsByNoun.set(name, adjective);
   }
-  const spec=definition(files.get(slug),inherited);
+  const spec = definition(files.get(slug), inherited);
   files.delete(slug);
   const { w, h, color, material } = spec;
   nouns.set(name, {
@@ -1623,7 +1628,7 @@ for(const key of orderOf(briefs)){
   });
   communityObjects.set(name, spec);
 }
-if(files.size)throw Error("Unreviewed vocabulary: "+[...files.keys()].join(", "));
+if (files.size) throw Error("Unreviewed vocabulary: " + [...files.keys()].join(", "));
 export const courseNames = [...nouns].filter(([, base]) => raceNoun(base)).map(([name]) => name);
 export function coursePiece(
   text: string,
