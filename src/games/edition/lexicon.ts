@@ -665,4 +665,54 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     "water|water drop|droplet|drop of water|raindrop|rain drop|water balloon|water ball|snowmelt|dew|dewdrop|splash|fresh water|salt water|seawater",
     { waterDrop: true, w: 36, h: 36, color: "#47bbff" },
   );
+
+  inherit(
+    "crate",
+    "lamp|lantern|light|light source|light fixture|desk lamp|table lamp|bedside lamp|camping lantern|electric lantern|hurricane lamp|oil lamp|gas lamp|night light",
+    {
+      art: "lamp",
+      w: 42,
+      h: 58,
+      glow: 185,
+      color: "#ffdb53",
+      metal: true,
+    },
+  );
+  inherit(
+    "lamp",
+    "flashlight|electric torch|headlamp|headlight|torchlight|glow stick|penlight|reading light|bike light|safety light",
+    { w: 26, h: 39, glow: 155 },
+  );
+  inherit(
+    "lamp",
+    "floodlight|flood light|searchlight|spotlight|stage light|studio light|beacon|signal lamp|lighthouse|street lamp|streetlight|lamp post|street light",
+    { w: 64, h: 118, glow: 265 },
+  );
+  inherit("lamp", "candle|candlestick|tea light|taper|birthday candle|candelabra|wax candle", {
+    w: 22,
+    h: 49,
+    metal: false,
+    flame: true,
+    glow: 95,
+  });
+  inherit("lamp", "paper lantern|chinese lantern|sky lantern|festival lantern", {
+    metal: false,
+    flammable: true,
+    flying: true,
+    color: "#f36836",
+    glow: 143,
+  });
+  inherit(
+    "orb",
+    "sun|sunlight|sunshine|star|starlight|light orb|ball of light|will o the wisp|wisp|fairy light",
+    { glow: 222, color: "#ffe25c", flying: true },
+  );
+  inherit("orb", "disco ball|mirror ball|party light", {
+    pattern: "rainbow",
+    glow: 145,
+    metal: true,
+  });
+  inherit("firefly", "glowworm|glow worm|glowing insect", { glow: 105 });
+  inherit("plant", "glowing moss|glow moss|bioluminescent plant", { glow: 96, color: "#a3f886" });
+  inherit("mushroom", "glow mushroom|luminescent fungus", { glow: 121, color: "#40fada" });
 }

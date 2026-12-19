@@ -9,6 +9,8 @@ import "./crossing.css";
 
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
+  if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.glow) return "This light reveals nearby hidden objects. Try an invisible bridge.";
   if (idea.flame) return "Fire spreads to wood. Try rain, water or ice to put it out.";
   if (idea.grows) return "Drop it into the river or add rain above it. Leave room to grow.";
   if (idea.rain || idea.waterDrop) return "Water grows seeds and puts out fires.";

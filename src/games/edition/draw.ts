@@ -1,19 +1,19 @@
 import { outlet, bank, gap, type Idea, type Point, type Prop, type river, water } from "./river";
 
 export function painter(c: CanvasRenderingContext2D) {
-  function box(x: number, y: number, w: number, h: number, color: string, r = 0) {
+  function box(x: number, y: number, w: number, h: number, color: string | CanvasPattern, r = 0) {
     c.fillStyle = color;
     c.beginPath();
     c.roundRect(x, y, w, h, r);
     c.fill();
   }
-  function disk(x: number, y: number, r: number, color: string) {
+  function disk(x: number, y: number, r: number, color: string | CanvasPattern) {
     c.fillStyle = color;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.fill();
   }
-  function path(color: string, ...coords: number[]) {
+  function path(color: string | CanvasPattern, ...coords: number[]) {
     c.fillStyle = color;
     c.beginPath();
     for (let i = 0; i < coords.length; i += 2) c.lineTo(coords[i], coords[i + 1]);
@@ -23,6 +23,39 @@ export function painter(c: CanvasRenderingContext2D) {
   const ink = "#192e37",
     cream = "#fff7da",
     red = "#ef5036";
+  const patterns = new Map<string, CanvasPattern>();
+  function finish(o: Idea, base: string) {
+    if (!o.pattern) return base;
+    const key = o.pattern + base;
+    const cached = patterns.get(key);
+    if (cached) return cached;
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = o.pattern === "rainbow" ? 48 : 16;
+    const brush = tile.getContext("2d")!;
+    brush.fillStyle = base;
+    brush.fillRect(0, 0, tile.width, tile.height);
+    brush.fillStyle = ["#484559", "#434551", "#283868"].includes(base) ? cream : ink;
+    if (o.pattern === "striped") {
+      brush.fillRect(0, 0, 6, 16);
+    } else if (o.pattern === "checked") {
+      brush.fillRect(0, 0, 8, 8);
+      brush.fillRect(8, 8, 8, 8);
+    } else if (o.pattern === "spotted") {
+      for (const x of [4, 12]) {
+        brush.beginPath();
+        brush.arc(x, x, 3, 0, Math.PI * 2);
+        brush.fill();
+      }
+    } else {
+      [red, "#ff9627", "#ffdf46", "#5ecd65", "#329af5", "#b471f9"].forEach((band, i) => {
+        brush.fillStyle = band;
+        brush.fillRect(i * 8, 0, 8, 48);
+      });
+    }
+    const result = c.createPattern(tile, "repeat")!;
+    patterns.set(key, result);
+    return result;
+  }
   function landscape(time: number) {
     const sky = c.createLinearGradient(0, 0, 0, 400);
     sky.addColorStop(0, "#83d4de");
@@ -208,7 +241,40 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
+    if (o.glow) {
+      const glow = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, o.glow);
+      glow.addColorStop(0, "#fff6a1bd");
+      glow.addColorStop(1, "#fff6a100");
+      c.fillStyle = glow;
+      c.fillRect(p.x - o.glow, p.y - o.glow, o.glow * 2, o.glow * 2);
+    }
     drawBody(o, p, angle, time, selected, burning);
+    if (o.sparkle) {
+      for (let i = 0; i < 5; i++) {
+        const x = p.x + Math.sin(9 * i + time / 1200) * o.w * 0.48;
+        const y = p.y + Math.cos(5 * i + time / 1800) * o.h * 0.55;
+        const r = 4 + 3 * Math.sin(time / 220 + 3 * i);
+        path(
+          "#ffffea",
+          x - r,
+          y,
+          x - 1,
+          y - 1,
+          x,
+          y - r * 1.4,
+          x + 1,
+          y - 1,
+          x + r,
+          y,
+          x + 1,
+          y + 1,
+          x,
+          y + r * 1.4,
+          x - 1,
+          y + 1,
+        );
+      }
+    }
     if (!o.fragile) return;
     c.save();
     c.translate(p.x, p.y);
@@ -235,8 +301,10 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce50", 7);
     }
     if (burning) flames(w, h, time);
-    const color =
-      o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49");
+    const color = finish(
+      o,
+      o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49"),
+    );
     if (o.magnetic) {
       c.strokeStyle = "#fffbaf";
       c.lineWidth = 2;
@@ -356,6 +424,18 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "lamp") {
+      c.scale(w / 42, h / 58);
+      box(-13, -29, 26, 23, ink, 11);
+      box(-9, -25, 18, 16, "#657779", 9);
+      box(-18, -19, 36, 42, ink, 6);
+      box(-14, -15, 28, 34, o.glow ? color : "#698793", 4);
+      if (o.glow) box(-9, -10, 6, 18, cream, 3);
+      box(-21, -21, 42, 6, ink, 2);
+      box(-21, 21, 42, 8, ink, 3);
+      c.restore();
+      return;
+    }
     if (o.art === "fan" || o.art === "gust") {
       c.scale(w / 64, h / 64);
       box(-32, -32, 64, 64, ink, 12);
@@ -439,7 +519,14 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.noun === "cloud" && !o.art) {
       for (let i = 0; i < 5; i++) box(-w / 2 + i * w * 0.18, -h / 2, w * 0.28, h, ink, h / 2);
       for (let i = 0; i < 5; i++)
-        box(-w / 2 + i * w * 0.18 + 3, 3 - h / 2, w * 0.28 - 6, h - 6, o.color ?? cream, h / 2);
+        box(
+          -w / 2 + i * w * 0.18 + 3,
+          3 - h / 2,
+          w * 0.28 - 6,
+          h - 6,
+          finish(o, o.color ?? cream),
+          h / 2,
+        );
       c.restore();
       return;
     }
@@ -528,7 +615,17 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
-    for (const prop of scene.props)
+    for (const prop of scene.props) {
+      c.save();
+      if (prop.opacity < 1 && prop !== selected) {
+        const revealed = scene.props.some((light) => {
+          if (!light.glow || light === prop) return false;
+          const p = light.body.translation();
+          const nearest = prop.body.collider(0).projectPoint(p, true)?.point;
+          return nearest && Math.hypot(nearest.x - p.x, nearest.y - p.y) <= light.glow;
+        });
+        if (!revealed) c.globalAlpha *= prop.opacity;
+      }
       object(
         prop,
         prop.body.translation(),
@@ -538,6 +635,8 @@ export function painter(c: CanvasRenderingContext2D) {
         prop.burning,
         scene.rainDistance,
       );
+      c.restore();
+    }
     if (route) {
       const first = route.start;
       if (first) courier(first, first.x < 500 ? 1 : -1, time, false);

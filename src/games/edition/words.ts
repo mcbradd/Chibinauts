@@ -3,6 +3,8 @@ import { extendLibrary } from "./lexicon.ts";
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Traits = {
+  pattern?: "striped" | "spotted" | "checked" | "rainbow";
+  glow?: number;
   grows?: string;
   rain?: boolean;
   waterDrop?: boolean;
@@ -28,6 +30,7 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "lamp"
     | "tree"
     | "leaf"
     | "pine"
@@ -159,6 +162,16 @@ refine("fish|goldfish|tuna|salmon", { lure: "fish" });
 refine("apple|orange|melon|pumpkin", { lure: "produce" });
 refine("egg|bubble", { fragile: true });
 extendLibrary(nouns);
+refine(
+  "bee|honeybee|honey bee|bumblebee|bumble bee|wasp|hornet|yellow jacket|tiger|bengal tiger|saber toothed tiger|tiger shark|tabby|tabby cat|clownfish|clown fish",
+  { pattern: "striped" },
+);
+refine("zebra", { pattern: "striped", color: "#fff7da" });
+refine(
+  "ladybug|ladybird|lady beetle|dalmatian|cheetah|jaguar|leopard|snow leopard|whale shark|trout",
+  { pattern: "spotted" },
+);
+refine("firefly|lightning bug|light bulb|lightbulb|moon", { glow: 138 });
 // A plural still names one placement. Keep these forms out of prefix suggestions.
 const forms = new Map<string, Traits>();
 const irregular = new Map(
@@ -227,10 +240,70 @@ const colors = new Map(
     black: "#484559",
     gold: "#ffbc1f",
     brown: "#ac6850",
+    teal: "#159a98",
+    turquoise: "#18cfba",
+    cyan: "#2bdafa",
+    aqua: "#45ecd8",
+    navy: "#283868",
+    azure: "#459fff",
+    royal: "#4457d8",
+    indigo: "#5950bf",
+    violet: "#955bea",
+    lavender: "#c49bed",
+    lilac: "#dea0fc",
+    mauve: "#af7d9d",
+    magenta: "#ed3f98",
+    fuchsia: "#f232ce",
+    rose: "#f37690",
+    crimson: "#cf193f",
+    scarlet: "#fc3f38",
+    maroon: "#82263a",
+    burgundy: "#842e50",
+    coral: "#ff715e",
+    peach: "#ffbe86",
+    salmon: "#fb8b78",
+    apricot: "#ffb264",
+    amber: "#ffab2b",
+    golden: "#ffc446",
+    bronze: "#b87c40",
+    copper: "#bc6948",
+    silver: "#c4d6dc",
+    gray: "#878998",
+    grey: "#878998",
+    charcoal: "#434551",
+    slate: "#536577",
+    beige: "#e4c9a3",
+    ivory: "#fffbe7",
+    cream: "#fff2c8",
+    tan: "#d59c6e",
+    khaki: "#c4b68e",
+    lime: "#b7f139",
+    olive: "#838a36",
+    mint: "#83ecab",
+    emerald: "#28b86f",
+    jade: "#2da77a",
+    chartreuse: "#b8ed35",
+    marigold: "#ffb428",
+    "sky-blue": "#77cef8",
+    "light-blue": "#a3e0ff",
+    "dark-blue": "#1a3980",
+    "dark-green": "#126743",
   }),
 );
 const traits = new Map<string, string>();
 for (const group of [
+  "striped stripy stripey banded tiger-striped",
+  "spotted spotty dotted polka-dot polka-dotted speckled freckled",
+  "checked checkered chequered plaid checkerboard",
+  "rainbow multicolored multicoloured colorful colourful prismatic iridescent",
+  "plain unpatterned unmarked",
+  "invisible hidden unseen camouflaged cloaked",
+  "translucent transparent see-through ghostly faint",
+  "visible opaque revealed",
+  "glowing luminous radiant shining bright illuminated fluorescent neon lit bioluminescent",
+  "unlit dim dark",
+  "sparkly sparkling glittering glittery twinkling shiny shimmering",
+  "matte dull",
   "long wide stretched elongated",
   "short narrow",
   "giant big huge enormous massive gigantic large colossal",
@@ -287,11 +360,25 @@ function near(a: string, b: string) {
 }
 
 const modifierNames = [...traits.keys(), ...colors.keys()];
-export function suggestions(text: string, editing = false) {
-  const draft = text
+// Compound modifiers keep the same meaning in suggestions, creation and edits.
+const compound = new RegExp(
+  "\\b(?:" +
+    modifierNames
+      .filter((name) => name.includes("-"))
+      .map((name) => name.replaceAll("-", " "))
+      .join("|") +
+    ")\\b",
+  "g",
+);
+function normalize(text: string) {
+  return text
     .toLowerCase()
     .replace(/[,\s]+/g, " ")
-    .trimStart();
+    .trimStart()
+    .replace(compound, (name) => name.replaceAll(" ", "-"));
+}
+export function suggestions(text: string, editing = false) {
+  const draft = normalize(text);
   if (!draft || lookup(draft.trimEnd())) return [];
   const words = draft.split(" ");
   const options = new Set<string>();
@@ -337,6 +424,10 @@ export function suggestions(text: string, editing = false) {
 }
 const categories = new Map<string, string>();
 for (const group of [
+  "striped spotted checked rainbow plain",
+  "invisible translucent visible",
+  "glowing unlit",
+  "sparkly matte",
   "burning icy",
   "flammable fireproof",
   "sleeping awake",
@@ -362,11 +453,7 @@ function category(word: string) {
 }
 type Existing = { word: string; modifiers: string[] };
 export function describe(text: string, selected?: Existing) {
-  const name = text
-    .toLowerCase()
-    .trim()
-    .replace(/[,\s]+/g, " ")
-    .trim();
+  const name = normalize(text).trimEnd();
   const words = name.replace(/^(a|an|the) /, "").split(" ");
   if (!name) throw Error("Name something to create.");
   const modifiers = new Map<string, string>();
@@ -377,7 +464,7 @@ export function describe(text: string, selected?: Existing) {
   // A complete noun phrase replaces the creation. A list of adjectives edits it.
   if (
     selected &&
-    !lookup(name) &&
+    (!lookup(name) || name === "light") &&
     words.some(category) &&
     words.every((w) => w === "and" || category(w))
   ) {
@@ -436,6 +523,20 @@ export function describe(text: string, selected?: Existing) {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
+    pattern: has("plain")
+      ? undefined
+      : has("striped")
+        ? "striped"
+        : has("spotted")
+          ? "spotted"
+          : has("rainbow")
+            ? "rainbow"
+            : has("checked")
+              ? "checked"
+              : base.pattern,
+    glow: has("unlit") ? 0 : has("glowing") ? 175 : (base.glow ?? 0),
+    sparkle: has("sparkly"),
+    opacity: has("invisible") ? 0 : has("translucent") ? 0.42 : 1,
     grows: base.grows,
     waterDrop: !!base.waterDrop,
     rain: !has("dry") && (has("rainy") || !!base.rain),
