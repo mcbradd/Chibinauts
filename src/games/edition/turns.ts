@@ -21,7 +21,8 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     const effects: string[] = [];
     if (prop.burning) effects.push("burning");
     else if (prop.flame) effects.push("extinguished");
-    if (prop.cold) effects.push("melts on fire");
+    if (prop.cold) effects.push("puts out fire and melts");
+    if (prop.tempting) effects.push("attracts animals");
     if (prop.flammable && !prop.burning) effects.push("can catch fire");
     if (prop.magnetic) effects.push("pulls metal");
     if (prop.metal) effects.push("metal");
@@ -31,7 +32,19 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
       if (prop.lift) effects.push("lifts cargo");
       if (prop.flying) effects.push("flies");
       else if (prop.floating) effects.push("floats");
-      if (prop.speed) effects.push(prop.speed > 0 ? "moves right" : "moves left");
+      if (prop.sleeping) effects.push("asleep");
+      else if (prop.seeks)
+        effects.push(
+          "follows " +
+            {
+              toy: "toys",
+              fish: "fish",
+              produce: "fruit and vegetables",
+              meat: "meat",
+              cheese: "cheese",
+            }[prop.seeks],
+        );
+      else if (prop.speed) effects.push(prop.speed > 0 ? "moves right" : "moves left");
       if (prop.heavy) effects.push("heavy");
     }
     if (!prop.friction) effects.push("slippery");
