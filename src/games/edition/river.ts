@@ -7,6 +7,9 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { describe } from "./words";
 export { describe };
+export function canTurn(idea: Idea) {
+  return !!(idea.lift || idea.animal || idea.mood || idea.respondsToFire || idea.noun === "fish");
+}
 export function canCut(tool: Idea, target: Idea) {
   return (
     tool !== target &&
@@ -55,7 +58,7 @@ function geometry(idea: Idea, inset = 0) {
 function configure(body: R.RigidBody, idea: Idea) {
   body.setBodyType(idea.fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
   body.setEnabledTranslations(true, !idea.flying, true);
-  body.lockRotations(idea.flying || !!idea.animal || idea.respondsToFire, true);
+  body.lockRotations(idea.flying || !!idea.animal || !!idea.mood || idea.respondsToFire, true);
   if (idea.flying) {
     body.setAngvel(0, true);
     body.setLinvel({ x: idea.sleeping ? 0 : body.linvel().x, y: 0 }, true);
@@ -384,21 +387,55 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     }
     if (melting.size) return "quenched";
   }
+  function follows(actor: Prop, target: Prop) {
+    if (actor.respondsToFire) return target.burning;
+    if (actor.mood === "playful") return target.lure === "toy";
+    if (actor.mood === "hungry") return target.tempting || (!!target.lure && target.lure !== "toy");
+    if (actor.mood === "curious")
+      return !target.fixed && target.body.linvel().x ** 2 + target.body.linvel().y ** 2 > 400;
+    return target.tempting || (!!actor.seeks && target.lure === actor.seeks);
+  }
+
   function follow(prop: Prop) {
     const here = prop.body.translation();
-    let distance = 500;
+    const player = hero.translation();
+    const offset = player.x - here.x;
+    const playerDistance = Math.hypot(offset, player.y - here.y);
+    const patrol = !prop.mood && (prop.noun === "bird" || prop.noun === "fish");
+    const watchesPlayer = prop.mood === "shy" || prop.mood === "loyal" || prop.mood === "angry";
     let dx = 0;
+    let nearest = 500;
+    const fearRadius = 205;
+    let threat = fearRadius;
+    // Follow the courier without continuously pushing them, unless charging.
+    if (watchesPlayer && !prop.respondsToFire) {
+      if (prop.mood === "shy") {
+        if (playerDistance < threat) {
+          threat = playerDistance;
+          dx = -offset;
+        }
+      } else if (prop.mood === "angry" || Math.abs(offset) > prop.w / 2 + 35) dx = offset;
+    }
     for (const target of props) {
       if (target === prop) continue;
-      if (prop.respondsToFire ? !target.burning : !target.tempting && target.lure !== prop.seeks)
-        continue;
       const there = target.body.translation();
       const range = Math.hypot(there.x - here.x, there.y - here.y);
-      if (range >= distance) continue;
-      distance = range;
+      if (target.scary && !prop.brave && !prop.respondsToFire && range < threat) {
+        threat = range;
+        dx = here.x - there.x;
+      }
+      if (
+        patrol ||
+        threat < fearRadius ||
+        (watchesPlayer && !prop.respondsToFire) ||
+        range >= nearest ||
+        !follows(prop, target)
+      )
+        continue;
+      nearest = range;
       dx = there.x - here.x;
     }
-    // Keep physical contacts in charge of pushing the lure and carrying riders.
+    if (patrol && threat === fearRadius) return prop.speed;
     if (Math.abs(dx) < 5) return 0;
     prop.speed = Math.sign(dx) * Math.abs(prop.speed);
     return prop.speed;
@@ -543,8 +580,8 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       }
       if (!prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
-        const pursues = prop.animal || prop.respondsToFire;
-        const speed = pursues ? follow(prop) : prop.speed;
+        const pursues = prop.animal || prop.mood || prop.respondsToFire;
+        const speed = canTurn(prop) ? follow(prop) : prop.speed;
         const drive = pursues ? 0.36 : 0.08;
         body.setLinvel({ x: v.x + (speed - v.x) * drive, y: v.y }, true);
       }

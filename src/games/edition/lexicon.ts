@@ -1,10 +1,16 @@
 import type { Traits } from "./words";
+import { wildlife } from "./wildlife.ts";
 import { workshop } from "./tools.ts";
 
 // Derive from the finished parent, including its art and physical exceptions.
 // A block is a neutral rectangular body. A box or crate also inherits combustible wood.
+export type Inherit = (
+  parent: string,
+  names: string,
+  changes?: Partial<Omit<Traits, "noun">>,
+) => void;
 export function extendLibrary(nouns: Map<string, Traits>) {
-  function inherit(parent: string, names: string, changes: Partial<Omit<Traits, "noun">> = {}) {
+  const inherit: Inherit = (parent, names, changes = {}) => {
     const base = nouns.get(parent);
     if (!base) throw Error(`Missing parent: ${parent}`);
     const body = { ...base, ...changes };
@@ -12,7 +18,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
       if (nouns.has(name)) throw Error(`Duplicate noun: ${name}`);
       nouns.set(name, body);
     }
-  }
+  };
 
   inherit("eagle", "bald eagle|sea eagle|osprey|fish eagle", { w: 102, h: 48, color: "#885337" });
   inherit("eagle", "golden eagle|hawk|red tailed hawk|buzzard|kite bird", {
@@ -789,4 +795,5 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     { w: 69, h: 34, spray: 205, color: "#218dd0" },
   );
   workshop(inherit);
+  wildlife(inherit);
 }

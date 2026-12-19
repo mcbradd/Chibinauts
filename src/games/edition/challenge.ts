@@ -1,4 +1,4 @@
-import { describe, type river } from "./river";
+import { canTurn, describe, type river } from "./river";
 
 type Scene = ReturnType<typeof river>;
 const prefix = "#challenge=1.";
@@ -89,8 +89,7 @@ export function openChallenge(scene: Scene, hash: string) {
     prop.body.setAngvel(number(spin, -200, 200), true);
     check(
       direction === Math.sign(idea.speed) ||
-        ((idea.lift > 0 || idea.animal || idea.respondsToFire) &&
-          direction === -Math.sign(idea.speed)),
+        (canTurn(idea) && direction === -Math.sign(idea.speed)),
     );
     prop.speed = Math.abs(prop.speed) * direction;
     check(typeof hydrated === "boolean" && (!hydrated || idea.grows));

@@ -27,7 +27,17 @@ function placementHint(idea: Idea) {
   if (idea.airflow)
     return "Wind pushes you and loose objects. Aim with left, right, up or down. Walls block it.";
   if (idea.sleeping) return "Select it and write awake to wake it up.";
+  if (idea.scary) return "Scares nearby creatures away. Make one brave to resist it.";
   if (idea.fixed) return;
+  if (idea.mood)
+    return {
+      loyal: "Follows you. Try leading it onto a bridge.",
+      shy: "Backs away from you. Walk toward it to steer it.",
+      angry: "Charges toward you. Jump to dodge it.",
+      curious: "Follows nearby moving objects.",
+      hungry: "Follows food. Try an apple, cheese or a fish.",
+      playful: "Follows toys. Try a tennis ball.",
+    }[idea.mood];
   if (idea.seeks) {
     const lure = {
       toy: "a tennis ball",

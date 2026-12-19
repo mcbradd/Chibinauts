@@ -1,6 +1,4 @@
-import type { Traits } from "./words";
-
-type Inherit = (parent: string, names: string, changes?: Partial<Omit<Traits, "noun">>) => void;
+import type { Inherit } from "./lexicon";
 
 export function workshop(inherit: Inherit) {
   inherit(

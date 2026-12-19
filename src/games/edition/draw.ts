@@ -260,6 +260,31 @@ export function painter(c: CanvasRenderingContext2D) {
       c.fillRect(p.x - o.glow, p.y - o.glow, o.glow * 2, o.glow * 2);
     }
     drawBody(o, p, angle, time, selected, burning);
+    if (o.mood && !o.animal && !o.art && o.noun !== "bird" && o.noun !== "fish") {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const r = Math.min(8, o.w / 6, o.h / 4);
+      for (const side of [-1, 1]) {
+        const x = side * r * 1.2;
+        disk(x, 0, r, ink);
+        disk(x, 0, r * 0.85, cream);
+        disk(x + Math.sign(o.speed) * r * 0.28, 0, r * 0.46, ink);
+        if (o.mood === "angry")
+          path(
+            ink,
+            x - side * r,
+            0,
+            x + side * r,
+            -r,
+            x + side * r,
+            -r * 1.45,
+            x - side * r,
+            -r * 0.6,
+          );
+      }
+      c.restore();
+    }
     if (o.hasBelt) {
       c.save();
       c.translate(p.x, p.y);
@@ -360,11 +385,87 @@ export function painter(c: CanvasRenderingContext2D) {
       disk(4, y, 5, red);
       path(red, -9, y, 9, y, 0, y + 10);
     }
+    if (o.scary) {
+      const y = -h / 2 - 5;
+      for (const side of [-1, 1])
+        path(ink, side * 6, y, side * 12, y - 12, side * 13, y - 6, side * 23, y - 9, side * 14, y);
+    }
+    if (o.art === "robot" || o.art === "ghost") {
+      c.scale((o.speed < 0 ? -w : w) / 60, h / 80);
+      if (o.art === "robot") {
+        for (const x of [-16, 5]) box(x, 14, 12, 26, ink, 4);
+        box(-22, -6, 44, 36, ink, 6);
+        box(-18, -2, 36, 27, color, 5);
+        for (const x of [-30, 21]) box(x, -2, 9, 22, ink, 4);
+        disk(0, 11, 7, ink);
+        disk(0, 11, 4, o.sleeping ? red : "#84f492");
+        box(-2, -38, 4, 12, ink);
+        disk(0, -36, 4, red);
+        box(-28, -30, 56, 29, ink, 7);
+        box(-24, -26, 48, 21, color, 5);
+      } else {
+        box(-30, -40, 60, 74, ink, 25);
+        box(-26, -36, 52, 65, color, 22);
+        for (const x of [-19, 0, 19]) {
+          disk(x, 28, 11, ink);
+          disk(x, 27, 8, color);
+          box(x - 8, 1, 16, 25, color);
+        }
+        disk(3, 3, 6, ink);
+      }
+      for (const x of [-9, 13]) {
+        if (o.sleeping) box(x - 5, -16, 10, 3, ink, 1);
+        else {
+          disk(x, -15, 7, cream);
+          disk(x + 1, -15, 4, ink);
+        }
+      }
+      c.restore();
+      return;
+    }
     if (o.animal) {
       const kind = o.animal;
       c.scale((o.speed < 0 ? -w : w) / 100, h / 68);
+      if (
+        kind === "serpent" ||
+        kind === "lizard" ||
+        kind === "spider" ||
+        kind === "beetle" ||
+        kind === "shell"
+      ) {
+        if (kind === "spider" || kind === "beetle") {
+          for (const side of [-1, 1])
+            for (let i = 0; i < 4; i++) {
+              const x = side * (11 + i * 6);
+              path(ink, x, 0, x * 1.5, -25 + i * 11, x * 1.58, 32, x * 1.36, -15 + i * 11);
+            }
+          disk(-5, 0, 28, ink);
+          disk(-5, 0, 24, color);
+          if (kind === "beetle") box(-7, -22, 4, 44, ink);
+        } else if (kind === "shell") {
+          box(-48, -30, 76, 55, ink, 25);
+          box(-44, -26, 68, 46, color, 22);
+          disk(-10, -5, 16, ink);
+          disk(-10, -5, 12, color);
+          disk(-10, -5, 7, ink);
+          box(-44, 16, 84, 13, ink, 6);
+        } else {
+          if (kind === "lizard") for (const x of [-29, 6]) box(x, -21, 13, 54, ink, 5);
+          path(ink, -50, -14, -21, -7, 26, -19, 31, 20, -29, 26);
+          path(color, -44, -7, -21, -2, 24, -14, 25, 15, -26, 21);
+        }
+        disk(28, 0, 22, ink);
+        disk(28, 0, 18, color);
+        if (o.sleeping) box(26, -5, 12, 3, ink);
+        else {
+          disk(32, -6, 8, cream);
+          disk(34, -6, 4, ink);
+        }
+        c.restore();
+        return;
+      }
       const long = kind === "rabbit";
-      const round = kind === "bear" || kind === "mouse";
+      const round = kind === "bear" || kind === "mouse" || kind === "ape";
       const snout = kind === "horse" || kind === "hound" || kind === "pig" || kind === "cow";
       if (kind === "cat" || kind === "mouse") {
         c.strokeStyle = ink;
@@ -378,7 +479,16 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-42, -15, 78, 40, ink, 16);
       box(-38, -11, 70, 32, color, 13);
       if (kind === "cow") disk(-16, 1, 10, ink);
+      if (kind === "ape") for (const x of [-44, 27]) box(x, -9, 16, 42, ink, 7);
+      if (kind === "elephant") {
+        disk(7, -10, 20, ink);
+        disk(7, -10, 16, color);
+        box(33, -4, 16, 37, ink, 8);
+        box(36, -2, 10, 32, color, 5);
+        path(cream, 21, 8, 33, 9, 48, 19, 23, 14);
+      }
       for (const x of [12, 34]) {
+        if (kind === "elephant") continue;
         if (round) disk(x, -20, kind === "mouse" ? 13 : 9, ink);
         else if (long) box(x - 5, -34, 12, 28, ink, 6);
         else if (kind === "hound") box(x - 9, -23, 15, 31, ink, 7);
@@ -653,7 +763,8 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
-    if (o.noun === "rocket" || o.speed) path(red, -w / 2, -h / 3, -w / 2 - 20, 0, -w / 2, h / 3);
+    if (o.noun === "rocket" || (o.speed && !o.mood))
+      path(red, -w / 2, -h / 3, -w / 2 - 20, 0, -w / 2, h / 3);
     box(-w / 2, -h / 2, w, h, ink, 4);
     box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);
     box(-w / 2 + 4, -h / 2 + 3, w - 8, 3, cream);

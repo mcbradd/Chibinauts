@@ -3,7 +3,10 @@ import { extendLibrary } from "./lexicon.ts";
 type Kind = "plank" | "crate" | "spring" | "ball" | "boat" | "cloud" | "rocket" | "fish" | "bird";
 type Lure = "toy" | "fish" | "produce" | "meat" | "cheese";
 export type Material = "wood" | "metal" | "stone" | "fabric" | "glass" | "ice";
+export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Traits = {
+  mood?: Mood;
+  scary?: boolean;
   material?: Material;
   cuts?: Material[];
   conveyor?: number;
@@ -20,7 +23,22 @@ export type Traits = {
   fragile?: boolean;
   lure?: Lure;
   seeks?: Lure;
-  animal?: "hound" | "cat" | "rabbit" | "horse" | "bear" | "mouse" | "cow" | "pig";
+  animal?:
+    | "elephant"
+    | "serpent"
+    | "spider"
+    | "shell"
+    | "lizard"
+    | "beetle"
+    | "ape"
+    | "hound"
+    | "cat"
+    | "rabbit"
+    | "horse"
+    | "bear"
+    | "mouse"
+    | "cow"
+    | "pig";
   noun: Kind;
   w: number;
   h: number;
@@ -37,6 +55,8 @@ export type Traits = {
   cold: boolean;
   color?: string;
   art?:
+    | "robot"
+    | "ghost"
     | "firefighter"
     | "extinguisher"
     | "lamp"
@@ -198,6 +218,8 @@ const irregular = new Map(
     bush: "bushes",
     fireman: "firemen",
     firewoman: "firewomen",
+    elf: "elves",
+    werewolf: "werewolves",
     knife: "knives",
     shelf: "shelves",
     bookshelf: "bookshelves",
@@ -370,6 +392,17 @@ for (const group of [
   "fireproof nonflammable",
   "flammable combustible",
   "sticky grippy",
+  "loyal friendly faithful devoted tame obedient helpful following affectionate protective loving trusty attached",
+  "shy timid nervous scared frightened fearful skittish cowardly panicked evasive anxious terrified",
+  "angry fierce aggressive hostile enraged furious mad grumpy chasing wild vicious mean attacking",
+  "curious inquisitive nosy fascinated attentive interested",
+  "hungry starving ravenous famished peckish voracious greedy",
+  "playful fun-loving frisky energetic sporty mischievous",
+  "independent indifferent uninterested passive neutral",
+  "scary terrifying spooky fearsome frightening menacing intimidating creepy horrifying haunted monstrous",
+  "gentle comforting reassuring harmless-looking",
+  "brave fearless courageous heroic bold daring unafraid",
+  "cautious wary",
   "irresistible tempting delicious tasty appetizing",
   "sleeping sleepy asleep resting",
   "awake alert",
@@ -463,6 +496,9 @@ for (const group of [
   "sparkly matte",
   "burning icy",
   "flammable fireproof",
+  "loyal shy angry curious hungry playful independent",
+  "scary gentle",
+  "brave cautious",
   "sleeping awake",
   "heavy light",
   "metal wooden glass stone fabric",
@@ -564,6 +600,10 @@ export function describe(text: string, selected?: Existing) {
         : has("down")
           ? "down"
           : (base.outlet ?? "right");
+  const mood = has("independent")
+    ? undefined
+    : ((["loyal", "shy", "angry", "curious", "hungry", "playful"] as const).find(has) ?? base.mood);
+  const pace = base.speed || (mood ? 105 : 0);
   const belt = base.conveyor ?? (has("conveying") ? 160 : 0);
   const stopped = has("sleeping") || has("stopped");
   const conveyor =
@@ -572,7 +612,7 @@ export function describe(text: string, selected?: Existing) {
       : (has("left") ? -1 : has("right") ? 1 : Math.sign(belt)) *
         (has("fast") ? 360 : has("slow") ? 60 : Math.abs(belt));
   const speed =
-    stopped || base.airflow
+    stopped || (base.airflow && !mood)
       ? 0
       : belt
         ? base.speed
@@ -580,12 +620,17 @@ export function describe(text: string, selected?: Existing) {
           ? 210
           : has("slow")
             ? 36
-            : base.speed;
+            : mood === "angry"
+              ? pace * 1.5
+              : pace;
   return {
     ...base,
     // Explicit undefined values clear optional traits on in-place noun changes.
     art: base.art,
     tool: base.tool,
+    mood,
+    brave: has("brave"),
+    scary: has("scary") || (!!base.scary && !has("gentle")),
     conveyor,
     hasBelt: !!belt,
     material,
