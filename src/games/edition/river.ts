@@ -20,6 +20,7 @@ export function canTurn(idea: Idea) {
   return !!(
     idea.swimming ||
     idea.returns ||
+    idea.interest ||
     idea.role ||
     idea.kitchen === "chef" ||
     idea.lift ||
@@ -83,6 +84,7 @@ function configure(body: R.RigidBody, idea: Idea) {
   body.lockRotations(
     !driven &&
       (!!idea.fallSpeed ||
+        !!idea.interest ||
         !!idea.role ||
         idea.kitchen === "chef" ||
         idea.flying ||
@@ -826,7 +828,12 @@ export function river(
       ) {
         const v = body.linvel();
         const pursues =
-          prop.role || prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
+          prop.interest ||
+          prop.role ||
+          prop.kitchen === "chef" ||
+          prop.animal ||
+          prop.mood ||
+          prop.respondsToFire;
         const steer = canTurn(prop) && (!prop.canopy || prop.mood || prop.respondsToFire);
         const speed = (steer ? follow(prop) : prop.speed) * (prop.coating === "muddy" ? 0.35 : 1);
         const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;
@@ -929,6 +936,39 @@ export function river(
     }
     return heatEvent;
   }
+  // Direct collider queries also see the maker's paused placements before a physics step.
+  function traceBeam(source: Idea, from: Point, angle: number, ignore?: Prop) {
+    const heading = outlet(source).angle + angle;
+    const eye = source.optic === "eye" ? source.h * 0.24 : 0;
+    const origin = { x: from.x + Math.sin(angle) * eye, y: from.y - Math.cos(angle) * eye };
+    const points: Point[] = [];
+    const revealed = new Set<Prop>();
+    const hidden: Prop[] = [];
+    const blockers: R.Collider[] = [];
+    for (const p of props) {
+      if (p === source || p === ignore) continue;
+      if (p.opacity < 1) hidden.push(p);
+      else if (p.material !== "glass") blockers.push(p.body.collider(0));
+    }
+    world.forEachCollider((c) => {
+      if (!c.parent()) blockers.push(c);
+    });
+    for (let i = -9; i <= 9; i++) {
+      const a = heading + i * 0.017;
+      const dir = { x: Math.cos(a), y: Math.sin(a) };
+      const ray = new R.Ray(origin, dir);
+      let reach = source.beam;
+      for (const blocker of blockers) {
+        const t = blocker.castRay(ray, reach, true);
+        if (t >= 0) reach = t;
+      }
+      for (const p of hidden) {
+        if (!revealed.has(p) && p.body.collider(0).castRay(ray, reach, true) >= 0) revealed.add(p);
+      }
+      points.push({ x: origin.x + dir.x * reach, y: origin.y + dir.y * reach });
+    }
+    return { origin, points, revealed };
+  }
   function freeze() {
     const state = { grace, launchCooldown, won, start, flag, parcel, collected, singleCreation };
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
@@ -956,6 +996,7 @@ export function river(
       return hero;
     },
     freeze,
+    traceBeam,
     canRestore(idea: Idea, at: Point, angle: number) {
       world.propagateModifiedBodyPositionsToColliders();
       const shape = geometry(idea);

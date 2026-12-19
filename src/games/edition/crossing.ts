@@ -12,6 +12,8 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.beam)
+    return "Reveals hidden creations in the beam. Aim with Q or E. Glass lets light through.";
   if (idea.fishing && idea.lift)
     return "Place over the river. Reels in fish below. Edit with sleeping to release.";
   if (idea.diving && !idea.flying)
@@ -597,7 +599,15 @@ export async function play() {
       scene.drop(idea, pos, angle);
       playNote(idea);
       remember(idea.name);
-      clearDraft(placementHint(idea));
+      const revealed =
+        idea.opacity && idea.beam
+          ? scene.traceBeam(scene.props.at(-1)!, pos, angle).revealed
+          : undefined;
+      clearDraft(
+        revealed?.size
+          ? "Revealed " + new Intl.ListFormat("en").format([...revealed].map((p) => p.name)) + "."
+          : placementHint(idea),
+      );
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
       if (!selected) return clearDraft();

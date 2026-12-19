@@ -516,6 +516,56 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.optic) {
+      if (o.optic === "giant" || o.optic === "eye") {
+        c.scale(w / 84, h / 136);
+        for (const side of [-1, 1]) {
+          box(side * 16 - 10, 32, 20, 36, ink, 6);
+          box(side * 31 - 10, -15, 20, 58, ink, 9);
+          box(side * 31 - 7, -12, 14, 51, color, 7);
+          disk(side * 31, 34, 6, "#d9af74");
+          path(cream, side * 17, -50, side * 35, -68, side * 30, -34);
+        }
+        box(-27, -23, 54, 69, ink, 10);
+        box(-24, -20, 48, 62, color, 7);
+        box(-26, 23, 52, 10, ink);
+        box(-7, 21, 14, 14, "#f4b334", 3);
+        box(-32, -60, 64, 56, ink, 18);
+        box(-29, -57, 58, 50, color, 15);
+        for (const x of o.optic === "eye" ? [0] : [-12, 12]) {
+          const r = x ? 10 : 16;
+          disk(x, -34, r, ink);
+          disk(x, -34, r - 3, cream);
+          const a = outlet(o).angle;
+          disk(x + 4 * Math.cos(a), -34 + 4 * Math.sin(a), r / 2.3, ink);
+        }
+        box(-9, -15, 20, 4, ink, 1);
+      } else {
+        const vertical = o.outlet === "up" || o.outlet === "down";
+        c.rotate(outlet(o).angle);
+        c.scale((vertical ? h : w) / 96, (vertical ? w : h) / 46);
+        if (o.optic === "scope") {
+          box(-47, -11, 62, 22, ink, 4);
+          box(-42, -7, 52, 14, color, 2);
+          box(-21, -16, 53, 32, ink, 4);
+          box(-17, -12, 44, 24, color, 3);
+          box(16, -22, 32, 44, ink, 4);
+          box(20, -18, 17, 36, color, 2);
+          box(40, -17, 5, 34, o.beam ? "#8efff2" : "#5a6977", 2);
+        } else {
+          box(-41, -23, 23, 10, ink, 3);
+          box(-48, -17, 75, 40, ink, 5);
+          box(-43, -14, 65, 34, color, 3);
+          disk(-13, 2, 16, ink);
+          disk(-13, 2, 11, "#4988ad");
+          disk(-17, -2, 4, cream);
+          path(ink, 21, -7, 48, -15, 48, 17, 21, 11);
+          box(40, -9, 5, 20, o.beam ? "#8efff2" : "#5a6977");
+        }
+      }
+      c.restore();
+      return;
+    }
     if (o.aquatic) {
       c.scale(w / 100, h / 60);
       if (o.speed < 0) c.scale(-1, 1);
@@ -1510,6 +1560,29 @@ export function painter(c: CanvasRenderingContext2D) {
     angle = 0,
   ) => {
     landscape(time);
+    const scanned = new Set<Prop>();
+    function beam(source: Idea, at: Point, rotation: number, ignore?: Prop) {
+      const { origin, points, revealed } = scene.traceBeam(source, at, rotation, ignore);
+      c.save();
+      c.globalAlpha = ignore ? 0.52 : source.opacity;
+      c.beginPath();
+      c.moveTo(origin.x, origin.y);
+      for (const point of points) c.lineTo(point.x, point.y);
+      c.closePath();
+      c.fillStyle = "#fff4a654";
+      c.strokeStyle = "#ffea85ae";
+      c.lineWidth = 1.4;
+      c.fill();
+      c.stroke();
+      c.restore();
+      for (const target of revealed) scanned.add(target);
+    }
+    for (const light of scene.props) {
+      if (light.beam && light.opacity && !(light === selected && preview && pos))
+        beam(light, light.body.translation(), light.body.rotation());
+    }
+    if (preview?.beam && preview.opacity && pos && scene.fits(preview, pos, selected, angle))
+      beam(preview, pos, angle, selected);
     for (const carrier of scene.props) {
       if (
         !carrier.grip &&
@@ -1555,7 +1628,7 @@ export function painter(c: CanvasRenderingContext2D) {
     for (const prop of scene.props) {
       c.save();
       const highlighted = prop === selected || prop === inspected;
-      if (prop.opacity < 1 && !highlighted) {
+      if (prop.opacity < 1 && !highlighted && !scanned.has(prop)) {
         const revealed = scene.props.some((light) => {
           if (!light.glow || light === prop) return false;
           const p = light.body.translation();

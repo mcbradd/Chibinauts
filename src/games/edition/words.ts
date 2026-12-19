@@ -10,6 +10,8 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  optic?: "scope" | "camera" | "giant" | "eye";
+  beam?: number;
   aquatic?: "rod" | "sub" | "scope" | "mermaid" | "squid";
   swimming?: boolean;
   diving?: boolean;
@@ -293,6 +295,8 @@ const irregular = new Map(
     fungus: "fungi",
     leaf: "leaves",
     bush: "bushes",
+    cyclops: "cyclopes",
+    giantess: "giantesses",
     child: "children",
     person: "people",
     man: "men",
@@ -438,6 +442,7 @@ for (const group of [
   "invisible hidden unseen camouflaged cloaked",
   "translucent transparent see-through ghostly faint",
   "visible opaque revealed",
+  "scanning searching detecting all-seeing",
   "glowing luminous radiant shining bright illuminated fluorescent neon lit bioluminescent",
   "unlit dim dark",
   "sparkly sparkling glittering glittery twinkling shiny shimmering",
@@ -790,6 +795,10 @@ export function describe(text: string, selected?: Existing) {
     (has("electric") || !!base.powerSource);
   const needsPower = has("unpowered") || has("wired") || (!!base.needsPower && !has("electric"));
   const outputs = {
+    beam:
+      has("sleeping") || has("unlit")
+        ? 0
+        : Math.min(810, (base.beam ?? (has("scanning") ? 350 : 0)) * size),
     spin,
     glow: has("unlit") ? 0 : has("glowing") ? 175 : (base.glow ?? 0),
     magnetic: has("magnetic") || base.magnetic,
@@ -830,6 +839,7 @@ export function describe(text: string, selected?: Existing) {
     wheels,
     mood,
     rotor: base.rotor,
+    optic: base.optic,
     aquatic: base.aquatic,
     fishing: base.aquatic === "rod",
     swimming,
