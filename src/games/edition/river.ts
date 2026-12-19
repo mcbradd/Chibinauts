@@ -211,6 +211,7 @@ export function river(
       switched: false,
       snacks: new Set<Prop>(),
       sprint: 0,
+      glide: undefined as { limit: number; airborne: boolean; open: boolean } | undefined,
       target: undefined as Prop | undefined,
       nearby: undefined as Prop | undefined,
       cargo: undefined as { item: Prop; joint: number } | undefined,
@@ -1533,7 +1534,7 @@ export function river(
     dropPressed: boolean,
     cargo = held(),
     sprint = false,
-  ): Motion {
+  ): Motion & { grounded: boolean } {
     // Sample all terrain, including the lip of a platform still being passed.
     const queryGroups = racers.length ? 0x00010001 : undefined;
     const p = hero.translation(),
@@ -1708,7 +1709,16 @@ export function river(
       if (floor && floor.time_of_impact > 0)
         hero.setTranslation({ x: p.x, y: p.y + floor.time_of_impact }, true);
     }
-    return { grace, launchCooldown, launchDrift, standing, dropping, facing, stride };
+    return {
+      grace,
+      launchCooldown,
+      launchDrift,
+      standing,
+      dropping,
+      facing,
+      stride,
+      grounded: !!hit && landing,
+    };
   }
   let staging = false;
   function stageRace() {
@@ -1819,21 +1829,29 @@ export function river(
     racers.forEach((r, i) => {
       if (r.finished) return;
       const m = inputs[i];
-      Object.assign(
+      const { grounded, ...motion } = drive(
+        r.body,
+        r.shape,
+        r.groups,
         r,
-        drive(
-          r.body,
-          r.shape,
-          r.groups,
-          r,
-          m.direction,
-          m.jump,
-          m.down,
-          m.dropPressed,
-          r.cargo?.item,
-          r.sprint > 0,
-        ),
+        m.direction,
+        m.jump,
+        m.down,
+        m.dropPressed,
+        r.cargo?.item,
+        r.sprint > 0,
       );
+      Object.assign(r, motion);
+      if (r.glide) {
+        if (grounded && r.glide.airborne) r.glide = undefined;
+        else {
+          const v = r.body.linvel();
+          if (!grounded) r.glide.airborne = true;
+          r.glide.open = !grounded && !m.down && v.y >= 0;
+          if (r.glide.open && v.y > r.glide.limit)
+            r.body.setLinvel({ x: v.x, y: r.glide.limit }, true);
+        }
+      }
     });
     platforms();
     for (const mount of props) {
@@ -1897,10 +1915,17 @@ export function river(
       }
       if (r.sprint) r.sprint--;
       for (const item of props) {
-        if (!item.edible || r.snacks.has(item)) continue;
-        if (!r.shape.contactCollider(item.body.collider(0), 1)) continue;
-        r.snacks.add(item);
-        r.sprint = Math.round(0.75 / world.timestep);
+        const snack = item.edible && !r.snacks.has(item);
+        // Each runner can reuse the station. Overlaps choose the slowest descent.
+        const canopy =
+          item.pickupOnly && item.fallSpeed && (!r.glide || item.fallSpeed < r.glide.limit);
+        if ((!snack && !canopy) || !r.shape.contactCollider(item.body.collider(0), 1)) continue;
+        if (canopy)
+          r.glide = { limit: item.fallSpeed, airborne: r.glide?.airborne ?? false, open: false };
+        if (snack) {
+          r.snacks.add(item);
+          r.sprint = Math.round(0.75 / world.timestep);
+        }
       }
       if (goal && !r.collected) {
         if (!touchesParcel({ x, y }, goal)) continue;

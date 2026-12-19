@@ -2671,6 +2671,17 @@ export function painter(c: CanvasRenderingContext2D) {
         }
         tags.push({ x, y });
         c.save();
+        if (r.glide?.open) {
+          c.save();
+          // Keep each canopy beside its own number when riders overlap.
+          c.translate(x > 960 ? x - 22 : x + 22, y);
+          c.scale(0.52, 0.65);
+          path(ink, -22, 0, 0, 15, 22, 0, 17, 0, 0, 11, -17, 0);
+          path(ink, -23, 1, -18, -8, -8, -13, 8, -13, 18, -8, 23, 1);
+          path(seatColors[i], -19, -1, -15, -7, -6, -11, 6, -11, 15, -7, 19, -1);
+          path(cream, -5, -1, -2, -11, 2, -11, 5, -1);
+          c.restore();
+        }
         c.strokeStyle = ink;
         c.lineWidth = 2;
         c.beginPath();

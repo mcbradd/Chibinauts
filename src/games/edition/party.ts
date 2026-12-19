@@ -17,6 +17,10 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "parachute",
+    "light umbrella",
+    "hang glider",
+    "parachuting crate",
     "car",
     "left taxi",
     "school bus",
@@ -451,7 +455,8 @@ export async function play() {
               : "Flag"
           : "";
       const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
-      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${sprint ? "⚡ " : ""}${state}</small>`;
+      const glide = phase === "race" && finish === null && scene.racers[i].glide;
+      const label = `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}<small>${sprint ? "⚡ " : ""}${glide ? (glide.open ? "Gliding · " : "Packed · ") : ""}${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     const label =
@@ -854,6 +859,9 @@ export async function play() {
         idea.objectSpec.rules
           .map(([when, signal, effect]) => when + " → " + signal + " + " + effect)
           .join(" · ");
+    else if (idea.pickupOnly && idea.fallSpeed)
+      status.textContent =
+        "Touch to glide until landing. Hold Down to dive. Everyone can reuse this pickup.";
     else if (idea.pickupOnly)
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";
@@ -1027,13 +1035,15 @@ export async function play() {
         ? "Grab / drop with F, right Shift or LT. Switch with E, Enter or X. Up jumps, Down drops through."
         : scene.raceDevices().length
           ? "Up jumps, Down drops through. Switch nearby devices for everyone with E / Enter / gamepad X."
-          : scene.props.some((p) => p.edible)
-            ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
-            : scene.props.some((p) => p.waterRide || p.roadRide)
-              ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
-              : scene.props.some((p) => p.flying && !p.fixed)
-                ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
-                : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
+          : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
+            ? "Jump into a canopy to glide. Hold Down to dive, release to reopen before landing."
+            : scene.props.some((p) => p.edible)
+              ? "Touch food to sprint. Your dot disappears after one boost. Jump with Up, W or gamepad A."
+              : scene.props.some((p) => p.waterRide || p.roadRide)
+                ? "Jump aboard with W, Up or gamepad A. Release left or right to ride, then jump off."
+                : scene.props.some((p) => p.flying && !p.fixed)
+                  ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
+                  : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
     if (cpuBriefing) status.textContent = cpuBriefing;
   }
   function advance(reuse?: string) {

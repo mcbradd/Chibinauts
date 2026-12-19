@@ -44,6 +44,14 @@ export function transport(inherit: Inherit) {
       color: "#fff2d8",
     },
   );
+  inherit(
+    "parachute",
+    "parachute pack|parachute backpack|parachute bag|parachute rig|parachute harness|emergency parachute|safety parachute|tandem parachute|sport parachute|military parachute|drogue parachute|recovery parachute|ram air canopy|parachutes|drag parachute|braking parachute|pilot chute|bailout parachute|parachute silk|parachute cloth|air chute",
+  );
+  inherit(
+    "glider",
+    "hang-glider|hang gliding wing|gliding suit|gliding wing|bat suit|squirrel suit|sail wing|kite wing|delta kite|diamond kite|dragon kite|sled kite|butterfly kite|fighter kite|foil kite|traction kite|kite sail|kiteboard|kite board|paper kite|toy kite|wind glider|sail plane|soaring plane",
+  );
   inherit("parachute", "skydiver|paratrooper|parachutist|parachuter|base jumper|paraglider pilot", {
     canopy: "jumper",
     h: 84,
@@ -54,7 +62,7 @@ export function transport(inherit: Inherit) {
   });
   inherit(
     "parachute",
-    "beach umbrella|patio umbrella|garden parasol|sun umbrella|rain umbrella|golf umbrella|sunshade",
+    "beach umbrella|patio umbrella|garden parasol|sun umbrella|rain umbrella|golf umbrella|sunshade|brolly|bumbershoot|sun parasol|beach parasol|patio parasol|paper parasol|paper umbrella|oil paper umbrella|cocktail umbrella|folding umbrella|travel umbrella|pocket umbrella|compact umbrella|market umbrella|garden umbrella|clear umbrella|rain parasol|sun shade",
     {
       canopy: "umbrella",
       w: 90,

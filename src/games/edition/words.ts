@@ -523,7 +523,7 @@ for (const group of [
   "unpowered discharged depleted",
   "wind-powered wind-driven wind-operated wind-activated air-powered air-driven",
   "solar-powered solar sun-powered sunlight-powered light-powered photovoltaic photoelectric",
-  "parachuting skydiving slow-falling",
+  "parachuting skydiving slow-falling gliding",
   "flying hovering airborne levitating magical anti-gravity weightless",
   "winged feather-winged bat-winged",
   "wingless flightless",
@@ -1471,6 +1471,7 @@ function riverCraft(base: Traits) {
 function raceNoun(base: Traits) {
   return (
     base.courseSurface ||
+    !!base.canopy ||
     base.courseCargo ||
     courseFood(base) ||
     courseAnimal(base) ||
@@ -1552,7 +1553,7 @@ export function coursePiece(
     const anchor = modifiers.indexOf("stationary");
     const mobile =
       anchor < 0 ||
-      ["flying", "winged", "floating", "swimming", "wheeled"].some(
+      ["flying", "winged", "floating", "swimming", "wheeled", "parachuting"].some(
         (t) => modifiers.indexOf(t) > anchor,
       );
     const airborne = piece.flying && mobile;
@@ -1562,7 +1563,7 @@ export function coursePiece(
       !piece.diving &&
       (riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming"));
     const rolling = mobile && piece.wheels && !airborne && !afloat;
-    if ((airborne || afloat || rolling) && anchor >= 0) {
+    if ((airborne || afloat || rolling || (mobile && piece.fallSpeed)) && anchor >= 0) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
       return coursePiece([...next, piece.word].join(" "));
     }
@@ -1572,6 +1573,7 @@ export function coursePiece(
       if (trait === "flying" || trait === "winged") continue;
       if (trait === "floating" || trait === "swimming") continue;
       if (trait === "wheeled" || trait === "wheel-less") continue;
+      if (piece.fallSpeed && (trait === "parachuting" || trait === "heavy")) continue;
       if ((airborne || afloat || rolling) && beltTraits.has(trait)) continue;
       if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
@@ -1588,6 +1590,11 @@ export function coursePiece(
       !piece.modifiers.some((m) =>
         ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
       );
+    // Canopies are shared pickup zones. A fixed canopy is a solid platform.
+    if (piece.fallSpeed && !piece.fixed) {
+      if (!passive || piece.bouncy || piece.trigger || rolling || afloat) return;
+      return { ...piece, fixed: true, handling: "anchored" as const, pickupOnly: true };
+    }
     if (rolling) {
       if (!passive || piece.pinned || piece.outputs.thrust) return;
       return {
