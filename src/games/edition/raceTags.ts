@@ -36,7 +36,7 @@ export function raceTags(scene: Scene, markers: RaceMarker[]) {
   const used: RaceMarker[] = [];
   return active.map(({ i, r, p }) => {
     const left = r.fuel.length || r.exhaust ? 30 : 16;
-    const right = r.glide?.open ? 36 : 16;
+    const right = r.glide?.open ? 36 : r.liftTicks ? 31 : 16;
     let best = Infinity;
     let chosen: RaceMarker | undefined;
     const baseY = Math.max(0, Math.min(480, p.y));

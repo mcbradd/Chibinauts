@@ -586,11 +586,16 @@ export async function play() {
             : control === "CPU"
               ? "CPU"
               : "LT";
+      // Use the same order as the numbered items and lettered devices on
+      // the course. Keep showing the number when a runner picks up the item.
+      const item = cargo?.item ?? nearby;
+      const number = item && loose.length > 1 ? " " + (loose.indexOf(item) + 1) : "";
+      const device = target ? String.fromCharCode(65 + devices.indexOf(target)) : "";
       const grab =
         phase === "race" && (cargo || nearby)
           ? (control === "Touch" ? "" : grabKey) +
             (cargo ? " Drop" : " Grab") +
-            (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "") +
+            number +
             cycleHint(cargoOptions.length, "Q", ",", "LB")
           : "";
       const support = scene.racers[i].standing;
@@ -604,19 +609,29 @@ export async function play() {
           ? key +
             " " +
             (target.switchedOff ? "Start " : "Stop ") +
-            String.fromCharCode(65 + devices.indexOf(target)) +
+            device +
             cycleHint(deviceOptions.length, "R", ".", "RB")
           : grab
             ? ""
             : riding
               ? control + " · Riding"
               : control;
+      const remote =
+        binding === "Online" && phase === "race"
+          ? [
+              cargo ? "Holding item" + number : nearby ? "Near item" + number : "",
+              device && "Target " + device,
+              riding && "Riding",
+            ]
+              .filter(Boolean)
+              .join(" / ")
+          : "";
       const { finish } = seats[i];
       const state =
         finish !== null
           ? placing(i)
           : binding === "Online"
-            ? "Online"
+            ? remote || (phase === "race" ? "Racing" : "Online")
             : seats[i].offline
               ? "Reconnect · Start"
               : [grab, prompt].filter(Boolean).join(" / ");
@@ -1823,7 +1838,9 @@ export async function play() {
               (device.switchedOff ? " off" : " on"),
           )
           .join(" / ") +
-        (touchScreen && seats[0].control === "WASD" ? "" : "   ·   E / Enter / gamepad X");
+        (room || (touchScreen && seats[0].control === "WASD")
+          ? ""
+          : "   ·   E / Enter / gamepad X");
     }
     if (notices.length)
       status.textContent = notices.join(" / ") + (events.length ? " / " + status.textContent : "");

@@ -44,7 +44,7 @@ Choose **Add parcel** and click about a jump height above the bridge or click a 
 
 Place a `light tiny crate` just above the bridge. Grab or drop it with **F**, **right Shift** or **LT**. Closest reach wins. A tie leaves the crate free. A number on the crate identifies its carrier. Dropping, splashing or finishing releases it. Loose items can ride belts, catch wind or bounce off springs.
 
-When several objects are in reach, your card shows the target number for cargo and the letter for a device. Cycle cargo with **Q**, **comma** or **LB**. Cycle devices with **R**, **period** or **RB**. These choices are independent for each player. Your selection stays on that object until it leaves reach. Grab and activate still use separate buttons.
+When several objects are in reach, your card shows the target number for cargo and the letter for a device. Cycle cargo with **Q**, **comma** or **LB**. Cycle devices with **R**, **period** or **RB**. Online, rival cards show which item they are near or holding and which switch they target. A square number marks a loose item. A round badge on a carried item identifies the player holding it. These choices are independent for each player. Your selection stays on that object until it leaves reach. Grab and activate still use separate buttons.
 
 Place food such as an apple, pizza and a carrot. Choose **Require snacks** or click the right stick to cycle the goal from one pickup through all of them and back to optional. Take any route to touch that many different food pickups before reaching the flag. Each snack counts once per runner, even across splashes. Edible platforms still boost speed and do not count toward the goal.
 
