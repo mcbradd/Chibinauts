@@ -22,7 +22,6 @@ export async function play() {
       <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
-        <div id="handoff" hidden><strong></strong><span></span><button id="next"></button><button id="remix" hidden></button></div>
         <div id="aim" hidden></div>
         <button id="again" hidden>Delivered! Try another way ↻</button>
         <div class="pad"><button data-key="arrowleft" aria-label="Left">◀</button>
@@ -30,6 +29,7 @@ export async function play() {
         <button data-key=" ">Jump</button></div>
       </div>
       <section>
+        <div id="handoff" hidden><strong></strong><span></span><button id="inspect" hidden>Inspect</button><button id="next"></button><button id="remix" hidden></button></div>
         <fieldset><form>
           <input aria-label="Create an object" placeholder="Try a giant red balloon…" maxlength="64" autocomplete="off" spellcheck="false">
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
@@ -187,6 +187,13 @@ export async function play() {
     pos = undefined;
   };
   canvas.onpointerdown = (e) => {
+    if (turns.inspecting) {
+      e.preventDefault();
+      const at = point(e);
+      const prop = scene.props.find((p) => p.body.collider(0).containsPoint(at));
+      if (prop) turns.inspect(prop);
+      return;
+    }
     if (turns.paused || !button("again").hidden) return;
     // Keep the canvas from taking focus back after we select the words for editing.
     e.preventDefault();
@@ -267,7 +274,13 @@ export async function play() {
     keys.add(key);
   }
   window.onkeydown = (e) => {
-    if (turns.paused) return;
+    if (turns.paused) {
+      if (turns.inspecting && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        turns.cycle(e.key === "ArrowLeft" ? -1 : 1);
+      }
+      return;
+    }
     if (e.key === "Escape") {
       clearDraft();
       return;
@@ -315,6 +328,7 @@ export async function play() {
     const { pressed, x, rx, ry, dx } = pad;
     if (turns.paused) {
       if (pressed[0]) button("next").click();
+      else if (turns.inspecting && (pressed[4] || pressed[5])) turns.cycle(pressed[4] ? -1 : 1);
       else if (pressed[2] && !button("remix").hidden) button("remix").click();
       return 0;
     }
@@ -442,7 +456,7 @@ export async function play() {
     const routeLabel = route ? "Cancel route" : "Set start & flag";
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
-    draw(scene, time, idea, pos, selected, route);
+    draw(scene, time, idea, pos, turns.inspected ?? selected, route);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

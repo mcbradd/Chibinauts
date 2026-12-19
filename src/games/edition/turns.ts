@@ -14,6 +14,38 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   const detail = panel.querySelector("span")!;
   const next = button("next"),
     remix = button("remix");
+  const inspectButton = button("inspect");
+  let inspected: Prop | undefined;
+  function inspect(prop: Prop) {
+    inspected = prop;
+    const effects: string[] = [];
+    if (prop.burning) effects.push("burning");
+    else if (prop.flame) effects.push("extinguished");
+    if (prop.cold) effects.push("melts on fire");
+    if (prop.flammable && !prop.burning) effects.push("can catch fire");
+    if (prop.magnetic) effects.push("pulls metal");
+    if (prop.metal) effects.push("metal");
+    if (prop.bouncy) effects.push("launches you");
+    if (prop.fixed) effects.push("fixed in place");
+    else {
+      if (prop.lift) effects.push("lifts cargo");
+      if (prop.flying) effects.push("flies");
+      else if (prop.floating) effects.push("floats");
+      if (prop.speed) effects.push(prop.speed > 0 ? "moves right" : "moves left");
+      if (prop.heavy) effects.push("heavy");
+    }
+    if (!prop.friction) effects.push("slippery");
+    const index = scene.props.indexOf(prop) + 1;
+    inspectButton.textContent = `Inspect ${index}/${scene.props.length} ›`;
+    detail.textContent = [prop.name, ...effects].join(" · ");
+  }
+  function cycle(step: number) {
+    const count = scene.props.length;
+    if (!count || turn !== "pass") return;
+    const current = inspected ? scene.props.indexOf(inspected) : step > 0 ? -1 : 0;
+    inspect(scene.props[(current + step + count) % count]);
+  }
+  inspectButton.onclick = () => cycle(1);
   const form = document.querySelector("fieldset")!;
   let turn: Turn = "solo",
     maker = 0,
@@ -53,6 +85,10 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     remix.hidden = phase !== "score" || round !== 1;
     panel.hidden = phase !== "pass" && phase !== "score";
     form.disabled = !panel.hidden;
+    form.hidden = !panel.hidden;
+    inspected = undefined;
+    inspectButton.hidden = phase !== "pass";
+    inspectButton.textContent = "Inspect objects";
     advance.hidden = phase !== "build" && phase !== "race";
     advance.textContent = phase === "build" ? "Lock in" : "Concede";
     mode.textContent = phase === "solo" ? "2 players" : "Solo";
@@ -99,11 +135,14 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   }
   function pass() {
     restartAttempt();
-    change("pass", "Your clock starts when you press Start.");
+    change(
+      "pass",
+      "Tap a creation or use ← / → or the shoulder buttons to inspect. The clock starts when you begin.",
+    );
     title.textContent = "Pass the keyboard";
     report.textContent = "Player " + (runner + 1) + (runner === maker ? " · Maker" : " · Rival");
-    detail.textContent = "20 seconds to reach the flag. You can add and edit your own creations.";
-    next.textContent = "Start crossing";
+    detail.textContent = "Reach the flag in 20 seconds. You can add your own creations.";
+    next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
   }
   function finish(success: boolean) {
@@ -164,6 +203,14 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   };
   if (!new URLSearchParams(location.search).has("solo")) mode.click();
   return {
+    inspect,
+    cycle,
+    get inspecting() {
+      return turn === "pass";
+    },
+    get inspected() {
+      return inspected;
+    },
     editable(prop: Prop) {
       return turn !== "race" || !protectedProps.has(prop);
     },

@@ -285,25 +285,26 @@ fieldset {
   padding: 0;
   min-width: 0;
 }
+main:has(#handoff:not([hidden])) .pad {
+  display: none;
+}
 #handoff:not([hidden]) {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  max-height: 98%;
-  overflow: auto;
-  transform: translate(-50%, -50%);
-  width: min(96%, 430px);
-  display: grid;
-  gap: 12px;
-  text-align: center;
-  background: #152e38;
-  padding: 20px;
-  border-radius: 14px;
-  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 #handoff strong {
-  color: #ffce50;
-  font-size: 24px;
+  flex: 0 1 auto;
+  color: #18524e;
+}
+#handoff span {
+  flex: 1 1 190px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+#inspect {
+  background: #c8e7df;
 }
 #advance {
   background: #9ee6d5;
@@ -317,7 +318,6 @@ fieldset {
   }
   #handoff:not([hidden]) {
     gap: 4px;
-    padding: 8px;
     font-size: 13px;
   }
 }
