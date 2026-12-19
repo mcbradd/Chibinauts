@@ -1260,7 +1260,7 @@ export async function play() {
       if (event === "matched")
         say("Color copied! It keeps the shade until it touches another color.");
       if (event === "painted") say("Paint transferred! Select the creation to see its new color.");
-      if (event === "quenched") say("Thirst quenched! Add thirsty to offer another drink.");
+      if (event === "drank") say("Thirst quenched! Add thirsty to offer another drink.");
       if (event === "fed") say("Fed! The food is gone. Add hungry to feed it again.");
       if (event === "cooked") say("Food is ready! Select it to see what you made.");
       if (event === "sprouted") say("It grew! Try landing on top.");

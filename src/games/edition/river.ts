@@ -667,7 +667,7 @@ export function river(
     if (!props.some((p) => (p.hungry || p.thirsty) && !p.sleeping)) return;
     // Resolve in placement order and reserve each serving at most once.
     const meals = props.filter((p) => p.edible || p.drinkable);
-    let event: "fed" | "quenched" | undefined;
+    let event: "fed" | "drank" | undefined;
     const spent = new Set<Prop>();
     for (const eater of props) {
       if ((!eater.hungry && !eater.thirsty) || eater.sleeping || eater.burning) continue;
@@ -682,7 +682,7 @@ export function river(
       const next = drinking ? clearState(eater, "thirsty") : feedPhrase(eater);
       if (edit(eater, next, undefined, undefined, drinking ? "Hydrate" : "Feed", food.name)) {
         spent.add(food);
-        event = drinking ? "quenched" : "fed";
+        event = drinking ? "drank" : "fed";
       }
     }
     for (const food of spent) remove(food);
