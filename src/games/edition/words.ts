@@ -957,6 +957,7 @@ const movementTraits = new Set([
   "flying",
   "winged",
   "floating",
+  "sinking",
   "swimming",
   "wheeled",
   "parachuting",
@@ -1776,7 +1777,8 @@ export function coursePiece(
       modifiers.includes("floating") ||
       modifiers.includes("swimming") ||
       (woodenLoad && !portable);
-    const afloat = !piece.flying && mobile && !piece.diving && watercraft;
+    const sinking = modifiers.includes("sinking");
+    const afloat = !sinking && !piece.flying && mobile && !piece.diving && watercraft;
     const rolling = mobile && piece.wheels && !airborne && !afloat;
     // A material edit releases ordinary terrain. Preserve explicit anchors in
     // typed phrases and saved courses, including old "fixed metal" layouts.
@@ -1812,7 +1814,7 @@ export function coursePiece(
         airborne ||
         afloat ||
         rolling ||
-        (mobile && (weighted || piece.fallSpeed || piece.thrust))) &&
+        (mobile && (sinking || weighted || piece.fallSpeed || piece.thrust))) &&
       anchor >= 0
     ) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
@@ -1822,6 +1824,7 @@ export function coursePiece(
       const trait = traits.get(mod) ?? "";
       if (trait === "flying" || trait === "winged") continue;
       if (trait === "floating" || trait === "swimming") continue;
+      if (trait === "sinking" && (movableLoad || base.noun === "boat")) continue;
       if (trait === "wheeled" || trait === "wheel-less") continue;
       if (
         trait === "heavy" &&
@@ -1878,6 +1881,17 @@ export function coursePiece(
         roadRide: true,
       };
     }
+    // A sinking hull loses both lift and propulsion. Gravity still lets
+    // it rest on a bank, and hand-sized cargo can be rescued before it sinks.
+    if (sinking && mobile) {
+      if (controlled || airborne || piece.pinned) return;
+      return {
+        ...piece,
+        handling: portable && !piece.launchSpeed ? ("carry" as const) : ("push" as const),
+        trigger: undefined,
+        speed: 0,
+      };
+    }
     if (afloat) {
       // Contact launches work on a shared hull at any weight. Switched
       // mechanisms still need an anchor, even on a spring-loaded surface.
@@ -1890,10 +1904,16 @@ export function coursePiece(
         modifiers.includes("left") ||
         modifiers.includes("right");
       const resting = piece.sleeping || modifiers.includes("stopped");
+      // Buoyancy alone doesn't turn hand-held cargo into a powered ride.
+      const carry =
+        portable &&
+        !powered &&
+        !piece.launchSpeed &&
+        (base.courseSurface || base.courseCargo || piece.noun === "ball");
       return {
         ...piece,
         fixed: false,
-        handling: "push" as const,
+        handling: carry ? ("carry" as const) : ("push" as const),
         trigger: undefined,
         waterRide: true,
         floating: true,
