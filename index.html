@@ -9,8 +9,16 @@
 </head>
 <body>
 <div id="world" aria-hidden="true"></div>
-<header><span><i></i> IN DEVELOPMENT</span><button aria-pressed="false" type="button"><svg width="20" height="16" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true"><path d="M0 6h3v5H0zM5 2h3v13H5zM10 4h3v9h-3zM15 6h3v5h-3z"/></svg>SOUND <b>OFF</b></button></header>
+<header><span><i></i> WORDWAY • PREVIEW</span><button id="sound" aria-pressed="false" type="button"><svg width="20" height="16" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true"><path d="M0 6h3v5H0zM5 2h3v13H5zM10 4h3v9h-3zM15 6h3v5h-3z"/></svg>SOUND <b>OFF</b></button></header>
 <main><h1>GTFM <em>Party</em></h1></main>
+<section id="menu">
+<strong>Type a trap. Beat your own course.</strong>
+<div class="actions"><button id="solo">Solo</button><button id="host">Host</button><button id="join">Join</button><button id="watch">Watch</button></div>
+<small>1–6 friends • CPUs fill empty seats • Try “frozen rock” from the word list</small>
+</section>
+<section id="lobby" hidden></section>
+<section id="rotate">↻<br>Rotate to landscape<small>Play with your screen sideways</small></section>
 <footer><span id="version"></span><time></time></footer>
 <script type="module" src="/src/main.ts"></script>
 </body></html>
+
