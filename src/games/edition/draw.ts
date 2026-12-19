@@ -516,6 +516,92 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.role) {
+      c.scale(w / 44, h / 78);
+      const cloth = color;
+      const gold = "#ffc849";
+      const skin = "#df9965";
+      for (const side of [-1, 1]) {
+        box(side * 8 - 5, 20, 10, 18, ink, 4);
+        box(side * 16 - 5, 3, 10, 20, ink, 5);
+        disk(side * 16, 19, 3, skin);
+      }
+      box(-15, -3, 30, 31, ink, 6);
+      box(-12, 0, 24, 25, cloth, 4);
+      box(-12, 16, 24, 4, ink);
+      box(-3, 15, 6, 6, gold, 1);
+      box(-17, -27, 34, 33, ink, 12);
+      box(-14, -24, 28, 27, skin, 10);
+      for (const x of [-6, 6]) disk(x, -10, 2.4, ink);
+      switch (o.role) {
+        case "pirate":
+          path(ink, -22, -32, -11, -30, 0, -39, 11, -30, 22, -32, 16, -17, -16, -17);
+          disk(0, -27, 5, cream);
+          for (const x of [-2, 2]) disk(x, -27, 1.5, ink);
+          box(-17, -20, 34, 4, red);
+          disk(6, -10, 5, ink);
+          path(ink, -12, -18, -6, -18, 10, -10, 7, -8);
+          break;
+        case "crown":
+          path(gold, -17, -17, -20, -35, -9, -26, 0, -39, 9, -26, 20, -35, 17, -17);
+          disk(0, -24, 3, red);
+          break;
+        case "straw":
+        case "veil":
+        case "hat":
+          box(-15, -34, 30, 16, ink, 6);
+          box(-13, -32, 26, 14, gold, 5);
+          box(-20, -24, 40, 6, ink, 3);
+          box(-22, -22, 44, 5, gold, 2);
+          if (o.role === "veil") {
+            box(-18, -17, 36, 23, "#f6ffee70", 3);
+            for (let x = -16; x <= 16; x += 5) box(x, -17, 1, 22, "#253a43aa");
+          }
+          break;
+        case "wizard":
+          path(ink, -17, -19, -5, -38, 12, -39, 6, -34, 17, -19);
+          path(cloth, -13, -20, -4, -35, 6, -37, 3, -34, 13, -20);
+          box(-22, -22, 44, 5, ink, 2);
+          path(cream, -12, -4, 0, 15, 12, -4, 0, 0);
+          disk(-2, -27, 3, gold);
+          break;
+        case "helmet":
+        case "visor":
+          box(-20, -34, 40, 38, ink, 13);
+          box(-17, -31, 34, 32, cloth, 11);
+          box(-15, -24, 30, 19, ink, 7);
+          if (o.role === "visor") {
+            for (const x of [-8, 0, 8]) box(x - 1, -23, 3, 17, cloth);
+            box(-4, -39, 8, 10, red, 4);
+          } else {
+            box(-12, -21, 24, 13, "#5aa7c3", 5);
+            box(-9, -19, 11, 4, cream, 2);
+          }
+          break;
+        case "hood":
+          box(-20, -33, 40, 37, ink, 15);
+          box(-14, -17, 28, 11, skin, 6);
+          for (const x of [-6, 6]) disk(x, -11, 2.5, ink);
+          break;
+        case "suit":
+          path(cream, -9, 4, 9, 4, 0, 15);
+          box(-2, 4, 4, 10, red);
+          for (const x of [-7, 7]) {
+            disk(x, -10, 6, ink);
+            disk(x, -10, 4, "#abedff");
+          }
+          box(-14, -31, 28, 13, ink, 5);
+          break;
+        case "cap":
+          box(-17, -32, 34, 14, ink, 6);
+          box(-14, -30, 28, 12, cloth, 5);
+          box(-16, -21, 37, 5, ink, 2);
+          disk(0, -25, 3, gold);
+          break;
+      }
+      c.restore();
+      return;
+    }
     if (o.electrical) {
       const lit = o.energized ? "#ffe347" : "#788893";
       c.scale(w / 60, h / 60);

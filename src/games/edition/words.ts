@@ -1,3 +1,4 @@
+import type { Costume, Interest } from "./roles";
 import type { Coating } from "./surfaces";
 import { offline } from "./power.ts";
 import { extendLibrary } from "./lexicon.ts";
@@ -9,6 +10,12 @@ export type Mood = "loyal" | "shy" | "angry" | "curious" | "hungry" | "playful";
 export type Instrument =
   "bell" | "gong" | "drum" | "keys" | "strings" | "horn" | "flute" | "speaker" | "alarm";
 export type Traits = {
+  role?: Costume;
+  interest?: Interest;
+  treasure?: boolean;
+  reading?: boolean;
+  pollinator?: boolean;
+  brave?: boolean;
   surface?: "soap" | "sponge" | "sand" | "spill";
   cleaner?: boolean;
   waterproof?: boolean;
@@ -238,6 +245,15 @@ refine("piano", {
   flammable: true,
 });
 extendLibrary(nouns);
+refine(
+  "treasure chest|gold|silver|gold ingot|gold bar|coin|ring|gem|gemstone|diamond|ruby|emerald|sapphire|amethyst|topaz|garnet|jade|peridot",
+  { treasure: true },
+);
+refine("bee|honeybee|honey bee|bumblebee|bumble bee", { pollinator: true });
+refine("book|textbook|comic book|magazine|newspaper|journal|diary|notebook", { reading: true });
+refine("baby|toddler|kid|child|boy|girl", { w: 31, h: 53 });
+refine("witch|warlock", { flying: true, color: "#684f91" });
+refine("cowboy|cowgirl", { color: "#b96832" });
 refine("towel|rag|broom|napkin|handkerchief", { cleaner: true });
 refine("cooking oil|olive oil|vegetable oil", { applies: "oily" });
 refine("solar panel", { electrical: "panel", powerSource: true });
@@ -264,6 +280,19 @@ const irregular = new Map(
     fungus: "fungi",
     leaf: "leaves",
     bush: "bushes",
+    child: "children",
+    person: "people",
+    man: "men",
+    woman: "women",
+    fisherman: "fishermen",
+    fisherwoman: "fisherwomen",
+    thief: "thieves",
+    hero: "heroes",
+    superhero: "superheroes",
+    policeman: "policemen",
+    policewoman: "policewomen",
+    businessman: "businessmen",
+    businesswoman: "businesswomen",
     fireman: "firemen",
     firewoman: "firewomen",
     elf: "elves",
@@ -768,7 +797,12 @@ export function describe(text: string, selected?: Existing) {
 
     wheels,
     mood,
-    brave: has("brave"),
+    role: base.role,
+    interest: base.interest,
+    treasure: !!base.treasure || modifiers.get("color") === "golden",
+    reading: !!base.reading,
+    pollinator: !!base.pollinator,
+    brave: has("brave") || (!!base.brave && !has("cautious")),
     scary: has("scary") || (!!base.scary && !has("gentle")),
     hasBelt: !!belt,
     material,

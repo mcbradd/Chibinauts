@@ -18,6 +18,7 @@ export function ropeOffset(carrier: Prop) {
 }
 export function canTurn(idea: Idea) {
   return !!(
+    idea.role ||
     idea.kitchen === "chef" ||
     idea.lift ||
     idea.animal ||
@@ -76,6 +77,7 @@ function configure(body: R.RigidBody, idea: Idea) {
   body.setEnabledTranslations(true, !idea.flying, true);
   body.lockRotations(
     !!idea.fallSpeed ||
+      !!idea.role ||
       idea.kitchen === "chef" ||
       idea.flying ||
       !!idea.animal ||
@@ -470,6 +472,49 @@ export function river(
       const velocity = live.body.linvel();
       return velocity.x ** 2 + velocity.y ** 2 > 400;
     }
+    if (actor.interest && !actor.mood) {
+      switch (actor.interest) {
+        case "treasure":
+          return target.treasure;
+        case "seeds":
+          return !!target.grows;
+        case "scary creatures":
+          return target.scary;
+        case "bees":
+          return target.pollinator;
+        case "fish":
+          return target.noun === "fish";
+        case "spacecraft":
+          return (
+            target.noun === "rocket" ||
+            target.art === "plane" ||
+            target.word === "moon" ||
+            target.word === "planet"
+          );
+        case "sleeping creations":
+          return target.sleeping;
+        case "flowers":
+          return target.art === "flower";
+        case "messes":
+          return !!target.coating;
+        case "power sources":
+          return target.powerSource;
+        case "music":
+          return !!target.noise;
+        case "books":
+          return target.reading;
+        case "animals":
+          return !!target.animal || target.noun === "bird" || target.noun === "fish";
+        case "toys":
+          return target.lure === "toy";
+        case "people":
+          return !!target.role || target.kitchen === "chef" || target.art === "firefighter";
+        case "tools":
+          return !!target.tool;
+        case "food":
+          return !!target.lure && target.lure !== "toy";
+      }
+    }
     return target.tempting || (!!actor.seeks && target.lure === actor.seeks);
   }
 
@@ -726,7 +771,8 @@ export function river(
       }
       if ((!prop.needsPower || prop.energized) && !prop.sleeping && (prop.flying || prop.speed)) {
         const v = body.linvel();
-        const pursues = prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
+        const pursues =
+          prop.role || prop.kitchen === "chef" || prop.animal || prop.mood || prop.respondsToFire;
         const steer = canTurn(prop) && (!prop.canopy || prop.mood || prop.respondsToFire);
         const speed = (steer ? follow(prop) : prop.speed) * (prop.coating === "muddy" ? 0.35 : 1);
         const drive = prop.wheels && !prop.flying ? traction(prop) : pursues ? 0.36 : 0.08;

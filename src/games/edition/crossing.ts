@@ -12,6 +12,13 @@ import "./crossing.css";
 declare const __BUILD__: { sha: string };
 function placementHint(idea: Idea) {
   if (idea.opacity === 0) return "Hidden. Place a lamp or glowing object nearby to reveal it.";
+  if (idea.interest && !idea.mood && !idea.sleeping && idea.speed && !idea.fixed) {
+    if (idea.interest === "seeds") return "Looks for seeds and waters them. Try a fixed acorn.";
+    if (idea.interest === "sleeping creations")
+      return "Seeks sleeping creations and wakes them with a chime.";
+    if (idea.interest === "messes") return "Finds and cleans oily, muddy and gluey creations.";
+    return `Follows ${idea.interest}. Try playful to chase toys instead.`;
+  }
   if (idea.cleaner) return "Touch oil, mud or glue on a creation to clean it.";
   if (idea.applies)
     return `Coats what it touches. Try dropping it onto a bridge to make it ${idea.applies}.`;
