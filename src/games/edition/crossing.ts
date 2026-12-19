@@ -35,7 +35,7 @@ export async function play() {
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button>
         </form>
         <div id="matches"></div>
-        <div id="examples"><button id="route">Set start &amp; flag</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button></div>
+        <div id="examples"><button id="route">Set start &amp; flag</button>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
       </section>
       <footer><span>GTFM_Party · Proof of concept · ${__BUILD__.sha.slice(0, 7)}</span><a href="?classic">Play Classic ↗</a></footer>
@@ -226,9 +226,11 @@ export async function play() {
       if (scene.props.length >= 20) return say("20 objects in play. Undo or reset to make room.");
       scene.drop(idea, pos);
       clearDraft(
-        idea.lift && !idea.fixed
-          ? "Birds pick up light objects as they fly over them. Try a light crate."
-          : undefined,
+        idea.flame
+          ? "Fire spreads to wood. Try ice to quench it or metal to resist it."
+          : idea.lift && !idea.fixed
+            ? "Birds pick up light objects as they fly over them. Try a light crate."
+            : undefined,
       );
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
@@ -411,9 +413,11 @@ export async function play() {
     while (banked >= scene.dt) {
       const event = scene.step(direction, jump > 0);
       if (selected && !scene.props.includes(selected))
-        clearDraft("That creation sank. Try another.");
+        clearDraft("That creation is gone. Try another.");
       if (jump > 0) jump--;
       banked -= scene.dt;
+      if (event === "burned") say("Too hot! Jump over the fire or cool it with ice.");
+      if (event === "quenched") say("The ice melted and put out the fire.");
       if (event === "splash") say("Back on the bank. Your creations stay in play.");
       if (event === "won") {
         if (turns.delivered()) {

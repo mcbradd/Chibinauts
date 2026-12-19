@@ -11,6 +11,9 @@ type Traits = {
   metal: boolean;
   magnetic: boolean;
   lift: number;
+  flammable: boolean;
+  flame: boolean;
+  cold: boolean;
   color?: string;
   art?: "carpet" | "vehicle" | "magnet" | "plane" | "stone" | "ladder";
 };
@@ -23,13 +26,16 @@ const defaults = {
   metal: false,
   magnetic: false,
   lift: 0,
+  flammable: false,
+  flame: false,
+  cold: false,
 };
 const types = {
-  plank: { w: 396, h: 16 },
+  plank: { w: 396, h: 16, flammable: true },
   crate: { w: 70, h: 70 },
   spring: { w: 70, h: 32, bouncy: true, metal: true },
   ball: { w: 56, h: 56 },
-  boat: { w: 152, h: 36, floating: true },
+  boat: { w: 152, h: 36, floating: true, flammable: true },
   cloud: { w: 122, h: 32, flying: true },
   rocket: { w: 106, h: 36, speed: 185, metal: true },
   fish: { w: 108, h: 46, floating: true, speed: 95 },
@@ -53,7 +59,7 @@ family(
 );
 family(
   "crate",
-  "box|cube|block|brick|chest|suitcase|barrel|ice cube|boulder|rock|stone|wall|tower|pillar|anvil|piano|safe|table|couch|sofa|car|truck|bus|train|bed|mattress|book|fridge|magnet|electromagnet|lodestone|horseshoe magnet|steel block",
+  "box|cube|block|brick|chest|suitcase|barrel|ice cube|boulder|rock|stone|wall|tower|pillar|anvil|piano|safe|table|couch|sofa|car|truck|bus|train|bed|mattress|book|fridge|magnet|electromagnet|lodestone|horseshoe magnet|steel block|fire|campfire|flame|bonfire|torch|lava|ice|ice block|snow",
 );
 family(
   "spring",
@@ -61,7 +67,7 @@ family(
 );
 family(
   "ball",
-  "basketball|football|soccer ball|beach ball|tennis ball|bowling ball|cannonball|orb|sphere|marble|wheel|tire|tyre|apple|orange|melon|pumpkin|egg|moon|planet|snowball|bubble|balloon|hot air balloon",
+  "basketball|football|soccer ball|beach ball|tennis ball|bowling ball|cannonball|orb|sphere|marble|wheel|tire|tyre|apple|orange|melon|pumpkin|egg|moon|planet|snowball|bubble|balloon|hot air balloon|fireball|meteor|ice ball",
 );
 family(
   "boat",
@@ -80,6 +86,15 @@ family(
   "bird",
   "eagle|duck|goose|parrot|chicken|owl|seagull|dragon|bat|butterfly|bee|pegasus|pterodactyl",
 );
+refine("crate|box|chest|barrel|bed|book|table|sofa|couch|mattress", { flammable: true });
+refine("fire|flame|campfire|bonfire|torch|lava|fireball|meteor", { flame: true, color: "#c7472d" });
+refine("fire|flame|campfire|bonfire|lava", { w: 74, h: 26 });
+refine("torch", { w: 20, h: 72 });
+refine("ice|ice block|ice cube|snow|snowball|ice ball", {
+  cold: true,
+  color: "#a9ebff",
+  floating: true,
+});
 refine("eagle|dragon|pegasus|pterodactyl", { lift: 1.6 });
 refine("bee|butterfly", { lift: 0.2 });
 refine("stick|board|log|door|ladder|surfboard|skateboard|diving board", { w: 170 });
@@ -145,7 +160,11 @@ for (const group of [
   "left leftward backwards reversed",
   "right rightward",
   "stationary fixed anchored immovable frozen static",
-  "slippery icy slick",
+  "slippery slick",
+  "icy cold freezing frosty",
+  "burning flaming fiery hot blazing fire",
+  "fireproof nonflammable",
+  "flammable combustible",
   "sticky grippy",
   "tall high",
   "flat thin",
@@ -177,6 +196,8 @@ export function suggestions(text: string) {
 }
 const categories = new Map<string, string>();
 for (const group of [
+  "burning icy",
+  "flammable fireproof",
   "heavy light",
   "metal wooden",
   "giant tiny",
@@ -247,6 +268,8 @@ export function describe(text: string, selected?: Existing) {
   const metal = has("metal") || (base.metal && !has("wooden"));
   const heavy = !has("light") && (has("heavy") || has("metal") || base.heavy);
   const flying = has("flying") || (!heavy && base.flying);
+  const cold = has("icy") || (base.cold && !has("burning"));
+  const flame = !cold && !has("fireproof") && (has("burning") || base.flame);
   const speed = has("fast") ? 210 : has("slow") ? 36 : base.speed;
   return {
     ...base,
@@ -255,7 +278,13 @@ export function describe(text: string, selected?: Existing) {
     word,
     w,
     h,
-    color: color ?? base.color,
+    color: color ?? (cold ? "#a9ebff" : base.color),
+    cold,
+    flame,
+    flammable:
+      !cold &&
+      !has("fireproof") &&
+      (has("flammable") || has("wooden") || (base.flammable && !metal)),
     heavy,
     flying,
     metal,
@@ -263,7 +292,7 @@ export function describe(text: string, selected?: Existing) {
     magnetic: has("magnetic") || base.magnetic,
     speed: speed * (has("left") ? -1 : 1),
     fixed: has("stationary"),
-    friction: has("slippery") ? 0 : has("sticky") ? 3 : 0.85,
+    friction: has("sticky") ? 3 : has("slippery") || cold ? 0 : 0.85,
     density: heavy ? 5 : has("light") ? 0.2 : 1,
     floating: !has("sinking") && (has("floating") || has("wooden") || base.floating),
     bouncy: has("bouncy") || base.bouncy,

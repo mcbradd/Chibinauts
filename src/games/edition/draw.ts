@@ -127,7 +127,57 @@ export function painter(c: CanvasRenderingContext2D) {
     disk(20, -36, 8, cream);
     c.restore();
   }
-  function object(o: Idea, p: Point, angle: number, selected = false) {
+  function flames(width: number, height: number, time: number) {
+    const count = Math.max(1, Math.ceil(width / 19));
+    const span = width / count;
+    c.save();
+    c.translate(0, 3 - height / 2);
+    for (let i = 0; i < count; i++) {
+      const x = (i + 0.5) * span - width / 2;
+      const phase = i * 4.1 + time / 135;
+      const tip = x + Math.cos(phase) * 5;
+      const size = 22 + Math.sin(phase) * 6;
+      const r = span * 0.61;
+      path(
+        "#e34421",
+        x - r,
+        0,
+        x - r * 0.7,
+        -size * 0.6,
+        x - 2,
+        -size * 0.38,
+        tip,
+        -size,
+        x + r,
+        -size * 0.4,
+        x + r,
+        0,
+      );
+      path(
+        "#ffcb35",
+        x - r * 0.7,
+        0,
+        x - r * 0.3,
+        -size * 0.52,
+        x + 2,
+        -5,
+        x + r * 0.5,
+        -size * 0.72,
+        x + r * 0.64,
+        0,
+      );
+      disk(tip, -size - 5, 1.7, "#f95924");
+    }
+    c.restore();
+  }
+  function object(
+    o: Idea,
+    p: Point,
+    angle: number,
+    time: number,
+    selected = false,
+    burning = o.flame,
+  ) {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(angle);
@@ -136,6 +186,7 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, ink, 8);
       box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce50", 7);
     }
+    if (burning) flames(w, h, time);
     const color =
       o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49");
     if (o.magnetic) {
@@ -146,6 +197,14 @@ export function painter(c: CanvasRenderingContext2D) {
         c.arc((side * w) / 2, 0, 14, side > 0 ? -1 : Math.PI - 1, side > 0 ? 1 : Math.PI + 1);
         c.stroke();
       }
+    }
+    if (o.cold && o.noun === "crate") {
+      box(-w / 2, -h / 2, w, h, ink, 8);
+      box(3 - w / 2, 3 - h / 2, w - 6, h - 6, color, 6);
+      path(cream, 5 - w / 2, -h / 4, -w / 4, 5 - h / 2, 2, 5 - h / 2, 5 - w / 2, 3);
+      box(-w / 2 + 6, h / 2 - 9, w - 12, 4, "#56bcd7", 2);
+      c.restore();
+      return;
     }
     if (o.art === "magnet") {
       c.scale(w / 54, h / 46);
@@ -300,7 +359,14 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
     }
     for (const prop of scene.props)
-      object(prop, prop.body.translation(), prop.body.rotation(), prop === selected);
+      object(
+        prop,
+        prop.body.translation(),
+        prop.body.rotation(),
+        time,
+        prop === selected,
+        prop.burning,
+      );
     if (route) {
       const first = route.start;
       if (first) courier(first, first.x < 500 ? 1 : -1, time, false);
@@ -319,7 +385,7 @@ export function painter(c: CanvasRenderingContext2D) {
     courier(scene.hero.translation(), facing, time, Math.abs(vx) > 5);
     if (preview && pos) {
       c.globalAlpha = scene.fits(preview, pos, selected) ? 0.72 : 0.25;
-      object(preview, pos, 0);
+      object(preview, pos, 0, time);
       c.globalAlpha = 1;
     }
   };

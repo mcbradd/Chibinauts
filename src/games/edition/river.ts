@@ -9,6 +9,9 @@ import { describe } from "./words";
 export { describe };
 export type Prop = Idea & {
   body: R.RigidBody;
+  heat: number;
+  burning: boolean;
+  fuel: number;
   grip?: { cargo: number; joint: number };
 };
 
@@ -170,6 +173,11 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       body.setAngvel(0, true);
     }
     configure(body, idea);
+    if (idea.flame !== prop.flame || idea.word !== prop.word || (!idea.flammable && !idea.flame)) {
+      prop.burning = idea.flame;
+      prop.heat = 0;
+      prop.fuel = 4;
+    }
     Object.assign(prop, idea);
     for (const carrier of props) {
       if (!carrier.grip) continue;
@@ -187,8 +195,51 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       body,
     );
     configure(body, idea);
-    props.push({ ...idea, body });
+    props.push({ ...idea, body, heat: 0, burning: idea.flame, fuel: 4 });
   }
+  function heatStep() {
+    // Resolve cooling before taking the list of heat sources. Fire spreads one contact at a time.
+    const fires = props.filter((p) => p.burning);
+    if (!fires.length) {
+      for (const prop of props) prop.heat = 0;
+      return;
+    }
+    const melting = new Set<Prop>();
+    for (const fire of fires) {
+      const collider = fire.body.collider(0);
+      const wet = collider.intersectsShape(riverWater, { x: 500, y: water + 150 }, 0);
+      for (const coolant of props) {
+        if (coolant.cold && collider.contactCollider(coolant.body.collider(0), 1)) {
+          melting.add(coolant);
+          fire.burning = false;
+        }
+      }
+      if (wet) fire.burning = false;
+      if (!fire.burning) fire.heat = 0;
+    }
+    const active = fires.filter((p) => p.burning);
+    let burned = false;
+    for (const fire of active) {
+      if (!hero.isFixed() && fire.body.collider(0).contactCollider(courier, 2)) burned = true;
+      if (!fire.flame) fire.fuel -= world.timestep;
+    }
+    for (const prop of props) {
+      if (prop.burning || !prop.flammable) continue;
+      const touching = active.some((f) =>
+        f.body.collider(0).contactCollider(prop.body.collider(0), 1),
+      );
+      prop.heat = Math.max(0, prop.heat + world.timestep * (touching ? 1 : -2));
+      if (prop.heat >= 0.32) prop.burning = true;
+    }
+    for (const ice of melting) remove(ice);
+    for (const fire of active) if (fire.fuel <= 0) remove(fire);
+    if (burned) {
+      home();
+      return "burned";
+    }
+    if (melting.size) return "quenched";
+  }
+  const riverWater = new R.Cuboid(gap / 2, 150);
   function step(direction: number, jump: boolean) {
     if (won) return;
     for (const prop of [...props]) {
@@ -237,7 +288,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     }
     if (hero.isFixed()) {
       world.step();
-      return;
+      return heatStep();
     }
     const p = hero.translation(),
       v = hero.linvel();
@@ -285,6 +336,8 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     const vx = support?.friction === 0 ? v.x + (target - v.x) * 0.012 : target;
     hero.setLinvel({ x: vx, y: vy }, true);
     world.step();
+    const heatEvent = heatStep();
+    if (heatEvent === "burned") return heatEvent;
     const { x, y } = hero.translation();
     if (y > water + 5) {
       home();
@@ -294,6 +347,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
       won = true;
       return "won";
     }
+    return heatEvent;
   }
   function freeze() {
     const state = { grace, launchCooldown, won, start, flag };
