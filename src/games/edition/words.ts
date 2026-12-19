@@ -1729,10 +1729,6 @@ export function coursePiece(
       anchor < 0 ||
       modifiers.some((t, i) => i > anchor && t !== undefined && movementTraits.has(t));
     const airborne = piece.flying && mobile;
-    const watercraft =
-      riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming");
-    const afloat = !piece.flying && mobile && !piece.diving && watercraft;
-    const rolling = mobile && piece.wheels && !airborne && !afloat;
     const wind = !!base.airflow || modifiers.includes("windy");
     // Explicit weight frees ordinary terrain for shared pushing. Built-in
     // weight (e.g. a rock) and switches keep their original anchoring.
@@ -1743,14 +1739,34 @@ export function coursePiece(
       modifiers.some((t) => t === "activated" || t === "triggered" || t === "spring-loaded");
     const movableLoad = (base.courseSurface || base.courseCargo) && !piece.pinned && !mechanism;
     const metalLoad = movableLoad && piece.metal && !piece.launchSpeed;
+    // Material swaps must not turn loose cargo into anchored terrain.
+    // Hand-sized cargo keeps its grab action and floats when released.
+    const woodenLoad =
+      movableLoad &&
+      piece.material === "wood" &&
+      piece.floating &&
+      !piece.launchSpeed &&
+      !piece.wheels &&
+      !piece.thrust &&
+      !piece.fallSpeed;
+    const portable =
+      piece.handling === "carry" &&
+      (base.courseCargo || piece.noun === "ball" || modifiers.includes("light"));
+    const watercraft =
+      riverCraft(base) ||
+      modifiers.includes("floating") ||
+      modifiers.includes("swimming") ||
+      (woodenLoad && !portable);
+    const afloat = !piece.flying && mobile && !piece.diving && watercraft;
+    const rolling = mobile && piece.wheels && !airborne && !afloat;
     // A material edit releases ordinary terrain. Preserve explicit anchors in
     // typed phrases and saved courses, including old "fixed metal" layouts.
-    const metalEdit =
-      metalLoad &&
+    const materialEdit =
+      (metalLoad || woodenLoad) &&
       anchor >= 0 &&
       selected?.word === piece.word &&
-      !selected.modifiers.some((m) => traits.get(m) === "metal") &&
-      modifiers.includes("metal") &&
+      !selected.modifiers.some((m) => traits.get(m) === "metal" || traits.get(m) === "wooden") &&
+      (modifiers.includes("metal") || modifiers.includes("wooden")) &&
       !normalize(text)
         .split(" ")
         .some((m) => traits.get(m) === "stationary");
@@ -1762,7 +1778,7 @@ export function coursePiece(
           !piece.fixed &&
           (piece.handling === "push" || piece.launchSpeed)));
     if (
-      (metalEdit ||
+      (materialEdit ||
         airborne ||
         afloat ||
         rolling ||

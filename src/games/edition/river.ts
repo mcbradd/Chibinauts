@@ -2014,6 +2014,12 @@ export function river(
         }
         continue;
       }
+      if (mount.floating && mount.handling === "carry") {
+        const y = mount.body.translation().y;
+        if (y + mount.h / 2 > water && !racers.some((r) => r.cargo?.item === mount))
+          floatBody(mount, y);
+        continue;
+      }
       if (mount.waterRide) {
         const y = mount.body.translation().y;
         if (y + mount.h / 2 <= water) continue;
@@ -2119,7 +2125,8 @@ export function river(
         !item.roadRide &&
         (item.courseSurface || item.courseCargo);
       if (
-        ((!item.fixed && (item.animal || looseWeight)) || free.includes(item)) &&
+        ((!item.fixed && (item.animal || looseWeight)) ||
+          (!item.floating && free.includes(item))) &&
         item.body.translation().y > water + 40
       )
         remove(item);
