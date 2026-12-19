@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { api, boundary, digest, hostile, sample, source } from "./oracle.ts";
+import { api, boundary, control, digest, hostile, sample, source } from "./oracle.ts";
 
 boundary(
   "C4",
@@ -385,7 +385,13 @@ test("all 24 Three Shells trials survive delivery permutations, dual lows and ma
     "4a3872626de6f811882d64d929ec2b7a9e25ee775eb791262c2675f2279cb224",
   );
   for (const [i, take] of takes.entries()) {
-    const record = { packet: "C4.v1", kind: "bell", take, result: m.expected.bell.trials[i] };
+    const record = {
+      packet: "C4.v1",
+      evidence: 2,
+      kind: "bell",
+      take,
+      result: m.expected.bell.trials[i],
+    };
     assert.deepEqual(await validatePacket(record), record);
     const reordered = structuredClone(record);
     reordered.take.delivery.reverse();
@@ -468,4 +474,224 @@ test("an unowned resident can be amended but lost operator attribution cannot pr
   assert.deepEqual(await validatePacket(resident), resident);
   const unknown = { ...resident, event: { ...resident.event, actor: null, operatorAction: null } };
   await assert.rejects(validatePacket(unknown), { code: "cause" });
+});
+
+hostile("C4", [
+  [
+    "a Lobby stamp in a paid transfer",
+    "command",
+    (p) => {
+      p.command.phase = "Lobby";
+    },
+  ],
+  [
+    "an Orders stamp in a paid transfer",
+    "command",
+    (p) => {
+      p.command.phase = "Orders";
+    },
+  ],
+]);
+test("correction requires the same contest and slot, with no generation or revision regression", async () => {
+  const { validatePacket } = await api();
+  const item = sample("C4");
+  const refused = source("A2.C4.Session").expected.reused;
+  const corrected = { ...item, receipt: refused, retry: refused };
+  for (const ref of [{ generation: 2 }, { contest: 2 }, { slot: 9 }]) {
+    await assert.rejects(
+      validatePacket({
+        ...corrected,
+        current: { ...item.current, ref: { ...item.current.ref, ...ref } },
+      }),
+      { code: "receipt" },
+    );
+  }
+  await assert.rejects(
+    validatePacket({ ...corrected, current: { ...item.current, revision: 4 } }),
+    { code: "receipt" },
+  );
+  item.current.revision++;
+  assert.deepEqual(await validatePacket(corrected), corrected);
+});
+test("two physical lows may share one tick, one contact cannot acquire a second identity", async () => {
+  const { validatePacket } = await api();
+  const pair = source("A2.C4.Mission");
+  const v = {
+    ...sample("bell"),
+    take: pair.input.bell.trials[5],
+    result: pair.expected.bell.trials[5],
+  };
+  const [first, second] = v.take.sources;
+  assert.deepEqual(v.take.score, [
+    [120, "L"],
+    [120, "L"],
+    [121, "M"],
+  ]);
+  assert.deepEqual(await validatePacket(v), v);
+  v.take.sources[1] = { ...first, id: second.id, signal: second.signal };
+  await assert.rejects(validatePacket(v), { code: "bell" });
+  v.take.sources[1] = second;
+  assert.deepEqual(await validatePacket(v), v);
+});
+hostile("snapshot", [
+  [
+    "a pulse after force and handback",
+    "safety",
+    (p) => {
+      p.warning.pulses[1][0] = 315;
+    },
+  ],
+  [
+    "an ingress before its sampled tick",
+    "safety",
+    (p) => {
+      p.warning.closure[1].ingress = 299;
+    },
+  ],
+  [
+    "a display from another incident",
+    "safety",
+    (p) => {
+      p.warning.display.incident++;
+    },
+  ],
+  [
+    "a display with a prior generation",
+    "safety",
+    (p) => {
+      p.warning.display.generation--;
+    },
+  ],
+  [
+    "a display for the wrong controller",
+    "safety",
+    (p) => {
+      p.warning.display.control++;
+    },
+  ],
+  [
+    "an obsolete display input revision",
+    "safety",
+    (p) => {
+      p.warning.display.inputRevision--;
+    },
+  ],
+  [
+    "an obsolete closure input revision",
+    "safety",
+    (p) => {
+      p.warning.closure[1].inputRevision--;
+    },
+  ],
+  [
+    "another controller's close",
+    "safety",
+    (p) => {
+      p.warning.closure[0].control++;
+    },
+  ],
+  [
+    "warning displayed against a different support",
+    "safety",
+    (p) => {
+      p.warning.display.support[2]++;
+    },
+  ],
+  [
+    "force despite a changed lead",
+    "safety",
+    (p) => {
+      p.warning.lead++;
+    },
+  ],
+]);
+function safetyProjection() {
+  const p = sample("snapshot");
+  const { input: s } = source("A2.C4.Safety");
+  const w = p.warning;
+  w.seat = s.seat;
+  p.frame.bindings[w.seat - 1][1] = s.binding;
+  p.frame.tick = 95;
+  w.generation = s.binding;
+  w.incident = s.incident;
+  w.inputRevision = s.inputRevision;
+  w.revision = s.warning;
+  w.coverage = s.coverage;
+  w.direction = s.controls[1].toLowerCase();
+  w.pulses = s.pulses.map((x: { warningAt: number; id: number }) => [x.warningAt, x.id]);
+  w.F = s.force;
+  w.lead = s.lead;
+  w.D = w.F - w.lead;
+  w.last = s.decisions[1].at;
+  w.visible = [s.display.from, s.display.through];
+  w.support = [s.deck.contest, s.deck.slot, s.deck.generation];
+  p.frame.supports = [w.support.slice()];
+  p.frame.poses = [[s.deck.slot, s.deck.generation, 2048, 1024]];
+  w.display = {
+    ...w.display,
+    incident: s.display.incident,
+    seat: s.display.seat,
+    revision: s.display.warning,
+    coverage: s.display.coverage,
+    inputRevision: s.display.inputRevision,
+    generation: s.display.binding,
+    at: s.display.from,
+    allowance: s.display.allowance,
+    support: w.support.slice(),
+  };
+  w.closure = w.closure.map((e, i) => ({
+    ...e,
+    generation: s.binding,
+    inputRevision: s.inputRevision,
+    direction: i ? w.direction : "none",
+    tick: s.decisions[i].at,
+    ingress: s.decisions[i].received,
+    cutoff: s.decisions[i].at + 13,
+    highWater: s.decisions[i].through,
+  }));
+  w.revalidatedAt = s.recheck.at;
+  w.incidentEnd = s.recheck.noActionImpact;
+  w.handbackAt = w.incidentEnd + 1;
+  return p;
+}
+control(
+  "revision 2 Safety",
+  safetyProjection(),
+  (p) => {
+    p.warning.display.allowance = 21;
+  },
+  (p) => {
+    const w = p.warning;
+    assert.equal(w.pulses[1][0] + 60, w.D);
+    assert.equal(w.F, w.D + w.lead);
+    assert(
+      w.display.at + 30 + w.display.allowance <= w.D,
+      "usable time is measured from confirmed display",
+    );
+    assert.equal(w.closure[1].direction, "right");
+  },
+);
+test("warning lead uses the last pulse, display needs thirty usable ticks plus allowance", async () => {
+  const { validatePacket } = await api();
+  const p = safetyProjection();
+  const w = p.warning;
+  assert.deepEqual(
+    [w.pulses[1][0], w.display.at, w.display.allowance, w.D, w.last, w.F],
+    [100, 110, 12, 160, 161, 172],
+  );
+  assert.deepEqual(await validatePacket(p), p);
+  w.display.at = w.visible[0] = 118;
+  assert.deepEqual(await validatePacket(p), p);
+  w.display.at = w.visible[0] = 119;
+  await assert.rejects(validatePacket(p), { code: "safety" });
+  w.display.at = w.visible[0] = 110;
+  w.pulses[1][0]++;
+  await assert.rejects(validatePacket(p), { code: "safety" });
+});
+test("the support reference names a contest, slot and generation independently of seat", async () => {
+  const { validatePacket } = await api();
+  const p = sample("snapshot");
+  p.warning.support[0] = p.warning.display.support[0] = p.frame.supports[0][0] = 17;
+  for (const event of p.ledger.observed) event[2] = 17;
+  assert.deepEqual(await validatePacket(p), p);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { api, boundary, hostile, sample, source } from "./oracle.ts";
+import { api, boundary, control, digest, hostile, sample, saveDigest, source } from "./oracle.ts";
 
 boundary(
   "C5",
@@ -373,4 +373,100 @@ test("restoration checks the authority context and the latest common Journey mil
   assert.deepEqual(await validatePacket(settled), settled);
   await assert.rejects(validatePacket({ ...settled, debits: 1 }), { code: "save" });
   await assert.rejects(validatePacket({ ...live, remaining: 900 }), { code: "save" });
+});
+
+hostile("C5", [
+  [
+    "a second stamp by the same guest under a fresh request ID",
+    "custody",
+    (p) => {
+      const other = structuredClone(p.requests[1]);
+      other.id = other.custody.id = 22;
+      p.requests.push(other);
+    },
+  ],
+  [
+    "a double-priced Run stamp",
+    "custody",
+    (p) => {
+      p.requests[0].price = 2;
+      p.requests[0].delta = -2;
+    },
+  ],
+]);
+test("a distinct payload cannot consume a second slot on the same seat, but another seat may submit", async () => {
+  const { validatePacket } = await api();
+  const p = sample("C5");
+  const other = structuredClone(p.requests[1]);
+  other.id = other.custody.id = 22;
+  other.payload = "another stamp";
+  other.custody.payloadDigest = digest(other.payload);
+  p.requests.push(other);
+  await assert.rejects(validatePacket(p), { code: "custody" });
+  other.seat = 4;
+  assert.deepEqual(await validatePacket(p), p);
+});
+hostile("lock", [
+  [
+    "a paid stationary Workshop claim",
+    "lock",
+    (p) => {
+      p.proposed = ["S.w"];
+    },
+  ],
+  [
+    "a paid loop returning to the origin",
+    "lock",
+    (p) => {
+      p.proposed = ["S.w", "S.l", "S.w"];
+    },
+  ],
+  [
+    "a repeated intermediate stop",
+    "lock",
+    (p) => {
+      p.proposed = ["S.b", "S.l", "S.l", "S.w"];
+    },
+  ],
+]);
+control(
+  "revision 2 save authority",
+  sample("save"),
+  (p) => {
+    p.branch++;
+  },
+  (p) => {
+    assert.equal(
+      digest(JSON.stringify(p)),
+      saveDigest,
+      "unchanged page root cannot authorize a different save",
+    );
+  },
+);
+test("a trusted restore binds the complete record independently of the page root", async () => {
+  const { migratePacket, validatePacket } = await api();
+  const p = sample("save");
+  const authority = { epoch: p.epoch, content: p.content, saveDigest };
+  assert.deepEqual(await migratePacket(p, p.packet, authority), p);
+  await assert.rejects(migratePacket(p, p.packet, { epoch: p.epoch, content: p.content }), {
+    code: "authority",
+  });
+  for (const change of [
+    { host: 1 },
+    { humans: [1, 3, 6] },
+    { bindings: [1, 2, 3, 4, 5, 7] },
+    { branch: 19 },
+    { parent: 16 },
+    { fares: 3 },
+    { accepted: [3, 5], cpu: [1, 2, 4, 6] },
+  ]) {
+    const forged = { ...p, ...change };
+    assert.deepEqual(await validatePacket(forged), forged);
+    await assert.rejects(migratePacket(forged, p.packet, authority), { code: "authority" });
+  }
+  const independent = { ...authority, saveDigest: "0".repeat(64) };
+  await assert.rejects(migratePacket(p, p.packet, independent), { code: "authority" });
+  const pending = migratePacket(p, p.packet, authority);
+  authority.saveDigest = "0".repeat(64);
+  assert.deepEqual(await pending, p);
 });

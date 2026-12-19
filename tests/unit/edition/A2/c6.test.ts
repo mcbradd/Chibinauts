@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { api, boundary, hostile, sample, source } from "./oracle.ts";
+import { api, atlasDigest, boundary, control, digest, hostile, sample, source } from "./oracle.ts";
 
 boundary(
   "C6",
@@ -248,4 +248,120 @@ test("the old switching gesture is consumed but a later deliberate Lock remains 
   const lost = structuredClone(pending);
   lost.outcomes[0].request = 99;
   await assert.rejects(validatePacket(lost), { code: "decision" });
+});
+
+hostile("C6", [
+  [
+    "a paid stationary Workshop mirrored after withdrawal",
+    "quote",
+    (p) => {
+      p.quote.route = p.travelOnly.route = ["M.w"];
+    },
+  ],
+  [
+    "impossible free tolls copied into expiry",
+    "fallback",
+    (p) => {
+      p.fallback.tolls = p.expired.tolls = 2;
+    },
+  ],
+  [
+    "an unauthorized Set disguised as a timeout",
+    "fallback",
+    (p) => {
+      p.expired.claim = p.fallback.claim = "Set";
+      p.view.timeout = p.view.timeout.replace("No claim", "Set");
+      p.expired.public = p.expired.public.replace("No claim", "Set");
+    },
+  ],
+  [
+    "a rewritten destination copied into both quotes",
+    "quote",
+    (p) => {
+      p.quote.arrival = p.travelOnly.arrival = "Twin Pipes";
+    },
+  ],
+  [
+    "a fabricated Gear vote on the same site",
+    "fallback",
+    (p) => {
+      p.fallback.mark = p.expired.mark = "Gear";
+      p.view.timeout = p.view.timeout.replace("Sail", "Gear");
+      p.expired.public = p.expired.public.replace("Sail", "Gear");
+    },
+  ],
+  [
+    "a contradictory district surviving Travel only",
+    "quote",
+    (p) => {
+      p.travelOnly.district = "Bell Cavern";
+    },
+  ],
+  [
+    "no distinct time for a fresh emergency press",
+    "focus",
+    (p) => {
+      p.exit.close = 74;
+      p.exit.force = true;
+      p.exit.revoked = p.exit.missingClosure = false;
+    },
+  ],
+]);
+control(
+  "revision 2 signed terrain",
+  sample("C6"),
+  (p) => {
+    p.atlas.sites[1].mark = "Gear";
+  },
+  (p) => {
+    assert.equal(
+      digest(JSON.stringify(p.atlas)),
+      atlasDigest,
+      "site truth comes from the accepted Hanging Line table",
+    );
+    assert.deepEqual(
+      p.atlas.sites.map((s) => [s.id, s.name, s.mark]),
+      [
+        ["B.s", "Split Hammer", "Sail"],
+        ["M.s", "Twin Pipes", "Sail"],
+        ["M.w", "Axle Room", "Sail"],
+      ],
+    );
+  },
+);
+test("a replacement survey may be internally consistent but cannot authorize its own change", async () => {
+  const { verifyDecision, validatePacket } = await api();
+  const p = sample("C6");
+  assert.deepEqual(await verifyDecision(p, atlasDigest), p);
+  p.atlas.sites[1].mark = p.fallback.mark = p.expired.mark = "Gear";
+  p.view.timeout = p.view.timeout.replace("Sail", "Gear");
+  p.expired.public = p.expired.public.replace("Sail", "Gear");
+  await assert.rejects(validatePacket(p), { code: "integrity" });
+  p.atlasDigest = digest(JSON.stringify(p.atlas));
+  assert.deepEqual(await validatePacket(p), p);
+  await assert.rejects(verifyDecision(p, atlasDigest), { code: "authority" });
+});
+test("the published alarm admits S itself and requires thirty usable ticks plus uncertainty", async () => {
+  const { validatePacket } = await api();
+  const p = sample("C6"),
+    e = p.exit;
+  const offer = source("A2.C5.Safety").input.offer;
+  assert.deepEqual(
+    [e.warningAt, e.open, e.close, e.uncertainty],
+    [offer.U, offer.O, offer.S, offer.uncertainty],
+  );
+  e.fresh = e.close;
+  e.force = true;
+  e.missingClosure = e.revoked = false;
+  assert.deepEqual(await validatePacket(p), p);
+  e.uncertainty = 15;
+  assert.deepEqual(await validatePacket(p), p);
+  e.uncertainty++;
+  await assert.rejects(validatePacket(p), { code: "focus" });
+  e.uncertainty = 0;
+  e.open--;
+  await assert.rejects(validatePacket(p), { code: "focus" });
+  e.open++;
+  e.fresh++;
+  await assert.rejects(validatePacket(p), { code: "focus" });
 });

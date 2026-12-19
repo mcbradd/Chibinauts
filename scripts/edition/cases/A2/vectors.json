@@ -1,11 +1,12 @@
 {
   "C1": {
-    "content": "7b044711e7c6bed349b296bc900df7c63d7888bbe069160f08f32a22fc2046a3",
+    "content": "dcc69ed2295d6d9da1ed5c5b707b219f4ccdf402faca7a34d26c7616323d4b31",
     "credit": {
       "author": "Integrator",
       "source": "synthetic A2",
       "terms": "fixture only"
     },
+    "evidence": 2,
     "fileManifest": "30a522c79da03112d1008041ec99a596b3a83c42d05a6c0bd7d8ad1b3a652f4a",
     "packet": "C1.v1",
     "pages": [
@@ -40,7 +41,7 @@
         "text": "one-crossing"
       }
     ],
-    "receipt": "c0eef759ff54c25f4b046d515db38057507e91dbcd84b0a0e477c034d37bac8c",
+    "receipt": "ceb0fde3b923f6956ebd3f62cc4a811098e9a0a44d2b3addb73970b9a55c97f7",
     "refs": {
       "direction": 1,
       "form": 4294967295,
@@ -127,7 +128,8 @@
           "retired": false,
           "space": "sense"
         }
-      ]
+      ],
+      "withdrawn": []
     },
     "release": {
       "app": "0.1.2",
@@ -177,6 +179,7 @@
     "baseCue": 200,
     "basePart": 100,
     "channelMask": 3,
+    "cuts": [],
     "dimensionsMm": [1200, 400],
     "effects": [
       {
@@ -212,6 +215,7 @@
         "visible": "supports rider"
       }
     ],
+    "evidence": 2,
     "exclusions": ["blocked head"],
     "form": 9,
     "hulls": [
@@ -227,6 +231,29 @@
     "needs": ["downward strike"],
     "operations": [[11, 1], [12, 1], [13, 1], [14, 1]],
     "packet": "C2.v1",
+    "profile": {
+      "base": [800, 0, 1200, 0],
+      "changes": [[11, 400, 0, 0, 0], [12, 0, 150, 0, 0], [13, 0, 0, 1800, 0], [14, 0, 0, 0, 2000]],
+      "probeMm": 500
+    },
+    "readings": {
+      "Index": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      },
+      "Workshop": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      },
+      "presentation": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      },
+      "rules": {
+        "resolved": [1200, 150, 3000, 2000, [100, 101, 102, 103, 104], [200, 201, 202, 203, 204]],
+        "supports": true
+      }
+    },
     "rig": [1],
     "sense": 7,
     "signals": [
@@ -408,6 +435,7 @@
       "seat": 3
     },
     "contest": 4,
+    "evidence": 2,
     "lanes": [
       {
         "from": "EMa",
@@ -487,7 +515,7 @@
         ["claw-hammer", 64000, -1600, "downstream"],
         ["stop", 53000, -2500, "engaged"]
       ],
-      "content": "7b044711e7c6bed349b296bc900df7c63d7888bbe069160f08f32a22fc2046a3",
+      "content": "dcc69ed2295d6d9da1ed5c5b707b219f4ccdf402faca7a34d26c7616323d4b31",
       "dependencies": [
         ["flume", "log", "drift"],
         ["log", "fork", "strike"],
@@ -540,7 +568,7 @@
       ],
       "world": "M"
     },
-    "openingDigest": "e0f0de6ca1bd53cc7eeac2613e91473402b571c01f44b5cfb4124f5baad0372e",
+    "openingDigest": "46fb194872513d72fac1ba1bf598ed99c16e395b0d16c68531bdc558d1c7d1be",
     "orders": [
       {
         "after": 1,
@@ -981,6 +1009,7 @@
         "slot": 8
       }
     },
+    "evidence": 2,
     "kind": "transfer",
     "marks": [1, 2, 3, 4],
     "packet": "C4.v1",
@@ -1138,6 +1167,7 @@
     ],
     "cursor": 119,
     "displacement": 6000,
+    "evidence": 2,
     "incident": 21,
     "kind": "stop",
     "lastGrant": 146,
@@ -1277,6 +1307,51 @@
     "warning": 9
   },
   "C6": {
+    "atlas": {
+      "board": "The Hanging Line",
+      "free": ["B.s", "M.s"],
+      "lanes": [
+        {
+          "from": "B.s",
+          "steps": 1,
+          "to": "M.s",
+          "toll": 0,
+          "waived": false
+        },
+        {
+          "from": "M.s",
+          "steps": 1,
+          "to": "M.w",
+          "toll": 0,
+          "waived": false
+        }
+      ],
+      "origin": "B.s",
+      "sites": [
+        {
+          "district": "Bell Cavern",
+          "id": "B.s",
+          "mark": "Sail",
+          "name": "Split Hammer",
+          "service": "Switch"
+        },
+        {
+          "district": "Millwater",
+          "id": "M.s",
+          "mark": "Sail",
+          "name": "Twin Pipes",
+          "service": "Switch"
+        },
+        {
+          "district": "Millwater",
+          "id": "M.w",
+          "mark": "Sail",
+          "name": "Axle Room",
+          "service": "Workshop"
+        }
+      ]
+    },
+    "atlasDigest": "7e56bf86cc0fc39d1dd735c3793bf0e1c4cfbb525f1a912a2e881adeab45b4ef",
     "controls": {
       "ack": 899,
       "action": "send",
@@ -1305,6 +1380,7 @@
       "release": 897,
       "sends": 1
     },
+    "evidence": 2,
     "exit": {
       "applied": false,
       "close": 90,
@@ -1320,7 +1396,9 @@
       "release": 46,
       "restoredFocus": "Route",
       "revision": 3,
-      "revoked": true
+      "revoked": true,
+      "uncertainty": 0,
+      "warningAt": 15
     },
     "expired": {
       "action": "Travel",
@@ -1465,6 +1543,7 @@
     }
   },
   "bell": {
+    "evidence": 2,
     "kind": "bell",
     "packet": "C4.v1",
     "result": {
@@ -1589,6 +1668,7 @@
       "sequence": 8,
       "timingEpoch": 4
     },
+    "evidence": 2,
     "kind": "command",
     "packet": "C4.v1"
   },
@@ -1598,6 +1678,7 @@
     "debit": 1,
     "editable": false,
     "epoch": 7,
+    "evidence": 2,
     "fare": 1,
     "generation": 8,
     "ingress": 45599,
@@ -1623,10 +1704,11 @@
     "bindings": [1, 2, 3, 4, 5, 6],
     "branch": 18,
     "common": "Orders",
-    "content": "7b044711e7c6bed349b296bc900df7c63d7888bbe069160f08f32a22fc2046a3",
+    "content": "dcc69ed2295d6d9da1ed5c5b707b219f4ccdf402faca7a34d26c7616323d4b31",
     "cpu": [2, 4, 5, 6],
     "debits": 0,
     "epoch": 7,
+    "evidence": 2,
     "fares": 4,
     "host": 3,
     "humans": [1, 3, 5],
@@ -1661,6 +1743,7 @@
     "tick": 0
   },
   "snapshot": {
+    "evidence": 2,
     "frame": {
       "ack": 24,
       "bindings": [[1, 4], [2, 5], [3, 6], [4, 7], [5, 8], [6, 9]],
@@ -1704,21 +1787,27 @@
       "actor": "human",
       "closure": [
         {
+          "control": 3,
           "cutoff": 313,
+          "direction": "none",
           "edge": "jump",
           "generation": 9,
           "highWater": 104,
           "ingress": 311,
+          "inputRevision": 5,
           "occupied": true,
           "proved": true,
           "tick": 300
         },
         {
+          "control": 3,
           "cutoff": 314,
+          "direction": "right",
           "edge": "steer",
           "generation": 9,
           "highWater": 105,
           "ingress": 312,
+          "inputRevision": 5,
           "occupied": true,
           "proved": true,
           "tick": 301
@@ -1727,11 +1816,18 @@
       "control": 3,
       "controls": ["jump", "steer"],
       "coverage": 5,
+      "direction": "right",
       "display": {
+        "allowance": 12,
         "at": 240,
+        "control": 3,
         "coverage": 5,
+        "generation": 9,
+        "incident": 85,
+        "inputRevision": 5,
         "revision": 4,
-        "seat": 6
+        "seat": 6,
+        "support": [1, 7, 2]
       },
       "displayed": true,
       "force": true,
@@ -1739,9 +1835,11 @@
       "handbackAt": 314,
       "incident": 85,
       "incidentEnd": 313,
+      "inputRevision": 5,
       "interrupted": false,
       "joint": true,
       "last": 301,
+      "lead": 12,
       "lossAt": null,
       "pulses": [[221, 1], [222, 2]],
       "resumed": true,

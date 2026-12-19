@@ -231,3 +231,80 @@ test("reader rejects ambiguous or out-of-bounds encodings before accepting a pac
   await assert.rejects(decodePacket(Buffer.from(s.replace("C4.v1", "C4.v9"))), { code: "version" });
   await assert.rejects(encodePacket({ packet: "Classic" }), { code: "version" });
 });
+
+control(
+  "revision 2 evidence",
+  manifest,
+  (m) => {
+    m.revision = 1;
+  },
+  (m) => {
+    assert.equal(m.revision, 2, "old evidence cannot be installed as the current inventory");
+    for (const v of Object.values(vectors)) assert.equal(v.evidence, 2);
+    assert.equal(digest(JSON.stringify(m)), manifestDigest);
+  },
+);
+test("changing evidence reopens every consumer and refuses the previous inventory", async () => {
+  const { affectedPackets, verifyManifest } = await api();
+  const old = { ...manifest, revision: 1 };
+  assert.deepEqual(affectedPackets(old, manifest), ["C1", "C2", "C3", "C4", "C5", "C6"]);
+  await assert.rejects(verifyManifest(old, { inputs, vectors }, digest(JSON.stringify(old))), {
+    code: "manifest",
+  });
+});
+test("a locally rehashed sample still has to match the independent consumer and authority observations", async () => {
+  const { verifyManifest } = await api();
+  type V = typeof vectors;
+  const drift: Array<[keyof V, (p: V) => void]> = [
+    [
+      "C2",
+      (p) => {
+        p.C2.profile.changes[0][1] = 600;
+        p.C2.dimensionsMm[0] = 1400;
+        p.C2.hulls[0].boundsMm = [-700, -200, 700, 200];
+        for (const view of Object.values(p.C2.readings)) view.resolved[0] = 1400;
+      },
+    ],
+    [
+      "C3",
+      (p) => {
+        p.C3.receipts[2].cause = "prior-A";
+      },
+    ],
+    [
+      "snapshot",
+      (p) => {
+        p.snapshot.warning.display.inputRevision++;
+      },
+    ],
+    [
+      "C5",
+      (p) => {
+        p.C5.requests[0].price = 2;
+        p.C5.requests[0].delta = -2;
+      },
+    ],
+    [
+      "C6",
+      (p) => {
+        p.C6.atlas.sites[2].name = p.C6.quote.arrival = p.C6.travelOnly.arrival = "Not Axle Room";
+        p.C6.atlasDigest = digest(JSON.stringify(p.C6.atlas));
+      },
+    ],
+  ];
+  for (const [name, alter] of drift) {
+    const changed = structuredClone(vectors);
+    alter(changed);
+    const next = structuredClone(manifest);
+    const ref = next.packets.flatMap((p) => p.fixtures).find((f) => f.name === name);
+    assert(ref);
+    const bytes = Buffer.from(JSON.stringify(changed[name]));
+    ref.sha256 = digest(bytes);
+    ref.bytes = bytes.length;
+    assert.notEqual(ref.sha256, digest(reference(name)));
+    await assert.rejects(
+      verifyManifest(next, { inputs, vectors: changed }, digest(JSON.stringify(next))),
+      { code: "manifest" },
+    );
+  }
+});

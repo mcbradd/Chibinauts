@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { api, boundary, hostile, sample } from "./oracle.ts";
+import { api, boundary, control, hostile, sample, source } from "./oracle.ts";
 
 const consumers = ["Index", "Workshop", "presentation", "rules"] as const;
 boundary(
@@ -159,10 +159,26 @@ for (const view of consumers) {
       const partial = sample("C2");
       partial.views[view].splice(i, 1);
       await assert.rejects(encodePacket(partial), { code: "recipe" });
-      // Removing the source operation and all corresponding capabilities is legal.
+      // Lexicographer's rows 1–4 remove one operation apiece. Recompute
+      // the physical reading too. Row 1 is 800 mm across, not 1,200.
       partial.operations.splice(i, 1);
       partial.effects.splice(i, 1);
       for (const other of consumers) if (other !== view) partial.views[other].splice(i, 1);
+      const projections = source("A2.C2.Lexicographer").expected.projections;
+      for (const consumer of consumers) {
+        const resolved = projections[consumer][i + 1];
+        partial.readings[consumer] = { resolved, supports: resolved[0] >= 1000 };
+      }
+      if (i === 0) {
+        assert.equal(partial.dimensionsMm[0], 1200);
+        await assert.rejects(encodePacket(partial), { code: "recipe" });
+        partial.dimensionsMm[0] = 800;
+        partial.hulls[0].boundsMm = [-400, -200, 400, 200];
+        assert.equal(partial.readings[view].supports, false);
+        const ghost = structuredClone(partial);
+        ghost.readings[view].supports = true;
+        await assert.rejects(encodePacket(ghost), { code: "recipe" });
+      }
       assert.deepEqual(await decodePacket(await encodePacket(partial)), partial);
     }
   });
@@ -176,4 +192,125 @@ test("a new six-tick incidental stroke sounds, the player roles can reverse", as
   v.signals[0].actor = 3;
   v.signals[0].owner = 4;
   assert.deepEqual(await validatePacket(v), v);
+});
+
+control(
+  "revision 2 resolved support",
+  sample("C2"),
+  (p) => {
+    p.readings.Workshop.supports = false;
+  },
+  (p) => {
+    const expected = source("A2.C2.Lexicographer").expected.projections;
+    assert.equal(p.profile.probeMm, 500);
+    for (const view of consumers) {
+      assert.deepEqual(p.readings[view].resolved, expected[view][0]);
+      assert.equal(p.readings[view].supports, expected[view][0][0] / 2 >= p.profile.probeMm);
+    }
+  },
+);
+hostile("C2", [
+  [
+    "free Run stamp",
+    "recipe",
+    (p) => {
+      p.stamps = 0;
+    },
+  ],
+  [
+    "double Run stamp",
+    "recipe",
+    (p) => {
+      p.stamps = 2;
+    },
+  ],
+  [
+    "same-pair score time reversal despite matching attack order",
+    "signal",
+    (p) => {
+      for (const a of [p.attacks, p.marks, p.mutedMarks]) [a[0], a[6]] = [a[6], a[0]];
+      [p.signals[0], p.signals[6]] = [p.signals[6], p.signals[0]];
+    },
+  ],
+  [
+    "all views mirror a fictional magnetic radius",
+    "recipe",
+    (p) => {
+      for (const view of consumers) p.readings[view].resolved[1] = 151;
+    },
+  ],
+]);
+test("Matter's taught 106, simultaneous sources and independent driver cut survive the handoff", async () => {
+  const { encodePacket, decodePacket } = await api();
+  const { input, expected } = source("A2.C2.Matter");
+  const pulses: {
+    signal: number;
+    purpose: string;
+    incident: number;
+    channel: string;
+    pitch: string;
+    onset: number;
+    end: number;
+    emitter: number;
+    receiver: number;
+    operator: number;
+    owner: number;
+    contributors: number[];
+  }[] = input.pulses;
+  const signals = pulses.map(
+    ({
+      signal: id,
+      purpose: signal,
+      operator: actor,
+      channel,
+      incident,
+      pitch,
+      onset,
+      end,
+      emitter,
+      receiver,
+      owner,
+      contributors,
+    }) => ({
+      id,
+      signal,
+      actor,
+      channel,
+      incident,
+      pitch,
+      onset,
+      end,
+      emitter,
+      receiver,
+      owner,
+      contributors,
+    }),
+  );
+  const ids = signals.map((s) => s.id);
+  assert.deepEqual(ids, expected.attacks);
+  assert.equal(signals[5].signal, "taught");
+  assert.equal(signals[5].id, 106);
+  assert.deepEqual([signals[0].end, input.driverCut, expected.interruptedEnd], [124, 122, 122]);
+  const cut = {
+    signal: signals[0].id,
+    driverEnd: input.driverCut,
+    audibleEnd: expected.interruptedEnd,
+    reason: "driver separated",
+  };
+  const value = {
+    ...sample("C2"),
+    signals,
+    marks: ids,
+    mutedMarks: ids,
+    attacks: ids,
+    cuts: [cut],
+  };
+  assert.deepEqual(await decodePacket(await encodePacket(value)), value);
+  for (const damage of [
+    { ...value, attacks: ids.filter((id) => id !== 106) },
+    { ...value, cuts: [{ ...cut, audibleEnd: 124 }] },
+    { ...value, cuts: [{ ...cut, signal: 999 }] },
+    { ...value, cuts: [cut, cut] },
+  ])
+    await assert.rejects(encodePacket(damage), { code: "signal" });
 });

@@ -342,3 +342,35 @@ test("new packages can use a separate block without stealing a prior or overflow
     assert.throws(() => checkRegistry(a, broken), { code: "registry" });
   }
 });
+
+test("retiring an aliased sense atomically withdraws every spelling and preserves both tombstones", async () => {
+  const { checkRegistry, retireId, resolveId } = await api();
+  const registry = sample("C1").registry;
+  const active = checkRegistry(registry, {
+    ...registry,
+    aliases: [...registry.aliases, { name: "marsh-bird", sense: 2048 }],
+  });
+  assert.equal(resolveId(active, "sense", "marsh-bird"), 2048);
+  const removed = { ...active, aliases: [] };
+  assert.throws(() => checkRegistry(active, removed), { code: "registry" });
+  const retirement = {
+    ...removed,
+    entries: active.entries.map((e) =>
+      e.space === "sense" && e.id === 2048 ? { ...e, retired: true } : e,
+    ),
+  };
+  const expected = { ...retirement, withdrawn: active.aliases };
+  const result = retireId(active, "sense", 2048);
+  assert.deepEqual(result, expected);
+  assert.deepEqual(checkRegistry(active, retirement), expected);
+  assert.deepEqual(checkRegistry(active, result), expected);
+  assert.equal(resolveId(result, "sense", "reed"), 17);
+  for (const key of ["heron", "crane-bird", "marsh-bird"]) {
+    assert.throws(() => resolveId(result, "sense", key), { code: "registry" });
+    const revived = { ...result, aliases: [{ name: key, sense: 17 }] };
+    assert.throws(() => checkRegistry(result, revived), { code: "registry" });
+  }
+  assert.throws(() => checkRegistry(result, { ...result, withdrawn: [] }), { code: "registry" });
+  assert.throws(() => checkRegistry(result, active), { code: "registry" });
+  assert.equal(resolveId(active, "sense", "crane-bird"), 2048);
+});

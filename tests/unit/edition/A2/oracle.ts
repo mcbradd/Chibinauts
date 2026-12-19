@@ -16,7 +16,10 @@ const manifest: Omit<typeof inventory, "packets"> & {
 } = inventory;
 
 export { manifest, vectors };
-export const manifestDigest = "57f240f646e1d9b2d7facb5764f97792b97810ca7288e02615a207a395cb98be";
+export const manifestDigest = "3e4eb693c27cf505a5408460a0e137824ffaae11480fe803bf1bae45676942dc";
+// Independent, sorted reference digests. A record cannot authorize itself.
+export const saveDigest = "39822c831b67ce36fa4a16643c7f3cfc98582f5056430b25c9e627a0b95cf9ca";
+export const atlasDigest = "7e56bf86cc0fc39d1dd735c3793bf0e1c4cfbb525f1a912a2e881adeab45b4ef";
 export const digest = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
 export const api = () => import("../../../../src/games/edition/contracts/index.ts");
 export type Example = keyof typeof vectors;
@@ -87,9 +90,19 @@ export function boundary<K extends Example>(
       await migratePacket(v, v.packet, {
         epoch: vectors.save.epoch,
         content: vectors.C1.content,
+        saveDigest,
       }),
       v,
     );
+    const { evidence, ...prior } = v;
+    assert.equal(evidence, 2);
+    for (const obsolete of [prior, { ...prior, evidence: 1 }]) {
+      await assert.rejects(encodePacket(obsolete), { code: "version" });
+      await assert.rejects(decodePacket(Buffer.from(JSON.stringify(obsolete))), {
+        code: "version",
+      });
+      await assert.rejects(migratePacket(obsolete, v.packet), { code: "version" });
+    }
     const wrong = v.packet.replace(".v1", ".v2");
     await assert.rejects(migratePacket(v, wrong), { code: "version" });
     await assert.rejects(migratePacket({ ...v, packet: wrong }, v.packet), { code: "version" });

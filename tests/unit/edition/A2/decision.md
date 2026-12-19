@@ -113,3 +113,68 @@ Require the full suite, roster, scope, provenance and byte checks, topic push,
 independent replay, exact integrated cut and separate public verification.
 No handshake with a later consumer, playability, physical timing, visual
 judgment, live grant, entitlement or publication is established by this fixture.
+
+## F01.r1 · corrected evidence revision 2
+
+Retain the rejected 8010d99 on 001. The accepted parent 5957861 is the
+rollback. Use 002 for this prefreeze repair. The signed producer family
+names and all 47 source records stay at v1. Every canonical witness now
+requires `evidence: 2` and manifest revision 2. Refuse evidence 1, an absent
+evidence tag and unknown family versions before interpreting a record.
+Rerun all dependents. A conversion that guesses missing facts is unsafe.
+
+1. **C1.** Per technology 44, `retireId` and `checkRegistry` withdraw the
+   aliases of a retired sense in the same transaction. Retain each name and
+   original sense in `withdrawn`. A live name cannot disappear, move or
+   resolve to a tombstone. Prevent later reuse of a withdrawn name.
+2. **C2.** Correct the erroneous legal neighbor in the original test.
+   A2.C2.Lexicographer expected.projections rows 0–4 require 1,200 mm
+   with wide and 800 mm after omitting wide. Keep the stale 1,200 mm
+   as an explicit refusal. Compare x = 500 mm across rules, Workshop,
+   Index and presentation. The profile records base width, magnetic reach,
+   wake radius and supported load in mm, mm, mm and g. Add the matching
+   operation contributions once, in key order. Compare the four quantities,
+   part and cue lists and actual support at the probe against each reading.
+   Charge one stamp (technology 134). Preserve time order within a channel,
+   including taught pulses. Matter's mapped IDs use signal, not contact ID.
+   Require its signal 106 and all six simultaneous strikes. Retain the full
+   contact tail and the independently witnessed cutoff. Sound ends at the
+   earlier of driver loss and tail end (direction 693–697).
+3. **C3.** A2.C3.Atlas expected.ledger.effects identifies causes as well as
+   seats. Check the traversed paid leg, previous family, cargo, winning pan,
+   losing priority seat and finish mask. Compare the same traversal after
+   reversing storage direction. Rehash both six and seven edits. Only six
+   fit the Make stack (technology 132).
+4. **C4.** Refuse a Run transfer in Lobby or Orders, a correction on a
+   different slot or contest and a regressing generation or revision
+   (technology 47–50, 134). Deduplicate physical Bell contact independently
+   of signal delivery. A support tuple identifies contest, slot and
+   generation. The independent A2.C4.Safety projection uses W = 100,
+   display = 110, allowance = 12, D = 160, steering = 161 and F = 172.
+   Use W + 60 ≤ D and display + 30 + allowance ≤ D independently.
+   Check binding, controller, input and coverage at display and closure.
+   Check every pulse and require tick ≤ ingress < tick + 13.
+   See production 227–231. Keep the choice recorded on a deliberate miss.
+5. **C5.** One unresolved Run stamp per seat, one debit per stamp, one
+   price unit (technology 134). A paid route never repeats a site. No
+   Workshop arrival while stationary (technology 104–107). Keep the
+   independently verified page root. In addition, the current authority
+   supplies `saveDigest` in the migration context alongside epoch and
+   content. Compare SHA-256 of the entire canonical record before restoring
+   host, bindings, controls, branch, Fares or checkpoint. Validation alone
+   confers no restoration authority.
+6. **C6.** Compare private proposals and published timeout with actual
+   directed legs, destination, district, mark, service, cost and permitted
+   automatic effects. Use the bounded Hanging Line slice B.s–M.s–M.w
+   (board 161–175 and A2.C6.Layout). Validate the survey's `atlasDigest`.
+   The authority calls `verifyDecision(record, trustedAtlasDigest)` with an
+   independent digest. A mirrored replacement cannot authorize itself.
+   A2.C5.Safety and production 243–244 require O = U + 30,
+   S − O ≥ 30 + uncertainty and S ≤ 90. The last fresh press can be at S.
+
+Before implementation retain the rejected reader's raw results against
+equivalent prior-shaped attacks, legal neighbors and restored inputs.
+Exercise new evidence with separate planted adverse readings. Version or
+import errors alone earn no disproof. Compare the accepted synthetic
+sources even after recomputing local fixture checksums. Retain the original
+controls, full suite, browser scope and independent review gates above.

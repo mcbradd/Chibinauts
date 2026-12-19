@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { api, boundary, hostile, sample, source } from "./oracle.ts";
+import { api, boundary, digest, hostile, sample, source } from "./oracle.ts";
 
 boundary(
   "C3",
@@ -250,4 +250,51 @@ test("Atlas, receiver and habitat preserve independent settlement and gate obser
     verdict: { ...p.verdict, next: null },
   };
   assert.deepEqual(await validatePacket(last), last);
+});
+
+for (const [index, falseCause] of [
+  [0, "EMa-EMl"],
+  [1, "prior-L"],
+  [2, "prior-A"],
+  [4, "fan-B"],
+  [5, "seal-6"],
+  [7, "finish-63"],
+] as const) {
+  test(`Atlas receipt ${index} rejects a false cause even with the correct actor and beneficiary`, async () => {
+    const { validatePacket } = await api();
+    const v = sample("C3");
+    const actual = source("A2.C3.Atlas").expected.ledger.effects[index];
+    assert.deepEqual(v.receipts[index], actual);
+    await validatePacket(v);
+    v.receipts[index].cause = falseCause;
+    await assert.rejects(validatePacket(v), { code: "settlement" });
+    v.receipts[index] = actual;
+    await validatePacket(v);
+  });
+}
+test("a mirrored lane definition changes storage direction but not the paid journey", async () => {
+  const { validatePacket } = await api();
+  const v = sample("C3");
+  const lane = v.lanes.find((l) => l.id === 1);
+  assert(lane);
+  [lane.from, lane.to] = [lane.to, lane.from];
+  v.orders[3].legs[1].direction = 0;
+  v.lift.punches = [2, 4];
+  v.lift.loads = [1, 1];
+  v.lift.next = v.lift.old;
+  assert.deepEqual(await validatePacket(v), v);
+});
+test("six Make edits fit, a seventh still fails with a fresh opening digest", async () => {
+  const { validatePacket } = await api();
+  const make = (n: number) => {
+    const v = sample("C3");
+    const edits = v.opening.bodies
+      .slice(0, n)
+      .map(([, x, y], i) => ({ placement: i + 1, position: [x, y], revision: i + 2, turn: 0 }));
+    const opening = { ...v.opening, edits, revision: n + 1 };
+    return { ...v, opening, openingDigest: digest(JSON.stringify(opening)) };
+  };
+  const legal = make(6);
+  assert.deepEqual(await validatePacket(legal), legal);
+  await assert.rejects(validatePacket(make(7)), { code: "range" });
 });
