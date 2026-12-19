@@ -1,15 +1,15 @@
 <p align="center">
-  <a href="https://mcbradd.github.io/GTFM_Party/"><img src="docs/welcome/play.svg" width="144" alt="GTFM_Party — Play latest prototype"></a>
-  <a href="#contribute-yourself"><img src="docs/welcome/yourself.svg" width="144" alt="Contribute yourself"></a>
-  <a href="#contribute-with-ai"><img src="docs/welcome/agent.svg" width="144" alt="Contribute with AI"></a>
-  <a href="#run-locally"><img src="docs/welcome/local.svg" width="144" alt="Set up local play"></a>
+  <a href="https://mcbradd.github.io/GTFM_Party/?party"><img src="docs/welcome/play.svg" width="136" alt="Play the six-player race"></a>
+  <a href="#run-locally"><img src="docs/welcome/local.svg" width="136" alt="Set up local play"></a>
+  <a href="#contribute-yourself"><img src="docs/welcome/yourself.svg" width="136" alt="Contribute yourself"></a>
+  <a href="#contribute-with-ai"><img src="docs/welcome/agent.svg" width="136" alt="Contribute with AI"></a>
 </p>
 
-<p align="center"><img src="docs/welcome/banner.svg" width="590" alt="GTFM_Party"></p>
+<p align="center"><img src="docs/welcome/banner.svg" width="464" alt="GTFM_Party"></p>
 
-# Can you beat your own challenge?
+<p align="center"><strong>The chaotic party game where your imagination<br>is the difference between victory and humiliation!</strong></p>
 
-GTFM_Party is a party game for six players on one screen. Players take turns creating short minigames with words, then compete together to beat the maker's challenge. [Classic](https://mcbradd.github.io/GTFM_Party/?classic) also supports six competitors on a grid.
+Six players share one screen and take turns building the course. Type `bouncy crate` to give yourself a shortcut, then watch all five friends take it. You've got 20 seconds to beat them to the flag. Miss it on your own course and you lose five points.
 
 **[Race together](https://mcbradd.github.io/GTFM_Party/?party)** · Six seats, one screen · Proof of concept
 

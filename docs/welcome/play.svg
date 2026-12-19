@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="144" height="66" viewBox="0 0 144 66" role="img" aria-labelledby="title">
-  <title id="title">Play latest prototype</title>
+  <title id="title">Play the six-player race</title>
   <rect x="2" y="2" width="140" height="61" rx="14" fill="#e57d42" stroke="#281938" stroke-width="3"/>
   <rect x="4" y="4" width="136" height="53" rx="11" fill="#ffdc76"/>
   <g transform="translate(11 17)" stroke="#281938" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 2L23 13 5 24Z" fill="#281938"/></g>
   <text x="47" y="26" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#281938">
-    <tspan>Play latest</tspan><tspan x="47" dy="18">prototype</tspan>
+    <tspan>Play the</tspan><tspan x="47" dy="18">race</tspan>
   </text>
 </svg>
