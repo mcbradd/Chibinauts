@@ -115,6 +115,22 @@ button:hover:enabled {
   background: #c8e7df;
   border: 0;
 }
+#starters:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-basis: 100%;
+}
+#examples #starters button,
+#examples #makeTask {
+  background: #ffcf58;
+}
+#examples #starters button:hover,
+#examples #makeTask[aria-pressed="true"] {
+  background: #18524e;
+  color: #fff6dc;
+}
 #recent {
   display: contents;
 }

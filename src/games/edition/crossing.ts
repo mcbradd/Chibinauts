@@ -174,7 +174,7 @@ export async function play() {
         <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
         <div id="modifiers" role="group" aria-label="Edit creation"></div>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
-        <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="zone">No-build zone</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
+        <div id="examples"><span id="starters" role="group" aria-label="Start a task challenge" hidden></span><button id="makeTask" aria-pressed="false" hidden></button><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="zone">No-build zone</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
         <input id="manualLink" hidden readonly aria-label="Challenge link">
       </section>
@@ -248,6 +248,7 @@ export async function play() {
   const keys = new Set<string>();
   let idea: Idea | undefined, pos: Point | undefined;
   let planned: Point | undefined;
+  let asTask = false;
   const tilt = document.getElementById("tilt")!;
   const slider = document.getElementById("angle") as HTMLInputElement;
   const degrees = tilt.querySelector("output")!;
@@ -419,6 +420,7 @@ export async function play() {
     }
   }
   function clearDraft(message?: string) {
+    asTask = false;
     modifiers.replaceChildren();
     unpin();
     dismissWheel();
@@ -661,6 +663,7 @@ export async function play() {
     }
   };
   input.oninput = () => {
+    asTask = false;
     modifiers.replaceChildren();
     unpin();
     idea = undefined;
@@ -713,13 +716,48 @@ export async function play() {
     input.select();
   };
   for (const example of document.querySelectorAll<HTMLButtonElement>(
-    "#examples button:not(#route):not(#parcel):not(#limit):not(#zone)",
+    "#examples button:not(#route):not(#parcel):not(#limit):not(#zone):not(#makeTask)",
   )) {
     example.onclick = () => {
-      clearMatches();
+      clearDraft();
       input.value = example.textContent;
       prepare();
     };
+  }
+  const starters = document.getElementById("starters")!;
+  starters.append("Make a challenge");
+  function chooseTask(enable: boolean) {
+    if (!turns.building || !idea || selected) return;
+    const task = flagTask(idea);
+    if (!task) return;
+    asTask = enable;
+    say(
+      enable
+        ? `Place your ${idea.name}. Both players must ${task.toLowerCase()} the ${idea.word}. Esc cancels.`
+        : `Place your ${idea.name} without changing the goal.`,
+    );
+  }
+  const makeTask = button("makeTask");
+  makeTask.onclick = () => chooseTask(!asTask);
+  for (const [label, phrase] of [
+    ["Wake a dog", "fixed sleeping dog"],
+    ["Feed a cat", "fixed hungry cat"],
+    ["Grow an oak", "fixed acorn"],
+    ["Cook bread", "fixed bread"],
+    ["Paint a crate", "fixed unpainted crate"],
+    ["Load an abacus", "abacus"],
+  ]) {
+    const start = document.createElement("button");
+    start.type = "button";
+    start.textContent = label;
+    start.title = "Place " + phrase + " as the goal";
+    start.onclick = () => {
+      clearDraft();
+      input.value = phrase;
+      prepare();
+      chooseTask(true);
+    };
+    starters.append(start);
   }
   function point(e: PointerEvent) {
     const rect = canvas.getBoundingClientRect();
@@ -820,6 +858,15 @@ export async function play() {
       scene.drop(idea, pos, angle);
       playNote(idea);
       remember(idea.name);
+      const task = turns.building && asTask && flagTask(idea);
+      if (task) {
+        scene.flagSwitch = scene.props.at(-1);
+        scene.taskFinish = true;
+        turns.stopMotion(true);
+        return clearDraft(
+          `${task} the ${idea.word}${scene.parcel ? " and collect the parcel" : ""} to win. Add obstacles, try the challenge or lock it in.`,
+        );
+      }
       const revealed =
         idea.opacity && idea.beam
           ? scene.traceBeam(scene.props.at(-1)!, pos, angle).revealed
@@ -1207,6 +1254,19 @@ export async function play() {
       ? !selected && !undo.length
       : !scene.props.some(turns.editable) || !button("again").hidden;
     button("redo").hidden = !turns.building || !redo.length || !!selected;
+    starters.hidden = !turns.building || !!idea || !!route || !!scene.props.length || !!input.value;
+    const action = turns.building && idea && !selected ? flagTask(idea) : undefined;
+    makeTask.hidden = !action;
+    if (action && idea) {
+      const text =
+        (asTask ? "Goal · " : scene.flagSwitch ? "Replace goal · " : "Set goal · ") +
+        action +
+        " " +
+        idea.word;
+      if (makeTask.textContent !== text) makeTask.textContent = text;
+      if (makeTask.getAttribute("aria-pressed") !== String(asTask))
+        makeTask.setAttribute("aria-pressed", String(asTask));
+    }
     const zone = button("zone");
     zone.hidden = !turns.building;
     const zoneLabel = route?.zone

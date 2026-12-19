@@ -765,7 +765,7 @@ export function localTurns(
       "build",
       reuse
         ? "Select a creation to change its words, move it or remove it. You have 35 seconds."
-        : "Type a phrase, press Enter and click to place it. Your 35 seconds start with the first creation.",
+        : "Pick a challenge or type your own phrase and press Enter. Click to place it and start your 35 seconds.",
     );
     if (reuse) stopMotion(true);
   }
