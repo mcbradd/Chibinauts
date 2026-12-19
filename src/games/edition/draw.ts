@@ -2334,8 +2334,19 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     if (scene.racers.length) {
       for (const item of scene.props) {
-        if (!item.edible) continue;
         const { x, y } = item.body.translation();
+        if (item.animal && !item.fixed && item.speed && !item.sleeping) {
+          const { dx, fleeing } = scene.pursuit(item, { x, y }, preview, pos);
+          if (Math.abs(dx) >= 5) {
+            c.save();
+            c.translate(x + Math.sign(dx) * (item.w / 2 + 10), y);
+            c.scale(Math.sign(dx), 1);
+            path(ink, -7, -10, 8, 0, -7, 10);
+            path(fleeing ? "#ff9856" : "#90f2c2", -4, -5, 4, 0, -4, 5);
+            c.restore();
+          }
+        }
+        if (!item.edible) continue;
         const top = Math.max(8, y - item.h / 2 - 9);
         box(x - 25, top - 6, 50, 12, ink, 6);
         scene.racers.forEach((runner, i) => {

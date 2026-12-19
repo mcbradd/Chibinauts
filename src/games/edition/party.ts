@@ -14,6 +14,15 @@ const pieces = [
     "tiny crate",
     "light tiny crate",
     "light box",
+    "dog",
+    "playful dog",
+    "dog bone",
+    "hungry rabbit",
+    "fast mouse",
+    "cheese",
+    "loyal horse",
+    "shy cat",
+    "angry bull",
     "apple",
     "pizza",
     "cookie",
@@ -65,6 +74,33 @@ const keys = [
 const pads = () =>
   Array.from(gamepads()).filter((p): p is Gamepad => !!p && p.mapping === "standard");
 
+function animalHint(idea: ReturnType<typeof describe>) {
+  if (idea.sleeping) return "Sleeping. Select the animal and type awake to wake it.";
+  if (!idea.speed) return "Stopped. Select the animal and type fast to get it moving.";
+  if (idea.hungry) return "Follows " + (idea.meal || "food") + ". Each runner still gets a boost.";
+  switch (idea.mood) {
+    case "shy":
+      return "Runs away from the nearest runner. Try attaching the flag.";
+    case "angry":
+      return "Charges the nearest runner. Jump to get past.";
+    case "loyal":
+      return "Follows the nearest runner. Try attaching the flag.";
+    case "curious":
+      return "Follows moving objects. Try rolling a ball past it.";
+    case "playful":
+      return "Chases toys. Pick up a ball to lead it.";
+  }
+  const bait = {
+    toy: "soccer ball",
+    produce: "apple",
+    cheese: "cheese",
+    meat: "steak",
+    fish: "fish fillet",
+  };
+  return idea.seeks
+    ? "Try " + bait[idea.seeks] + " to lead it. Attach the flag for a moving finish."
+    : "Try playful or hungry to make it follow a lure.";
+}
 export async function play() {
   await R.init();
   document.body.innerHTML = `<main>
@@ -567,7 +603,8 @@ export async function play() {
     edits.push(() => scene.remove(placed));
     scene.refreshRaceWind();
     remaining ||= 35;
-    if (idea.pickupOnly)
+    if (idea.animal && !idea.fixed) status.textContent = animalHint(idea);
+    else if (idea.pickupOnly)
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";
     else if (idea.handling === "carry")

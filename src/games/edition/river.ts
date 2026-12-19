@@ -248,8 +248,18 @@ export function river(
       }
       if (!racers.length) dropping = players[0].dropping;
       // Held pieces touch terrain but cannot pin another runner or block a reach ray.
-      const groups = racers.some((r) => r.cargo?.item === item)
-        ? 0x00800001
+      // Bits 1–6 identify runners and 7–12 identify their held items. A
+      // matching lure can reach the animal's mouth without propping its
+      // carrier away from a moving flag. Other cargo stays solid.
+      if (item.animal && !item.fixed && item.speed && !item.sleeping) {
+        for (const r of racers) {
+          const lure = r.cargo?.item;
+          if (lure && follows(item, lure, lure)) mask &= ~(r.bit << 6);
+        }
+      }
+      const owner = racers.find((r) => r.cargo?.item === item);
+      const groups = owner
+        ? (owner.bit << 22) | 1
         : item.body.handle === hand?.handle
           ? playerGroups
           : mask === 0xffff
@@ -982,7 +992,15 @@ export function river(
   function follows(actor: Idea, target: Idea, live?: Prop) {
     if (actor.kitchen === "chef" && actor.cookRange && !actor.mood) return !!target.cooksTo;
     if (actor.thirsty) return canDrink(actor, target, live);
-    if (actor.hungry) return target.tempting || canFeed(actor, target, live);
+    if (actor.hungry) {
+      // Race snacks stay available to every seat, even when used as bait.
+      return (
+        target.tempting ||
+        (racers.length
+          ? target.edible && accepts(actor.diet, target.flavor)
+          : canFeed(actor, target, live))
+      );
+    }
     if (actor.respondsToFire) return live ? live.burning : target.flame;
     if (actor.mood === "playful") return target.lure === "toy";
     if (actor.mood === "curious") {
@@ -1038,12 +1056,28 @@ export function river(
     return target.tempting || (!!actor.seeks && target.lure === actor.seeks);
   }
 
+  function nearestCourier(here: Point) {
+    let distance = Infinity;
+    let offset = 0;
+    function consider(body: R.RigidBody) {
+      const p = body.translation();
+      const dx = p.x - here.x;
+      const d = Math.hypot(dx, p.y - here.y);
+      if (d < distance) {
+        distance = d;
+        offset = dx;
+      } else if (d === distance && Math.sign(dx) !== Math.sign(offset)) {
+        // Equal pulls from opposite sides cancel regardless of seat order.
+        offset = 0;
+      }
+    }
+    if (!racers.length) consider(hero);
+    else for (const r of racers) if (!r.finished) consider(r.body);
+    return { distance, offset };
+  }
   // A planned drop competes with the real targets without adding a body to the frozen scene.
   function pursuit(prop: Idea, here: Point, opening?: Idea, at?: Point) {
     let focus: Idea | "courier" | undefined;
-    const player = hero.translation();
-    const offset = player.x - here.x;
-    const playerDistance = Math.hypot(offset, player.y - here.y);
     const patrol =
       !prop.respondsToFire &&
       !prop.mood &&
@@ -1059,6 +1093,7 @@ export function river(
     let threat = fearRadius;
     // Follow the courier without continuously pushing them, unless charging.
     if (watchesPlayer && !prop.respondsToFire) {
+      const { distance: playerDistance, offset } = nearestCourier(here);
       if (prop.mood === "shy") {
         if (playerDistance < threat) {
           threat = playerDistance;
@@ -1750,6 +1785,12 @@ export function river(
       );
     });
     platforms();
+    for (const animal of props) {
+      if (!animal.animal || animal.fixed || !animal.speed || animal.sleeping) continue;
+      const v = animal.body.linvel();
+      const speed = follow(animal) * (animal.coating === "muddy" ? 0.35 : 1);
+      animal.body.setLinvel({ x: v.x + (speed - v.x) * 0.36, y: v.y }, true);
+    }
     for (const source of props) {
       if (source.magnetic) attract(source);
       if (source.airflow) blow(source);
@@ -1798,7 +1839,13 @@ export function river(
     const free = props.filter(
       (p) => p.handling === "carry" && !racers.some((r) => r.cargo?.item === p),
     );
-    for (const item of free) if (item.body.translation().y > water + 40) remove(item);
+    for (const item of [...props]) {
+      if (
+        ((item.animal && !item.fixed) || free.includes(item)) &&
+        item.body.translation().y > water + 40
+      )
+        remove(item);
+    }
     for (const r of racers) {
       r.nearby = undefined;
       if (!r.finished && !r.cargo) {

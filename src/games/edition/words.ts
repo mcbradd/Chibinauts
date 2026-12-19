@@ -318,6 +318,7 @@ refine("pizza|pizza slice|slice of pizza|cheese pizza|pepperoni pizza|cheese piz
 });
 refine("egg", { hatchesTo: "chick", color: "#ffefbb" });
 refine("workbench", { repairs: true });
+refine("bone|dog bone|chew toy|rawhide", { courseCargo: true });
 refine("door|gate|garden gate|wooden gate|locker door|shutter", { doorway: true });
 refine("cash box|strongbox|strong box", { hasLock: true });
 refine(
@@ -1370,6 +1371,9 @@ const courseTraits = new Set([
   "meaty",
   "fruity",
   "fish-flavored",
+  "scary",
+  "gentle",
+  "irresistible",
   "magnetic",
   "metal",
   "wooden",
@@ -1415,21 +1419,61 @@ function courseFood(base: Traits) {
     (base.lure !== "produce" || !!base.flavor || !!base.kitchen)
   );
 }
+function groundAnimal(base: Traits) {
+  return !!base.animal && !base.flying && !base.winged && !base.swimming;
+}
+const animalTraits = new Set([
+  "angry",
+  "loyal",
+  "shy",
+  "playful",
+  "curious",
+  "independent",
+  "hungry",
+  "picky",
+  "fed",
+  "omnivorous",
+  ...diets.keys(),
+  "fast",
+  "slow",
+  "stopped",
+  "brave",
+  "cautious",
+  "sleeping",
+  "awake",
+]);
 export const courseNames = [...nouns]
-  .filter(([, base]) => base.courseSurface || base.courseCargo || courseFood(base))
+  .filter(
+    ([, base]) => base.courseSurface || base.courseCargo || courseFood(base) || groundAnimal(base),
+  )
   .map(([name]) => name);
 export function coursePiece(text: string, selected?: Existing) {
   try {
     const piece = describe(text, selected);
     const base = lookup(piece.word);
-    if (!base || !(base.courseSurface || base.courseCargo || courseFood(base))) return;
+    if (!base) return;
+    const animal = groundAnimal(base);
+    if (!(base.courseSurface || base.courseCargo || courseFood(base) || animal)) return;
     // Direction and speed affect the outlet or belt, never the anchored body.
     const wind = !!base.airflow || piece.modifiers.some((m) => traits.get(m) === "windy");
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
+      if (animal && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
       if (!colors.has(mod) && !courseTraits.has(trait)) return;
     }
+    // Animals and balls can bounce without being switchable devices.
+    // An explicit mechanism anchors the piece instead.
+    const passive =
+      !piece.fixed &&
+      !piece.magnetic &&
+      !piece.hasBelt &&
+      !wind &&
+      !piece.launchSpeed &&
+      !piece.modifiers.some((m) =>
+        ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
+      );
+    if (animal && passive) return { ...piece, handling: "push" as const, trigger: undefined };
     // Plain food is a pass-through pickup. Preserve solid supports, mechanisms
     // and loose cargo when the maker explicitly asks for them.
     if (
@@ -1441,19 +1485,7 @@ export function coursePiece(text: string, selected?: Existing) {
     ) {
       return { ...piece, fixed: true, handling: "anchored" as const, pickupOnly: true };
     }
-    // Rolling balls and small hardware are loose by default. Passive bounce
-    // needs no switch. A powered variant stays anchored to the course.
-    if (
-      (piece.noun === "ball" || base.courseCargo) &&
-      !piece.magnetic &&
-      piece.handling === "carry" &&
-      !piece.hasBelt &&
-      !wind &&
-      !piece.launchSpeed &&
-      !piece.modifiers.some((m) =>
-        ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
-      )
-    ) {
+    if (passive && (piece.noun === "ball" || base.courseCargo) && piece.handling === "carry") {
       return { ...piece, trigger: undefined };
     }
     // A light, hand-sized piece can move. Keep anchored devices on their existing circuit.
