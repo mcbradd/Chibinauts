@@ -46,6 +46,7 @@ export function challengeLink(scene: Scene) {
     location.pathname +
     (carrier ? moving : parcel ? delivery : prefix) +
     encodeURIComponent(JSON.stringify(data)) +
+    (scene.flagSwitch ? ".switch" + scene.props.indexOf(scene.flagSwitch) : "") +
     (scene.singleCreation ? single : "")
   );
 }
@@ -60,6 +61,8 @@ function number(value: unknown, min: number, max: number): number {
 export function openChallenge(scene: Scene, hash: string) {
   const limited = hash.endsWith(single);
   if (limited) hash = hash.slice(0, -single.length);
+  const gate = /\.switch(\d{1,2})$/.exec(hash);
+  if (gate) hash = hash.slice(0, gate.index);
   const version = [prefix, delivery, moving].find((v) => hash.startsWith(v));
   check(version && hash.length <= 8192);
   const data: unknown = JSON.parse(decodeURIComponent(hash.slice(version.length)));
@@ -108,6 +111,11 @@ export function openChallenge(scene: Scene, hash: string) {
       check(Number.isInteger(cargo) && cargo >= 0 && cargo < objects.length);
       grips.push([scene.props.length - 1, cargo, number(length, 10, 500)]);
     }
+  }
+  if (gate) {
+    const sensor = scene.props[Number(gate[1])];
+    check(sensor?.sensing);
+    scene.flagSwitch = sensor;
   }
   scene.setParcel(parcel, carrier === undefined ? undefined : scene.props[carrier]);
   scene.syncPositions();

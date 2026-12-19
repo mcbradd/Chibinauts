@@ -141,7 +141,7 @@ export async function play() {
           <button id="make">Create</button><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" hidden>Redo</button>
         </form>
         <label id="tilt" hidden>Angle <input type="range" id="angle" min="-180" max="180" value="0" aria-label="Placement angle in degrees"><output for="angle"></output> Q / E</label>
-        <div id="modifiers" role="group" aria-label="Remove one adjective"></div>
+        <div id="modifiers" role="group" aria-label="Edit creation"></div>
         <div id="matches" role="listbox" aria-label="Matching phrases"></div>
         <div id="examples"><button id="route">Set start &amp; flag</button><button id="parcel">Add parcel</button><button id="limit" aria-pressed="false">One at a time</button><span id="recent" role="group" aria-label="Reuse a creation"></span>Try <button>plank</button><button>fast raft</button><button>bouncy crate</button><button>eagle</button><button>magnet</button><button>fire</button><button>ice</button></div>
         </fieldset><p role="status"></p>
@@ -300,6 +300,22 @@ export async function play() {
   const modifiers = document.getElementById("modifiers")!;
   function showModifiers(prop: Prop) {
     modifiers.replaceChildren();
+    if (turns.building && prop.sensing) {
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.textContent = scene.flagSwitch === prop ? "Unlink flag" : "Lock flag to this switch";
+      lock.onclick = () => {
+        if (selected !== prop || !prop.sensing) return;
+        recordEdit();
+        scene.flagSwitch = scene.flagSwitch === prop ? undefined : prop;
+        clearDraft(
+          scene.flagSwitch
+            ? "Both runners must activate or break the marked switch to unlock the flag."
+            : "Flag unlocked.",
+        );
+      };
+      modifiers.append(lock);
+    }
     if (!prop.modifiers.length) return;
     modifiers.append("Remove an adjective");
     for (const word of prop.modifiers) {
@@ -651,7 +667,9 @@ export async function play() {
       clearDraft(
         revealed?.size
           ? "Revealed " + new Intl.ListFormat("en").format([...revealed].map((p) => p.name)) + "."
-          : placementHint(idea),
+          : turns.building && idea.sensing
+            ? "Select this switch to lock the flag. " + placementHint(idea)
+            : placementHint(idea),
       );
     } else if (!input.value.trim()) {
       selected = scene.props.find((item) => item.body.collider(0).containsPoint(pos!));
@@ -972,7 +990,9 @@ export async function play() {
       Number(keys.has("d") || keys.has("arrowright")) -
         Number(keys.has("a") || keys.has("arrowleft"));
     while (banked >= scene.dt) {
+      const locked = scene.flagSwitch;
       const event = scene.step(direction, jump > 0);
+      if (locked && !scene.flagSwitch) turns.unlocked();
       turns.track(event);
       if (selected && !scene.props.includes(selected))
         clearDraft("That creation is gone. Try another.");

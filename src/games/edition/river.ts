@@ -131,6 +131,7 @@ export function river(
   let start = initialStart,
     flag = initialFlag;
   let singleCreation = false;
+  let flagSwitch: Prop | undefined;
   let parcel: Point | undefined;
   let parcelCarrier: Prop | undefined;
   function parcelSpot(carrier: Prop) {
@@ -243,6 +244,7 @@ export function river(
     carrier.grip = { cargo: target.handle, joint: joint.handle, length };
   }
   function remove(prop: Prop) {
+    if (flagSwitch === prop) flagSwitch = undefined;
     if (prop === parcelCarrier) {
       parcel = parcelSpot(prop);
       parcelCarrier = undefined;
@@ -303,6 +305,7 @@ export function river(
       prop.fuel = 4;
     }
     if (prop.word !== idea.word) prop.hydrated = false;
+    if (prop === flagSwitch && !idea.sensing) flagSwitch = undefined;
     Object.assign(prop, idea);
     prop.streams = undefined;
     prop.sprayTime = 0;
@@ -798,6 +801,7 @@ export function river(
   function step(direction: number, jump: boolean) {
     if (won) return;
     refreshCircuits();
+    if (!hero.isFixed() && flagSwitch?.powerSource) flagSwitch = undefined;
     wakeNearby();
     for (const prop of [...props]) {
       const body = prop.body,
@@ -947,7 +951,7 @@ export function river(
       }
       return heatEvent;
     }
-    if (Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
+    if (!flagSwitch && Math.abs(x - flag.x) < 30 && Math.abs(y - flag.y) < 54) {
       won = true;
       return "won";
     }
@@ -1033,6 +1037,7 @@ export function river(
   }
   function freeze() {
     const state = { grace, launchCooldown, won, start, flag, parcel, collected, singleCreation };
+    const switchIndex = flagSwitch ? props.indexOf(flagSwitch) : -1;
     const carrierIndex = parcelCarrier ? props.indexOf(parcelCarrier) : -1;
     const bytes = world.takeSnapshot();
     const layout = props.map(({ body, ...idea }) => ({
@@ -1050,6 +1055,7 @@ export function river(
       for (const { handle, idea } of layout)
         props.push({ ...idea, body: world.getRigidBody(handle) });
       ({ grace, launchCooldown, won, start, flag, parcel, collected, singleCreation } = state);
+      flagSwitch = props[switchIndex];
       parcelCarrier = props[carrierIndex];
     };
   }
@@ -1089,6 +1095,12 @@ export function river(
     },
     pursuit,
     routeError,
+    get flagSwitch() {
+      return flagSwitch;
+    },
+    set flagSwitch(prop: Prop | undefined) {
+      flagSwitch = prop?.sensing ? prop : undefined;
+    },
     get singleCreation() {
       return singleCreation;
     },

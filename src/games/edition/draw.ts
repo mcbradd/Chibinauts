@@ -172,6 +172,16 @@ export function painter(c: CanvasRenderingContext2D) {
     path(ink, -6, -23, 6, -23, 0, -16);
     c.restore();
   }
+  function lockMark(x: number, y: number) {
+    c.save();
+    c.translate(x, y);
+    disk(0, 0, 15, ink);
+    box(-6, -10, 12, 14, cream, 6);
+    box(-3, -7, 6, 9, ink, 3);
+    box(-9, -2, 18, 12, "#ffcf58", 3);
+    disk(0, 3, 2.5, ink);
+    c.restore();
+  }
   function flag(at: Point, time: number) {
     c.save();
     c.translate(at.x, at.y);
@@ -1746,9 +1756,16 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       return;
     }
-    if (target && !scene.collected) c.globalAlpha = 0.45;
+    if (scene.flagSwitch || (target && !scene.collected)) c.globalAlpha = 0.45;
     flag(scene.flag, time);
     c.globalAlpha = 1;
+    if (scene.flagSwitch) {
+      const p = scene.flagSwitch.body.translation();
+      const y = Math.max(17, p.y - scene.flagSwitch.h / 2 - 17);
+      const overlap = target && !scene.collected && Math.hypot(target.x - p.x, target.y - y) < 36;
+      lockMark(overlap ? p.x + (p.x > 500 ? -42 : 42) : p.x, y);
+      lockMark(scene.flag.x + (scene.flag.x > 925 ? -20 : 20), scene.flag.y - 36);
+    }
     const vx = scene.hero.linvel().x;
     if (vx) facing = Math.sign(vx);
     else if (scene.hero.isFixed()) facing = scene.flag.x > scene.hero.translation().x ? 1 : -1;

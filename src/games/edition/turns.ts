@@ -90,9 +90,23 @@ export function localTurns(
       (Math.round((angle * 4) / Math.PI) + 8) % 8
     ];
   }
+  function trigger(prop: Prop) {
+    if (prop.sensor === "sundial") return "Shine an unwired light on";
+    if (prop.sensor === "abacus") return "Put two loads side by side on";
+    return "Stand or drop a loose object on";
+  }
   function inspect(prop: Prop) {
     inspected = prop;
     const effects: string[] = [];
+    if (prop.sensing) {
+      effects.push(
+        trigger(prop) +
+          " this switch" +
+          (scene.flagSwitch === prop ? " to unlock the flag" : " to supply power"),
+      );
+      if (prop.sensor !== "sundial")
+        effects.push("loads " + prop.readingCount + "/" + (prop.sensor === "abacus" ? 2 : 1));
+    }
     if (prop.powerSource) effects.push("supplies power");
     else if (prop.needsPower)
       effects.push(
@@ -334,6 +348,7 @@ export function localTurns(
     const heading = "Round " + (index + 1);
     const rules = [
       scene.parcel ? "Collect the parcel and reach the flag" : "Reach the flag",
+      scene.flagSwitch ? "flag locked by " + scene.flagSwitch.name : "",
       scene.singleCreation ? "one creation at a time" : "",
     ]
       .filter(Boolean)
@@ -421,14 +436,16 @@ export function localTurns(
     return phase === "race" || phase === "practice";
   }
   function raceGoal(pickedUp = false) {
-    const target = pickedUp
+    let target = pickedUp
       ? "Parcel collected! Reach the red flag."
       : scene.parcel
         ? "Collect the gold parcel, then reach the red flag."
         : "Reach the flag.";
+    if (scene.flagSwitch)
+      target = trigger(scene.flagSwitch) + " the marked " + scene.flagSwitch.word + ". " + target;
     if (scene.singleCreation)
       return target + " One creation at a time. Edit or remove yours to switch.";
-    return scene.parcel
+    return scene.parcel || scene.flagSwitch
       ? target
       : target + " Add your own creations to get past the maker’s obstacles.";
   }
@@ -555,6 +572,13 @@ export function localTurns(
       : scene.parcel
         ? "Touch the gold parcel, then reach the red flag in 20 seconds."
         : "Reach the flag in 20 seconds. You can add your own creations.";
+    if (scene.flagSwitch)
+      detail.textContent =
+        trigger(scene.flagSwitch) +
+        " the marked " +
+        scene.flagSwitch.word +
+        " or break it to unlock the flag. " +
+        detail.textContent;
     if (scene.singleCreation) report.textContent += " · One creation at a time";
     next.textContent = "Start · 20s";
     next.focus({ preventScroll: true });
@@ -788,7 +812,7 @@ export function localTurns(
       if (isAttempt(turn)) {
         restartAttempt();
         if (turn === "race") trace(paths[runner], scene.hero.translation(), "start");
-        if (scene.parcel) objective.textContent = raceGoal();
+        objective.textContent = raceGoal();
       } else scene.reset();
     },
     tick(time: number) {
@@ -813,6 +837,9 @@ export function localTurns(
       const text =
         "P" + (runner + 1) + (turn === "build" ? " builds" : " crosses") + " · " + left + "s";
       if (title.textContent !== text) title.textContent = text;
+    },
+    unlocked() {
+      if (isAttempt(turn)) objective.textContent = "Flag unlocked! " + raceGoal(scene.collected);
     },
     collected() {
       objective.textContent = raceGoal(true);
