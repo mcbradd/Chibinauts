@@ -1,13 +1,17 @@
 ---
-name: Two-player play feedback
-about: Tell us what happened when you played GTFM_Party together
+name: Six-player online playtest
+about: Tell us what six people experienced in one GTFM_Party match
 title: "Play feedback — "
 ---
 
-What did the maker create, and what did the other player try?
+This issue is public. Leave out names, room codes and private details.
 
-Did either idea work differently than you expected? What happened to the score?
+How many people played? Which devices did they use? If you stopped before all six had built a course, what happened?
 
-What did you want to do next, if anything?
+Pick one round. What did the maker create? What did opponents try, and what happened to the maker?
 
-Optional — paste the challenge link and build number from the game. Anyone can read this issue and play a linked challenge. Leave out names and private details.
+How did your group explain the scores? Where did anyone need help?
+
+What did the group want to do after the match, and why?
+
+Optional — paste the results from **Copy match** on the final scoreboard. If you also share a course link, anyone can open that course.

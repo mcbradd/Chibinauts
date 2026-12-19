@@ -8,6 +8,8 @@
 
 The sixth arrival starts the first build. The first shared edit starts a 35-second build clock on P1. When time runs out, the race uses the last valid course P1 received. Undo keeps the clock running. All six see the same requirements above the course as the maker edits. During the race, that line shows what you still need to do. Press **Race!** or let the clock expire. Everyone races at once for up to 20 seconds. Use WASD or touch arrows, E to activate, F to grab or drop, Q and R to cycle targets. P1 advances the results after each race. After six rounds everyone has built once.
 
+After round six, **Copy match** saves the build ID, race times, missed goals and points to your clipboard. It leaves out room codes, names and course links. Before starting a rematch, paste the results into your notes. You can add your observations to the [public playtest form](https://github.com/mcbradd/GTFM_Party/issues/new?template=play-feedback.md). Nothing is posted automatically.
+
 [Start a race](https://mcbradd.github.io/GTFM_Party/?party) on one screen. This mode is a prototype.
 
 Choose **Copy course** while building or at results to share the starting layout. Open the link to play it as round one with fresh seats and scores. P1 can edit before racing. Rematch starts with the shared layout again.

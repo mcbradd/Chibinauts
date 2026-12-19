@@ -16,6 +16,8 @@ import { placementLens } from "./placementLens";
 import { landscapePrompt, touchScreen } from "./landscape";
 import { touchControls } from "./touch";
 
+declare const __BUILD__: { sha: string };
+
 const pieces = [
   ...new Set([
     "plank",
@@ -798,6 +800,49 @@ export async function play() {
     }
   };
   manual.onblur = () => (manual.hidden = true);
+  const copyMatch = document.createElement("button");
+  copyMatch.textContent = "Copy match";
+  copyMatch.hidden = true;
+  copy.before(copyMatch);
+  const matchText = document.createElement("textarea");
+  matchText.hidden = true;
+  matchText.readOnly = true;
+  matchText.setAttribute("aria-label", "Match results for manual copying");
+  matchText.onblur = () => (matchText.hidden = true);
+  copyMatch.after(matchText);
+  copyMatch.onclick = async () => {
+    if (!room || phase !== "result" || rounds.length !== 6) return;
+    const match = rematches;
+    // Only include public scoring data. A course may contain private choices.
+    const lines = [
+      "GTFM_Party " + __BUILD__.sha.slice(0, 7) + " · Six online · Results and points earned",
+      "",
+      "| Maker | P1 | P2 | P3 | P4 | P5 | P6 |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      ...rounds.map((round, index) => {
+        const points = raceScores(index, round.finishes);
+        const cells = round.finishes.map((tick, i) => {
+          const outcome =
+            tick === null ? "Missed " + round.missed[i] : (tick * scene.dt).toFixed(3) + "s";
+          return outcome + " (" + (points[i] > 0 ? "+" : "") + points[i] + ")";
+        });
+        return "| P" + (index + 1) + " | " + cells.join(" | ") + " |";
+      }),
+      "| Total | " + seats.map((s) => s.score).join(" | ") + " |",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(lines);
+      if (match !== rematches) return;
+      copyMatch.textContent = "Match copied";
+      window.setTimeout(() => (copyMatch.textContent = "Copy match"), 1800);
+    } catch {
+      if (match !== rematches) return;
+      matchText.value = lines;
+      matchText.hidden = false;
+      matchText.focus();
+      matchText.select();
+    }
+  };
   const room = online
     ? raceRoom(receive, () => {
         get("h1").textContent = "GTFM_Party · P" + (room!.seat + 1);
@@ -1034,6 +1079,7 @@ export async function play() {
   }
 
   function build(reuse?: string) {
+    copyMatch.hidden = matchText.hidden = true;
     review.hidden = remix.hidden = true;
     display?.dispose();
     display = undefined;
@@ -1802,6 +1848,7 @@ export async function play() {
       "+1 per rival beaten. Ties give no advantage. Maker gets +1 for finishing or −5 for missing.";
     get("nav").hidden = false;
     go.hidden = !!room?.seat;
+    copyMatch.hidden = !room || rounds.length !== 6;
     if (room?.seat) status.textContent += " P1 advances the match.";
     showCourse(maker);
     go.textContent = maker === 5 ? "Rematch" : "P" + (maker + 2) + " builds";
