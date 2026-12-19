@@ -1,6 +1,6 @@
 {
   "name": "gtfm-party",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "GTFM Party browser arcade",
   "scripts": {
     "test": "npm run check && npm run unit && npm run build && playwright test",
@@ -33,6 +33,7 @@
     "@fontsource/bangers": "5.3.1",
     "@fontsource/press-start-2p": "5.3.1",
     "@fontsource/space-mono": "5.3.1",
+    "peerjs": "1.5.5",
     "phaser": "4.3.0"
   },
   "private": true

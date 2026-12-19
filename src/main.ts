@@ -20,3 +20,8 @@ button.onclick = () => {
   state.textContent = enabled ? "ON" : "OFF";
 };
 mount();
+
+import "./games/wordway/shell.css";
+import { boot } from "./games/wordway/shell.ts";
+
+boot();
