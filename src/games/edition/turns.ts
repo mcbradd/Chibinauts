@@ -315,7 +315,7 @@ export function localTurns(
   }
   return {
     tried(name: string) {
-      if (turn === "race") creations[runner].add(name);
+      if (turn === "race" || turn === "pass") creations[runner].add(name);
     },
     inspect,
     cycle,

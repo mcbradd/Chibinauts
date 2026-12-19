@@ -120,6 +120,25 @@ export async function play() {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const keys = new Set<string>();
   let idea: Idea | undefined, pos: Point | undefined;
+  let planned: Point | undefined;
+  function unpin() {
+    if (planned) button("next").textContent = "Start · 20s";
+    planned = undefined;
+  }
+  function plan(at: Point) {
+    if (!idea) return;
+    unpin();
+    if (!scene.fits(idea, at)) {
+      say("Needs open space. Choose another spot or start and place it during the run.");
+      return;
+    }
+    planned = at;
+    aim.hidden = true;
+    button("next").textContent = "Drop & start · 20s";
+    say(
+      `Your ${idea.name} will drop at the start. Pick another spot to move it or press Esc to clear.`,
+    );
+  }
   let selected: Prop | undefined;
   let route: { start?: Point; parcel?: boolean } | undefined;
   let jump = 0;
@@ -132,6 +151,7 @@ export async function play() {
   };
   say(`${controls} · Enter to write · Click to drop or edit.`);
   function clearDraft(message?: string) {
+    unpin();
     dismissWheel();
     aim.hidden = true;
     clearMatches();
@@ -155,13 +175,23 @@ export async function play() {
       if (!idea) return false;
     }
     const opening = idea;
+    const at = planned;
+    if (opening && at && !scene.fits(opening, at)) {
+      unpin();
+      say("Choose an open spot for your creation.");
+      return false;
+    }
     keys.clear();
     jump = 0;
     clearDraft(
       opening ? `Place your ${opening.name}. Esc cancels.` : `${controls} · Enter to write`,
     );
     button("make").textContent = "Create";
-    if (opening) {
+    if (opening && at) {
+      scene.drop(opening, at);
+      turns.tried(opening.name);
+      say(placementHint(opening) ?? controls);
+    } else if (opening) {
       idea = opening;
       input.value = opening.name;
     }
@@ -200,7 +230,7 @@ export async function play() {
       input.blur();
       pos = undefined;
       if (turns.inspecting) {
-        say(`${idea.name} ready. Start the clock to place it.`);
+        say(`${idea.name} ready. Tap a spot to drop it at the start, or place it during the run.`);
         button("next").focus({ preventScroll: true });
         return;
       }
@@ -231,6 +261,7 @@ export async function play() {
     }
   };
   input.oninput = () => {
+    unpin();
     idea = undefined;
     clearMatches();
     for (const name of suggestions(input.value, !!selected)) {
@@ -284,6 +315,7 @@ export async function play() {
     if (turns.inspecting) {
       e.preventDefault();
       const at = point(e);
+      if (idea) return plan(at);
       const prop = scene.props.find((p) => p.body.collider(0).containsPoint(at));
       if (prop) turns.inspect(prop);
       return;
@@ -435,6 +467,26 @@ export async function play() {
     }
     const { pressed, x, rx, ry, dx } = pad;
     if (turns.paused && !writing) {
+      if (turns.inspecting && idea) {
+        if (pressed[1]) {
+          clearDraft("Opening cleared. Start when ready.");
+          return 0;
+        }
+        if (rx || ry) {
+          const from = planned ?? pos ?? { x: 500, y: 220 };
+          unpin();
+          showAim({
+            x: Math.max(0, Math.min(1000, from.x + rx * dt * 510)),
+            y: Math.max(0, Math.min(480, from.y + ry * dt * 510)),
+          });
+          say("Bottom button sets the drop point. Right cancels.");
+        }
+        if (pressed[0] && !aim.hidden && pos) {
+          plan(pos);
+          if (planned) say("Bottom button starts with your creation. Right cancels.");
+          return 0;
+        }
+      }
       if (pressed[0]) {
         button("next").click();
         if (!turns.paused && idea) showAim({ x: 500, y: 220 });
@@ -476,7 +528,9 @@ export async function play() {
         dismissWheel();
         if (selected) input.form!.requestSubmit();
         else prepare();
-        if (idea && !turns.inspecting) {
+        if (idea && turns.inspecting) {
+          say("Right stick aims a starting drop. Bottom button starts without a drop.");
+        } else if (idea) {
           showAim({ x: 500, y: 220 });
           say("Right stick aims · Bottom places · Right cancels");
         } else if (document.activeElement === input) writing = true;
@@ -593,7 +647,7 @@ export async function play() {
     const routeLabel = route && !route.parcel ? "Cancel route" : "Set start & flag";
     if (button("route").textContent !== routeLabel) button("route").textContent = routeLabel;
     canvas.style.cursor = idea || route ? "crosshair" : "default";
-    draw(scene, time, turns.inspecting ? undefined : idea, pos, turns.inspected ?? selected, route);
+    draw(scene, time, idea, planned ?? pos, idea ? selected : (turns.inspected ?? selected), route);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
