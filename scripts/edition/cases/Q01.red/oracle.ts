@@ -12,11 +12,7 @@ const requiredProperties = [
 ] as const;
 
 type DiscoveryRefusal =
-  | "invalid-case-ids"
-  | "zero-cases"
-  | "duplicate-case"
-  | "missing-case"
-  | "unexpected-case";
+  "invalid-case-ids" | "zero-cases" | "duplicate-case" | "missing-case" | "unexpected-case";
 
 export type Q01Refusal =
   | DiscoveryRefusal
