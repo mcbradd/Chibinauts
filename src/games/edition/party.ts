@@ -10,6 +10,7 @@ import { painter, seatColors } from "./draw";
 import { river, describe, bank, gap, type Prop, type Point } from "./river";
 import "@fontsource/bangers/latin-400.css";
 import "./party.css";
+import { placementLens } from "./placementLens";
 import { landscapePrompt, touchScreen } from "./landscape";
 import { touchControls } from "./touch";
 
@@ -319,7 +320,17 @@ export async function play() {
   const touch = touchControls(get(".field"), keys[0], (code) => {
     if (phase === "race") taps.add(code);
   });
+  const lens = placementLens(get(".field"), canvas);
+  let touchAim: number | undefined;
+  function cancelAim() {
+    if (touchAim === undefined) return;
+    touchAim = undefined;
+    if (drag) deselect();
+    pos = undefined;
+    lens();
+  }
   const portrait = landscapePrompt(() => {
+    cancelAim();
     touch.clear();
     pressed.clear();
     taps.clear();
@@ -582,6 +593,7 @@ export async function play() {
   resume.onclick = () => {
     if (!saved || resume.hidden || phase !== "build") return;
     resume.hidden = true;
+    cancelAim();
     endRoute();
     deselect();
     closeEditor();
@@ -763,7 +775,7 @@ export async function play() {
       status.textContent = "Could not open this course. Starting with the default bridge.";
     else
       status.textContent = touchScreen
-        ? "Tap to place. Drag to move. Tap Race! for touch controls."
+        ? "Hold to aim, release to place. Drag a piece to move it."
         : "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     const bridge = scene.props[0];
@@ -866,7 +878,9 @@ export async function play() {
         place(selected.body.translation());
         return;
       }
-      status.textContent = "Click the course to place " + input.value + ".";
+      status.textContent = touchScreen
+        ? "Hold to aim, release to place " + input.value + "."
+        : "Click the course to place " + input.value + ".";
     }
   };
   const locate = (event: PointerEvent | MouseEvent) => {
@@ -892,13 +906,20 @@ export async function play() {
     return snap(at.x + (drag?.offset.x ?? 0), at.y + (drag?.offset.y ?? 0));
   }
   canvas.onpointermove = (e) => {
-    if (input.hidden || (drag && drag.id !== e.pointerId)) return;
+    if (input.hidden || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
+    if (e.pointerType === "touch" && touchAim !== e.pointerId) return;
     aim.hidden = true;
     pos = destination(locate(e));
   };
   canvas.onpointerdown = (e) => {
     if (input.hidden || !e.isPrimary || e.button !== 0 || drag) return;
     const at = locate(e);
+    if (e.pointerType === "touch") {
+      touchAim = e.pointerId;
+      canvas.setPointerCapture(e.pointerId);
+      aim.hidden = true;
+      pos = destination(at);
+    }
     const item = !route && !aiming && !selected ? scene.carrierAt(at) : undefined;
     if (!item) return;
     selectPiece(item);
@@ -906,12 +927,25 @@ export async function play() {
     drag = { id: e.pointerId, start: at, offset: { x: center.x - at.x, y: center.y - at.y } };
     canvas.setPointerCapture(e.pointerId);
   };
+  canvas.onlostpointercapture = (e) => {
+    if (e.pointerId === touchAim) cancelAim();
+  };
   canvas.onpointercancel = (e) => {
+    if (e.pointerId === touchAim) cancelAim();
     if (drag?.id === e.pointerId) deselect();
   };
   canvas.onpointerup = (e) => {
     if (input.hidden || !e.isPrimary || e.button !== 0) return;
     const at = locate(e);
+    if (e.pointerType === "touch") {
+      if (touchAim !== e.pointerId) return;
+      if (at.x < 0 || at.x > 1000 || at.y < 0 || at.y > 480) {
+        cancelAim();
+        return;
+      }
+      touchAim = undefined;
+      lens();
+    }
     if (drag) {
       if (e.pointerId !== drag.id) return;
       const moved = Math.hypot(at.x - drag.start.x, at.y - drag.start.y) >= 9;
@@ -925,6 +959,17 @@ export async function play() {
   canvas.onpointerleave = () => {
     pos = undefined;
   };
+  function parcelAllowed(at: Point) {
+    return !!scene.carrierAt(at) || (at.x >= 20 && at.x <= 980 && at.y >= 28 && at.y <= 296);
+  }
+  function aimAllowed(at: Point) {
+    if (route) {
+      const carrier = route.start ? scene.carrierAt(at) : undefined;
+      return !scene.routeError(carrier ? scene.flagSpot(carrier) : at, route.start, carrier);
+    }
+    if (aiming) return parcelAllowed(at);
+    return !!fits(at) && (!!selected || scene.props.length < 8);
+  }
   function fits(at: Point) {
     const idea = piece();
     return idea &&
@@ -943,7 +988,7 @@ export async function play() {
     }
     if (aiming) {
       const carrier = scene.carrierAt(pos);
-      if (!carrier && (pos.x < 20 || pos.x > 980 || pos.y < 28 || pos.y > 296)) {
+      if (!parcelAllowed(pos)) {
         status.textContent = "Keep the parcel above ground and inside the course.";
         return;
       }
@@ -1186,6 +1231,7 @@ export async function play() {
     }
   }
   function start() {
+    cancelAim();
     if (!maker && !resume.hidden) {
       resume.hidden = true;
       checkpoint([], [], rematches);
@@ -1482,6 +1528,7 @@ export async function play() {
       selected,
       route ?? (aiming ? { parcel: true } : undefined),
     );
+    if (touchAim !== undefined && pos && phase === "build") lens(pos, aimAllowed(pos));
     requestAnimationFrame(frame);
   }
   build();

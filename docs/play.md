@@ -20,6 +20,8 @@ CPU makers take turns with five courses. Race left across mud, switch a conveyor
 
 Type a few letters to see matching race pieces. For example, type `shy do` and choose `shy dog` with a click or the arrow keys and **Enter**. If a word fails, press **Enter** to highlight it and type a replacement. You can keep the rest of the phrase.
 
+On touchscreens, hold on the course to magnify your aim. A check means the placement fits. Slide outside the course and release to cancel.
+
 Drag a piece to reposition it, or select it and click a destination. To change the starter bridge, select it, type `slippery` and press **Enter**. Use **Cancel** to keep the original or **Undo** to reverse the last edit. An attached parcel follows the edited piece.
 
 Select a piece and choose **Remove**, press **Delete** outside the word field or use **LT** on the maker's controller. The flag and parcel stay where their carrier was. Removing the last switchable device clears the switch requirement. **Undo** puts the piece and its rules back.
