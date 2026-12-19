@@ -7,6 +7,9 @@ export type Point = { x: number; y: number };
 export type Idea = ReturnType<typeof describe>;
 import { describe } from "./words";
 export { describe };
+export function audibleAt(source: Idea, from: Point, to: Point) {
+  return source.noise > 0 && Math.hypot(from.x - to.x, from.y - to.y) <= source.noise;
+}
 export function canTurn(idea: Idea) {
   return !!(idea.lift || idea.animal || idea.mood || idea.respondsToFire || idea.noun === "fish");
 }
@@ -590,7 +593,7 @@ export function river(
       const at = sleeper.body.translation();
       for (const source of sources) {
         const p = source.body.translation();
-        if (Math.hypot(p.x - at.x, p.y - at.y) > source.noise) continue;
+        if (!audibleAt(source, p, at)) continue;
         if (edit(sleeper, describe("awake", sleeper))) onWake?.(source, sleeper);
         break;
       }

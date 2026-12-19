@@ -1,5 +1,14 @@
 import { challengeLink, openChallenge } from "./challenge";
-import { canCut, canTurn, outlet, type Point, type Idea, type Prop, type river } from "./river";
+import {
+  audibleAt,
+  canCut,
+  canTurn,
+  outlet,
+  type Point,
+  type Idea,
+  type Prop,
+  type river,
+} from "./river";
 
 type Outcome = "crossed" | "timed out" | "conceded";
 type SavedRound = {
@@ -82,6 +91,13 @@ export function localTurns(
       effects.push(
         prop.hydrated ? "watered · needs room to grow" : `water to grow a ${prop.grows}`,
       );
+    if (prop.noise) effects.push("wakes sleepers inside the sound waves");
+    else if (prop.instrument && !prop.sleeping) effects.push("silent");
+    if (prop.sleeping) {
+      const at = prop.body.translation();
+      const source = scene.props.find((p) => audibleAt(p, p.body.translation(), at));
+      if (source) effects.push(`in range of the ${source.name}`);
+    }
     if (prop.scary) effects.push("scares nearby creatures");
     if (prop.spray)
       effects.push(prop.respondsToFire ? "sprays nearby fires" : "sprays fires and seeds");
@@ -155,6 +171,19 @@ export function localTurns(
     if (opening) {
       const interactions = [];
       if (planned) {
+        const at = prop.body.translation();
+        if (opening.noise && prop.sleeping)
+          interactions.push(
+            audibleAt(opening, planned, at)
+              ? `Your ${opening.word} can wake the ${prop.word} here.`
+              : `Move your ${opening.word} closer to wake the ${prop.word}.`,
+          );
+        if (prop.noise && opening.sleeping)
+          interactions.push(
+            audibleAt(prop, at, planned)
+              ? `The ${prop.word} can wake your ${opening.word} here.`
+              : `Your ${opening.word} starts outside the sound waves.`,
+          );
         const move = firstMove(opening, planned);
         if (move) interactions.push(`Your ${opening.name} ${move}.`);
       }
