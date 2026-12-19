@@ -2119,17 +2119,14 @@ export function river(
       (p) => p.handling === "carry" && !racers.some((r) => r.cargo?.item === p),
     );
     for (const item of [...props]) {
-      const looseWeight =
-        item.handling === "push" &&
-        !item.waterRide &&
-        !item.roadRide &&
-        (item.courseSurface || item.courseCargo);
-      if (
-        ((!item.fixed && (item.animal || looseWeight)) ||
-          (!item.floating && free.includes(item))) &&
-        item.body.translation().y > water + 40
-      )
-        remove(item);
+      // Once a chassis sinks, its last road velocity must not drag the
+      // parcel and finish along underwater. Retire it after all six contacts.
+      const sinks =
+        item.animal ||
+        item.roadRide ||
+        (item.handling === "push" && !item.waterRide && (item.courseSurface || item.courseCargo)) ||
+        (!item.floating && free.includes(item));
+      if (!item.fixed && sinks && item.body.translation().y > water + 40) remove(item);
     }
     for (const r of racers) {
       r.nearby = findTargets(r, r.finished || r.cargo ? [] : free, r.cargoOptions, r.chosenCargo);
