@@ -937,6 +937,7 @@ const movementTraits = new Set([
   "wheeled",
   "parachuting",
   "rocket-powered",
+  "heavy",
 ]);
 
 function objectPhrase(modifiers: string[], word: string) {
@@ -1722,27 +1723,54 @@ export function coursePiece(
       anchor < 0 ||
       modifiers.some((t, i) => i > anchor && t !== undefined && movementTraits.has(t));
     const airborne = piece.flying && mobile;
-    const afloat =
-      !piece.flying &&
-      mobile &&
-      !piece.diving &&
-      (riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming"));
+    const watercraft =
+      riverCraft(base) || modifiers.includes("floating") || modifiers.includes("swimming");
+    const afloat = !piece.flying && mobile && !piece.diving && watercraft;
     const rolling = mobile && piece.wheels && !airborne && !afloat;
+    const wind = !!base.airflow || modifiers.includes("windy");
+    // Explicit weight frees ordinary terrain for shared pushing. Built-in
+    // weight (e.g. a rock) and switches keep their original anchoring.
+    const mechanism =
+      piece.magnetic ||
+      piece.hasBelt ||
+      wind ||
+      modifiers.some((t) => t === "activated" || t === "triggered" || t === "spring-loaded");
+    const weighted =
+      (modifiers.includes("heavy") ||
+        (modifiers.includes("light") &&
+          !piece.fixed &&
+          (piece.handling === "push" || piece.launchSpeed))) &&
+      (base.courseSurface || base.courseCargo) &&
+      !piece.pinned &&
+      !mechanism;
     if (
-      (airborne || afloat || rolling || (mobile && (piece.fallSpeed || piece.thrust))) &&
+      (airborne ||
+        afloat ||
+        rolling ||
+        (mobile && (weighted || piece.fallSpeed || piece.thrust))) &&
       anchor >= 0
     ) {
       const next = piece.modifiers.filter((m) => traits.get(m) !== "stationary");
       return coursePiece(objectPhrase(next, piece.word));
     }
-    const wind = !!base.airflow || modifiers.includes("windy");
     for (const mod of piece.modifiers) {
       const trait = traits.get(mod) ?? "";
       if (trait === "flying" || trait === "winged") continue;
       if (trait === "floating" || trait === "swimming") continue;
       if (trait === "wheeled" || trait === "wheel-less") continue;
-      if (piece.thrust && ["rocket-powered", "fast", "slow", "heavy"].includes(trait)) continue;
-      if (piece.fallSpeed && (trait === "parachuting" || trait === "heavy")) continue;
+      if (
+        trait === "heavy" &&
+        (weighted ||
+          flight ||
+          watercraft ||
+          piece.wheels ||
+          animal ||
+          piece.thrust ||
+          piece.fallSpeed)
+      )
+        continue;
+      if (piece.thrust && ["rocket-powered", "fast", "slow"].includes(trait)) continue;
+      if (piece.fallSpeed && trait === "parachuting") continue;
       if ((airborne || afloat || rolling) && beltTraits.has(trait)) continue;
       if ((animal || base.art === "ghost") && animalTraits.has(trait)) continue;
       if ((wind && windTraits.has(trait)) || (piece.hasBelt && beltTraits.has(trait))) continue;
@@ -1752,13 +1780,8 @@ export function coursePiece(
     // An explicit mechanism anchors the piece instead.
     const passive =
       (!piece.fixed || airborne || afloat || rolling) &&
-      !piece.magnetic &&
-      !piece.hasBelt &&
-      !wind &&
-      !piece.launchSpeed &&
-      !piece.modifiers.some((m) =>
-        ["activated", "triggered", "spring-loaded"].includes(traits.get(m) ?? ""),
-      );
+      !mechanism &&
+      (!piece.launchSpeed || weighted);
     // Thrust becomes personal jump fuel. Don't register a shared device.
     if (piece.thrust) {
       if (!passive || piece.bouncy || piece.fixed || piece.pinned) return;
@@ -1824,7 +1847,8 @@ export function coursePiece(
         returns: !piece.animal,
       };
     }
-    if (animal && passive) return { ...piece, handling: "push" as const, trigger: undefined };
+    if ((animal || weighted) && passive)
+      return { ...piece, handling: "push" as const, trigger: undefined };
     // Plain food is a pass-through pickup. Preserve solid supports, mechanisms
     // and loose cargo when the maker explicitly asks for them.
     if (

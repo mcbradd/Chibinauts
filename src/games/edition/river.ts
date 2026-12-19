@@ -2113,8 +2113,13 @@ export function river(
       (p) => p.handling === "carry" && !racers.some((r) => r.cargo?.item === p),
     );
     for (const item of [...props]) {
+      const looseWeight =
+        item.handling === "push" &&
+        !item.waterRide &&
+        !item.roadRide &&
+        (item.courseSurface || item.courseCargo);
       if (
-        ((item.animal && !item.fixed) || free.includes(item)) &&
+        ((!item.fixed && (item.animal || looseWeight)) || free.includes(item)) &&
         item.body.translation().y > water + 40
       )
         remove(item);

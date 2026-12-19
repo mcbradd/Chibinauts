@@ -1381,6 +1381,8 @@ export async function play() {
         : idea.speed
           ? "Wheels need a road. Jump on the roof and release left or right to ride."
           : "Parked. Add fast or slow to drive.";
+    else if (idea.waterRide && idea.heavy)
+      status.textContent = "Heavy rides sit lower in the water. Everyone can board.";
     else if (idea.waterRide)
       status.textContent = idea.speed
         ? "Place over water. Ride to the far bank and jump ashore. Everyone can board."
@@ -1414,6 +1416,8 @@ export async function play() {
     else if (idea.pickupOnly)
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";
+    else if (idea.heavy && !idea.fixed && idea.handling === "push")
+      status.textContent = "Too heavy to grab. Push together, or add fixed to anchor it.";
     else if (idea.handling === "carry")
       status.textContent = touchScreen
         ? "Tap Grab near this item. Closest wins a contested grab."
