@@ -6,6 +6,7 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const mode = button("mode"),
     advance = button("advance"),
+    motion = button("motion"),
     reset = button("reset");
   const title = document.querySelector("header strong")!;
   const panel = document.getElementById("handoff")!;
@@ -26,13 +27,25 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
   const scores = [0, 0],
     crossed = [false, false];
 
+  let stopped = false;
+  function stopMotion(stop: boolean) {
+    stopped = stop;
+    motion.textContent = stop ? "Resume motion" : "Pause motion";
+    motion.setAttribute("aria-pressed", String(stop));
+    if (turn === "build")
+      objective.textContent = stop
+        ? "Motion paused · The build clock still runs. Both attempts start moving from this position."
+        : `Round ${round} of 2 · Make a challenge you can beat. Only you score this round.`;
+  }
+  motion.onclick = () => stopMotion(!stopped);
   function change(phase: Turn, message: string) {
     turn = phase;
+    motion.hidden = phase !== "build";
+    stopMotion(false);
     objective.hidden = phase === "solo";
-    objective.textContent =
-      phase === "build"
-        ? `Round ${round} of 2 · Make a challenge you can beat. Only you score this round.`
-        : phase === "race"
+    if (phase !== "build")
+      objective.textContent =
+        phase === "race"
           ? "Reach the flag. Add your own creations to get past the maker’s obstacles."
           : "Maker scores +1 for crossing alone, −1 if only the rival crosses, 0 for a tie.";
     advance.disabled = phase === "build";
@@ -141,6 +154,9 @@ export function localTurns(scene: ReturnType<typeof river>, clear: (message: str
     },
     get building() {
       return turn === "build";
+    },
+    get motionStopped() {
+      return stopped;
     },
     get paused() {
       return !panel.hidden;

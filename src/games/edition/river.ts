@@ -58,6 +58,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     flag = initialFlag;
   function home() {
     hero.setTranslation(start, true);
+    world.propagateModifiedBodyPositionsToColliders();
     hero.setLinvel({ x: 0, y: 0 }, true);
     grace = launchCooldown = 0;
     won = false;
@@ -136,23 +137,22 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     // Allow resting contact within the solver's subpixel tolerance when resizing.
     const inset = selected ? 0.1 : 0;
     const shape = geometry(idea, inset);
-    if (props.some((p) => p !== selected && p.body.collider(0).intersectsShape(shape, pos, angle)))
+    if (
+      pos.x < halfWidth ||
+      pos.x > 1000 - halfWidth ||
+      pos.y < halfHeight ||
+      pos.y + halfHeight > 470
+    )
       return false;
-    return (
-      pos.x >= halfWidth &&
-      pos.x <= 1000 - halfWidth &&
-      pos.y >= halfHeight &&
-      pos.y + halfHeight <= 470 &&
-      !world.intersectionWithShape(
-        pos,
-        angle,
-        shape,
-        undefined,
-        undefined,
-        undefined,
-        selected?.body,
-      )
-    );
+    // While the maker pauses motion, the broad phase still reflects the last step.
+    // Check the small set of live colliders at their current transforms instead.
+    const ignored = selected?.body.collider(0).handle;
+    let open = true;
+    world.forEachCollider((collider) => {
+      if (open && collider.handle !== ignored && collider.intersectsShape(shape, pos, angle))
+        open = false;
+    });
+    return open;
   }
   function edit(prop: Prop, idea: Idea, moveTo?: Point) {
     const { body } = prop;
@@ -165,6 +165,7 @@ export function river(onLift: (carrier: Prop, cargo: Prop) => void) {
     if (moveTo) {
       body.setTranslation(moveTo, true);
       body.setRotation(0, true);
+      world.propagateModifiedBodyPositionsToColliders();
     }
     const collider = body.collider(0);
     if (resize) collider.setShape(geometry(idea));

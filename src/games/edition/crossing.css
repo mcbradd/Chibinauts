@@ -320,8 +320,24 @@ fieldset {
   }
 }
 
-#objective {
+.instructions {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: center;
+}
+#motion {
+  padding: 4px 10px;
+  background: #c8e7df;
+  margin-bottom: 8px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+#motion[aria-pressed="true"] {
+  background: #ffcf58;
+}
+#objective {
   color: #ffe29a;
   text-align: center;
   padding: 0 0 8px;

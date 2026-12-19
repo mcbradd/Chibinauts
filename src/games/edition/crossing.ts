@@ -19,7 +19,7 @@ export async function play() {
     <main>
       <header><h1>GTFM_Party</h1><strong>Reach the red flag!</strong>
       <button id="advance" hidden></button><button id="mode">2 players</button><button id="reset">↻ Reset</button></header>
-      <div id="objective" hidden></div>
+      <div class="instructions"><div id="objective" hidden></div><button id="motion" hidden>Pause motion</button></div>
       <div class="stage">
         <canvas width="1000" height="480" aria-label="Cross the river to the red flag. Click to drop a creation."></canvas>
         <div id="handoff" hidden><strong></strong><span></span><button id="next"></button></div>
@@ -356,6 +356,10 @@ export async function play() {
       clearDraft(padHint);
       return 0;
     }
+    if (turns.building && pressed[13]) {
+      button("motion").click();
+      return 0;
+    }
     if (turns.building && pressed[12]) {
       button("route").click();
       if (route) showAim({ x: 135, y: 260 });
@@ -404,7 +408,7 @@ export async function play() {
     const dt = Math.min(0.05, (time - last) / 1000);
     turns.tick(time);
     const stick = gamepad(dt);
-    banked = turns.paused ? 0 : banked + dt;
+    banked = turns.paused || turns.motionStopped ? 0 : banked + dt;
     last = time;
     const direction =
       stick ||
