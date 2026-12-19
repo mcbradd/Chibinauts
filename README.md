@@ -92,6 +92,17 @@ Change the release version with `npm version patch --no-git-tag-version` and com
 
 The repository is public. Only commit assets cleared for public distribution. Bundled third-party terms are in [public/licenses](public/licenses).
 
+### How contributions move through review
+
+[Contribution steward](https://github.com/mcbradd/GTFM_Party/actions/workflows/contributions.yml) runs on GitHub after Arcade, Community studio, Community boards and the live drift audit. A five-minute schedule catches missed events. GitHub can delay scheduled jobs. Use **Run workflow** on main for an immediate check. The job reads open PRs and issues, active reservations and seven days of recent activity. It uses the repository token and requires no personal credential or running workstation.
+
+- For boards and tactics, follow [comment delivery](CONTRIBUTING.md#comment-delivery). The existing validators own acceptance. Only the contributor can issue a command for their reservation.
+- For a change request, start the issue title with **Change request** or **[CR]** and link the PR by number. The bot reports check results and public verification. It uses markers on GitHub to avoid repeating replies.
+- For normal PRs, Arcade must run the full suite on the current head against the current main revision. Confirmed test failures get a change request. Drafts, unresolved reviews and incomplete checks wait. Owner PRs confined to source, docs, README or changelog can merge automatically. Other code changes require an owner approval on the tested revision or a maintainer merge. Keep work in draft while it is still under discussion.
+- After a merge, look for the Arcade verification and published report before counting the work as shipped. The steward retries eligible transient failures up to twice and can recover a missing deployment. Check the run summary for failures and links.
+
+The steward evaluates rules and test results. Maintainers handle design questions, substantive code review and exceptions. The write-enabled job checks out main and never runs a contributor checkout or downloads PR artifacts.
+
 ### How the live audit works
 
 After browser verification, Arcade opens every community link and checks its story name. It compares SHA-256 hashes of every file in the tested artifact with public Pages responses. A mismatch fails verification. Only a passing release updates [live-report](https://github.com/mcbradd/GTFM_Party/tree/live-report), a separate history that leaves the game revision unchanged. The README image may be cached. Check the report’s revision against [build.json](https://mcbradd.github.io/GTFM_Party/build.json) during a rollout.
