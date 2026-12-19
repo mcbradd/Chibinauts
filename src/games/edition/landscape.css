@@ -1,0 +1,25 @@
+#rotateDevice[open] {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  border: none;
+  background: none;
+  padding: 1.5rem;
+  color: #fff7da;
+  text-align: center;
+  font: 600 1.1rem system-ui;
+}
+#rotateDevice::backdrop {
+  background: #102636;
+}
+#rotateDevice b {
+  color: #ffd66a;
+  font: bold clamp(24px, 7vw, 40px) system-ui;
+}
+#rotateDevice div {
+  font: 6rem / 1 system-ui;
+  color: #83d4de;
+}
+#rotateDevice span {
+  max-width: 25ch;
+}

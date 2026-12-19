@@ -1393,6 +1393,9 @@ export function localTurns(
         showGoals();
       } else scene.reset();
     },
+    deferClock(ms: number) {
+      if (deadline) deadline += ms;
+    },
     tick(time: number) {
       if (turn === "build" || isAttempt(turn)) showGoals();
       if (turn !== "build" && turn !== "race" && turn !== "trial") return;

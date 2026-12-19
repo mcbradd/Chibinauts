@@ -10,6 +10,8 @@ import { painter, seatColors } from "./draw";
 import { river, describe, bank, gap, type Prop, type Point } from "./river";
 import "@fontsource/bangers/latin-400.css";
 import "./party.css";
+import { landscapePrompt, touchScreen } from "./landscape";
+import { touchControls } from "./touch";
 
 const pieces = [
   ...new Set([
@@ -142,7 +144,7 @@ export async function play() {
   document.body.innerHTML = `<main>
  <header><h1>GTFM_Party</h1><strong></strong><time></time><div class="modes"><a href="?handoff">2-player handoff</a><a href="?solo">Solo</a><a href="?classic">Classic</a></div></header>
  <section></section>
- <div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div>
+ <div class="field"><div class="stage"><div class="arena"><canvas width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div id="aim" hidden></div></div></div></div>
  <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="64" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
@@ -152,7 +154,19 @@ export async function play() {
   document.body.hidden = false;
   const get = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
   const canvas = get<HTMLCanvasElement>("canvas"),
-    draw = painter(canvas.getContext("2d")!);
+    context = canvas.getContext("2d")!,
+    draw = painter(context);
+  // Preserve world coordinates and the full course on high-density displays.
+  new ResizeObserver(([entry]) => {
+    const scale = Math.max(
+      1,
+      Math.min(2, Math.ceil((entry.contentRect.width * devicePixelRatio) / 1000)),
+    );
+    if (canvas.width === 1000 * scale) return;
+    canvas.width = 1000 * scale;
+    canvas.height = 480 * scale;
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }).observe(canvas);
   const input = get<HTMLInputElement>("input"),
     go = get<HTMLButtonElement>("#go"),
     roster = get("#roster"),
@@ -302,6 +316,15 @@ export async function play() {
   };
   const pressed = new Set<string>();
   const taps = new Set<string>();
+  const touch = touchControls(get(".field"), keys[0], (code) => {
+    if (phase === "race") taps.add(code);
+  });
+  const portrait = landscapePrompt(() => {
+    touch.clear();
+    pressed.clear();
+    taps.clear();
+  });
+  const held = (code: string) => pressed.has(code) || touch.held(code);
   // Pointer previews redraw each frame. Parse only when the maker edits.
   const requested = new URLSearchParams(location.search).get("object")?.replaceAll("-", " ");
   if (requested && communityObjects.has(requested)) input.value = requested;
@@ -334,7 +357,7 @@ export async function play() {
       closeEditor();
     }
     firstPad.hidden = !controllers.length;
-    const action = padFirst ? "P1 keyboard" : "P1 gamepad";
+    const action = padFirst ? (touchScreen ? "P1 touch" : "P1 keyboard") : "P1 gamepad";
     if (firstPad.textContent !== action) firstPad.textContent = action;
     let next = 0;
     seats.forEach((s, i) => {
@@ -420,14 +443,24 @@ export async function play() {
       const text = finished ? finished + "/6 finished · " + goal : goal;
       if (title.textContent !== text) title.textContent = text;
     }
+    if (touchScreen) touch.carrying(!!scene.racers[0].cargo);
     const loose = scene.props.filter((p) => p.handling === "carry");
-    seats.forEach(({ card, control, i, score }) => {
+    seats.forEach(({ card, control: binding, i, score }) => {
+      const control = touchScreen && binding === "WASD" ? "Touch" : binding;
       const target = scene.racers[i].target;
       const key =
-        control === "WASD" ? "E" : control === "Arrows" ? "Enter" : control === "CPU" ? "CPU" : "X";
+        control === "Touch"
+          ? "Switch"
+          : control === "WASD"
+            ? "E"
+            : control === "Arrows"
+              ? "Enter"
+              : control === "CPU"
+                ? "CPU"
+                : "X";
       const { cargo, nearby, cargoOptions, deviceOptions } = scene.racers[i];
       const cycleHint = (count: number, letter: string, arrowKey: string, pad: string) =>
-        count > 1 && control !== "CPU"
+        count > 1 && control !== "CPU" && control !== "Touch"
           ? " (" + (control === "WASD" ? letter : control === "Arrows" ? arrowKey : pad) + " next)"
           : "";
       const grabKey =
@@ -440,7 +473,7 @@ export async function play() {
               : "LT";
       const grab =
         phase === "race" && (cargo || nearby)
-          ? grabKey +
+          ? (control === "Touch" ? "" : grabKey) +
             (cargo ? " Drop" : " Grab") +
             (nearby && loose.length > 1 ? " " + (loose.indexOf(nearby) + 1) : "") +
             cycleHint(cargoOptions.length, "Q", ",", "LB")
@@ -689,8 +722,9 @@ export async function play() {
     } else if (source)
       status.textContent = "Could not open this course. Starting with the default bridge.";
     else
-      status.textContent =
-        "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
+      status.textContent = touchScreen
+        ? "Tap to place. Drag to move. Tap Race! for touch controls."
+        : "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     const bridge = scene.props[0];
     edits.push(() => scene.remove(bridge));
@@ -961,14 +995,17 @@ export async function play() {
       status.textContent =
         "Run through the snack for a speed boost. Each player gets one per snack.";
     else if (idea.handling === "carry")
-      status.textContent =
-        "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab.";
+      status.textContent = touchScreen
+        ? "Tap Grab near this item. Closest wins a contested grab."
+        : "Anyone can grab and drop this with F, right Shift or gamepad LT. Closest wins a contested grab.";
     else if (idea.switchedOff)
-      status.textContent =
-        "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone.";
+      status.textContent = touchScreen
+        ? "Starts off. Run close and tap Switch to turn it on for everyone."
+        : "Starts off. Run close and use E, Enter or gamepad X to switch it for everyone.";
     else if (idea.bouncy && idea.trigger === "device")
-      status.textContent =
-        "Land on top to bounce. Add firm for a steady surface, or switch the bounce with E, Enter or gamepad X.";
+      status.textContent = touchScreen
+        ? "Land on top to bounce. Add firm for steady ground, or tap Switch nearby."
+        : "Land on top to bounce. Add firm for a steady surface, or switch the bounce with E, Enter or gamepad X.";
     else if (idea.magnetic)
       status.textContent =
         "Pulls loose metal. Try a steel ball or light metal crate. Grab it to break the pull.";
@@ -1108,6 +1145,11 @@ export async function play() {
     deselect();
     closeEditor();
     phase = "ready";
+    input.blur();
+    const onScreen = touchScreen && seats[0].control === "WASD";
+    const cargoCount = scene.props.filter((p) => p.handling === "carry").length;
+    const deviceCount = scene.raceDevices().length;
+    touch.show(onScreen, cargoCount, deviceCount);
     pressed.clear();
     taps.clear();
     remaining = 2;
@@ -1145,6 +1187,19 @@ export async function play() {
                     ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
                     : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
     if (cpuBriefing) status.textContent = cpuBriefing;
+    if (onScreen && !cpuBriefing)
+      status.textContent = scene.requireSwitch
+        ? "Tap Switch near a device before finishing." +
+          (scene.parcel ? " Collect the parcel too." : "")
+        : deviceCount
+          ? "Tap Switch near a device. Down drops through platforms."
+          : cargoCount
+            ? "Tap Grab near an item. Tap Drop to let go."
+            : scene.props.some((p) => p.pickupOnly && p.thrust)
+              ? "Collect a jet and tap Jump again in midair."
+              : scene.props.some((p) => p.pickupOnly && p.fallSpeed)
+                ? "Hold Down to dive. Release to glide."
+                : "Hold an arrow to run. Tap Jump to leap or Down to drop through.";
   }
   function advance(reuse?: string) {
     if (phase !== "result") return;
@@ -1164,6 +1219,7 @@ export async function play() {
     else advance();
   };
   window.onkeydown = (e) => {
+    if (portrait()) return;
     if (e.key === "Delete" && selected && e.target !== input && !e.repeat && !writing) {
       e.preventDefault();
       removePiece.click();
@@ -1203,6 +1259,7 @@ export async function play() {
   }
   function resultsScreen() {
     phase = "result";
+    touch.show(false);
     remaining = 0;
     // Recalculate from ticks on both paths. Reloading cannot award points twice.
     seats.forEach((s) => (s.score = 0));
@@ -1278,15 +1335,14 @@ export async function play() {
         } else {
           const [left, right, jump, drop, action, grab, cargoKey, deviceKey] = keys[s.i];
           // Only keys still held at the gun count during the countdown, like pads.
-          const actionPressed = (code: string) =>
-            taps.has(code) || (ticks === 0 && pressed.has(code));
+          const actionPressed = (code: string) => taps.has(code) || (ticks === 0 && held(code));
           nextCargo = actionPressed(cargoKey);
           nextDevice = actionPressed(deviceKey);
           take = actionPressed(grab);
           use = actionPressed(action);
-          direction = Number(pressed.has(right)) - Number(pressed.has(left));
-          up = pressed.has(jump) || taps.has(jump);
-          down = pressed.has(drop) || taps.has(drop);
+          direction = Number(held(right)) - Number(held(left));
+          up = held(jump) || taps.has(jump);
+          down = held(drop) || taps.has(drop);
         }
         // Reach is first known after physics tick one. Carry opening presses to
         // the first target list, then use normal rising edges for every seat.
@@ -1324,7 +1380,8 @@ export async function play() {
               String.fromCharCode(65 + devices.indexOf(device)) +
               (device.switchedOff ? " off" : " on"),
           )
-          .join(" / ") + "   ·   E / Enter / gamepad X";
+          .join(" / ") +
+        (touchScreen && seats[0].control === "WASD" ? "" : "   ·   E / Enter / gamepad X");
     }
     if (notices.length)
       status.textContent = notices.join(" / ") + (events.length ? " / " + status.textContent : "");
@@ -1337,6 +1394,10 @@ export async function play() {
   function frame(now: number) {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
+    if (portrait()) {
+      requestAnimationFrame(frame);
+      return;
+    }
     if (phase === "build" && maker === 0) assign();
     else reconnect();
     if (phase === "result" || phase === "build") makerControls(dt);

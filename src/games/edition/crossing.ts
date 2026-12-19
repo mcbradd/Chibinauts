@@ -1,3 +1,4 @@
+import { landscapePrompt } from "./landscape";
 import { instruments } from "../../audio/instruments";
 import { drawPaths } from "./paths";
 import { localTurns } from "./turns";
@@ -1487,7 +1488,18 @@ export async function play() {
   }
   let last = performance.now(),
     banked = 0;
+  const portrait = landscapePrompt(() => {
+    keys.clear();
+    jump = 0;
+    dropPressed = false;
+  });
   function animate(time: number) {
+    if (portrait()) {
+      turns.deferClock(Math.max(0, time - last));
+      last = time;
+      requestAnimationFrame(animate);
+      return;
+    }
     const dt = Math.min(0.05, (time - last) / 1000);
     turns.tick(time);
     const stick = gamepad(dt);

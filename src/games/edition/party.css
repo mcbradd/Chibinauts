@@ -8,9 +8,13 @@ body {
   font: 600 clamp(12px, 1.6vw, 17px) system-ui;
 }
 main {
-  width: min(98vw, 1050px);
-  margin: auto;
-  padding: 1vh 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   text-align: center;
 }
 header,
@@ -23,6 +27,7 @@ section {
 }
 header {
   justify-content: space-between;
+  padding-inline: 1vw;
 }
 h1,
 time,
@@ -40,10 +45,13 @@ a {
 }
 section {
   gap: 4px;
-  margin: 6px auto;
+  margin: 3px 0 6px;
+  padding-inline: 0.5vw;
 }
 article {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   border-radius: 10px;
   padding: 4px 0;
   border: 1px solid #ffffff66;
@@ -56,14 +64,27 @@ canvas {
   touch-action: none;
   display: block;
   width: 100%;
-  border-radius: 16px;
+}
+.field {
+  position: relative;
+  flex: 1;
+  min-height: 125px;
+  display: flex;
+  background: linear-gradient(#163c52, #102636);
+  overflow: hidden;
+}
+.stage {
+  container-type: size;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(#83d4de 50%, #874e40 50%);
 }
 .arena {
   position: relative;
-  width: min(100%, max(55vw, calc((100dvh - 265px) * 2.08)));
-  margin: 8px auto 14px;
-  border-radius: 16px;
-  outline: 3px solid #fff7da;
+  width: min(100cqw, calc(100cqh * 1000 / 480));
+  aspect-ratio: 1000 / 480;
   cursor: crosshair;
 }
 button,
@@ -96,8 +117,31 @@ p {
   article {
     padding: 0;
   }
-  .arena {
-    width: min(100%, calc((100dvh - 175px) * 2.08));
+  h1,
+  time,
+  strong {
+    font-size: 18px;
+    margin: 1px 0;
+  }
+  section {
+    margin-bottom: 3px;
+  }
+  header {
+    flex-wrap: nowrap;
+  }
+  nav {
+    gap: 5px;
+  }
+  button,
+  input {
+    padding: 0.45em 0.65em;
+  }
+  main #roster {
+    margin-bottom: 4px;
+  }
+  p {
+    margin: 4px auto;
+    font-size: 11px;
   }
   body {
     font-size: 12px;
@@ -131,7 +175,7 @@ nav {
   font-size: 0.83em;
 }
 #roster {
-  margin-bottom: 12px;
+  margin: 6px 0 10px;
 }
 #roster button {
   padding: 0.35em 0.7em;
@@ -139,7 +183,7 @@ nav {
 #roster span {
   color: #cceafa;
 }
-@media (max-width: 720px) {
+@media (max-width: 720px) and (orientation: portrait) {
   header {
     flex-wrap: wrap;
   }
@@ -195,4 +239,116 @@ nav {
   border-radius: 7px;
   background: #fff7da;
   flex: none;
+}
+
+/* Continue the sky, river and banks to the edge without stretching the course. */
+.arena::before,
+.arena::after {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw;
+  pointer-events: none;
+  background: linear-gradient(
+    #83d4de,
+    #ffedb5 66.66%,
+    #d9e961 66.66% 67.9%,
+    #83bb46 67.9% 69.58%,
+    #543b3d 69.58% 73.75%,
+    #874e40 73.75%
+  );
+}
+.arena::after {
+  inset: 100% 34% auto;
+  height: 100vh;
+  background: #25a6b6;
+}
+.arena canvas {
+  position: relative;
+}
+.field + #roster[hidden] ~ nav {
+  margin-top: 6px;
+}
+main:has(.touching) {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch-move:not([hidden]),
+.touch-act:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(4px, 1vw, 10px);
+  align-content: end;
+  width: clamp(104px, 14vw, 168px);
+  padding: 5px 5px clamp(10px, 5dvh, 44px);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.touch-move {
+  order: -1;
+}
+.field button {
+  min-width: 0;
+  padding: 3px;
+  min-height: clamp(44px, 13dvh, 76px);
+  grid-column: 1 / -1;
+  touch-action: none;
+  font-weight: 800;
+  font-size: clamp(12px, 1.75vw, 20px);
+  background: #cfefee;
+  box-shadow: 0 3px #67a1aa;
+}
+.touch-move [data-key="KeyA"],
+.touch-move [data-key="KeyD"] {
+  grid-column: auto;
+  font-size: clamp(24px, 3.5vw, 42px);
+  min-height: clamp(55px, 17dvh, 100px);
+}
+.field [data-key="KeyW"] {
+  background: #ffd66a;
+  box-shadow: 0 3px #bf8c32;
+  min-height: clamp(55px, 17dvh, 100px);
+}
+.field :is([data-key="KeyW"], [data-key="KeyA"], [data-key="KeyD"]) {
+  order: 3;
+}
+.field [data-key="KeyS"] {
+  order: 2;
+}
+.field button.held {
+  transform: translateY(3px);
+  background: #90f2c2;
+  box-shadow: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  main:has(.touching) .modes {
+    display: none;
+  }
+  main:has(.touching) nav {
+    margin: 0;
+  }
+  .field.touching {
+    min-height: 0;
+  }
+  .field button {
+    min-height: clamp(35px, 12dvh, 54px);
+  }
+  main:has(.touching) p {
+    margin-block: 3px;
+  }
+  main:has(.touching) header {
+    flex-wrap: nowrap;
+  }
+  .field.touching ~ nav {
+    display: none;
+  }
+  .touch-move:not([hidden]),
+  .touch-act:not([hidden]) {
+    padding-bottom: 8px;
+    gap: 5px;
+  }
+  .word-entry input {
+    font-size: 16px;
+    padding: 4px 6px;
+  }
 }

@@ -15,7 +15,7 @@ body:not([hidden]) {
   place-items: center;
 }
 main {
-  width: min(1000px, 96vw, max(720px, 156svh));
+  width: min(100vw, max(720px, 156dvh));
   margin: 12px auto;
 }
 header,
@@ -263,7 +263,7 @@ a {
 }
 @media (orientation: landscape) and (max-height: 550px) {
   main {
-    width: min(98vw, 182svh);
+    width: 100vw;
     display: grid;
     grid-template-columns: 68% 32%;
   }
