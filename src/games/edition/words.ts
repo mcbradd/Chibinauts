@@ -75,6 +75,7 @@ export type Traits = {
   cuts?: Material[];
   conveyor?: number;
   wheels?: boolean;
+  mountAction?: "Drive" | "Ride";
   tool?: "saw" | "axe" | "hammer" | "pick" | "drill" | "shears" | "blade" | "shovel";
   pattern?: "striped" | "spotted" | "checked" | "rainbow";
   glow?: number;
@@ -178,8 +179,11 @@ export type Traits = {
     | "pizza"
     | "bucket"
     | "magnet"
+    | "airship"
+    | "saucer"
     | "plane"
     | "stone"
+    | "stairs"
     | "ladder";
 };
 const defaults = {
@@ -221,7 +225,7 @@ function refine(names: string, traits: Partial<Traits>) {
 }
 family(
   "plank",
-  "board|wood|beam|bridge|walkway|log|tree trunk|surfboard|door|ladder|stick|platform|drawbridge|footbridge|diving board|skateboard|ramp",
+  "board|wood|beam|bridge|walkway|log|tree trunk|surfboard|door|ladder|stairs|stick|platform|drawbridge|footbridge|diving board|skateboard|ramp",
 );
 family(
   "crate",
@@ -290,12 +294,35 @@ refine("apple", { color: "#e94d32" });
 refine("pumpkin|orange|basketball|goldfish", { color: "#fa923b" });
 refine("ice cube|bubble|snowball", { color: "#a9ebff" });
 refine("magic carpet|flying carpet|hoverboard", { art: "carpet", h: 14, w: 142, color: "#b45388" });
+// Actions belong to the noun family. Locomotion can change independently.
+refine(
+  "boat|raft|ship|canoe|kayak|yacht|ferry|rowboat|sailboat|speedboat|motorboat|pirate ship|dinghy",
+  { mountAction: "Drive" },
+);
+refine(
+  "magic carpet|flying carpet|hoverboard|ufo|flying saucer|airship|blimp|plane|airplane|jet|drone|helicopter",
+  { mountAction: "Drive" },
+);
+refine("airship|blimp", { art: "airship", color: "#fac755" });
+refine("ufo|flying saucer", { art: "saucer", color: "#ad95eb" });
+refine("pegasus", { mountAction: "Ride", color: "#ffedfa" });
 refine("skateboard", { wheels: true, speed: 120 });
 refine("car|truck|bus|train", { wheels: true, art: "vehicle", speed: 110, color: "#f8ae40" });
 refine("plane|airplane|jet|drone|helicopter", { art: "plane", color: "#a9ebff" });
 refine("boulder|stone|rock", { art: "stone", color: "#8d9698" });
 refine("magnet|lodestone|electromagnet|horseshoe magnet", { art: "magnet" });
-refine("ladder", { art: "ladder", h: 26 });
+refine("ladder", { art: "ladder", w: 42, h: 164, courseSurface: true });
+refine("stairs", { art: "stairs", w: 154, h: 105, courseSurface: true });
+for (const alias of ["staircase", "stairway", "steps", "flight of stairs", "stair steps"])
+  nouns.set(alias, nouns.get("stairs")!);
+for (const alias of [
+  "stepladder",
+  "step ladder",
+  "rope ladder",
+  "extension ladder",
+  "climbing ladder",
+])
+  nouns.set(alias, nouns.get("ladder")!);
 refine("ball|tennis ball|football|soccer ball|beach ball|basketball|bowling ball|stick", {
   lure: "toy",
 });
@@ -1666,8 +1693,7 @@ function courseFlier(base: Traits) {
     !base.mist &&
     (base.noun === "bird" ||
       base.winged ||
-      base.art === "plane" ||
-      base.art === "carpet" ||
+      base.mountAction === "Drive" ||
       base.art === "ghost" ||
       (base.noun === "cloud" && !base.art))
   );
@@ -1683,6 +1709,9 @@ function riverCraft(base: Traits) {
 function raceNoun(base: Traits) {
   return (
     base.courseSurface ||
+    base.art === "tree" ||
+    base.art === "pine" ||
+    base.art === "fruit" ||
     (!!base.instrument && !base.role && !base.needsPower && !base.vessel) ||
     base.noun === "rocket" ||
     !!base.balloon ||

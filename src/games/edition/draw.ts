@@ -682,6 +682,33 @@ export function painter(c: CanvasRenderingContext2D) {
       o,
       o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49"),
     );
+    if (o.art === "ladder") {
+      const inset = Math.min(6, w / 6);
+      const n = Math.max(3, Math.floor(h / 18));
+      for (let i = 0; i < n; i++) {
+        const y = -h / 2 + ((i + 0.5) * h) / n;
+        box(-w / 2 + inset, y - 4, w - 2 * inset, 8, ink, 3);
+        box(-w / 2 + inset, y - 2, w - 2 * inset, 4, cream, 2);
+      }
+      for (const x of [-w / 2, w / 2 - 2 * inset]) {
+        box(x, -h / 2, 2 * inset, h, ink, 4);
+        box(x + 2, -h / 2 + 2, 2 * inset - 4, h - 4, color, 3);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "stairs") {
+      const n = Math.max(3, Math.round(h / 16));
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + (w * i) / n,
+          y = h / 2 - (h * (i + 1)) / n;
+        box(x, y, w / n + 1, h / 2 - y, ink, 2);
+        box(x + 2, y + 2, w / n - 3, h / 2 - y - 4, color, 2);
+        box(x, y + 2, w / n, 3, cream, 1);
+      }
+      c.restore();
+      return;
+    }
     if (o.objectSpec) {
       const { idle, active } = o.objectSpec;
       const frame = o.reacting && Math.sin(time / 95) > -0.45 ? active : idle;
@@ -1791,8 +1818,9 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
-    if (o.animal) {
-      const kind = o.animal;
+    const wingedHorse = o.noun === "bird" && o.mountAction === "Ride";
+    if (o.animal || wingedHorse) {
+      const kind = o.animal ?? "horse";
       c.scale((o.speed < 0 ? -w : w) / 100, h / 68);
       if (kind === "chameleon") {
         const step = Math.sin(time / 103) * 3;
@@ -1872,6 +1900,30 @@ export function painter(c: CanvasRenderingContext2D) {
       for (const x of [-35, -21, 10, 24]) box(x, 12, 11, 22, ink, 4);
       box(-42, -15, 78, 40, ink, 16);
       box(-38, -11, 70, 32, color, 13);
+      if (kind === "horse" && o.flying) {
+        path(ink, 0, 7, -20, 7, -39, -5, -30, -6, -45, -17, -34, -17, -48, -33, -13, -25, 0, -10);
+        path(
+          cream,
+          -4,
+          3,
+          -19,
+          3,
+          -28,
+          -3,
+          -17,
+          -3,
+          -34,
+          -14,
+          -21,
+          -12,
+          -39,
+          -27,
+          -15,
+          -21,
+          -4,
+          -8,
+        );
+      }
       if (kind === "cow") disk(-16, 1, 10, ink);
       if (kind === "ape") for (const x of [-44, 27]) box(x, -9, 16, 42, ink, 7);
       if (kind === "elephant") {
@@ -2185,6 +2237,30 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "airship") {
+      c.scale(w / 122, h / 32);
+      path(ink, -61, -16, -48, -16, -30, 0, -47, 10, -61, 10, -55, -3);
+      path(red, -56, -13, -49, -13, -38, 0, -49, 7, -56, 7, -51, -3);
+      box(-13, 4, 40, 12, ink, 5);
+      for (const x of [-9, 2, 13]) box(x, 9, 8, 4, "#84ecff", 1);
+      box(-50, -16, 111, 25, ink, 13);
+      box(-47, -13, 105, 19, color, 10);
+      box(-39, -10, 73, 4, cream, 2);
+      box(-46, 0, 102, 3, red, 2);
+      c.restore();
+      return;
+    }
+    if (o.art === "saucer") {
+      c.scale(w / 122, h / 32);
+      box(-27, -16, 54, 27, ink, 14);
+      box(-23, -13, 46, 21, "#72d5df", 11);
+      box(-15, -10, 14, 4, cream, 2);
+      path(ink, -61, 4, -31, -4, 31, -4, 61, 4, 58, 10, 25, 16, -25, 16, -58, 10);
+      path(color, -54, 6, -30, -1, 30, -1, 54, 6, 23, 12, -23, 12);
+      for (const x of [-36, -18, 0, 18, 36]) disk(x, 6, 3, "#fff584");
+      c.restore();
+      return;
+    }
     if (o.art === "plane") {
       c.scale(w / 122, h / 32);
       path(ink, -61, -16, -45, -16, -30, -4, 47, -4, 61, 11, 51, 16, -53, 16);
@@ -2459,7 +2535,7 @@ export function painter(c: CanvasRenderingContext2D) {
       disk(w / 4, 0, h / 3, ink);
       disk(w / 4, 0, h / 4, "#8ee1d8");
     }
-    if (o.art === "carpet" || o.art === "ladder") {
+    if (o.art === "carpet") {
       for (let x = 10 - w / 2; x < w / 2 - 4; x += 14) box(x, 3 - h / 2, 4, h - 6, cream);
     }
     if (o.noun === "crate" && !o.art) {
@@ -2940,7 +3016,24 @@ export function painter(c: CanvasRenderingContext2D) {
         if (r.standing || (Math.abs(p.y + 24 - bank) < 1 && Math.abs(p.x - 500) > gap / 2)) {
           box(p.x - 13, p.y + 23, 26, 3, "#162d3899", 2);
         }
-        expedition(c, i, p, r.facing, moving ? Math.sin(time / 60) * 4 : 0, wet, !!r.cargo);
+        if (r.mode?.kind === "Drive") {
+          const size = Math.min(1, r.mode.item.w / 54, r.mode.item.h / 48 + 0.25);
+          c.save();
+          c.translate(p.x, p.y);
+          c.scale(size, size);
+          c.beginPath();
+          c.rect(-34, -42, 68, 51);
+          c.clip();
+          expedition(c, i, { x: 0, y: 0 }, r.facing, 0, wet, true);
+          c.restore();
+        } else {
+          const stride = r.mode
+            ? Math.sin((r.mode.progress * r.mode.item.h) / 5) * 4
+            : moving
+              ? Math.sin(time / 60) * 4
+              : 0;
+          expedition(c, i, p, r.facing, stride, wet, !!r.cargo);
+        }
       });
       const tags = raceTags(scene, markers);
       // Paint every connector before any badge so lines never cross the digits.
