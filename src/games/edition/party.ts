@@ -2,13 +2,14 @@ import R from "@dimforge/rapier2d-deterministic-compat";
 import { instruments } from "../../audio/instruments";
 import { raceScores } from "../../core/raceScores";
 import { controller, gamepads } from "./controller";
+import { courseView } from "./courseView";
 import { courseWordMenu } from "./courseWordMenu";
 import { cpuCourse } from "./cpuCourses";
 import { painter, seatColors } from "./draw";
 import { checkpoint, type RoundRecord, readMatch } from "./raceHistory";
 import { boundaryHint, openRace, raceLink } from "./raceLink";
 import { raceRoom } from "./raceRoom";
-import { bank, describe, gap, type Point, type Prop, river } from "./river";
+import { bank, courseBounds, describe, gap, type Point, type Prop, river } from "./river";
 import { communityAdjectives, communityObjects, courseNames, coursePiece } from "./words";
 import "@fontsource/bangers/latin-400.css";
 import "./party.css";
@@ -244,7 +245,8 @@ export async function play() {
       down: false,
     };
   });
-  let scene = river(),
+  const courseRiver = () => river(undefined, undefined, undefined, courseBounds);
+  let scene = courseRiver(),
     maker = 0,
     dual = false,
     padFirst = false,
@@ -371,6 +373,13 @@ export async function play() {
     pos = undefined;
     lens();
   }
+  const view = courseView(canvas, () => {
+    placementPointer = undefined;
+    cancelAim();
+    if (drag) deselect();
+    pos = undefined;
+    aim.hidden = true;
+  });
   const held = (code: string) => pressed.has(code) || touch.held(code);
   // Pointer previews redraw each frame. Parse only when the maker edits.
   const requested = new URLSearchParams(location.search).get("object")?.replaceAll("-", " ");
@@ -780,7 +789,7 @@ export async function play() {
     review.hidden = false;
     prior.hidden = later.hidden = rounds.length === 1;
     display?.dispose();
-    display = river();
+    display = courseRiver();
     display.lineUp();
     if (!openRace(display, new URL(rounds[viewed].url).hash)) {
       display.dispose();
@@ -789,6 +798,7 @@ export async function play() {
       remix.hidden = copy.hidden = true;
       return;
     }
+    view.fit(display);
     courseName.textContent =
       "Course " +
       (viewed + 1) +
@@ -882,7 +892,7 @@ export async function play() {
     : undefined;
   const portrait = landscapePrompt(
     () => {
-      cancelAim();
+      view.clear();
       touch.clear();
       pressed.clear();
       taps.clear();
@@ -921,7 +931,7 @@ export async function play() {
   let probe = 0;
   const bestTrip = Array<number>(6);
   const offsets = Array<number>(6);
-  const frameTimes = new Float64Array(inputDelay);
+  let raceStart = 0;
   const lastQueued = Array<number>(6);
   function schedule(seat: number, mask: number, sample: unknown, viewed: unknown, stamp: unknown) {
     if (
@@ -938,14 +948,18 @@ export async function play() {
     )
       return;
     lastSample[seat] = sample;
-    // Compare the press with host frame boundaries, not the guest's replay
-    // progress. Never reopen a completed step or reorder one seat's packets.
+    // One render can span several physics steps. Place the event on the
+    // host's fixed-step timeline, even if this frame hasn't advanced yet.
     let shared = sample;
-    if (typeof stamp === "number" && Number.isFinite(stamp) && Number.isFinite(offsets[seat])) {
-      const when = stamp + offsets[seat];
-      shared = ticks;
-      const oldest = Math.max(0, ticks - inputDelay);
-      while (shared > oldest && frameTimes[(shared - 1) % inputDelay] > when) shared--;
+    if (
+      phase === "race" &&
+      typeof stamp === "number" &&
+      Number.isFinite(stamp) &&
+      Number.isFinite(offsets[seat])
+    ) {
+      // A packet can arrive before the first frame after a suspension.
+      const when = Math.min(performance.now(), last + 100, stamp + offsets[seat]);
+      shared = Math.max(0, Math.floor((when - raceStart) / (scene.dt * 1000)));
     }
     const at = Math.max(ticks, lastQueued[seat], shared + inputDelay);
     lastQueued[seat] = at;
@@ -984,7 +998,7 @@ export async function play() {
     (n <= 255 || (n >= previousDevice && n <= previousDevice + 255));
 
   function loadLayout(hash: string, previewOnly = false) {
-    const fresh = river();
+    const fresh = courseRiver();
     fresh.lineUp();
     if (!openRace(fresh, hash)) {
       fresh.dispose();
@@ -996,6 +1010,7 @@ export async function play() {
     }
     scene.dispose();
     scene = fresh;
+    if (input.hidden) view.fit(scene);
     return true;
   }
   function courseRejected() {
@@ -1089,7 +1104,7 @@ export async function play() {
     const host = room.seat === 0;
     if (phase === "ready" && typeof value === "number" && Number.isFinite(value)) {
       if (!host && kind === "sync") {
-        room.send(["echo", turn(), value, performance.now()]);
+        room.send(["echo", turn(), value, performance.now(), performance.timeOrigin]);
         return;
       }
       if (host && kind === "echo" && from > 0 && probe && value === probe) {
@@ -1097,7 +1112,13 @@ export async function play() {
         const remote = values[0];
         if (typeof remote === "number" && Number.isFinite(remote) && trip < bestTrip[from]) {
           bestTrip[from] = trip;
-          offsets[from] = probe + trip / 2 - remote;
+          // Prefer aligned device clocks only when the echo falls inside
+          // the measured trip. Halving an asymmetric trip otherwise gives
+          // one seat a head start. Fall back to the midpoint for clock skew.
+          const origin = values[1];
+          const delta = typeof origin === "number" ? origin - performance.timeOrigin : NaN;
+          const echo = remote + delta;
+          offsets[from] = echo >= probe && echo <= probe + trip ? delta : probe + trip / 2 - remote;
         }
         return;
       }
@@ -1197,7 +1218,7 @@ export async function play() {
     cpuBriefing = "";
     copy.hidden = manual.hidden = true;
     scene.dispose();
-    scene = river();
+    scene = courseRiver();
     scene.lineUp();
     edits.length = 0;
     parcelMode(false);
@@ -1205,6 +1226,8 @@ export async function play() {
       s.finish = null;
     });
     closeEditor();
+    view.clear();
+    view.reset();
     phase = "build";
     remaining = 0;
     pos = undefined;
@@ -1245,6 +1268,7 @@ export async function play() {
       const from = scene.startPoint,
         to = scene.flagAnchor;
       if (openRace(scene, source)) {
+        view.fit(scene);
         for (const p of scene.props) edits.push(() => scene.remove(p));
         if (
           scene.flagCarrier ||
@@ -1277,7 +1301,7 @@ export async function play() {
         return;
       }
       scene.dispose();
-      scene = river();
+      scene = courseRiver();
       scene.lineUp();
     }
     if (seats[maker].control === "CPU") {
@@ -1291,18 +1315,19 @@ export async function play() {
         return;
       }
       scene.dispose();
-      scene = river();
+      scene = courseRiver();
       scene.lineUp();
       status.textContent = "Race across the bridge to the red flag.";
     } else if (source)
       status.textContent = "Could not open this course. Starting with the default bridge.";
     else
       status.textContent = touchScreen
-        ? "Hold to aim, release to place. Drag a piece to move it."
-        : "Click to place. Drag to move or select a piece to edit. Maker must finish or lose 5. Join pads now.";
+        ? "Tap to place. Drag empty space to pan. Pinch to zoom."
+        : "Click to place. Drag empty space to pan or a piece to move it. Scroll to zoom.";
     if (room)
       status.textContent =
-        "Your first edit starts 35s. Choose Start race to start early. Finish or lose 5 points.";
+        "First edit starts 35s. Drag empty space to pan. " +
+        (touchScreen ? "Pinch to zoom." : "Scroll to zoom. 0 resets the view.");
     scene.drop(describe("fixed plank"), { x: 500, y: 312 });
     const bridge = scene.props[0];
     edits.push(() => scene.remove(bridge));
@@ -1409,27 +1434,24 @@ export async function play() {
         : "Click the course to place " + input.value + ".";
     }
   };
-  const locate = (event: PointerEvent | MouseEvent) => {
-    const b = canvas.getBoundingClientRect();
-    const x = ((event.clientX - b.left) * 1000) / b.width;
-    return { x, y: ((event.clientY - b.top) * 480) / b.height };
-  };
+  const locate = (event: PointerEvent) => view.world(view.screen(event));
   function destination(at: Point) {
     return drag ? { x: at.x + drag.offset.x, y: at.y + drag.offset.y } : at;
   }
   canvas.onpointermove = (e) => {
+    if (view.drag(e)) return;
     if (input.hidden || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
     if (e.pointerType === "touch" && touchAim !== e.pointerId) return;
     aim.hidden = true;
     pos = destination(locate(e));
   };
   canvas.onpointerdown = (e) => {
+    if (view.down(e, !!input.hidden || !scene.carrierAt(locate(e)))) return;
     if (input.hidden || !e.isPrimary || e.button !== 0 || drag) return;
     placementPointer = e.pointerId;
     const at = locate(e);
     if (e.pointerType === "touch") {
       touchAim = e.pointerId;
-      canvas.setPointerCapture(e.pointerId);
       aim.hidden = true;
       pos = destination(at);
     }
@@ -1438,17 +1460,15 @@ export async function play() {
     selectPiece(item);
     const center = item.body.translation();
     drag = { id: e.pointerId, start: at, offset: { x: center.x - at.x, y: center.y - at.y } };
-    canvas.setPointerCapture(e.pointerId);
   };
-  canvas.onlostpointercapture = (e) => {
-    if (e.pointerId === touchAim) cancelAim();
-  };
-  canvas.onpointercancel = (e) => {
+  canvas.onlostpointercapture = canvas.onpointercancel = (e: PointerEvent) => {
+    view.up(e);
     if (placementPointer === e.pointerId) placementPointer = undefined;
     if (e.pointerId === touchAim) cancelAim();
     if (drag?.id === e.pointerId) deselect();
   };
   canvas.onpointerup = (e) => {
+    if (view.up(e)) return;
     if (input.hidden || !e.isPrimary || e.button !== 0) return;
     // A canceled drag must not place the previous draft on release.
     if (placementPointer !== e.pointerId) return;
@@ -1456,7 +1476,8 @@ export async function play() {
     const at = locate(e);
     if (e.pointerType === "touch") {
       if (touchAim !== e.pointerId) return;
-      if (at.x < 0 || at.x > 1000 || at.y < 0 || at.y > 480) {
+      const p = view.screen(e);
+      if (p.x < 0 || p.x > 1000 || p.y < 0 || p.y > 480) {
         cancelAim();
         return;
       }
@@ -1477,7 +1498,13 @@ export async function play() {
     pos = undefined;
   };
   function parcelAllowed(at: Point) {
-    return !!scene.carrierAt(at) || (at.x >= 20 && at.x <= 980 && at.y >= 28 && at.y <= 296);
+    return (
+      !!scene.carrierAt(at) ||
+      (at.x >= courseBounds.left + 20 &&
+        at.x <= courseBounds.right - 20 &&
+        at.y >= 28 &&
+        at.y <= 296)
+    );
   }
   function aimAllowed(at: Point) {
     if (route) {
@@ -1663,7 +1690,7 @@ export async function play() {
       help.textContent = seat.control + " disconnected or inactive. Reconnect it or use the mouse.";
       return;
     }
-    const { pressed: edge, rx, ry, dx, dy } = pad;
+    const { pressed: edge } = pad;
     if (phase === "result") {
       help.textContent =
         seat.control +
@@ -1706,7 +1733,7 @@ export async function play() {
     }
     help.textContent =
       seat.control +
-      " · Stick aim · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race" +
+      " · Left aim / right pan / D-pad up-down zoom · LB/RB piece · A edit/place · B undo · X parcel · Y type · Back route · Start race" +
       (snackRule.hidden ? "" : " · R3 snack goal") +
       (switchRule.hidden ? "" : " · RT switch rule") +
       (selected ? " · LT remove" : "");
@@ -1749,21 +1776,21 @@ export async function play() {
       status.textContent = "Selected " + input.value + ".";
     }
     const axis = (v: number) => (Math.abs(v) > 0.2 ? v : 0);
-    const vx = rx || dx || axis(pad.x),
-      vy = ry || dy || axis(pad.y);
+    const vx = axis(pad.x),
+      vy = axis(pad.y);
     if (cursor && aim.hidden && !vx && !vy && !edge.some(Boolean)) return;
     if (!cursor) cursor = { x: 500, y: 267 };
     cursor.x = Math.max(0, Math.min(1000, cursor.x + vx * dt * 440));
     cursor.y = Math.max(0, Math.min(480, cursor.y + vy * dt * 440));
-    pos = { ...cursor };
+    pos = view.world(cursor);
     aim.hidden = false;
-    aim.style.left = pos.x / 10 + "%";
-    aim.style.top = pos.y / 4.8 + "%";
+    aim.style.left = cursor.x / 10 + "%";
+    aim.style.top = cursor.y / 4.8 + "%";
     if (edge[0]) {
       const item = !route && !aiming && !selected ? scene.carrierAt(pos) : undefined;
       if (item) {
         selectPiece(item);
-        cursor = item.body.translation();
+        cursor = view.project(item.body.translation());
       } else place(pos);
     }
   }
@@ -1778,6 +1805,8 @@ export async function play() {
     endRoute();
     deselect();
     closeEditor();
+    view.clear();
+    view.fit(scene);
     phase = "ready";
     input.blur();
     const onScreen = touchScreen && seats[room?.seat ?? 0].control === "WASD";
@@ -1883,7 +1912,7 @@ export async function play() {
     }
   };
   window.onkeydown = (e) => {
-    if (portrait()) return;
+    if (portrait() || view.key(e)) return;
     if (e.key === "Delete" && selected && e.target !== input && !e.repeat && !writing) {
       e.preventDefault();
       removePiece.click();
@@ -1928,7 +1957,10 @@ export async function play() {
     // A hidden tab may never get another animation frame to send key-up.
     if (phase === "ready" || phase === "race") updateControls();
   }
-  window.onblur = releaseInputs;
+  window.onblur = () => {
+    view.clear();
+    releaseInputs();
+  };
   if (room) {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) releaseInputs();
@@ -1967,6 +1999,16 @@ export async function play() {
       seats.forEach((seat, i) => (seat.score += changes[i]));
     });
     title.textContent = maker === 5 ? "Final scores" : "Match totals after round " + (maker + 1);
+    if (room && maker < 5) {
+      const next = maker + 1;
+      const handoff =
+        seats[next].control === "CPU"
+          ? "CPU P" + (next + 1) + " builds next"
+          : room.seat === next
+            ? "You build next"
+            : "P" + (next + 1) + " builds next";
+      title.textContent = "Round " + (maker + 1) + " · " + handoff;
+    }
     const best = Math.max(...seats.map((s) => s.score));
     const leaders = seats.filter((s) => s.score === best).map((s) => "P" + (s.i + 1));
     status.textContent =
@@ -2118,14 +2160,23 @@ export async function play() {
   }
   let last = performance.now();
   function frame(now: number) {
-    const frameStart = performance.now();
     if (room && now - last >= staleTicks * scene.dt * 1000) releaseInputs();
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+    // Match the simulation's 100 ms cap after a suspended frame.
+    if (phase === "race" && now - last > 100) raceStart += now - last - 100;
     last = now;
     if (room && !room.live) return;
     if (!room && portrait()) {
       requestAnimationFrame(frame);
       return;
+    }
+    if (!writing) {
+      const racing = phase === "race" || phase === "ready";
+      const pad =
+        !room && !racing && seats[maker].pad >= 0
+          ? (gamepads()[seats[maker].pad] ?? undefined)
+          : pads()[0];
+      if (view.pad(pad, dt, racing) && !drag) pos = undefined;
     }
     if (!room) {
       if (phase === "build" && maker === 0) assign();
@@ -2158,6 +2209,7 @@ export async function play() {
       remaining = Math.max(0, remaining - dt);
       if (!remaining && !room?.seat) {
         room?.send(["go", turn()]);
+        raceStart = now;
         launchRace();
       }
     } else if (phase === "race" && !room?.seat) {
@@ -2179,7 +2231,6 @@ export async function play() {
         // A render frame can straddle an input change. Split the packet
         // at that physics step so even a short jump survives replay.
         do {
-          if (room) frameTimes[ticks % inputDelay] = frameStart;
           tick(room ? masks : undefined);
           lag -= scene.dt;
         } while (lag >= scene.dt && ticks * scene.dt < 20 && !queued.has(ticks));
@@ -2193,6 +2244,9 @@ export async function play() {
     }
     displayedTick = ticks;
     hud();
+    if (phase === "race") view.follow(scene);
+    context.save();
+    view.apply(context);
     draw(
       display ?? scene,
       now,
@@ -2201,7 +2255,10 @@ export async function play() {
       selected,
       route ?? (aiming ? { parcel: true } : undefined),
     );
-    if (touchAim !== undefined && pos && phase === "build") lens(pos, aimAllowed(pos));
+    context.restore();
+    view.overview(context, display ?? scene);
+    if (touchAim !== undefined && pos && phase === "build")
+      lens(view.project(pos), aimAllowed(pos));
     requestAnimationFrame(frame);
   }
   if (room) {
