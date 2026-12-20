@@ -38,6 +38,25 @@ try {
     await page.locator("#solo").click();
     await page.locator("#go").click();
     await page.locator("#draft").waitFor({ state: "visible" });
+    if (width === 844) {
+      await page.tap("#go");
+      await page.getByText("Ready",{exact:true}).waitFor();
+      const right = page.getByRole("button",{name:"Move right"});
+      const box = await right.boundingBox();
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent",{
+        type:"touchStart",
+        touchPoints:[{id:1,x:box.x+box.width/2,y:box.y+box.height/2}],
+      });
+      await page.getByText("Run",{exact:true}).waitFor();
+      assert(await right.evaluate(b=>b.classList.contains("held")));
+      const arrival = page.locator("tbody tr:first-child td").first();
+      await arrival.waitFor({ timeout: 30000 });
+      assert.match(await arrival.innerText(), /^\d+\.\d+ s$/);
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await page.waitForSelector(".held",{state:"detached"});
+      console.log("Passed continuous touch through Ready, Run and delivery");
+    }
     assert.deepEqual(errors, []);
     console.log("Passed opening, Try a log, Solo, Atlas and Make at", url, width, height);
     await page.close();

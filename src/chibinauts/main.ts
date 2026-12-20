@@ -299,13 +299,21 @@ function receive(state: Snapshot) {
       : "",
   ].join("/");
   if (screen !== key) {
+    const raceStart =
+      state.phase === "run" && screen === ["ready", state.round, state.mode, ""].join("/");
     screen = key;
     lastMessage = "";
     until = 0;
     lastSeconds = 0;
     lastEvent = 0;
     lastSent = -1;
-    if (state.phase === "lobby") lobby(state);
+    // Ready and Run share a toolbar. Replacing it would release pointer
+    // capture at the starting signal while a finger is still held down.
+    if (raceStart) {
+      app.querySelector("header strong")!.textContent = "Run";
+      cue("go");
+      transmit();
+    } else if (state.phase === "lobby") lobby(state);
     else if (state.phase === "result") results(state);
     else if (state.phase === "atlas" || state.phase === "travel") mapPage(state);
     else playPage(state);
