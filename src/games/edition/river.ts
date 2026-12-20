@@ -320,7 +320,10 @@ export function river(
   }
   let lostObject: string | undefined;
   function flagSpot(carrier: Prop) {
-    const spot = parcelSpot(carrier);
+    return flagAbove(carrier, carrier.body.translation(), carrier.body.rotation());
+  }
+  function flagAbove(idea: Idea, pos: Point, angle: number) {
+    const spot = markerAbove(idea, pos, angle);
     return { x: spot.x, y: Math.max(72, spot.y) };
   }
   function finishPoint() {
@@ -355,8 +358,9 @@ export function river(
   let parcel: Point | undefined;
   let parcelCarrier: Prop | undefined;
   function parcelSpot(carrier: Prop) {
-    const { x, y } = carrier.body.translation();
-    const angle = carrier.body.rotation();
+    return markerAbove(carrier, carrier.body.translation(), carrier.body.rotation());
+  }
+  function markerAbove(carrier: Idea, { x, y }: Point, angle: number) {
     const height = carrier.round
       ? carrier.h
       : Math.abs(Math.sin(angle)) * carrier.w + Math.abs(Math.cos(angle)) * carrier.h;
@@ -388,7 +392,7 @@ export function river(
     if (held() === item) return true;
     return reachDistance(item, courier, hero) < Infinity;
   }
-  function reachDistance(item: Prop, shape: R.Collider, body: R.RigidBody) {
+  function reachDistance(item: Prop, shape: R.Collider, body: R.RigidBody, support?: R.RigidBody) {
     const contact = shape.contactCollider(item.body.collider(0), 44);
     if (!contact) return Infinity;
     const from = body.translation();
@@ -400,7 +404,7 @@ export function river(
       undefined,
       racers.length ? terrainGroups : undefined,
       shape,
-      undefined,
+      support,
       (collider) => collider.parent()?.handle !== hand?.handle || !hand,
     );
     return !hit || hit.collider.parent()?.handle === item.body.handle ? contact.distance : Infinity;
@@ -478,10 +482,19 @@ export function river(
     won = false;
   }
   home();
+  // A normal jump rises about 80 units and the flag accepts a 54-unit
+  // vertical margin. An uphill finish must still require a route to it.
+  // Moving carriers award contact anywhere on the body, even at the base.
+  function separated(from: Point, to: Point, fixed: boolean) {
+    return Math.abs(to.x - from.x) >= 250 || (staging && fixed && from.y - to.y >= 140);
+  }
   function routeError(at: Point, from?: Point, carrier?: Prop) {
     if (!from && at.x > 325 && at.x < 675)
       return "Start above either bank so a splash is recoverable.";
-    if (from && Math.abs(at.x - from.x) < 250) return "Move the flag farther away from the start.";
+    if (from && !separated(from, at, !carrier || carrier.fixed))
+      return staging && (!carrier || carrier.fixed)
+        ? "Move the flag higher or farther across the course."
+        : "Move the flag farther away from the start.";
     if (
       at.x < bounds.left + 16 ||
       at.x > bounds.right - 16 ||
@@ -617,8 +630,9 @@ export function river(
         (!flagCarrier && shape.intersectsShape(pos, angle, courier.shape, flag, 0)))
     )
       return false;
-    if (staging && selected && selected === flagCarrier && Math.abs(pos.x - start.x) < 250)
-      return false;
+    if (staging && selected && selected === flagCarrier) {
+      if (!separated(start, flagAbove(idea, pos, angle), idea.fixed)) return false;
+    }
     if (
       pos.x < bounds.left + halfWidth ||
       pos.x > bounds.right - halfWidth ||
@@ -1906,22 +1920,14 @@ export function river(
   }
   // Resolve a shared switch once from the inputs for this tick, before anyone moves.
   // Equal-distance targets use placement order. Other couriers never obstruct reach.
-  function switchDevices(inputs: readonly { use: boolean }[]) {
+  function switchDevices(activated: readonly (Prop | undefined)[]) {
     const devices = raceDevices();
     const requests = new Map<Prop, number[]>();
-    racers.forEach((r, i) => {
-      if (
-        r.finished ||
-        !inputs[i].use ||
-        !r.target ||
-        r.mode ||
-        modeFor(r.target) ||
-        !devices.includes(r.target)
-      )
-        return;
-      const users = requests.get(r.target) ?? [];
+    activated.forEach((item, i) => {
+      if (!item || !devices.includes(item)) return;
+      const users = requests.get(item) ?? [];
       users.push(i + 1);
-      requests.set(r.target, users);
+      requests.set(item, users);
     });
     const events = [];
     for (const [device, users] of requests) {
@@ -1999,7 +2005,8 @@ export function river(
     let distance = Infinity;
     for (const item of candidates) {
       if (!props.includes(item)) continue;
-      const d = reachDistance(item, r.shape, r.body);
+      // A climber overlaps the ladder. Keep every other obstacle in the ray.
+      const d = reachDistance(item, r.shape, r.body, r.mode?.item.body);
       if (!Number.isFinite(d)) continue;
       options.push(item);
       if (d < distance) {
@@ -2113,16 +2120,21 @@ export function river(
     if (kind !== "Climb" || progress < 1) r.dropping = item.body.handle;
   }
 
-  function activateModes(inputs: readonly { use: boolean }[], notices: string[]) {
+  function activateModes(
+    inputs: readonly { use: boolean; requestedDevice?: Prop }[],
+    notices: string[],
+  ) {
     const requests = new Map<Prop, { r: Racer; distance: number }[]>();
     racers.forEach((r, i) => {
-      if (!inputs[i].use || r.finished || !r.target) return;
+      if (!inputs[i].use || r.finished) return;
       if (r.mode) {
+        if (inputs[i].requestedDevice && inputs[i].requestedDevice !== r.mode.item) return;
         notices.push("P" + (i + 1) + " left " + r.mode.item.name);
         leaveMode(r);
         return;
       }
       const item = r.target;
+      if (!item) return;
       const kind = modeFor(item);
       if (!kind) return;
       const distance = reachDistance(item, r.shape, r.body);
@@ -2210,28 +2222,26 @@ export function river(
     racers.forEach((r, i) => {
       if (r.finished) return;
       const input = inputs[i];
-      // Exit stays bound to our own mount even after leaving its entry range.
-      if (r.mode) {
-        r.target =
-          input.requestedDevice && input.requestedDevice !== r.mode.item ? undefined : r.mode.item;
-        return;
-      }
       if (input.nextCargo && r.cargoOptions.length > 1)
         r.nearby = r.chosenCargo = cycle(r.cargoOptions, r.nearby);
-      else if (input.take && !r.cargo && input.requestedItem) {
+      else if (!r.mode && input.take && !r.cargo && input.requestedItem) {
         r.nearby = r.cargoOptions.includes(input.requestedItem) ? input.requestedItem : undefined;
         if (!r.nearby) missed.push("P" + (i + 1) + " can no longer grab that item.");
       }
+      // E always exits a mode. F uses the action shown beside Exit.
+      const requested = r.mode ? input.requestedItem : input.requestedDevice;
       if (input.nextDevice && r.deviceOptions.length > 1)
         r.target = r.chosenDevice = cycle(r.deviceOptions, r.target, input.reverseDevice ? -1 : 1);
-      else if (input.use && input.requestedDevice) {
-        r.target = r.deviceOptions.includes(input.requestedDevice)
-          ? input.requestedDevice
-          : undefined;
+      else if ((r.mode ? input.take : input.use) && requested) {
+        r.target = r.deviceOptions.includes(requested) ? requested : undefined;
         if (!r.target) missed.push("P" + (i + 1) + " moved out of range.");
       }
     });
-    const events = switchDevices(inputs);
+    // Snapshot before entry or exit changes the meaning of the two buttons.
+    const activated = racers.map((r, i) =>
+      !r.finished && (r.mode ? inputs[i].take : inputs[i].use) ? r.target : undefined,
+    );
+    const events = switchDevices(activated);
     const notices = resolveGrabs(
       inputs.map((input, i) => {
         const r = racers[i];
@@ -2390,7 +2400,7 @@ export function river(
         const canopy =
           item.pickupOnly && item.fallSpeed && (!r.glide || item.fallSpeed < r.glide.limit);
         const fuel = item.pickupOnly && (item.thrust || item.balloonLift) && !r.refueled.has(item);
-        const activate = inputs[racers.indexOf(r)].use && r.target === item && item.pickupOnly;
+        const activate = activated[racers.indexOf(r)] === item && item.pickupOnly;
         if (
           (!snack && !canopy && !fuel) ||
           (!activate && !r.shape.contactCollider(item.body.collider(0), 1))
@@ -2490,15 +2500,10 @@ export function river(
       );
       const available = actions.filter(
         (p) =>
-          !p.pickupOnly || (!r.snacks.has(p) && !r.refueled.has(p) && !(p.fallSpeed && r.glide)),
+          (!r.mode || p.pickupOnly || devices.includes(p)) &&
+          (!p.pickupOnly || (!r.snacks.has(p) && !r.refueled.has(p) && !(p.fallSpeed && r.glide))),
       );
-      r.target = findTargets(
-        r,
-        r.finished || r.mode ? [] : available,
-        r.deviceOptions,
-        r.chosenDevice,
-      );
-      if (r.mode) r.target = r.mode.item;
+      r.target = findTargets(r, r.finished ? [] : available, r.deviceOptions, r.chosenDevice);
       if (r.nearby !== r.chosenCargo) r.chosenCargo = undefined;
       if (r.target !== r.chosenDevice) r.chosenDevice = undefined;
     }

@@ -40,6 +40,8 @@ Touch the lower left to center the stick under your thumb. Drag a little to walk
 
 Move close to an object to light up its action on the lower right. Tap **Drive** beside a parked car and steer left or right. Tap **Climb** beside a ladder, tree, boulder or stairs and drag up or down. Release the stick to hold your place. Tap **Exit** to let go, even halfway up a ladder. On a keyboard, E enters and exits. Several players can climb together. A vehicle has one driver. If several players activate it on the same tick, the closest gets the seat. An equal closest tie leaves it open.
 
+While climbing, riding or driving, **Exit** stays available. The **Grab** button changes to the nearby action, such as **Play** beside a bell or **Eat** beside an apple. Press **F** on a keyboard. Use **Next action** or **R** to choose between targets. Only players who use a switch get credit, even when everyone can hear it.
+
 Try a **long rope**, **magic beanstalk**, **cargo net**, **scaffolding** or **climbing wall** for a vertical route. A **scaffold plank** is a horizontal deck. Add **climbable** to a wall or crate to make a way up, or **unclimbable** to a ladder to block that route.
 
 On touchscreens, hold on the course to magnify your aim. A check means the placement fits. Slide outside the course and release to cancel.
@@ -48,7 +50,7 @@ Drag a piece to reposition it, or select it and click a destination. To change t
 
 Select a piece and choose **Remove**, press **Delete** outside the word field or use **LT** on the maker's controller. The flag and parcel stay where their carrier was. Removing the last switchable device clears the switch requirement. **Undo** puts the piece and its rules back.
 
-Choose **Set route**. Click above either bank to set the start for all six players, then click open space for the finish or a piece to carry the flag. Try starting on the right and racing left toward a soccer ball. A splash returns you to the shared start. If the flag carrier falls out of play, the flag returns to its position at the start of the race.
+Choose **Set route**. Click above either bank to set the start for all six players, then click open space for the finish or a piece to carry the flag. For a vertical race, put a **magic beanstalk** beside the start, choose **Set route**, tap the starting bank and then the beanstalk. The flag sits at the top. Nearby finishes need a rise of at least 140 course units and a stationary flag. For a moving finish, try starting on the right and racing left toward a soccer ball. A splash returns you to the shared start. If the flag carrier falls out of play, the flag returns to its position at the start of the race.
 
 ### Building with a controller
 
