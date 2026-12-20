@@ -1,6 +1,8 @@
 # Chibinauts
 
-The [six-player maker loop](https://github.com/mcbradd/GTFM_Party/issues/3) is the shared foundation. This repository owns its own product, art and public site. Keep the original reference archive private. Only publish original work and runtime assets with recorded distribution terms.
+The [six-player maker loop](https://github.com/mcbradd/GTFM_Party/issues/3) is the shared foundation. Chibinauts is the visual extension of GTFM_Party. These are the only approved names. Courier is a possible future mode only. Never promote a role, theme or mode to a title or edition.
+
+Follow the [art direction](src/chibinauts/art/README.md) for all six racers. Keep the original reference archive private. Only publish original work and runtime assets with recorded distribution terms.
 
 - The game developer owns `src/chibinauts/` game logic, controls and the main UI. The art and library developer owns its art, library and runtime licenses. Coordinate types in `edition.ts`.
 - The release integrator owns `rooms.ts`, `index.html`, `vite.config.ts`, `.github/`, the root documentation and deployment. Bind player actions to their assigned wire and keep Watch read-only.

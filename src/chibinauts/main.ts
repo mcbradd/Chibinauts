@@ -154,7 +154,7 @@ function home() {
     <section class="showcase">${wordmark()}${canvas()}${press("try", "Try a log")}</section>
     <section class="ticket">
       <h1>Beat the dawn</h1>
-      <p>0–6 players · CPU racers fill empty slots. Build a course and race to the postbox.</p>
+      <p>A GTFM_Party extension · 0–6 players. CPU racers fill empty slots.</p>
       <div class="row">
         <label>Match<select id="length">${[6, 12, 18, 24].map((n) => `<option value="${n}">${n} races</option>`).join("")}</select></label>
         <label>Map<select id="route">${routes.map((s, i) => `<option value="${i}">${s}</option>`).join("")}</select></label>

@@ -1,5 +1,13 @@
 # Chibinauts runtime artwork
 
+## Visual direction
+
+Use the private astronaut iteration sheet and the wider character studies as the visual reference for this GTFM_Party extension. Frame an oversized face with a distinctive helmet or hair shape. Pair a compact, pale expedition suit with dark gloves and boots. Reserve saturated color for small fittings and player accents. Use soft shading inside crisp, painted paper silhouettes.
+
+At race scale, distinguish all six players by silhouette even without color. Keep the hands readable against held objects and preserve the shared grip and foot positions. Delivery props belong to the scene. The characters should still read as Chibinauts without a satchel or postbox.
+
+## Credits
+
 The Chibinauts team created the following original assets in this checkout with Codex assistance. Source and runtime are the same drawing and synthesis code. The project owner retains rights in these contributions, where applicable, and authorizes publication and use as part of Chibinauts. No separate redistribution license is offered for the original artwork, sound or code.
 
 | Source              | Contents                                                                          |
