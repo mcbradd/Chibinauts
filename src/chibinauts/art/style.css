@@ -728,3 +728,69 @@ footer small {
   font-size: 0.9em;
   color: var(--blue);
 }
+
+/* Keep both thumb clusters beside the course, above the word bar. */
+.game:has(.thumbs) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.game:has(.thumbs) .console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25em;
+}
+.game:has(.thumbs) .press {
+  flex-wrap: nowrap;
+  max-width: 960px;
+  width: 100%;
+  margin: auto;
+}
+.game .console .press #draft {
+  flex: 1 1 28%;
+  font-size: 16px;
+}
+.stage:has(.thumbs) canvas {
+  min-width: 0;
+  flex: 1;
+}
+.thumbs {
+  flex: 0 0 clamp(120px, 17vw, 186px);
+  align-self: end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 8px clamp(8px, 3dvh, 32px);
+  gap: 6px;
+}
+.game .thumbs button {
+  padding: 0;
+  min-height: clamp(44px, 13dvh, 72px);
+  background: #c1e2e1;
+  touch-action: none;
+}
+.thumbs.move button {
+  font-size: 22px;
+}
+.thumbs [data-mask="8"] {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.game .thumbs [data-mask="4"] {
+  grid-column: 1 / -1;
+  background: var(--brass);
+  font-size: 1.25em;
+}
+.game .thumbs button.held {
+  background: #95e9a8;
+  transform: translateY(2px);
+  box-shadow: none;
+}
+@media (max-height: 420px) {
+  .game .press button {
+    min-height: 38px;
+  }
+  .game .console {
+    padding-block: 0 3px;
+  }
+  .game .console .status {
+    min-height: 1.2em;
+  }
+}

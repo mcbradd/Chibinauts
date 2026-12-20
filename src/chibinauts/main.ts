@@ -1,3 +1,4 @@
+import { landscapePrompt } from "../games/edition/landscape.ts";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { controller, gamepads } from "../games/edition/controller.ts";
 import { badge, cue, mute, wordmark } from "./art/index.ts";
@@ -102,7 +103,10 @@ const display = (value: string, duration = 2300) => {
   until = performance.now() + duration;
   text("status", value);
 };
-const controls = () => press("mute", muted ? "Sound on" : "Mute") + press("leave", "Leave");
+const controls = () =>
+  '<button data-fullscreen aria-label="Fullscreen">⛶</button>' +
+  press("mute", muted ? "Sound on" : "Mute") +
+  press("leave", "Leave");
 let drawing: CanvasRenderingContext2D | undefined;
 
 function page(content: string) {
@@ -150,12 +154,12 @@ function home() {
     <section class="showcase">${wordmark()}${canvas()}${press("try", "Try a log")}</section>
     <section class="ticket">
       <h1>Beat the dawn</h1>
-      <p>Six couriers. One morning paper. Print a word, change the route and race your crew to the postbox.</p>
+      <p>0–6 players · CPU racers fill empty slots. Build a course and race to the postbox.</p>
       <div class="row">
-        <label>Journey<select id="length">${[6, 12, 18, 24].map((n) => `<option value="${n}">${n} races</option>`).join("")}</select></label>
-        <label>Atlas<select id="route">${routes.map((s, i) => `<option value="${i}">${s}</option>`).join("")}</select></label>
+        <label>Match<select id="length">${[6, 12, 18, 24].map((n) => `<option value="${n}">${n} races</option>`).join("")}</select></label>
+        <label>Map<select id="route">${routes.map((s, i) => `<option value="${i}">${s}</option>`).join("")}</select></label>
       </div>
-      <div class="row">${press("solo", "Solo", "primary")}${press("host", "Host")}</div>
+      <div class="row">${press("solo", "Solo", "primary")}${press("host", "Host") + press("demo", "Demo")}</div>
       <div class="row"><input id="code" aria-label="Room code" placeholder="Code" maxlength="4" autocomplete="off" autocapitalize="characters">${press("join", "Join")}${press("watch", "Watch")}</div>
       <p id="status" class="status" role="status">${physicsReady ? "" : "Starting the press…"}</p>
     </section></main>
@@ -170,7 +174,8 @@ function home() {
   click("Guide", guide);
   for (const name of ["Fieldbook", "Studio", "Index", "Community"] as const)
     click(name, () => feature(name));
-  for (const name of ["solo", "host", "join", "watch"] as const) click(name, () => enter(name));
+  for (const name of ["solo", "host", "join", "watch", "demo"] as const)
+    click(name, () => enter(name));
   input("code").onkeydown = (e) => {
     if (e.key === "Enter") enter("join");
   };
@@ -205,7 +210,7 @@ function guide() {
   page(`<main class="paper"><h1>Before the morning edition</h1>
     <p>Each courier makes one race per circuit. A gold badge shows you. The star marks the maker.</p>
     <h2>Plot a route</h2><p>Pick a stop and lock it. Each line shows its Fare. The maker picks the race. Scouts bring supplies for the high road, change machine timing and move the parcel. The last scout stocks the far bank. Shared orders make narrower decks. The Estuary carries you sideways, the Hanging Line lifts you up and the Night Exchange powers conveyor belts. Each turn adds one Fare.</p>
-    <h2>Make trouble</h2><p>Type a noun with optional adjectives. Aim on the field, then Print. Try a noisy floating drum near the sleeping heron in Millwater. Test the route using the same controls as the race. Undo removes the latest print. Everyone starts together when the countdown ends.</p>
+    <h2>Make trouble</h2><p>Type a noun with optional adjectives. Aim on the field, then Place. Try a noisy floating drum near the sleeping heron in Millwater. Test the route using the same controls as the race. Undo removes the latest print. Everyone starts together when the countdown ends.</p>
     <h2>Deliver</h2><p>Follow your objective, then reach the brass postbox. The street is slower. Jump for a shortcut. During a race you have three fresh stamps within arm’s reach. Tap an item and choose Edit to change a property. The closest courier wins a contested grab. Equal reach leaves it loose.</p>
     <p><b>Keyboard</b> · Arrows or A/D move, Up or Space jumps, Down drops, F grabs, E uses, Q/R cycle targets. Enter prints. Esc keeps the draft and returns control. Tap or drag to aim.</p>
     <p><b>Gamepad</b> · Left stick moves, right stick aims, A jumps, X uses, LT grabs, RT prints. Y opens the letter wheel. Back or Start returns to movement. Bumpers cycle suggested phrases. Start advances. On menus, use the D-pad and A. Bumpers change a selection or code letter. A adds a letter and B erases.</p>
@@ -228,13 +233,14 @@ function startLocal(mode: Mode, course?: Composition, length = 6, route = 0, obs
   accumulator = 0;
   receive(host.snapshot());
 }
-function enter(mode: "solo" | "host" | "join" | "watch") {
+function enter(mode: "demo" | "solo" | "host" | "join" | "watch") {
   if (pending || !physicsReady) return;
   const length = Number(input("length").value),
     route = Number(input("route").value);
   const requested = input("code").value.trim();
   if (mode === "solo") return startLocal("Journey", undefined, length, route);
-  if (mode === "watch" && !requested) return startLocal("Journey", undefined, length, route, true);
+  if (mode === "demo" || (mode === "watch" && !requested))
+    return startLocal("Journey", undefined, length, route, true);
   if (mode === "join" && requested.length !== 4) {
     text("status", "Enter the four letters from your host.");
     return;
@@ -310,11 +316,11 @@ function lobby(s: Snapshot) {
     <p>Share these four letters. Friends can Join or Watch. CPU couriers fill empty seats.</p>
     <div class="grid">${crew.map((name, i) => `<div>${badge(i)} ${name} · ${i === me ? "You" : s.seats.includes(i) ? "Ready" : "CPU"}</div>`).join("")}</div>
     <p>${s.seats.length} of 6 aboard · ${s.watchers} watching · ${routes[s.route]} · ${s.length} races</p>
-    <div class="row">${host ? press("start", "Start journey", "primary") : "<p>Waiting for the host</p>"}${controls()}</div></main>`);
+    <div class="row">${host ? press("start", "Start match", "primary") : "<p>Waiting for the host</p>"}${controls()}</div></main>`);
   click("start", () => host?.begin());
 }
 function shell(title: string, objective: string, panel: string) {
-  page(`<main class="game">
+  page(`<main class="game play-surface">
     <header><strong>${esc(title)}</strong><span id="objective">${esc(objective)}</span><time id="clock"></time>${controls()}</header>
     <section class="stage">${canvas()}</section>
     <aside class="console">${panel}<p id="status" class="status" role="status"></p></aside>
@@ -348,7 +354,7 @@ function mapPage(s: Snapshot) {
     "Atlas · " + (s.round + 1) + "/" + s.length,
     routes[s.route] + " · " + crew[s.maker] + " makes · " + player() + (code ? " · " + code : ""),
     choosing
-      ? `<div class="row pad">${row}</div><div class="row press"><span id="fare"></span>${press("go", "Lock")}</div>`
+      ? `<div class="row pad">${row}</div><div class="row press"><span id="fare"></span>${press("go", "Ready")}</div>`
       : `<div class="row"><strong>${s.phase === "travel" ? lands[s.atlas[s.maker].order] : "Orders open"}</strong></div><div class="row">${systems[s.route]}</div>`,
   );
   if (!choosing) return;
@@ -377,7 +383,7 @@ function drawMap(s: Snapshot, t: number) {
       }
     }
     button("go").disabled = p.locked;
-    text("go", p.locked ? "Locked" : "Lock");
+    text("go", p.locked ? "Ready ✓" : "Ready");
     text("fare", p.fare + " Fare · " + (s.maker === me ? "Pick the race" : "Scout"));
     const competing = s.atlas.filter((q) => q.order === p.order).length;
     text(
@@ -413,25 +419,25 @@ function playPage(s: Snapshot) {
   selected = undefined;
   const title = making ? "Make" : ready ? "Ready" : "Run";
   const padButtons = [
-    ["1", "◀"],
-    ["2", "▶"],
-    ["4", "Jump"],
+    ["1", "◀", "Move left"],
+    ["2", "▶", "Move right"],
+    ["8", "↓", "Drop through"],
     ["32", "Grab"],
     ["16", "Use"],
-    ["8", "↓"],
-  ]
-    .map(([value, label]) => `<button data-mask="${value}">${label}</button>`)
-    .join("");
+    ["4", "Jump"],
+  ].map(
+    ([value, label, name]) =>
+      `<button data-mask="${value}" aria-label="${name ?? label}">${label}</button>`,
+  );
   const toolbar =
     me < 0
       ? ""
-      : `<div class="row pad">${padButtons}</div>
-    <div class="row press">
+      : `<div class="row press">
       <button id="ideas" title="Cycle ideas" aria-label="Next phrase">⋯</button>
-      <input id="draft" aria-label="Print a word" autocomplete="off" placeholder="Type a word" maxlength="64" spellcheck="false">
+      <input id="draft" aria-label="Course object" autocomplete="off" placeholder="Type a word" maxlength="64" spellcheck="false">
       <button id="turn" title="Reverse facing">↔</button>
-      ${press("print", "Print", "primary")}${press("edit", "Edit")}
-      ${build ? press("undo", "Undo") + press("go", "Run") : ""}
+      ${press("print", "Place", "primary")}${press("edit", "Edit")}
+      ${build ? press("undo", "Undo") + press("go", "Start race") : ""}
     </div>`;
   const extra =
     mode === "Studio" ? press("save", "Save") + (making ? press("wood", "Pin") : "") : "";
@@ -455,6 +461,15 @@ function playPage(s: Snapshot) {
   click("go", () => send({ ready: true }));
   click("undo", () => send({ undo: true }));
   if (me < 0) return;
+  const stage = app.querySelector(".stage")!;
+  stage.insertAdjacentHTML(
+    "afterbegin",
+    `<div class="thumbs move">${padButtons.slice(0, 3).join("")}</div>`,
+  );
+  stage.insertAdjacentHTML(
+    "beforeend",
+    `<div class="thumbs actions">${padButtons.slice(3).join("")}</div>`,
+  );
   document.querySelectorAll<HTMLButtonElement>("[data-mask]").forEach((btn) => {
     const bit = Number(btn.dataset.mask);
     btn.onpointerdown = (e) => {
@@ -462,6 +477,7 @@ function playPage(s: Snapshot) {
       input("draft").blur();
       btn.setPointerCapture(e.pointerId);
       touches.set(e.pointerId, bit);
+      btn.classList.add("held");
       transmit();
     };
     btn.onlostpointercapture =
@@ -469,6 +485,7 @@ function playPage(s: Snapshot) {
       btn.onpointerup =
         (e) => {
           touches.delete(e.pointerId);
+          if (![...touches.values()].includes(bit)) btn.classList.remove("held");
           transmit();
         };
   });
@@ -610,7 +627,7 @@ function drawPlay(s: Snapshot, now: number) {
   }
   if (me >= 0) {
     const count = s.stamps[me];
-    text("print", "Print " + count);
+    text("print", "Place " + count);
     button("print").disabled = !active || count < 1;
     button("edit").disabled = !active || (!build && count < 1);
     text("wood", s.course?.wooden ? "Wood pin" : "Iron pin");
@@ -716,7 +733,7 @@ function results(s: Snapshot) {
         : `<table><thead><tr><th>Courier</th><th>Arrival</th><th>Change</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>
     <p>One point per later rival or miss. Ties earn neither courier a point. ★ Maker gets +1 for delivering or −5 for a miss.</p>`
     }
-    <div class="row">${host ? press("go", personal ? "Try again" : complete ? "Rematch" : "Next stop", "primary") : "<p>Waiting for the host</p>"}
+    <div class="row">${host ? press("go", personal ? "Try again" : complete ? "Rematch" : "Next round", "primary") : "<p>Waiting for the host</p>"}
     ${s.mode === "Studio" ? press("save", "Save") : ""}${controls()}</div>
     <p id="status" class="status" role="status">${room ? "Opening an incident leaves this room." : ""}</p>
     ${history.length === 6 ? "<h2>The morning edition</h2>" : ""}
@@ -731,6 +748,12 @@ function results(s: Snapshot) {
     host?.next();
   });
   click("save", () => display(library.save(report.course)));
+  if (host && me < 0 && !complete) {
+    const demo = host;
+    setTimeout(() => {
+      if (host === demo && current?.phase === "result" && current.round === s.round) demo.next();
+    }, 5000);
+  }
   cue("win");
 }
 function transmit() {
@@ -744,17 +767,21 @@ function transmit() {
   send({ keys: mask });
 }
 function clearKeys() {
+  app.querySelectorAll(".held").forEach((b) => b.classList.remove("held"));
   userKeys.clear();
   touches.clear();
   gamepadKeys = 0;
   transmit();
 }
+const portrait = landscapePrompt(clearKeys, ".play-surface", "#solo,#host,#join,#watch,#demo,#go");
+document.addEventListener("visibilitychange", clearKeys);
 window.addEventListener("blur", clearKeys);
 window.addEventListener("pagehide", () => {
   clearKeys();
   room?.close();
 });
 window.addEventListener("keydown", (e) => {
+  if (portrait()) return;
   if (
     e.target instanceof HTMLInputElement ||
     e.target instanceof HTMLTextAreaElement ||
@@ -874,7 +901,7 @@ function poll() {
 }
 function pump() {
   const now = performance.now();
-  if (!host) {
+  if (!host || (!room && portrait())) {
     previousTick = now;
     return;
   }
@@ -896,7 +923,7 @@ function pump() {
   }
 }
 function render(now: number) {
-  poll();
+  if (!portrait()) poll();
   if (isHome && drawing) opening(drawing, (now - started) / 1000, log);
   else if (current && drawing) {
     if (current.phase === "atlas" || current.phase === "travel") drawMap(current, now / 1000);
