@@ -209,13 +209,13 @@ function guide() {
   cleanup();
   page(`<main class="paper"><h1>Before the morning edition</h1>
     <p>Each courier makes one race per circuit. A gold badge shows you. The star marks the maker.</p>
-    <h2>Plot a route</h2><p>Pick a stop and lock it. Each line shows its Fare. The maker picks the race. Scouts bring supplies for the high road, change machine timing and move the parcel. The last scout stocks the far bank. Shared orders make narrower decks. The Estuary carries you sideways, the Hanging Line lifts you up and the Night Exchange powers conveyor belts. Each turn adds one Fare.</p>
-    <h2>Make trouble</h2><p>Type a noun with optional adjectives. Aim on the field, then Place. Try a noisy floating drum near the sleeping heron in Millwater. Test the route using the same controls as the race. Undo removes the latest print. Everyone starts together when the countdown ends.</p>
+    <h2>Plot a route</h2><p>Pick a stop and choose Ready. Each line shows its Fare. The maker picks the race. Scouts bring supplies for the high road, change machine timing and move the parcel. The last scout stocks the far bank. Shared orders make narrower decks. The Estuary carries you sideways, the Hanging Line lifts you up and the Night Exchange powers conveyor belts. Each turn adds one Fare.</p>
+    <h2>Make trouble</h2><p>Type a noun with optional adjectives. Aim on the field, then Place. Try a noisy floating drum near the sleeping heron in Millwater. Test the route using the same controls as the race. Undo removes the last object. Everyone starts together when the countdown ends.</p>
     <h2>Deliver</h2><p>Follow your objective, then reach the brass postbox. The street is slower. Jump for a shortcut. During a race you have three fresh stamps within arm’s reach. Tap an item and choose Edit to change a property. The closest courier wins a contested grab. Equal reach leaves it loose.</p>
-    <p><b>Keyboard</b> · Arrows or A/D move, Up or Space jumps, Down drops, F grabs, E uses, Q/R cycle targets. Enter prints. Esc keeps the draft and returns control. Tap or drag to aim.</p>
-    <p><b>Gamepad</b> · Left stick moves, right stick aims, A jumps, X uses, LT grabs, RT prints. Y opens the letter wheel. Back or Start returns to movement. Bumpers cycle suggested phrases. Start advances. On menus, use the D-pad and A. Bumpers change a selection or code letter. A adds a letter and B erases.</p>
+    <p><b>Keyboard</b> · Arrows or A/D move, Up or Space jumps, Down drops, F grabs, E uses, Q/R cycle targets. Enter places an object. Esc keeps the draft and returns control. Tap or drag to aim.</p>
+    <p><b>Gamepad</b> · Left stick moves, right stick aims, A jumps, X uses, LT grabs, RT places an object. Y opens the letter wheel. Back or Start returns to movement. Bumpers cycle suggested phrases. Start advances. On menus, use the D-pad and A. Bumpers change a selection or code letter. A adds a letter and B erases.</p>
     <h2>Score</h2><p>One point per later or missing rival. Ties share rank. A maker who delivers earns one more. A maker who misses gets −5. Other misses score zero. Highest total wins, including ties.</p>
-    ${press("leave", "Back to the press", "primary")}</main>`);
+    ${press("leave", "Main menu", "primary")}</main>`);
 }
 function startLocal(mode: Mode, course?: Composition, length = 6, route = 0, observer = false) {
   cleanup();
