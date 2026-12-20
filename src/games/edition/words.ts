@@ -994,7 +994,8 @@ export function describe(text: string, selected?: Existing) {
   const invalid = invalidDraft(text);
   if (invalid) throw Error(invalid);
   const name = normalize(text).trimEnd();
-  const words = name.replace(/^(a|an|the) /, "").split(" ");
+  const phrase = name.replace(/^(a|an|the) /, "");
+  const words = phrase.split(" ");
   if (!name) throw Error("Name something to create.");
   const modifiers = new Map<string, string>();
   function add(word: string) {
@@ -1014,12 +1015,14 @@ export function describe(text: string, selected?: Existing) {
       modifiers.delete(key);
     if (key) modifiers.set(key, word);
   }
-  // A bare dual-use word edits a selection. An article forces the noun ("a light").
+  // "orange" can paint the selected bell. In "a tiny orange" the article
+  // keeps the noun even when every word also works as a modifier.
   if (
     selected &&
-    (!lookup(words.join(" ")) || name === words[0]) &&
+    (!lookup(phrase) || name === words[0]) &&
     words.some(category) &&
-    words.every((w) => w === "and" || category(w))
+    words.every((w) => w === "and" || category(w)) &&
+    (phrase === name || afterModifiers(words, 0) === words.length)
   ) {
     selected.modifiers.forEach(add);
     words.forEach(add);
@@ -2125,6 +2128,13 @@ export function raceSuggestions(text: string, selected?: Existing) {
   }
   // A correction can restore a compound whose only playable reading is the second one.
   function alternatives(name: string) {
+    // The same correction can paint a bell or replace it with fruit.
+    // Keep the bare edit first and make the noun explicit for placement.
+    if (selected && name.split(" ").every((word) => word === "and" || category(word))) {
+      const noun = coursePiece(name);
+      if (noun && noun.word !== selected.word && coursePiece(name, selected)?.word !== noun.word)
+        return [name, "the " + name];
+    }
     const senses = meanings(name, selected);
     if (senses.length) return senses.map(({ idea }) => idea.name);
     const split = splitReading(name, selected);
