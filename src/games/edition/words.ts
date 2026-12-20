@@ -317,9 +317,11 @@ refine("piano", {
   flammable: true,
 });
 refine("bat", { art: "bat", color: "#72587c" });
-// Sports equipment and its variants can be played directly in a shared race.
+// A ball that outgrows the grab limit is still loose cargo. Keep surface
+// rules too, so material changes and anchored landings work as before.
 refine("ball|basketball|football|soccer ball|tennis ball|beach ball|bowling ball|marble", {
   courseSurface: true,
+  courseCargo: true,
 });
 refine("basketball", { ballStyle: "hoops" });
 refine("football|soccer ball", {
@@ -1764,10 +1766,8 @@ export function coursePiece(
       return;
     const flight = modifiers.includes("flying") || modifiers.includes("winged");
     if (flight && !piece.flying) return;
-    // Loose cargo and hand-sized balls never need an automatic anchor.
-    // Their maker's pin must survive changes of material and weight.
-    const normallyLoose =
-      base.courseCargo || (base.noun === "ball" && !base.heavy && base.courseSurface);
+    // Cargo pins are deliberate and survive changes of material and weight.
+    const normallyLoose = base.courseCargo;
     const anchor = modifiers.indexOf("stationary");
     const mobile =
       anchor < 0 ||
@@ -1793,12 +1793,17 @@ export function coursePiece(
     // Keep naturally heavy scenery (rocks, pillars) anchored by default.
     const denseLoad =
       movableLoad && !piece.launchSpeed && (piece.metal || modifiers.includes("stone"));
-    // Material swaps must not turn loose cargo into anchored terrain.
-    // Hand-sized cargo keeps its grab action and floats when released.
+    // Inherited wood floats like explicitly wooden cargo once released.
+    // Plain terrain still starts anchored, including the opening plank.
+    const sinking = modifiers.includes("sinking");
+    const released = modifiers.includes("loose");
+    const looseLoad =
+      normallyLoose || released || modifiers.includes("light") || modifiers.includes("heavy");
     const woodenLoad =
       movableLoad &&
       piece.material === "wood" &&
-      piece.floating &&
+      !sinking &&
+      (piece.floating || looseLoad) &&
       !piece.launchSpeed &&
       !piece.wheels &&
       !piece.thrust &&
@@ -1811,10 +1816,8 @@ export function coursePiece(
       modifiers.includes("floating") ||
       modifiers.includes("swimming") ||
       woodenLoad;
-    const sinking = modifiers.includes("sinking");
     const afloat = !sinking && !piece.flying && mobile && !piece.diving && watercraft;
     const rolling = mobile && piece.wheels && !airborne && !afloat;
-    const released = modifiers.includes("loose");
     // A material edit releases ordinary terrain. Preserve explicit anchors in
     // typed phrases and saved courses, including old "fixed metal" layouts.
     const materialWord = (word: string) => category(word) === category("metal");
