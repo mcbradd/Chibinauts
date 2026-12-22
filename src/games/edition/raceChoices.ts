@@ -1,0 +1,208 @@
+import counts from "./spoken.json";
+import { required } from "./collapse";
+import { bank, crossingPiece, type river } from "./river";
+import { creationWords } from "./words";
+import { firesLine, highTools, slot, tools, type Tool } from "./raceTools";
+
+function equipped(...roles: Tool[]) {
+  return roles.flatMap((role) => tools[role].map((word) => "equip " + word));
+}
+export const choices = {
+  land: [
+    ...equipped("roll", "stride", "pedal", "skate", "sail", "race", "brake"),
+    "coffee",
+    "cheese",
+    "milk",
+    "banana",
+    "pizza",
+    "sandwich",
+    "apple",
+    "bread",
+    "tea",
+    "orange",
+    "wings",
+    "umbrella",
+    "parachute",
+  ],
+  river: [
+    ...equipped("ferry", "paddle", "swim", "surf", "float", "dive", "waterjet"),
+    "speedboat",
+    "kayak",
+    "long zip line",
+  ],
+  // CPU routes aim at cap centers, which can be open arches.
+  height: [
+    ...equipped(
+      "bounce",
+      "spring",
+      "fan",
+      "vault",
+      "lift",
+      "thrust",
+      "flap",
+      "step",
+    ),
+    "grappling gun",
+  ],
+  span: [
+    "plank",
+    "bridge",
+    "road",
+    "railway",
+    "platform",
+    "tree trunk",
+    "beam",
+    "runway",
+  ],
+};
+
+export function randomRoll(seed: number) {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let a = Math.imul(state ^ (state >>> 15), 1 | state);
+    a ^= a + Math.imul(a ^ (a >>> 7), 61 | a);
+    return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Weighted draws without replacement. Use observed phrases and one pseudo-count
+// so even unattested game words remain possible.
+export function frequency(word: string) {
+  const term = word.replace(/^(?:equip|fixed|long) /, "");
+  return 1 + (counts[term as keyof typeof counts] ?? 0);
+}
+type Phase = keyof typeof choices;
+const pools = new Map<Phase, string[][]>();
+
+// Resolve through the same parser and component rules as a host submission.
+// Cache only static membership. Availability still changes on every build.
+function families(phase: Phase) {
+  const cached = pools.get(phase);
+  if (cached) return cached;
+  const groups = new Map<string, string[]>();
+  for (const phrase of choices[phase]) {
+    const piece = crossingPiece(phrase);
+    if (!piece) continue;
+    const keys = [...creationWords(piece, phrase).keys()];
+    const family = keys.find(k => k.startsWith("noun:effect/")) ?? keys[0];
+    const group = groups.get(family) ?? [];
+    group.push(phrase);
+    groups.set(family, group);
+  }
+  const pool = [...groups.values()];
+  pools.set(phase, pool);
+  return pool;
+}
+
+export function preference(seed: number, phase: Phase) {
+  const index = Object.keys(choices).indexOf(phase);
+  const match = Math.floor(seed / 6);
+  const turn = seed % 6;
+  // Deal from a common shuffled family order for all six maker turns.
+  // Advance the opening by half a field each round, so the unused families
+  // get early picks next time. Only weight speech within a family.
+  const shuffle = randomRoll(match * 773 + index);
+  const order = families(phase)
+    .map(group => ({ group, rank: shuffle() }))
+    .sort((a, b) => a.rank - b.rank);
+  const start = (turn * 3) % order.length;
+  return [...order.slice(start), ...order.slice(0, start)].flatMap(({ group }) => {
+    // Rotate through siblings before repeating a phrase, even when a
+    // different seat wins the family on the following turn.
+    const random = randomRoll(match * 97 + choices[phase].indexOf(group[0]) * 7 + index);
+    const words = group.map(word => ({ word, rank: -Math.log(1 - random()) / frequency(word) }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(entry => entry.word);
+    const first = turn % words.length;
+    return [...words.slice(first), ...words.slice(0, first)];
+  });
+}
+
+type Race = ReturnType<typeof river>;
+
+export const buildLimit = 7;
+// Movement may see only shared claims. A host's pending requests and
+// refusals never change whether the first ascent is still available.
+let landClaims: Map<string, string>[] | undefined;
+export function hasLandOption(scene: Race, seat: number) {
+  // A successful placement can use up the last claim or build but put
+  // the pickup on the deck above. Contact still requires that ascent.
+  const own = scene.buildsBySeat[seat], r = scene.racers[seat];
+  if (own.some(item => item.pickupOnly && !item.spent && !r.usedPickups.has(item) &&
+      !r.assists.has(item.useKey) && scene.objectLayer(item) > r.layer)) return true;
+  if (own.length >= buildLimit) return false;
+  landClaims ??= choices.land.flatMap(phrase => {
+    const piece = crossingPiece(phrase);
+    return piece ? [creationWords(piece, phrase)] : [];
+  });
+  return landClaims.some(words => !scene.words.conflicts(words).length);
+}
+
+// Only these roles have an effect from a grounded step in travel().
+export const groundRoles = ["skate", "pedal", "stride", "roll", "race"] as const;
+const groundChoices = [...new Set(["equip skis", "equip bicycle", "equip boots", ...equipped(...groundRoles)])];
+export function recoveryChoices(scene: Race, seat: number) {
+  if (scene.buildsBySeat[seat].length >= buildLimit) return [];
+  const used = scene.racers[seat].assists;
+  return groundChoices.filter(phrase => !used.has(phrase.slice(6)));
+}
+
+// These ordinary equipment words can still work on the jumps to the flag
+// when rivals have claimed every ground tool. Never suggest a walk with one.
+const jumpEquipment = new Set(equipped("brake", "sail"));
+const brakeEquipment = new Set(equipped("brake"));
+export function jumpChoices(scene: Race, seat: number) {
+  if (scene.buildsBySeat[seat].length >= buildLimit) return [];
+  const { assists, layer } = scene.racers[seat];
+  const options = layer === scene.terrain.ledges.length ? brakeEquipment : jumpEquipment;
+  return preference(scene.terrain.seed, "land").filter(phrase =>
+    options.has(phrase) && !assists.has(phrase.slice(6)));
+}
+
+// Yield fallbacks in travel order. A placement refusal or a rival's
+// earlier claim can exhaust a whole phase without spending a build.
+export function* buildPriorities(scene: Race, seat: number, lane: number, opening: boolean) {
+  const { terrain } = scene;
+  const creek = terrain.path?.creek;
+  const onFoot = lane === terrain.seed % 2 && creek && creek.right - creek.left < 760;
+  const own = scene.buildsBySeat[seat];
+  const runner = scene.racers[seat];
+  const pick = (phase: Phase) => preference(terrain.seed, phase);
+  const swim = () => pick("river").filter(word => word.startsWith("equip "));
+  if (!own.length) {
+    const bridge = randomRoll(terrain.seed)() < 0.5;
+    if (opening && bridge) yield pick("span");
+    if (!bridge && lane === 2) yield swim();
+    yield pick("land");
+    return;
+  }
+
+  const { x, y } = runner.body.translation();
+  const kit = own.find(item => firesLine(item.name) ||
+    (item.fieldTool && highTools.has(item.fieldTool)));
+  // A shared span may arrive later. Use a swimming tool while actually
+  // in the water instead of betting on an uncovered second crossing.
+  if (x > terrain.near && x < terrain.far - 60 && y > bank &&
+      !own.some(item => item.fieldTool && slot(item.fieldTool) === "water"))
+    yield swim();
+  // Secure a crossing before reserving a launch on the last short log.
+  if (creek && x > creek.left - 160 && x < creek.left && own.length < required &&
+      !own.some(item => item.fieldTool && slot(item.fieldTool) === "water")) {
+    if (onFoot) yield pick("land");
+    yield pick("river");
+  }
+  if (x > terrain.far + 20 + lane * 25 && !kit) yield pick("height");
+  // Meet at the foot of the mill before launching. The first accepted
+  // bag supplies all six by contact under shared builds.
+  if (!runner.chalk && runner.rested === bank && Math.abs(x - terrain.mill - 320) < 10 &&
+      scene.launchReady(runner, { x, y })) yield ["climbing chalk"];
+  if (!creek) return;
+  // Reserve credit for a future launch. Count a missed crossing only
+  // after the actual physics effect, and recover before leaving the bank.
+  const pending = kit && !runner.assists.has(kit.useKey);
+  if (runner.assists.size + (pending ? 1 : 0) >= required) return;
+  if (x > creek.left + 100 && x < creek.right - 110 && y > bank &&
+      ![...runner.tools.keys()].some(tool => slot(tool) === "water"))
+    yield swim();
+  else if (x > creek.right + 35) yield pick("land");
+}

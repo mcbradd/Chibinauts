@@ -1,0 +1,193 @@
+// Equal pitch on both axes. Only local socket rules and corner clearances
+// constrain the field. There is no path search or sequence of objectives.
+export const pitch = 375;
+const size = 8;
+export const rise = pitch * (size - 1);
+export const ceiling = -rise - 80;
+
+export const required = 3;
+const tiles = ["air", "crag", "pine", "stones", "arch", "left", "right"] as const;
+type Tile = (typeof tiles)[number];
+type Surface = Exclude<Tile, "air" | "right"> | "mill" | "viaduct";
+// Clearance from the centre of each structural joint, including its shoes.
+const bearingHalf: Record<Surface, number> = {
+  mill: 180,
+  viaduct: 180,
+  stones: 33,
+  pine: 70,
+  left: 70,
+  arch: 117,
+  crag: 117,
+};
+export type Bearing = { x: number; half: number; floor: number; foot: Surface | "bank" | "bed" };
+export type Shelf = { attachmentPoint: "Single"; rigidity: 8 | 10; x: number; y: number; width: number; kind: Surface; bearings: Bearing[] };
+function fits(a: Tile, b: Tile, vertical: boolean) {
+  if (a === "air" && b === "air") return true;
+  // a is below b. Only a full point of contact can carry the next storey.
+  // Heavy rock cannot bear on timber. Split pinnacles and arches terminate a stack.
+  if (vertical) {
+    if (b === "air") return true;
+    if (a === "air" || a === "arch" || a === "stones") return false;
+    if (b === "crag" || b === "arch" || b === "stones") return a === "crag";
+    return a !== b || a === "pine";
+  }
+  if (a === "left" || b === "right") return a === "left" && b === "right";
+  return a === "crag" || a === "pine" || a !== b;
+}
+
+// Simple tiled Wave Function Collapse with uniform weights. Propagate
+// constraints to a fixed point, retrying alternatives on contradiction.
+function collapse(seed: number) {
+  let state = Math.imul(seed + 19, 2654435761) >>> 0;
+  function pick(n: number) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return Math.floor((n * state) / 4294967296);
+  }
+  // Reserve footprints, never connections. A two-by-two open patch
+  // gives a winged mount room to turn. The long deck and its clear
+  // headroom are independent of both the water and the summit.
+  const airX = 3 + pick(3);
+  const roadX = 1 + pick(airX - 2);
+  const roadY = 4 + pick(3);
+  // A valley stays open all the way to the sky. Vary the skyline on
+  // either side, keeping full masonry beneath the mill and both road ends.
+  const heights = Array.from({ length: size }, () => 3 + pick(5));
+  heights[0] = 2;
+  heights[airX] = 1 + pick(2);
+  heights[airX + 1] = 1 + pick(2);
+  heights[roadX] = heights[roadX + 1] = roadY;
+  heights[7] = 6;
+  const domains = Array.from({ length: size * size }, (_, i) => {
+    const x = i % size,
+      y = Math.floor(i / size);
+    if (y === 0 || i === size * size - 1) return [] as Tile[];
+    if (y > heights[x]) return ["air"] as Tile[];
+    // Open trestles preserve sightlines through the starting channel.
+    // Rocky banks anchor both shores before timber can grow above them.
+    if (x === 1 && y === 1) return ["pine"] as Tile[];
+    if ((x === 2 || x === 6) && y <= Math.min(2, heights[x])) return ["crag"] as Tile[];
+    if (x === 7) return ["crag"] as Tile[];
+    if (y === roadY && x === roadX) return ["left"] as Tile[];
+    if (y === roadY && x === roadX + 1) return ["right"] as Tile[];
+    if (y === 2 && x === 0) return ["arch"] as Tile[];
+    return tiles.filter(
+      (t) => t !== "air" && !(x === 0 && t === "right") && !(x >= 6 && t === "left"),
+    );
+  });
+  function solve(cells: Tile[][]): Tile[][] | undefined {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = size; i < cells.length - 1; i++) {
+        for (const delta of [1, size]) {
+          const j = i + delta;
+          if (j >= cells.length - 1 || (delta === 1 && j % size === 0)) continue;
+          const a = cells[i],
+            b = cells[j];
+          const left = a.filter((t) => b.some((u) => fits(t, u, delta === size)));
+          const right = b.filter((u) => left.some((t) => fits(t, u, delta === size)));
+          if (!left.length || !right.length) return;
+          if (left.length < a.length || right.length < b.length) {
+            changed = true;
+            cells[i] = left;
+            cells[j] = right;
+          }
+        }
+      }
+    }
+    const open = cells.map((_, i) => i).filter((i) => cells[i].length > 1);
+    if (!open.length) return cells;
+    const entropy = Math.min(...open.map((i) => cells[i].length));
+    const ties = open.filter((i) => cells[i].length === entropy);
+    const i = ties[pick(ties.length)];
+    const choices = cells[i].slice();
+    while (choices.length) {
+      const branch = cells.slice();
+      branch[i] = choices.splice(pick(choices.length), 1);
+      const result = solve(branch);
+      if (result) return result;
+    }
+  }
+  const solved = solve(domains);
+  if (!solved) throw Error("Incompatible Millwater tiles");
+  return solved;
+}
+export function field(
+  seed: number,
+  bank: number,
+  mill: number,
+  bed: (x: number, half: number) => number,
+  tower: { upperOffset: number; landingWidth: number },
+) {
+  const shelves: Shelf[] = [];
+  const below: Shelf[] = [];
+  // Each column carries a load through a spine shared by every socket.
+  // A double-width deck needs independent left and right abutments.
+  for (const [i, domain] of collapse(seed).entries()) {
+    const kind =
+      i === size * size - 1
+        ? "mill"
+        : i % size === size - 1 && domain[0] === "crag"
+          ? "viaduct"
+          : domain[0];
+    if (!kind || kind === "air" || kind === "right") continue;
+    const col = i % size;
+    const first = i < size * 2;
+    const x = col === 7 ? mill + 218 + (first ? 0 : tower.upperOffset) : Math.round((col + 0.5) * pitch);
+    const jitter = ((Math.imul(seed + 37 * i, 0x45d9f3b) >>> 16) % 97) - 48;
+    const y = bank - Math.floor(i / size) * pitch + (kind === "mill" || col === 7 ? 0 : jitter);
+    const halfWidth = bearingHalf[kind];
+    function support(column: number, at: number): Bearing {
+      const p = below[column];
+      const half = p?.kind === "arch" ? 72 : halfWidth;
+      if (!p) {
+        if (i >= size * 2) throw Error("Missing foundation");
+        const floor = bed(at, half);
+        return { x: at, half, floor, foot: floor === bank ? "bank" : "bed" };
+      }
+      if (at - half < p.x || at + half > p.x + p.width) throw Error("Insufficient bearing");
+      return { x: at, half, floor: p.y, foot: p.kind };
+    }
+    function add(
+      surface: Surface,
+      center: number,
+      top: number,
+      width: number,
+      bearings: Bearing[],
+    ) {
+      const p: Shelf = { attachmentPoint: "Single", rigidity: surface === "pine" ? 8 : 10, kind: surface, x: center - width / 2, y: top, width, bearings };
+      shelves.push(p);
+      below[col] = p;
+      return p;
+    }
+    const base = support(col, x);
+    switch (kind) {
+      case "mill":
+        add(kind, x, y, 560, [base]);
+        break;
+      case "left":
+        below[col + 1] = add(kind, x + 187, y, 710, [base, support(col + 1, x + 374)]);
+        break;
+      case "arch":
+        add(kind, x, y + 32, 284, [base]);
+        add(kind, x, y - 112, 144, [support(col, x)]);
+        break;
+      case "pine":
+        add(kind, x, y - 54, 236, [base]);
+        break;
+      case "stones": {
+        const other = support(col, x + 78);
+        add(kind, x - 78, y + 32, 100, [support(col, x - 78)]);
+        add(kind, x + 78, y - 30, 94, [other]);
+        break;
+      }
+      case "viaduct":
+        add(kind, x, y + 54, first ? tower.landingWidth : 368, [base]);
+        break;
+      case "crag":
+        add(kind, x, y + 54, 280 + (jitter % 22) * 2, [base]);
+        break;
+    }
+  }
+  return shelves;
+}

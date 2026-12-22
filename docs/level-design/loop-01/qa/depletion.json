@@ -1,0 +1,32 @@
+{
+  "tree": "9153133e2164e919a8401a205e56f808baf36a3d",
+  "count": 2,
+  "after": 2,
+  "rejection": "Pip has already created the Stairs.",
+  "totals": [
+    -5,
+    2,
+    5,
+    4,
+    3,
+    1
+  ],
+  "finish": [
+    null,
+    4287,
+    3660,
+    3694,
+    4215,
+    4401
+  ],
+  "guest": [
+    null,
+    4287,
+    3660,
+    3694,
+    4215,
+    4401
+  ],
+  "compared": 5401,
+  "spent": 6
+}

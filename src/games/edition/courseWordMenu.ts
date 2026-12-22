@@ -1,12 +1,17 @@
+import { toolNames } from "./raceTools";
 import { coursePiece, describe, raceSuggestions, rejectedModifier, UnknownWord } from "./words";
 import { painter } from "./draw";
 import type { Prop } from "./river";
+
+const matchPrompt = "Choose a match or keep typing.";
 
 export function courseWordMenu(
   input: HTMLInputElement,
   list: HTMLElement,
   status: HTMLElement,
   target: () => Prop | undefined,
+  crossing?: (name: string) => ReturnType<typeof coursePiece>,
+  conflict?: (idea: NonNullable<ReturnType<typeof coursePiece>>, phrase: string) => string,
 ) {
   let active = -1;
   const options: HTMLButtonElement[] = [];
@@ -17,7 +22,7 @@ export function courseWordMenu(
     const height = viewport?.height ?? window.innerHeight;
     const field = input.getBoundingClientRect();
     if (field.bottom > top + height) input.scrollIntoView({ block: "end", inline: "nearest" });
-    list.style.maxHeight = Math.max(48, height - field.height - 12) + "px";
+    list.style.setProperty("--available", Math.max(48, height - field.height - 12) + "px");
   }
   window.visualViewport?.addEventListener("resize", fitSuggestions);
   function clear() {
@@ -29,21 +34,28 @@ export function courseWordMenu(
     input.removeAttribute("aria-activedescendant");
     input.removeAttribute("aria-invalid");
   }
+  function ready() {
+    const idea = crossing ? crossing(input.value) : coursePiece(input.value, target());
+    if (!idea)
+      return crossing ? "Press Build to check this phrase." : "Press Enter to check this phrase.";
+    const blocked = conflict?.(idea, input.value);
+    if (blocked) return blocked;
+    return crossing ? `Ready to build ${input.value}.` : `Ready to place ${input.value}.`;
+  }
   function choose() {
     const option = options[active];
     if (!option) return;
     input.value = option.value;
     input.setSelectionRange(input.value.length, input.value.length);
     clear();
-    status.textContent = target()
-      ? "Press Enter to apply or choose a new position."
-      : "Ready to place " + input.value + ".";
+    status.textContent = target() ? "Press Enter to apply or choose a new position." : ready();
   }
   function highlight(index: number) {
     if (!options.length) return;
     active = (index + options.length) % options.length;
     options.forEach((button, i) => button.setAttribute("aria-selected", String(i === active)));
     input.setAttribute("aria-activedescendant", options[active].id);
+    options[active].scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function cycle(step: number) {
     if (!options.length) return false;
@@ -52,16 +64,20 @@ export function courseWordMenu(
   }
   function show() {
     clear();
-    for (const name of raceSuggestions(input.value, target())) {
+    const prefix = input.value.trim().toLowerCase();
+    const names = crossing && prefix.startsWith("equip")
+      ? Array.from(toolNames.keys(), word => "equip " + word).filter(name => name.startsWith(prefix)).slice(0, 8)
+      : raceSuggestions(input.value, target(), crossing);
+    for (const name of names) {
       const index = options.length;
       const option = document.createElement("button");
-      option.id = "suggestion-" + index;
+      option.id = (crossing ? "crossing-" : "") + "suggestion-" + index;
       option.type = "button";
       option.tabIndex = -1;
       option.setAttribute("role", "option");
       option.setAttribute("aria-selected", "false");
       option.textContent = option.value = name;
-      const idea = coursePiece(name, target());
+      const idea = crossing ? crossing(name) : coursePiece(name, target());
       if (idea) {
         const icon = document.createElement("canvas");
         icon.width = icon.height = 72;
@@ -90,6 +106,21 @@ export function courseWordMenu(
     input.setAttribute("aria-invalid", "true");
     try {
       const idea = describe(input.value, target());
+      if (crossing && coursePiece(input.value)) {
+        const range = rejectedModifier(input.value, idea.word, undefined, crossing);
+        if (range) {
+          input.setSelectionRange(range.start, range.end);
+          status.textContent =
+            "Replace “" + input.value.slice(range.start, range.end) + "” or choose a match.";
+          return;
+        }
+        status.textContent =
+          "“" +
+          input.value.trim() +
+          "” needs a different form for your crossing. " +
+          (options.length ? "Pick a match or edit it." : "Try a plank, kayak or ladder.");
+        return;
+      }
       // Preserve the rest of a known phrase if one race-incompatible word can be isolated.
       if (coursePiece(idea.word)) {
         const range = rejectedModifier(input.value, idea.word, target());
@@ -105,7 +136,7 @@ export function courseWordMenu(
       }
       status.textContent = coursePiece(idea.word)
         ? "These words don’t work together in the race. Try another modifier."
-        : "“" + idea.word + "” isn’t available in this race. Try a boardwalk, apple or dog.";
+        : "“" + idea.word + "” isn’t available in this race. Try a boardwalk, apple or kayak.";
     } catch (error) {
       if (error instanceof UnknownWord) {
         input.setSelectionRange(error.start, error.end);
@@ -119,16 +150,26 @@ export function courseWordMenu(
   }
   input.addEventListener("input", () => {
     show();
-    status.textContent = options.length
-      ? "Choose a match or keep typing."
-      : coursePiece(input.value, target())
-        ? "Ready to place " + input.value + "."
-        : "Press Enter to check this phrase.";
+    status.textContent = options.length ? matchPrompt : ready();
   });
-  input.addEventListener("blur", clear);
+  input.addEventListener("blur", (event) => {
+    // Tabbing to Build moves focus before the form submits.
+    if (
+      crossing &&
+      event.relatedTarget instanceof HTMLButtonElement &&
+      event.relatedTarget.type === "submit" &&
+      event.relatedTarget.form === input.form
+    )
+      choose();
+    clear();
+  });
   return {
     show,
     clear,
+    dismissEmptyPrompt() {
+      if (document.activeElement !== input && !input.value.trim() && status.textContent === matchPrompt)
+        status.textContent = "";
+    },
     choose,
     cycle,
     explain,

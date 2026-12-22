@@ -1,8 +1,309 @@
 import type { Inherit } from "./lexicon";
+import type { Traits } from "./words";
+
+// Bare destinations and their building aliases share one route. Preserve
+// the original short pieces under explicit sign names for earlier courses.
+export function addDestinations(nouns: Map<string, Traits>) {
+  const signs = new Map<string, string>();
+  const aliases = new Map<string, string>();
+  const highRise = nouns.get("high rise")!;
+  function register(color: string, height: number, icon: string, groups: string[]) {
+    for (const group of groups) {
+      const names = group.split("|");
+      const canonical = names[0];
+      const building: Traits = {
+        ...highRise,
+        w: 144,
+        h: height,
+        color,
+        icon,
+        concept: "building",
+        defaultClimb: "stairs",
+      };
+      for (const name of names) {
+        const prior = nouns.get(name);
+        if (prior && prior.concept !== "place" && prior.concept !== "building")
+          throw Error("Existing object: " + name);
+        const full = prior ? name + " building" : name;
+        if (!nouns.has(full)) nouns.set(full, building);
+        if (prior) {
+          const sign = name + " sign";
+          signs.set(name, sign);
+          nouns.set(sign, prior);
+          aliases.set(sign, canonical);
+          nouns.set(name, { ...nouns.get(full)!, concept: prior.concept });
+        }
+        aliases.set(full, canonical);
+        aliases.set(name, canonical);
+      }
+    }
+  }
+  register("#496e9e", 152, "★", [
+    "police station|police department|police headquarters|police precinct|police office|police hq|police post|cop shop",
+    "sheriff's office|sheriff office|sheriff's station|sheriff station",
+    "prison|penitentiary|correctional facility",
+    "jail|county jail",
+    "courthouse|court house",
+    "town hall|townhall",
+    "city hall|cityhall",
+    "embassy",
+    "consulate",
+    "post office|postoffice|postal office",
+  ]);
+  register("#458781", 136, "↔", [
+    "station",
+    "train station|railway station|railroad station|rail station|train depot|railway depot|railroad depot|train terminal",
+    "subway station|metro station|underground station|tube station",
+    "tram station|streetcar station",
+    "bus station|bus depot|bus terminal|coach station",
+    "airport|airport terminal|air terminal",
+    "ferry terminal|ferry station",
+    "gas station|petrol station|service station|filling station|fuel station",
+    "garage|parking garage|parking structure|car park",
+    "depot",
+  ]);
+  register("#69aaa7", 184, "+", [
+    "hospital|medical center|medical centre|general hospital|city hospital",
+    "clinic|medical clinic|health clinic",
+    "ambulance station|ambulance depot",
+    "pharmacy|drugstore|drug store",
+    "laboratory|lab|research lab",
+    "veterinary clinic|animal hospital|vet clinic",
+  ]);
+  register("#b5754c", 156, "⌂", [
+    "school|schoolhouse|school house",
+    "elementary school|primary school",
+    "middle school",
+    "high school|secondary school",
+    "preschool",
+    "kindergarten",
+    "daycare|day care",
+    "college",
+    "university|uni",
+    "library|public library",
+    "museum",
+    "gallery|art gallery",
+    "church",
+    "chapel",
+    "mosque",
+    "temple",
+    "palace",
+    "theater|theatre",
+    "cinema|movie theater|movie theatre",
+    "gym|gymnasium",
+    "stadium",
+    "arena",
+    "aquarium",
+  ]);
+  register("#b85951", 134, "▦", [
+    "store|shop",
+    "supermarket|grocery store|grocery shop",
+    "mall|shopping mall|shopping center|shopping centre",
+    "bank",
+    "restaurant|restraunt|resturant",
+    "cafe|coffee shop",
+    "bakery",
+    "deli|delicatessen",
+    "barbershop|barber shop",
+    "salon",
+    "laundromat",
+    "factory",
+    "warehouse",
+    "workshop",
+    "brewery",
+    "hangar",
+    "inn",
+    "motel",
+    "guesthouse|guest house",
+    "lodge",
+    "clubhouse|club house",
+    "resort",
+    "headquarters",
+    "office",
+    "apartment",
+    "condo",
+    "community center|community centre",
+    "convention center|convention centre",
+    "shopping plaza|strip mall",
+  ]);
+  const landSigns = new Set<string>();
+  const rock = nouns.get("mountain")!;
+  function terrain(
+    kind: NonNullable<Traits["landform"]>,
+    names: string,
+    color: string,
+    w: number,
+    h: number,
+  ) {
+    const words = names.split("|");
+    for (const word of words) {
+      const prior = nouns.get(word);
+      if (prior?.concept) {
+        landSigns.add(word);
+        nouns.set(word + " sign", prior);
+        aliases.set(word + " sign", words[0]);
+      } else if (prior && prior.art !== "holds" && prior.surface !== "sand")
+        throw Error("Existing object: " + word);
+      nouns.set(word, {
+        ...rock,
+        ...(kind === "dune" ? { gripFactor: nouns.get("sand")!.gripFactor } : {}),
+        landform: kind,
+        color,
+        w,
+        h,
+        concept: prior?.concept,
+        ...(kind === "ice" ? { cold: true, material: "ice" as const } : {}),
+      });
+      aliases.set(word, words[0]);
+    }
+  }
+  terrain(
+    "rock",
+    "mountain|mountaintop|mountain top|mountain peak|mountain summit|mountainside|mountain side|mountain face|peak|summit|mount|mountain range|alpine peak",
+    "#89989e",
+    132,
+    143,
+  );
+  terrain(
+    "rock",
+    "cliff|bluff|precipice|escarpment|sea cliff|coastal cliff|cliff top|clifftop|cliff edge|canyon wall|gorge wall|rock bluff",
+    "#a48770",
+    132,
+    143,
+  );
+  terrain(
+    "rock",
+    "crag|pinnacle|rock spire|stone spire|rock pinnacle|rock formation|rock column|stone pillar",
+    "#89989e",
+    132,
+    143,
+  );
+  terrain(
+    "rock",
+    "mesa|table mountain|tableland|flat-topped mountain|plateau",
+    "#c47949",
+    132,
+    143,
+  );
+  terrain("rock", "butte|sandstone butte|sandstone tower|desert spire", "#cc6943", 92, 184);
+  terrain(
+    "hill",
+    "hill|hilltop|hill top|hillside|hill side|knoll|hillock|grassy hill|grassy knoll|foothill|mound",
+    "#987452",
+    132,
+    143,
+  );
+  terrain(
+    "hill",
+    "ridge|ridgeline|mountain ridge|rocky ridge|ridge line|hillslope",
+    "#89735b",
+    160,
+    105,
+  );
+  terrain(
+    "dune",
+    "dune|sand dune|sand hill|sandhill|desert dune|sand mound|sand pile|pile of sand|sand bank|sandbank",
+    "#d59a54",
+    154,
+    94,
+  );
+  terrain(
+    "ice",
+    "glacier|glacial wall|ice wall|ice cliff|ice mountain|ice peak|ice ridge|icefall|ice formation",
+    "#67bade",
+    130,
+    178,
+  );
+  terrain(
+    "ice",
+    "snowbank|snow bank|snowdrift|snow drift|snow mound|snow hill|snow mountain|pile of snow",
+    "#a1ddec",
+    136,
+    96,
+  );
+  terrain(
+    "volcano",
+    "volcano|volcanic mountain|volcanic peak|volcanic cone|lava mountain|stratovolcano|shield volcano|cinder cone|volcanic island",
+    "#785553",
+    138,
+    172,
+  );
+  return { signs, landSigns, aliases };
+}
 
 export type Coating = "oily" | "gluey" | "muddy";
 
 export function surfaces(inherit: Inherit) {
+  inherit(
+    "ramp",
+    "incline|inclined plane|access ramp|wheelchair ramp|boarding ramp|loading ramp|loading dock ramp|wood ramp|walkway ramp|sloping ramp|skate ramp|skateboard ramp|bike ramp",
+  );
+  inherit(
+    "ramp",
+    "playground slide|park slide|play slide|sliding board|slippery dip|playground chute|sliding chute",
+    {
+      slideRate: 340,
+      gripFactor: 0.25,
+      w: 192,
+      h: 104,
+      color: "#ed654c",
+      material: "metal",
+      metal: true,
+      flammable: false,
+    },
+  );
+  inherit(
+    "playground slide",
+    "waterslide|water slide|pool slide|swimming pool slide|water park slide|waterpark slide|flume slide|water chute|water flume",
+    { slideRate: 490, gripFactor: 0, w: 224, h: 114, color: "#29badd" },
+  );
+  inherit("playground slide", "ice slide|snow slide|ice chute|snow chute|toboggan slide", {
+    material: "ice",
+    metal: false,
+    cold: true,
+    gripFactor: 0,
+    slideRate: 450,
+    color: "#81d5ff",
+  });
+  inherit(
+    "stairs",
+    "spiral staircase|spiral stairs|spiral stairway|winding stairs|winding staircase|circular staircase|helical staircase|spiral steps",
+    { art: "spiral", w: 112, h: 172, color: "#5086ac" },
+  );
+  inherit(
+    "ladder",
+    "fire ladder|fire escape ladder|firefighter ladder|fireman's ladder|rescue ladder|hook ladder|chain ladder|hanging ladder|cable ladder|ship ladder|boarding ladder",
+    { w: 46, h: 192, color: "#b3c9db", metal: true, material: "metal" },
+  );
+  // Each rider calls their own platform along the shared shaft.
+  inherit(
+    "ladder",
+    "elevator|lift|passenger elevator|passenger lift|service elevator|service lift|vertical lift|platform lift|hydraulic lift|elevator shaft|lift shaft|paternoster|paternoster elevator|paternoster lift",
+    {
+      liftRate: 210,
+      pinned: true,
+      w: 76,
+      h: 214,
+      color: "#4e99ba",
+      material: "metal",
+      metal: true,
+    },
+  );
+  inherit(
+    "elevator",
+    "freight elevator|freight lift|cargo elevator|cargo lift|industrial elevator|construction elevator|construction lift",
+    {
+      liftRate: 140,
+      freight: true,
+      w: 120,
+      color: "#efa63c",
+    },
+  );
+  inherit("elevator", "express elevator|express lift|high speed elevator|high speed lift", {
+    liftRate: 330,
+    h: 300,
+    color: "#8d7ce6",
+  });
   // All racers can share these paths. Use a plain plank for a horizontal deck.
   inherit(
     "ladder",
@@ -29,6 +330,88 @@ export function surfaces(inherit: Inherit) {
     "climbing wall|rock wall|rock climbing wall|climbing tower|bouldering wall|cliff face|rock face|cliffside|rocky cliff|climbing rock",
     { courseSurface: true, climbPath: "face", art: "holds", w: 112, h: 159, color: "#8697aa" },
   );
+  // Use the same continuous face from either side and the same solid roof
+  // as a climbing wall. Descendants change the route height and width.
+  inherit(
+    "climbing wall",
+    "brick wall|garden wall|retaining wall|city wall|boundary wall|masonry wall|brickwork",
+    {
+      art: "masonry",
+      entrance: "optional",
+      w: 120,
+      h: 108,
+      color: "#b76149",
+    },
+  );
+  inherit(
+    "brick wall",
+    "castle wall|rampart|ramparts|battlement|battlements|fort wall|fortification",
+    {
+      w: 166,
+      h: 134,
+      color: "#8094ab",
+    },
+  );
+  inherit(
+    "castle wall",
+    "fort|castle|fortress|keep|castle keep|citadel|stronghold|medieval castle|stone castle",
+    {
+      art: "keep",
+      w: 160,
+      h: 164,
+      heavy: true,
+    },
+  );
+  inherit("castle", "gatehouse|gate house|castle gatehouse|fortified gatehouse", {
+    entrance: "gate",
+    w: 118,
+    h: 168,
+  });
+  inherit(
+    "castle",
+    "turret|castle turret|castle tower|watchtower|watch tower|lookout tower|guard tower|defense tower|defence tower",
+    {
+      w: 82,
+      h: 212,
+    },
+  );
+  inherit("castle tower", "clock tower|clocktower|town clock tower", {
+    art: "clockTower",
+    w: 92,
+    h: 232,
+    color: "#bc7544",
+  });
+  inherit(
+    "climbing wall",
+    "high rise|highrise|high rise building|tower block|apartment building|apartment block|apartment tower|office building|office block|office tower|condominium|hotel",
+    {
+      art: "highrise",
+      entrance: "optional",
+      w: 128,
+      h: 188,
+      color: "#5487ad",
+    },
+  );
+  inherit(
+    "high rise",
+    "fire station|firehouse|fire house|fire department|fire hall|firehall|fire brigade station|fire and rescue station|fire service station|fire engine house|fire depot|fire brigade headquarters|fire department headquarters",
+    { art: "fireStation", defaultClimb: "fire pole", w: 142, h: 164, color: "#c84938" },
+  );
+  inherit(
+    "watchtower",
+    "fire tower|fire lookout|fire lookout tower|fire watch tower|fire watchtower|forest fire lookout|forest fire tower|forest lookout tower|fire observation tower",
+    { defaultClimb: "fire ladder", color: "#a36644" },
+  );
+  inherit(
+    "stairs",
+    "fire stairs|fire stairway|fire staircase|fire escape stairs|fire escape steps|fire escape staircase|escape stairs|emergency stairs|emergency staircase|emergency stairway",
+    { material: "metal", metal: true, color: "#7894ac" },
+  );
+  inherit("high rise", "skyscraper|sky scraper|skyrise|sky rise|high rise tower", {
+    w: 104,
+    h: 276,
+    color: "#447596",
+  });
   // Anchored scenery has no owner. Thin decks use each runner's own
   // drop-through mask. A thick pier or causeway blocks ascent from below.
   inherit(
@@ -51,6 +434,21 @@ export function surfaces(inherit: Inherit) {
     "boardwalk",
     "dock|jetty|landing stage|boat dock|boat landing|fishing dock|fishing pier|pontoon bridge|pontoon dock|pier|wharf|quay",
     { w: 190, h: 46, color: "#915731" },
+  );
+  inherit(
+    "boardwalk",
+    "zip line|zipline|zip wire|zipwire|zip-line|zip-wire|aerial runway|aerial rope slide|canopy zip line|canopy zipline|playground zip line|playground zipline|flying fox zip line",
+    {
+      climbPath: "cable",
+      cableRate: 320,
+      pinned: true,
+      w: 400,
+      h: 12,
+      color: "#ffbc40",
+      material: "metal",
+      metal: true,
+      flammable: false,
+    },
   );
   inherit(
     "boardwalk",
@@ -114,7 +512,7 @@ export function surfaces(inherit: Inherit) {
   );
   inherit(
     "boardwalk",
-    "ice bridge|frozen bridge|ice rink|skating rink|ice skating rink|ice track|ice road|ice runway|ice path|ice slide|ice shelf|sheet of ice|ice sheet|ice platform",
+    "ice bridge|frozen bridge|ice rink|skating rink|ice skating rink|ice track|ice road|ice runway|ice path|ice shelf|sheet of ice|ice sheet|ice platform",
     { w: 288, h: 16, material: "ice", cold: true, flammable: false, color: "#81d5ff" },
   );
   inherit(

@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: #102636;
   color: #fff8df;
-  font: 600 clamp(12px, 1.6vw, 17px) system-ui;
+  font: 600 clamp(12px, 1.6vw, 17px) "Nunito Sans", sans-serif;
 }
 main {
   isolation: isolate;
@@ -35,8 +35,8 @@ h1,
 time,
 strong {
   font:
-    400 clamp(18px, 3vw, 34px) Bangers,
-    system-ui;
+    400 clamp(18px, 3vw, 34px) "Lilita One",
+    "Nunito Sans", sans-serif;
   letter-spacing: 1px;
   margin: 4px 0;
 }
@@ -95,7 +95,7 @@ canvas {
 main > :not(.field) {
   pointer-events: none;
 }
-main :is(button, a, input, textarea, #pieces) {
+main :is(button, a, input, textarea, #pieces, #crossingWords) {
   pointer-events: auto;
 }
 .hud-space {
@@ -198,7 +198,7 @@ p {
   display: none;
 }
 #wheel strong {
-  font: 600 0.8em system-ui;
+  font: 600 0.8em "Nunito Sans", sans-serif;
   letter-spacing: normal;
 }
 nav {
@@ -236,9 +236,10 @@ nav {
 .word-entry {
   position: relative;
 }
-#pieces:not([hidden]) {
+:is(#pieces, #crossingWords):not([hidden]) {
   position: absolute;
   z-index: 3;
+  max-height: min(var(--menu-height, 100dvh), var(--available, 100dvh));
   bottom: calc(100% + 6px);
   left: 0;
   display: grid;
@@ -252,7 +253,7 @@ nav {
   max-width: min(75vw, 390px);
   padding: 5px;
 }
-#pieces button {
+:is(#pieces, #crossingWords) button {
   display: flex;
   align-items: center;
   gap: 0.6em;
@@ -265,16 +266,16 @@ nav {
   color: #fff7da;
   font-size: 0.94em;
 }
-#pieces button:hover,
-#pieces button[aria-selected="true"] {
+:is(#pieces, #crossingWords) button:hover,
+:is(#pieces, #crossingWords) button[aria-selected="true"] {
   color: #102636;
   background: #ffd66a;
 }
-.word-entry input[aria-invalid="true"] {
+:is(.word-entry, #crossing) input[aria-invalid="true"] {
   outline: 3px solid #ff907d;
 }
 
-#pieces canvas {
+:is(#pieces, #crossingWords) canvas {
   width: 34px;
   height: 34px;
   border-radius: 7px;
@@ -303,27 +304,39 @@ main:has(.touching) > p {
   -webkit-touch-callout: none;
 }
 .touch-move {
-  left: 0;
-  width: 40vw;
-  height: min(54dvh, 300px);
-  --size: clamp(90px, 27dvh, 140px);
+  position: absolute;
+  inset: 0 50% 0 0;
 }
 .touch-move > div {
+  visibility: hidden;
   position: absolute;
-  width: var(--size);
+  inset: 0 auto auto 0;
+  width: clamp(90px, 26vmin, 112px);
   aspect-ratio: 1;
-  left: calc(env(safe-area-inset-left) + var(--size) * 0.85);
-  top: calc(100% - var(--size) * 0.77);
-  transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 3px solid #fff7daaa;
+  border: 2px solid #fff7dac9;
   background: #10263670;
+  box-shadow: 0 0 0 2px #10263699;
   display: grid;
   place-items: center;
   pointer-events: none;
 }
 .touch-move.active > div {
-  border-color: #ffd66a;
+  visibility: visible;
+}
+/* Keep the accepted direction and full-speed cue visible around the thumb. */
+.touch-move.steering > div::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 6px solid transparent;
+  border-right-color: #fff7da;
+  border-radius: 50%;
+  transform: rotate(var(--bearing));
+}
+.touch-move.running > div::after {
+  border-right-color: #ffd66a;
+  filter: drop-shadow(0 0 3px #102636);
 }
 .touch-move > div > div {
   width: 46%;
@@ -425,6 +438,22 @@ main:has(.touching) > p {
 .placement-lens[hidden] {
   display: none;
 }
+/* Keep the lens clear of the six badges, and keep the preview anchored
+   when Remove and Cancel become available during a chalk edit. */
+.play-surface:has(#chalkPlacement:not([hidden])) .placement-lens {
+  top: auto;
+  bottom: max(84px, 18dvh);
+}
+.portrait-test:has(#chalkPlacement:not([hidden])) .placement-lens {
+  bottom: 12px;
+}
+.portrait-test:has(#chalkPlacement:not([hidden])) nav {
+  gap: 3px;
+}
+.portrait-test:has(#chalkPlacement:not([hidden])) nav button {
+  padding-inline: 3px;
+  font-size: 11px;
+}
 
 #raceRoom {
   color: #fff8df;
@@ -457,8 +486,8 @@ main:has(.touching) > p {
 #raceRoom h2 {
   margin: 0;
   font:
-    2em Bangers,
-    system-ui;
+    2em "Lilita One",
+    "Nunito Sans", sans-serif;
   letter-spacing: 1px;
 }
 #raceRoom input {
@@ -487,9 +516,22 @@ nav[hidden] {
   white-space: nowrap;
   vertical-align: middle;
 }
+#chalkPlacement {
+  flex: none;
+  align-self: center;
+  padding: 3px 10px;
+  border-radius: 7px;
+  color: #fff4cd;
+  background: #112636f0;
+  font-weight: 800;
+  font-size: clamp(14px, 1.5vw, 18px);
+}
 #raceGoal {
   margin: 0 0 0.3em;
   font-size: clamp(12px, 1.45vw, 18px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-wrap: balance;
   color: #ffd66a;
   font-weight: 750;
 }
@@ -542,7 +584,7 @@ nav[hidden] {
   font-weight: 900;
 }
 .play-surface time {
-  font: 800 clamp(15px, 2.2vw, 25px) system-ui;
+  font: 800 clamp(15px, 2.2vw, 25px) "Nunito Sans", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .play-surface input[aria-invalid="true"] {
@@ -561,7 +603,8 @@ nav[hidden] {
     background-position: left center;
     background-repeat: no-repeat;
     background-size: min(4vw, 52px);
-    padding-left: 3.6vw;
+    padding-left: min(3.6vw, 48px);
+    font-size: 0.9em;
   }
   .play-surface article::after {
     display: block;
@@ -615,6 +658,60 @@ nav[hidden] {
   padding: 1em 0;
   border-block: 1px solid #b5a88c;
 }
+#raceRoom .joinRoom {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+#raceRoom #sandbox {
+  background: #116958;
+}
+#raceRoom #sandbox:hover {
+  background: #90f2c2;
+}
+.sandbox header strong {
+  white-space: nowrap;
+}
+.sandbox header strong span {
+  font: 700 0.58em "Nunito Sans", sans-serif;
+  letter-spacing: normal;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+}
+#sandboxCode {
+  color: #ffd66a;
+  font: 900 0.94em "Nunito Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+#sandboxCount {
+  color: #90f2c2;
+}
+#exitSandbox {
+  padding: 0.4em 0.7em;
+  min-height: 36px;
+}
+.sandbox article {
+  max-width: 22em;
+}
+.sandbox.portrait-test #rig {
+  display: none;
+}
+@media (max-width: 720px) {
+  .sandbox header h1 {
+    display: none;
+  }
+  .sandbox .modes {
+    width: auto;
+    margin: 0;
+  }
+  .sandbox header strong span {
+    font-size: 12px;
+  }
+  #exitSandbox {
+    max-width: none;
+  }
+}
 #raceRoom button {
   border-radius: 4px;
   background: #24586a;
@@ -639,7 +736,7 @@ nav[hidden] {
 #raceRoom output:not(:empty) {
   color: #a63831;
 }
-@media (max-height: 500px) {
+@media (max-height: 610px) {
   #raceRoom {
     font-size: 12px;
     width: min(96vw, 620px);
@@ -665,6 +762,14 @@ nav[hidden] {
     font-size: 15px;
   }
 }
+@media (max-height: 375px) {
+  #raceRoom .edition-line {
+    display: none;
+  }
+  #raceRoom #devPanel {
+    margin-block: 0.4em;
+  }
+}
 
 @media (max-width: 720px) {
   main > header {
@@ -685,7 +790,6 @@ nav[hidden] {
     max-width: 96%;
     margin-bottom: min(31dvh, 245px);
   }
-  .touch-move:not([hidden]),
   .touch-act:not([hidden]) {
     width: min(46vw, 186px);
   }
@@ -709,4 +813,167 @@ nav[hidden] {
     margin-block: 3px;
     padding-block: 1px;
   }
+}
+
+#crossing:not([hidden]) {
+  position: relative;
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #102636ed;
+  pointer-events: auto;
+}
+#crossing input {
+  width: min(32vw, 15em);
+}
+/* Leave both thumb zones clear while the personal crossing tools are open. */
+main:has(.touching):has(#crossing:not([hidden])) {
+  --thumb-edge: max(30vw, calc(env(safe-area-inset-right) + 164px));
+}
+.field.touching ~ #crossing:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  width: min(520px, calc(100vw - 2 * var(--thumb-edge)));
+  gap: 4px;
+  padding: 4px;
+}
+.field.touching ~ #crossing label {
+  font-size: 0;
+  min-width: 0;
+}
+.field.touching ~ #crossing input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.field.touching ~ #crossing :is(button, input) {
+  min-height: 40px;
+  padding: 3px 5px;
+}
+@media (max-width: 780px) {
+  .field.touching ~ #crossing:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+#crossingWords:not([hidden]) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#crossingWords button {
+  min-width: 0;
+  font-size: 12px;
+}
+#crossingWords canvas {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 780px) {
+  #crossingWords:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    --menu-height: 36dvh;
+  }
+}
+
+#devPanel {
+  margin: 0.8em auto;
+  max-width: 28em;
+  color: #163d48;
+  border-block: 1px solid #24586a66;
+  text-align: left;
+  padding: 0.55em 0;
+}
+#devPanel summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+#devPanel summary span {
+  float: right;
+  font-size: 0.88em;
+  color: #24586a;
+}
+#devPanel small {
+  display: block;
+  margin: 0.5em 0;
+}
+#devPanel div,
+#devPanel label {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+#devPanel div {
+  justify-content: space-between;
+  padding: 0.25em 0;
+}
+#devPanel label:first-child {
+  flex: 1;
+  max-width: 16em;
+}
+#devPanel select {
+  font: inherit;
+  color: inherit;
+  background: #fffaf0;
+  border: 1px solid #24586a;
+  border-radius: 6px;
+  padding: 0.4em;
+}
+#devPanel input[type="number"] {
+  width: 5em;
+  margin-left: auto;
+  font: inherit;
+  letter-spacing: normal;
+  padding: 0.25em;
+}
+#devPanel input[role="switch"] {
+  appearance: none;
+  width: 2.6em;
+  height: 1.5em;
+  padding: 0;
+  border-radius: 1em;
+  background: #596971;
+  cursor: pointer;
+  margin: 0;
+  font-size: inherit;
+}
+#devPanel input[role="switch"]::before {
+  content: "";
+  display: block;
+  background: #fffaf0;
+  width: 1em;
+  height: 1em;
+  margin: 0.1em;
+  border-radius: 50%;
+}
+#devPanel input:checked {
+  background: #116958;
+}
+#devPanel input:checked::before {
+  transform: translateX(1.1em);
+}
+#devPanel label span {
+  min-width: 2em;
+  font-weight: bold;
+}
+#devPanel label span::before {
+  content: "Off";
+}
+#devPanel input:checked + span::before {
+  content: "On";
+}
+#scoreNow {
+  margin: auto;
+  max-width: 90vw;
+  padding: 1em;
+  border: 3px solid #24586a;
+  background: #fff1cd;
+  color: #162d38;
+}
+#scoreNow button {
+  margin: 0.4em;
 }

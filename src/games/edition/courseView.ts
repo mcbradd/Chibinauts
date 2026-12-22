@@ -1,14 +1,17 @@
+import { ceiling } from "./collapse";
+import { demoCamera } from "./demoCamera";
 import { courseBounds, type Point, type river } from "./river";
 
 const center = { x: 500, y: 240 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const minimum = 1000 / (courseBounds.right - courseBounds.left);
-const strip = { top: 6, height: 24 };
+const minimum = 480 / (480 - ceiling);
+const strip = { left: 766, top: 8, width: 112, height: 94, gutter: 7 };
 
 export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel: () => void) {
   let x = 500,
     y = 240,
     zoom = 1;
+  const overviewScale = () => Math.min(1.25, canvas.clientWidth / 800);
   function screen(e: MouseEvent) {
     const b = arena.getBoundingClientRect();
     return {
@@ -20,8 +23,9 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
   const project = (p: Point) => ({ x: 500 + (p.x - x) * zoom, y: 240 + (p.y - y) * zoom });
   function constrain() {
     x = clamp(x, courseBounds.left + 500 / zoom, courseBounds.right - 500 / zoom);
-    const half = Math.min(240, 240 / zoom);
-    y = clamp(y, half, 480 - half);
+    if (1000 / zoom > courseBounds.right - courseBounds.left)
+      x = (courseBounds.left + courseBounds.right) / 2;
+    y = clamp(y, ceiling + 240 / zoom, 480 - 240 / zoom);
   }
   function move(from: Point, to: Point, factor = 1) {
     const anchor = world(from);
@@ -44,53 +48,115 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     }
     const left = Math.max(courseBounds.left, Math.min(0, Math.min(...points) - 36));
     const right = Math.min(courseBounds.right, Math.max(1000, Math.max(...points) + 36));
-    zoom = 1000 / (right - left);
+    zoom = Math.min(minimum, 1000 / (right - left));
+    y = (ceiling + 480) / 2;
     x = (left + right) / 2;
   }
   let raceScale = 1;
+  let spectator = demoCamera();
   function startRace() {
     reset();
     raceScale = 1;
+    spectator = demoCamera();
   }
   // Follow only this seat. A small dead zone absorbs steps and landing jitter.
   function follow(player: Point) {
     const scale = clamp((1.5 * canvas.clientHeight) / canvas.clientWidth, 1.35, 2.6);
     zoom = clamp(zoom * (scale / raceScale), minimum, 3);
     raceScale = scale;
-    x = clamp(x, player.x - 85 / zoom, player.x + 85 / zoom);
+    x = clamp(x, player.x + 80 / zoom, player.x + 165 / zoom);
     y = clamp(y, player.y - 42 / zoom, player.y + 42 / zoom);
   }
-  // Show the visible stretch of the course and the direction of distant objectives.
-  function overview(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof river>) {
-    if (zoom === minimum) return;
-    const map = (v: number) =>
-      350 + (300 * (v - courseBounds.left)) / (courseBounds.right - courseBounds.left);
-    const halfWidth = ((canvas.clientWidth / arena.getBoundingClientRect().width) * 500) / zoom;
-    const a = map(Math.max(courseBounds.left, x - halfWidth)),
-      b = map(Math.min(courseBounds.right, x + halfWidth));
+  function followDemo(scene: ReturnType<typeof river>, space: DOMRect, dt: number) {
+    const flag = scene.flag;
+    const distance = (p: Point) => Math.hypot(p.x - flag.x, p.y - flag.y);
+    const leaders = scene.racers
+      .filter((r) => !r.finished)
+      .map((r) => r.body.translation())
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, 3);
+    if (!leaders.length || !space.width || !space.height) return;
+
+    // Give the map a fixed strip on the right, independent of the pack's shape.
+    const width = space.width - (strip.width + 2 * strip.gutter) * overviewScale();
+    const box = arena.getBoundingClientRect();
+    const unit = box.width / 1000;
+    if (!unit || width <= 0) return;
+    const centerY = space.top + space.height / 2;
+    const frame = spectator(leaders, { width, height: space.height, centerY, maxScale: 3 * unit }, dt);
+    zoom = frame.scale / unit;
+    x = frame.x + (box.left + box.width / 2 - space.left - width / 2) / frame.scale;
+    y = frame.y + (box.top + box.height / 2 - centerY) / frame.scale;
+  }
+  function demoMapLeft(space: DOMRect) {
+    return space.right - (strip.left + strip.width + strip.gutter) * overviewScale();
+  }
+  function navigate(e: PointerEvent, hudBottom: number) {
+    const scale = overviewScale();
+    const u =
+      (500 +
+        (e.clientX - canvas.getBoundingClientRect().left - canvas.clientWidth / 2) / scale -
+        strip.left) /
+      strip.width;
+    const v = ((e.clientY - hudBottom) / scale - strip.top) / strip.height;
+    if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+    x = courseBounds.left + u * (courseBounds.right - courseBounds.left);
+    y = ceiling + v * (480 - ceiling);
+    zoom = Math.max(1, zoom);
+    constrain();
+    cancel();
+    return true;
+  }
+  function overview(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof river>, bankX?: number) {
+    const { left, top, width, height } = strip;
+    const sx = width / (courseBounds.right - courseBounds.left),
+      sy = height / (480 - ceiling);
+    const mx = (v: number) => left + (v - courseBounds.left) * sx;
+    const my = (v: number) => top + (v - ceiling) * sy;
     ctx.save();
-    ctx.fillStyle = "#102636cc";
+    ctx.fillStyle = "#112636da";
+    ctx.fillRect(left - 3, top - 3, width + 6, height + 6);
     ctx.beginPath();
-    ctx.roundRect(340, strip.top, 320, strip.height, 12);
-    ctx.fill();
-    ctx.fillStyle = "#fff8df50";
-    ctx.fillRect(350, 16, 300, 4);
-    ctx.fillStyle = "#fff8df";
-    ctx.fillRect(a, 15, b - a, 6);
-    ctx.fillStyle = "#8affcc";
-    ctx.fillRect(map(scene.startPoint.x) - 3, 11, 6, 14);
-    if (scene.parcel && !scene.collected) {
-      ctx.fillStyle = "#ffbd39";
-      ctx.fillRect(map(scene.parcel.x) - 5, 13, 10, 10);
+    ctx.rect(left, top, width, height);
+    ctx.clip();
+    const { path, near, far, shelves, ledges } = scene.terrain;
+    ctx.fillStyle = "#89ad69";
+    ctx.fillRect(left, my(320), width, 5);
+    ctx.fillStyle = "#4bcceb";
+    ctx.fillRect(mx(near), my(320), sx * (far - near), 5);
+    if (path)
+      ctx.fillRect(mx(path.creek.left), my(320), sx * (path.creek.right - path.creek.left), 5);
+    ctx.fillStyle = "#557078";
+    for (const p of shelves)
+      for (const b of p.bearings) ctx.fillRect(mx(b.x) - 1, my(p.y), 2, my(b.floor) - my(p.y) + 1);
+    for (const p of shelves) {
+      ctx.fillStyle = p.kind === "left" ? "#ecb368" : "#9abcb4";
+      ctx.fillRect(mx(p.x), my(p.y), p.width * sx, 2);
     }
-    const flag = map(scene.flag.x);
-    ctx.fillStyle = "#ff5261";
-    ctx.beginPath();
-    ctx.moveTo(flag, 10);
-    ctx.lineTo(flag + 11, 15);
-    ctx.lineTo(flag, 20);
-    ctx.fill();
-    ctx.fillRect(flag - 1, 10, 2, 16);
+    ctx.fillStyle = "#bdd6ff";
+    for (const p of ledges) ctx.fillRect(mx(p.x), my(p.y), p.width * sx, 1);
+    const mark = (p: Point, color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(mx(p.x) - 2, my(p.y) - 2, 4, 4);
+    };
+    mark(scene.startPoint, "#71ffb8");
+    if (scene.parcel && !scene.collected) mark(scene.parcel, "#ffcc46");
+    if (!scene.sandbox) mark(scene.flag, "#ff5261");
+    ctx.strokeStyle = "#fff1cd";
+    ctx.lineWidth = 1;
+    const w = ((canvas.clientWidth / arena.getBoundingClientRect().width) * 1000) / zoom;
+    const h = ((canvas.clientHeight / arena.getBoundingClientRect().height) * 480) / zoom;
+    ctx.strokeRect(mx(x - w / 2), my(y - h / 2), w * sx, h * sy);
+    if (bankX !== undefined) {
+      ctx.beginPath();
+      ctx.arc(mx(bankX), my(320), 6, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#102636";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = "#ffdb64";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     ctx.restore();
   }
   function apply(ctx: CanvasRenderingContext2D) {
@@ -212,11 +278,15 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     reset,
     startRace,
     follow,
+    followDemo,
     apply,
     get overviewBottom() {
-      return zoom === minimum ? 0 : strip.top + strip.height;
+      return 0;
     },
     overview,
+    overviewScale,
+    demoMapLeft,
+    navigate,
     down,
     drag,
     up,

@@ -1,5 +1,37 @@
+import { anchorPosition } from "./attachments";
+import { brace, rails, response } from "./placementArt";
+import type { ChalkPlacement } from "./chalkApproach";
+import type { Tool } from "./raceTools";
+import {
+  cablePoint,
+  faceOffset,
+  isEscalator,
+  spiralOffset,
+  stairLift,
+  stepOffset,
+} from "./actions";
+import { rigs } from "./airspace";
+import { markings } from "./english";
+import { drinkArt } from "./illustrations/drinks";
+import { foodArt } from "./illustrations/food";
+import { motorArt } from "./illustrations/motors";
+import { portrait } from "./illustrations/portrait";
+import { hasIllustratedTrait, traitArt } from "./illustrations/traits";
+import { surfaceArt } from "./illustrations/surfaces";
+import { timeDials } from "./illustrations/time";
+import { illustration, vignette } from "./illustrations/vignette";
+import { wildlife } from "./illustrations/wildlife";
+import { airframe } from "./illustrations/flight";
+import { equipment } from "./illustrations/equipment";
+import { propArt } from "./illustrations/propArt";
+import { marineArt } from "./illustrations/marine";
+import { finishProp, fullProp } from "./illustrations/finishing";
+import { focusedTag } from "./itemIdentity";
 import { courier as expedition, millwater, pressColors } from "./millwater";
+import { drawItem } from "../../chibinauts/art/items";
+import { ink, ivory as cream, red } from "../../chibinauts/art/brush";
 import { type RaceMarker, raceTags } from "./raceTags";
+import { recognitionArt } from "./recognitionArt";
 import {
   bank,
   gap,
@@ -35,9 +67,6 @@ export function painter(c: CanvasRenderingContext2D) {
     c.closePath();
     c.fill();
   }
-  const ink = "#192e37",
-    cream = "#fff7da",
-    red = "#ef5036";
   const patterns = new Map<string, CanvasPattern>();
   function finish(o: Idea, base: string) {
     if (!o.pattern) return base;
@@ -71,111 +100,8 @@ export function painter(c: CanvasRenderingContext2D) {
     patterns.set(key, result);
     return result;
   }
-  function landscape(time: number, { left, right }: ReturnType<typeof river>["bounds"]) {
-    const sky = c.createLinearGradient(0, 0, 0, 400);
-    sky.addColorStop(0, "#83d4de");
-    sky.addColorStop(1, "#ffedb5");
-    c.fillStyle = sky;
-    c.fillRect(left, -240, right - left, 960);
-    disk(715, 104, 61, "#ffe188");
-    for (const [x, y] of [
-      [105, 104],
-      [595, 150],
-      [865, 66],
-      [360, 62],
-    ]) {
-      disk(x, y, 20, cream);
-      disk(x + 29, y - 10, 30, cream);
-      box(x - 40, y, 136, 20, cream, 14);
-    }
-    for (const [x, y] of [
-      [100, 80],
-      [480, 103],
-      [830, 100],
-      [240, 165],
-      [620, 183],
-    ]) {
-      path("#8eb7af", x - 210, 360, x, y, x + 215, 360);
-      path("#6f9fa0", x, y, x + 215, 360, x + 35, 360);
-      path(
-        "#fff5d6",
-        x - 44,
-        y + 55,
-        x,
-        y,
-        x + 44,
-        y + 55,
-        x + 10,
-        y + 40,
-        x - 7,
-        y + 54,
-        x - 14,
-        y + 39,
-      );
-    }
-    for (let i = Math.floor(left / 45); i < right / 45 + 1; i++)
-      disk(i * 45, 368 + 36 * Math.sin(i), 88, "#508d83");
-    for (let i = Math.floor(left / 29); i < right / 29 + 1; i++) {
-      const x = i * 29,
-        y = 215 + Math.sin(i * 23) * 27 + 100 * Math.sin(x / 320);
-      path("#2f6a63", x - 43, 400, x, y, x + 43, 400);
-    }
-    box(left, water, right - left, 720 - water, "#25a6b6");
-    for (let i = 0; i < 28; i++)
-      box(
-        305 + ((i * 71 + time * 0.036) % 392),
-        water + 6 + ((i * 37) % 96),
-        12 + (i % 5) * 7,
-        4,
-        "#8ee1d8",
-        3,
-      );
-    for (const x of [left, 500 + gap / 2]) {
-      const w = x === left ? 500 - gap / 2 - left : right - x;
-      box(x, bank, w, 720 - bank, "#874e40");
-      box(x, bank + 14, w, 20, "#543b3d");
-      for (let i = 0; i < w / 16 - 1; i++)
-        box(x + 5 + i * 16, bank + 36 + ((i * 31) % 113), 13, 7, "#ac6850", 4);
-      box(x, bank, w, 15, "#83bb46");
-      box(x, bank, w, 6, "#d9e961");
-      for (let i = 0; i < w / 34; i++) {
-        const a = x + 9 + i * 34;
-        path("#83bb46", a, bank, a - 3, bank - 13, a + 5, bank - 5, a + 10, bank - 16, a + 8, bank);
-        if (i % 3 === 0) disk(a + 9, bank - 14, 4, "#ffcf52");
-      }
-    }
-    for (const [x, h] of [
-      [6, 187],
-      [60, 109],
-      [980, 175],
-      [767, 84],
-      [219, 68],
-    ]) {
-      box(x - 6, bank - h / 2, 12, h / 2, "#654039");
-      for (let i = 0; i < 3; i++) {
-        const y = bank - h - i * h * 0.17;
-        path(
-          ["#145347", "#1f7052", "#31935a"][i],
-          x - h * 0.32,
-          y + h * 0.77,
-          x,
-          y,
-          x + h * 0.32,
-          y + h * 0.77,
-        );
-      }
-    }
-  }
   function parcel(at: Point, time: number) {
-    c.save();
-    c.translate(at.x, at.y + 3 * Math.sin(time / 220));
-    disk(0, 0, 21, cream);
-    box(-17, -13, 34, 28, ink, 4);
-    box(-14, -10, 28, 22, "#ffb629", 2);
-    box(-14, -10, 28, 6, "#ffdf63");
-    box(-3, -10, 6, 22, red);
-    path(ink, -6, -23, 6, -23, 0, -16);
-    c.restore();
+    drawItem(c, at.x, at.y + 14 + 3 * Math.sin(time / 220), 34, 28, "parcel");
   }
   function lockMark(x: number, y: number) {
     c.save();
@@ -187,14 +113,19 @@ export function painter(c: CanvasRenderingContext2D) {
     disk(0, 3, 2.5, ink);
     c.restore();
   }
-  function flag(at: Point, time: number) {
+  function flag(at: Point, time: number, hudEdge = 0) {
     c.save();
     c.translate(at.x, at.y);
     if (at.x > 925) c.scale(-1, 1);
-    box(-3, -62, 7, 116, ink, 4);
-    disk(0, -63, 8, "#ffb629");
-    path(red, 3, -58, 67, -37 + Math.sin(time / 280) * 5, 3, -13);
-    disk(20, -36, 8, cream);
+    const top = Math.min(6, Math.max(-38, hudEdge - at.y + 6));
+    box(-4, top, 8, 54 - top, ink, 4);
+    box(-2, top, 3, 52 - top, "#f5ba4e", 2);
+    disk(0, top, 7, ink);
+    disk(0, top, 5, "#f5ba4e");
+    const tip = top + 22 + Math.sin(time / 280) * 4;
+    path(ink, 2, top + 2, 67, tip, 2, top + 44);
+    path(red, 5, top + 6, 58, tip, 5, top + 40);
+    disk(20, top + 23, 7, cream);
     c.restore();
   }
   function flames(width: number, height: number, time: number) {
@@ -240,7 +171,315 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     c.restore();
   }
-  function object(
+  function object(...args: Parameters<typeof paintObject>) {
+    if (args[0].fieldTool) return paintObject(...args);
+    if (args[0].attachmentPoint === "Multiple") {
+      // Once both knots are tied, the binding below draws any remaining coil.
+      const line: Idea & Pick<Prop, "binding"> = args[0];
+      if (!line.binding?.complete) paintObject(...args);
+      return;
+    }
+    paintObject(...args);
+    const [o, p, angle, time] = args;
+    if (
+      /^(sand ?storm|hiking trail|salt marsh|patio deck|pavement|freight lift|cargo lift)$/.test(
+        o.word,
+      )
+    ) {
+      // Retain the support surface and the direction indicators.
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      if (o.art === "gust") {
+        for (let i = 0; i < 24; i++) {
+          const t = (time / 1100 + i * 0.47) % 1;
+          disk(
+            o.w / 2 + 4 + 90 * t,
+            (((i * 23) % 97) / 97 - 0.5) * o.h,
+            2 + (i % 3),
+            i % 2 ? "#976935" : "#eebe62",
+          );
+        }
+      } else if (o.liftRate) {
+        const y = o.h * 0.29;
+        box(-14, y - 13, 28, 25, ink, 3);
+        box(-11, y - 10, 22, 19, "#d59c51", 1);
+        path(ink, -11, y - 9, 10, y + 6, 10, y + 9, -11, y - 6);
+      } else if (o.word === "salt marsh") {
+        for (let i = 0; i < 9; i++) {
+          const x = -o.w * 0.44 + i * o.w * 0.11;
+          box(x, -o.h / 2 - 12, 3, 13, "#35614b", 1);
+          path("#66a351", x, -o.h / 2, x - 7, -o.h / 2 - 14, x, -o.h / 2 - 6, x + 9, -o.h / 2 - 17);
+          box(x - 1, -o.h / 2 - 19, 5, 10, "#945328", 2);
+        }
+      } else if (o.word === "hiking trail") {
+        const x = -o.w * 0.32,
+          y = -o.h / 2;
+        box(x, y - 37, 5, 37, "#724420", 1);
+        path(ink, x - 14, y - 36, x + 16, y - 36, x + 27, y - 27, x + 16, y - 18, x - 14, y - 18);
+        path(
+          cream,
+          x - 9,
+          y - 29,
+          x + 10,
+          y - 29,
+          x + 10,
+          y - 33,
+          x + 19,
+          y - 27,
+          x + 10,
+          y - 21,
+          x + 10,
+          y - 25,
+          x - 9,
+          y - 25,
+        );
+      } else {
+        const paving = o.word === "pavement";
+        for (let i = 1; i < (paving ? 4 : 10); i++)
+          box(
+            o.w * (i / (paving ? 4 : 10) - 0.5),
+            -o.h / 2 + 1,
+            2,
+            o.h - 2,
+            paving ? "#606670" : "#835233",
+            0,
+          );
+      }
+      c.restore();
+    }
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(angle);
+    finishProp(c, o, time);
+    if (o.word === "wings" && !o.fieldTool && !o.sampleColor) {
+      c.save();
+      c.scale(o.w / 76, o.h / 52);
+      equipment(c, "wings", time, "#ffbc38");
+      c.restore();
+    }
+    if (o.h <= 32 && !o.sampleColor) surfaceArt(c, o.word, o.w, o.h, time);
+    if (o.modifiers.length) traitArt(c, o, time);
+    if (o.concept === "time" && o.hasBelt) timeDials(c, o.word, o.w, o.h, time);
+    c.restore();
+    const pair = !o.miniature && illustration(o.concept, o.word);
+    if (pair) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const label = [o.emblem, o.icon && o.word].filter(Boolean).join(" ");
+      if (o.concept === "money") {
+        c.scale(o.w / 51, o.h / 46);
+      } else if (o.art === "stairs") c.translate(o.w * 0.28, o.h * 0.29);
+      else if (o.art === "highrise" || o.art === "treehouse") c.translate(-o.w * 0.26, -o.h * 0.23);
+      else if (o.art === "bed") c.translate(o.w * 0.25, -o.h * 0.12);
+      else if (o.w > 3 * o.h) {
+        c.translate(-o.w * 0.3, 0);
+        c.scale(0.74, 0.74);
+      } else if (o.w < 100 && o.h >= 60) c.translate(0, -o.h * 0.15);
+      else if (o.art === "stone") c.scale(0.74, 0.74);
+      else {
+        const factor = Math.min(1, o.w / 126, o.h / 48);
+        c.scale(factor, factor);
+        c.translate(-35, 0);
+      }
+      vignette(c, pair, time);
+      c.restore();
+      if (!o.art || o.art === "cushion") {
+        if (label) {
+          const stacked = o.w < 100 && o.h >= 60;
+          const wide = o.w > 3 * o.h;
+          const x = stacked || wide ? 0 : o.w * 0.21;
+          const y = stacked ? Math.min(o.h * 0.31, 38) : 0;
+          const w = wide ? 124 : stacked ? o.w - 6 : o.w * 0.55;
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(angle);
+          box(x - w / 2, y - 9, w, 18, ink, 5);
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillStyle = cream;
+          c.font = "bold 13px system-ui";
+          c.fillText(label, x, y + 1, w - 5);
+          c.restore();
+        }
+        return;
+      }
+    }
+    if (!o.icon && !o.emblem) return;
+    // Keep the collision outline, device lights and pickup caption clear.
+    const label = [o.emblem, o.icon && o.word].filter(Boolean).join(" ");
+    const icon = o.emblem ? markings.get(o.emblem.split(" ")[0])?.icon : o.icon;
+    const width = Math.min(140, Math.max(44, o.w - 6));
+    const height = Math.min(20, Math.max(12, o.h - 4));
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(angle);
+    if (o.miniature || !o.icon || o.art === "highrise") c.translate(0, -o.h / 2 - 6);
+    box(-width / 2, -height / 2, width, height, ink, 5);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = cream;
+    c.font = "bold " + Math.floor(height * 0.78) + "px system-ui";
+    c.fillText(label, 8, 1, width - 21);
+    c.fillStyle = o.color ?? "#ffd372";
+    c.fillText(icon ?? "", -width / 2 + 10, 1 + Math.sin(time / 230), 14);
+    c.restore();
+  }
+  function cardArt(model: Idea, time: number) {
+    const gold = model.sampleColor ? (model.color ?? "#ffbf32") : "#ffbf32";
+    if (model.word === "star") {
+      c.rotate(Math.sin(time / 340) * 0.14);
+      path(cream, 13, -13, 15, -19, 17, -13, 22, -11, 17, -9, 15, -4, 13, -9, 8, -11);
+      path(ink, 0, -20, 6, -7, 20, -6, 10, 4, 12, 18, 0, 11, -12, 18, -10, 4, -20, -6, -6, -7);
+      path(gold, 0, -14, 4, -5, 14, -4, 7, 3, 8, 13, 0, 8, -8, 13, -7, 3, -14, -4, -4, -5);
+      disk(-3, -3, 2 + Math.sin(time / 170), cream);
+    } else if (model.word === "crown" || model.word === "royal crown") {
+      path(ink, -19, 14, -24, -13, -11, -5, 0, -17, 11, -5, 24, -13, 19, 14);
+      path(gold, -16, 11, -20, -7, -10, 0, 0, -12, 10, 0, 20, -7, 16, 11);
+      disk(0, 3, 4, red);
+      box(-18, 7, 36, 2, ink);
+    } else if (model.word === "trophy") {
+      for (const x of [-13, 13]) {
+        disk(x, -7, 8, ink);
+        disk(x, -7, 5, cream);
+      }
+      box(-3, 0, 6, 14, ink);
+      box(-12, 11, 24, 6, ink, 2);
+      path(ink, -15, -18, 15, -18, 11, 0, 0, 7, -11, 0);
+      path(gold, -12, -15, 12, -15, 8, -2, 0, 4, -8, -2);
+      box(-7, -13, 3, 8, cream, 1);
+    } else if (model.reading) {
+      box(-17, -19, 34, 38, ink, 4);
+      box(-14, -16, 28, 32, model.color ?? "#4990c6", 2);
+      box(-13, 10, 27, 5, cream, 1);
+      box(-10, -16, 2, 26, ink);
+      box(-4, -9, 14, 4, cream);
+    } else {
+      const scale = Math.min(55 / model.w, 35 / model.h);
+      c.scale(scale, scale);
+      paintObject(model, { x: 0, y: 0 }, 0, time);
+    }
+  }
+  const bridgeAngles = new WeakMap<Idea, { angle: number; time: number }>();
+  // Use the same silhouette on the pickup, word menu and active racer.
+  function toolArt(role: Tool, time: number, color: string, extension = 0) {
+    const gold = "#ffd464", water = "#7ce5ff";
+    const wave = Math.sin(time / 78);
+    function rod(x: number, y: number, a: number, b: number, width = 4, fill = gold) {
+      c.beginPath();
+      c.moveTo(x,y);
+      c.lineTo(a,b);
+      c.lineWidth = width + 3;
+      c.strokeStyle = ink;
+      c.stroke();
+      c.lineWidth = width;
+      c.strokeStyle = fill;
+      c.stroke();
+    }
+    function wheel(x: number, y: number) {
+      disk(x,y,9,ink);
+      disk(x,y,6,cream);
+      disk(x,y,3,color);
+    }
+    switch (role) {
+      case "step":
+        for (const x of [-11,11]) rod(x,-19,x,22);
+        for (const y of [-14,-3,8,19]) rod(-10,y,10,y,3);
+        break;
+      case "climb":
+        for (const side of [-1,1]) {
+          const y = side * wave * 10;
+          box(side*18-6,y-7,12,14,ink,4);
+          box(side*18-4,y-5,8,10,gold,3);
+        }
+        break;
+      case "fan":
+        c.rotate(time / 64);
+        for (let i=0;i<4;i++) {
+          box(0,-6,19,12,ink,6);
+          box(1,-4,16,8,water,4);
+          c.rotate(Math.PI/2);
+        }
+        disk(0,0,6,ink);
+        disk(0,0,4,gold);
+        break;
+      case "vault":
+        rod(-11,13+extension,10,-18,4);
+        break;
+      case "bounce": case "float":
+        disk(0,0,14,ink);
+        disk(0,0,11,color);
+        disk(-4,-4,3,cream);
+        if(role==="float") disk(0,0,6,ink);
+        else rod(-9,5,7,-7,2,cream);
+        break;
+      case "spring":
+        for (let i=0;i<4;i++) rod(i%2 ? 9:-9,i*6-10,i%2 ? -9:9,i*6-4,3,water);
+        break;
+      case "lift":
+        rod(0,6,0,26,2);
+        disk(0,-5,16,ink);
+        disk(0,-5,13,color);
+        disk(-4,-10,4,cream);
+        break;
+      case "flap": case "glide": case "sail":
+        for (const d of [-1,1]) {
+          c.save();
+          c.scale(d,1);
+          c.rotate(wave * .38);
+          path(ink,0,5,27,-14,23,3,3,11);
+          path(cream,4,5,24,-10,21,1,4,8);
+          c.restore();
+        }
+        break;
+      case "thrust": case "waterjet":
+        path(ink,-8,6,-8,-5,0,-16,8,-5,8,6);
+        box(-5,-5,10,9,cream,2);
+        path(role==="thrust"?gold:water,-5,7,0,19+wave*5,5,7);
+        break;
+      case "ferry": case "surf": case "skate":
+        path(ink,-24,-6,24,-6,16,6,-16,6);
+        path(color,-20,-4,20,-4,15,3,-15,3);
+        if (role==="ferry") box(-9,-12,18,8,cream,2);
+        break;
+      case "roll": case "pedal": case "race":
+        if(role==="race") box(-20,-12,40,16,color,5);
+        rod(-12,0,12,0);
+        for(const d of [-1,1]) wheel(d*13,3);
+        break;
+      case "paddle":
+        c.rotate(wave*.65); rod(0,-18,0,12); box(-5,6,10,14,gold,2);
+        break;
+      case "brake": case "stride": case "swim": case "dive":
+        for(const d of [-1,1]) rod(d*8,0,d*15,4+wave*3,6,water);
+    }
+  }
+  function coil(o: Idea, p: Point, angle: number, selected = false) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(angle);
+    c.scale(o.w / 28, o.h / 16);
+    if (selected) box(-17, -11, 34, 22, "#ffce50", 8);
+    c.lineCap = "round";
+    for (const y of [3, 0, -3]) {
+      c.beginPath();
+      c.ellipse(-2, y, 9, 2.8, 0, 0, Math.PI * 2);
+      if (y === 3) c.quadraticCurveTo(9, 7, 12, 5);
+      c.lineWidth = 5;
+      c.strokeStyle = ink;
+      c.stroke();
+      c.lineWidth = 2.5;
+      c.strokeStyle = o.color ?? "#ffcf72";
+      c.stroke();
+    }
+    if (/^(grappling hook|grapnel|harpoon)$/.test(o.useKey)) {
+      path(ink, 8, 6, 12, -6, 17, 1, 14, 1, 13, 7);
+      path(cream, 11, 5, 12, -2, 14, 0, 13, 0, 12, 5);
+    }
+    c.restore();
+  }
+  function paintObject(
     o: Idea,
     p: Point,
     angle: number,
@@ -248,7 +487,60 @@ export function painter(c: CanvasRenderingContext2D) {
     selected = false,
     burning = o.flame,
     rainDistance?: (source: Prop, x: number) => number,
+    riderFacing?: number,
   ) {
+    if (o.attachmentPoint === "Multiple") return coil(o, p, angle, selected);
+    if (o.fieldTool) {
+      c.save();
+      c.translate(p.x,p.y);
+      c.scale(o.w / 44,o.h / 44);
+      if (!equipment(c, o.word, time, red)) toolArt(o.fieldTool,time,red);
+      c.restore();
+      return;
+    }
+    if (o.miniature) {
+      const model = o.miniature;
+      c.save();
+      c.translate(p.x, p.y);
+      c.scale(o.w / 72, o.h / 60);
+      if (selected) box(-40, -34, 80, 68, "#ffce50", 11);
+      box(-36, -30, 72, 60, ink, 8);
+      box(-33, -27, 66, 41, cream, 6);
+      c.save();
+      c.beginPath();
+      c.rect(-33, -27, 66, 41);
+      c.clip();
+      c.translate(0, -6);
+      const pair = illustration(o.concept, o.word);
+      if (pair) vignette(c, pair, time);
+      else if (o.concept !== "person" || !portrait(c, o.word, time)) cardArt(model, time);
+      c.restore();
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = cream;
+      c.font = "bold 13px system-ui";
+      c.fillText(o.word, 0, 21, 65);
+      c.restore();
+      return;
+    }
+    if (o.rocketMotor) {
+      const vx = "body" in o ? (o as Prop).body.linvel().x : o.speed;
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      c.scale((riderFacing ?? o.speed) < 0 ? -1 : 1, 1);
+      c.translate(-o.w / 2, 0);
+      const scale = Math.min(1, o.w / 70, o.h / 18);
+      c.scale(scale, scale);
+      if (Math.abs(vx) > 12) {
+        const length = Math.min(42, Math.abs(vx) / 9) + 4 * Math.sin(time / 42);
+        path("#ff682f", -6, -7, -17 - length, 0, -6, 7);
+        path("#ffe784", -6, -4, -14 - length / 2, 0, -6, 4);
+      }
+      box(-10, -8, 18, 16, ink, 3);
+      box(-7, -5, 11, 10, "#88a1ba", 2);
+      c.restore();
+    }
     if (o.smoky) {
       const { x, y, radius: r } = plume(o, p, angle);
       c.save();
@@ -350,13 +642,61 @@ export function painter(c: CanvasRenderingContext2D) {
       box(-6, -8, 5, 16, "#9bbdcc", 2);
       c.restore();
     }
-    if (o.doorway) {
+    if (o.art === "drawbridge" && o.doorway) {
+      const previous = bridgeAngles.get(o);
+      const target = o.passage ? 1.31 : 0;
+      const step = previous ? Math.max(0, time - previous.time) * 0.006 : 0;
+      const tilt = previous
+        ? previous.angle + Math.max(-step, Math.min(step, target - previous.angle))
+        : target;
+      bridgeAngles.set(o, { angle: tilt, time });
+      const span = o.w / 2,
+        h = o.h,
+        beam = finish(o, o.color ?? (o.metal ? "#90aaba" : "#cf8646"));
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        c.translate(-span, 0);
+        // The moving deck and its edge stripe rotate about each pier.
+        box(-11, -12, 22, 26, ink, 4);
+        box(-7, -9, 14, 20, selected ? "#ffce50" : "#788999", 2);
+        c.rotate(-tilt);
+        box(0, -h / 2, span, h, ink, 2);
+        box(2, 2 - h / 2, span - 4, h - 4, beam);
+        for (let x = 15; x < span - 10; x += 18) {
+          box(x, 2 - h / 2, 2, h - 4, ink);
+          box(x + 3, 2 - h / 2, 10, 2, cream);
+        }
+        box(0, -h / 2, span, 2, cream);
+        box(span - 9, -h / 2, 6, h, "#ffcb45");
+        disk(0, 0, 9, ink);
+        disk(0, 0, 6, o.passage ? red : "#65ee9e");
+        disk(0, 0, 2, ink);
+        c.restore();
+      }
+      c.restore();
+    } else if (o.doorway) {
       c.save();
       c.translate(p.x, p.y);
       c.rotate(angle);
       const w = o.w,
-        h = o.h;
-      const trim = finish(o, o.color ?? "#8698b2");
+        h = o.gateHeight || o.h;
+      if (o.gateHeight) {
+        // The upper facade is shorter than the route drawn over the whole building.
+        drawBody(
+          { ...o, climbPath: undefined, h: o.h - h },
+          { x: 0, y: -h / 2 },
+          0,
+          time,
+          selected,
+          false,
+        );
+        c.translate(0, (o.h - h) / 2);
+      }
+      const trim = o.gateTint?.color ?? finish(o, o.color ?? "#8698b2");
       if (selected) box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce5080", 5);
       if (!o.passage) {
         box(-w / 2, -h / 2, w, h, ink, 4);
@@ -368,6 +708,16 @@ export function painter(c: CanvasRenderingContext2D) {
         c.strokeStyle = "#237961";
         c.lineWidth = 2;
         c.strokeRect(-w / 2, -h / 2, w, h);
+      }
+      if (o.gateHeight) {
+        // Recessed jambs stay visible behind racers in the open passage.
+        for (const side of [-1, 1]) {
+          const x = side * (w / 2 - 6);
+          box(x - 6, -h / 2, 12, h, ink, 2);
+          box(x - 4, -h / 2, 8, h - 2, trim, 1);
+          for (let y = 16 - h / 2; y < h / 2; y += 16) box(x - 4, y, 8, 2, ink);
+          path(ink, x - 5 * side, -h / 2 + 6, x - 5 * side, 22 - h / 2, x - 20 * side, 6 - h / 2);
+        }
       }
       box(-w / 2 - 3, -h / 2 - 2, w + 6, 12, ink, 3);
       box(-w / 2, -h / 2 + 1, w, 6, o.passage ? "#65ee9e" : trim, 2);
@@ -392,9 +742,98 @@ export function painter(c: CanvasRenderingContext2D) {
       // Keep the identity art visible inside the new collision silhouette.
       const scale = o.round ? 0.63 : 0.82;
       c.scale(scale, scale);
-      drawBody(o, { x: 0, y: 0 }, 0, time, false, false);
+      drawBody(o, { x: 0, y: 0 }, 0, time, false, false, riderFacing);
       c.restore();
-    } else drawBody(o, p, angle, time, selected, burning);
+    } else drawBody(o, p, angle, time, selected, burning, riderFacing);
+    if (o.attachedLift) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      drawLift(o.attachedLift.w, o.h, o.attachedLift.color ?? ink);
+      c.restore();
+    }
+    if (o.attachedSteps === "spiral") {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      drawClimb("spiral", o.w, o.h, "#5086ac");
+      c.restore();
+    } else if (o.attachedSteps) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const left = stepOffset(o.w, 0),
+        right = stepOffset(o.w, 1),
+        bottom = o.h / 2;
+      path(
+        ink,
+        left - 8,
+        bottom,
+        left - 8,
+        bottom - 8,
+        right - 8,
+        -bottom,
+        right + 8,
+        -bottom,
+        right + 8,
+        12 - bottom,
+        left + 8,
+        bottom,
+      );
+      path(
+        o.motorTint?.color ?? "#d08343",
+        left - 5,
+        bottom - 4,
+        right - 6,
+        3 - bottom,
+        right + 5,
+        6 - bottom,
+        left + 5,
+        bottom - 2,
+      );
+      const steps = o.attachedSteps !== "ramp";
+      const speed = stairLift(o);
+      const count = steps ? Math.max(2, Math.round(o.h / 15)) : 1;
+      const span = steps ? Math.max(16, (o.w - 20) / count + 5) : 20;
+      const phase = ((((time * speed * count) / (1000 * o.h)) % 1) + 1) % 1;
+      for (let i = speed ? 0 : 1; i <= count; i++) {
+        const progress = i === count ? 1 : (i + phase) / count;
+        const x = stepOffset(o.w, progress),
+          y = bottom - o.h * progress;
+        const width = i === count ? 20 : span;
+        box(x - width / 2, y, width, 8, ink, 2);
+        box(x - width / 2 + 2, y + 2, width - 4, 3, "#ffda6c", 1);
+      }
+      c.restore();
+    }
+    // A gated climb spans the entrance and facade. Vertical routes
+    // follow the center line, while face routes start at either edge.
+    if (
+      o.modifiers.includes("climbable") &&
+      (o.gateHeight || (o.climbPath === "face" && (!o.art || o.art === "stone")))
+    ) {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      drawFaceHolds(o.climbPath === "vertical" ? 0 : o.w, o.h);
+      c.restore();
+    }
+    if (typeof o.attachedClimb === "object") {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const { art, w, color } = o.attachedClimb;
+      if (art === "ladder") drawLadder(Math.min(o.w, w), o.h, color ?? "#ffbd40", false);
+      else drawClimb(art, Math.min(o.w, w), o.h, color ?? "#7aca38");
+      c.restore();
+    } else if (o.attachedClimb && o.art !== "ladder") {
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const rope = o.attachedClimb === "rope ladder";
+      drawLadder(Math.min(rope ? 32 : 38, o.w), o.h, rope ? "#db9f5a" : "#ffbd40", rope);
+      c.restore();
+    }
     if (o.modifiers.includes("saddled")) {
       c.save();
       c.translate(p.x, p.y);
@@ -495,14 +934,16 @@ export function painter(c: CanvasRenderingContext2D) {
         y + 2,
       );
     }
-    if (o.locked || o.open) {
+    if (o.locked || (o.open && !o.rewards && o.art !== "drawbridge")) {
       const x = p.x,
-        y = p.y + (o.passage ? -o.h / 2 + 4 : 2);
-      const shackle = o.locked ? x : x + 12;
+        height = o.gateHeight || o.h,
+        y = p.y + (o.h - height) / 2 + (o.passage ? -height / 2 + 4 : 2);
+      const shackle = o.locked && !o.passage ? x : x + 12;
       box(shackle - 9, y - 17, 18, 20, ink, 8);
       box(shackle - 5, y - 13, 10, 15, cream, 5);
       box(x - 13, y - 6, 26, 21, ink, 5);
-      box(x - 10, y - 3, 20, 15, o.open ? "#66d895" : "#ffca42", 3);
+      box(x - 10, y - 3, 20, 15, o.open ? "#66d895" : (o.lockTint?.color ?? "#ffca42"), 3);
+      if (o.lockTint && !o.open) disk(x, y + 2, 4, cream);
       disk(x, y + 2, 3, ink);
       box(x - 2, y + 2, 4, 7, ink);
     }
@@ -613,7 +1054,7 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
-    if (o.hasBelt) {
+    if (o.hasBelt && !isEscalator(o)) {
       c.save();
       c.translate(p.x, p.y);
       c.rotate(angle);
@@ -677,30 +1118,80 @@ export function painter(c: CanvasRenderingContext2D) {
     path(cream, -1, -18, 9, -3, 4, -1, 6, 9, 0, -2, 5, -4);
     c.restore();
   }
-  function drawBody(
-    o: Idea,
-    p: Point,
-    angle: number,
-    time: number,
-    selected = false,
-    burning = o.flame,
-  ) {
-    c.save();
-    c.translate(p.x, p.y);
-    c.rotate(angle);
-    const { w, h } = o;
-    if (selected) {
-      box(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, ink, 8);
-      box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce50", 7);
+  function drawLift(w: number, h: number, color: string | CanvasPattern) {
+    const left = -w / 2,
+      top = -h / 2;
+    box(left, top, w, h, "#13294188", 5);
+    for (const side of [-1, 1]) {
+      const x = side * (w / 2 - 6);
+      box(x - 6, top, 12, h, ink, 3);
+      box(x - 3, top + 3, 6, h - 6, color, 2);
+      box(side * w * 0.19 - 1, top, 2, h, "#b6cfda");
     }
-    if (burning) flames(w, h, time);
-    const color = finish(
-      o,
-      o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49"),
-    );
-    if (o.art === "rope" || o.art === "vine" || o.art === "pole") {
-      const vine = o.art === "vine";
-      const shaft = vine ? w * 0.28 : o.art === "rope" ? w * 0.7 : w;
+    for (const y of [top, -top - 9]) {
+      box(left, y, w, 9, ink, 3);
+      box(left + 3, y + 2, w - 6, 4, color, 1);
+    }
+    for (const side of [-1, 1]) {
+      const y = side * Math.min(24, h * 0.17);
+      c.save();
+      c.translate(0, y);
+      c.scale(Math.min(1, w / 58), side);
+      path(ink, -13, -6, 0, 7, 13, -6, 13, 1, 0, 14, -13, 1);
+      path(cream, -10, -3, 0, 6, 10, -3, 10, 1, 0, 10, -10, 1);
+      c.restore();
+    }
+  }
+  function drawFaceHolds(w: number, h: number) {
+    const rows = Math.max(2, Math.round(h / 24));
+    for (let i = 0; i < rows; i++) {
+      const t = (i + 0.5) / rows;
+      const offset = faceOffset(w, t);
+      const y = h * (0.5 - t);
+      for (const x of offset < 7 ? [0] : [-offset, offset]) {
+        box(x - 7, y - 4, 14, 9, ink, 4);
+        box(x - 5, y - 2, 10, 5, i % 2 ? "#ffc451" : "#8de4dd", 3);
+      }
+    }
+  }
+  function drawLadder(w: number, h: number, color: string | CanvasPattern, rope = false) {
+    const inset = Math.min(rope ? 3 : 6, w / 6);
+    const n = Math.max(3, Math.floor(h / 18));
+    for (let i = 0; i < n; i++) {
+      const y = -h / 2 + ((i + 0.5) * h) / n;
+      box(-w / 2 + inset, y - 4, w - 2 * inset, 8, ink, 3);
+      box(-w / 2 + inset, y - 2, w - 2 * inset, 4, cream, 2);
+    }
+    for (const x of [-w / 2, w / 2 - 2 * inset]) {
+      box(x, -h / 2, 2 * inset, h, ink, 4);
+      box(x + 2, -h / 2 + 2, 2 * inset - 4, h - 4, color, 3);
+      if (rope) for (let i = 0; i < n; i++) disk(x + inset, -h / 2 + ((i + 0.5) * h) / n, 2, cream);
+    }
+  }
+  function drawClimb(art: Idea["art"], w: number, h: number, color: string | CanvasPattern) {
+    if (art === "spiral") {
+      const n = Math.max(6, Math.round(h / 13));
+      box(-6, -h / 2, 12, h, ink, 4);
+      box(-3, -h / 2, 5, h, color);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          x = spiralOffset(w, t),
+          y = (h - 9) * (0.5 - t);
+        const left = Math.min(0, x - w * 0.17),
+          right = Math.max(0, x + w * 0.17);
+        box(left, y - 4.5, right - left, 9, ink, 3);
+        box(left + 2, y - 2.5, right - left - 4, 5, color, 2);
+        box(x - w * 0.13, y - 2.5, w * 0.26, 2, cream);
+      }
+      // The top landing supports the full width when the player exits.
+      box(-w / 2, -h / 2, w, 9, ink, 3);
+      box(-w / 2 + 2, -h / 2 + 2, w - 4, 5, color, 2);
+      box(-w / 2 + 4, -h / 2 + 2, w - 8, 2, cream);
+      return true;
+    }
+    if (art === "rope" || art === "vine" || art === "pole") {
+      const vine = art === "vine";
+      const shaft = vine ? w * 0.28 : art === "rope" ? w * 0.7 : w;
       box(-shaft / 2, -h / 2, shaft, h, ink, 4);
       box(-shaft / 2 + 2, -h / 2 + 2, shaft - 4, h - 4, color, 3);
       const n = Math.max(1, Math.floor(h / (vine ? 21 : 30)));
@@ -713,7 +1204,7 @@ export function painter(c: CanvasRenderingContext2D) {
           path(ink, 0, 5, 6, -6, 23, -10, 19, 3, 10, 8);
           path(color, 4, 3, 9, -4, 20, -7, 16, 1, 10, 5);
           c.restore();
-        } else if (o.art === "rope") {
+        } else if (art === "rope") {
           disk(0, y, w / 2, ink);
           disk(0, y, w / 2 - 2, color);
           path(cream, -w / 4, y, w / 4, y - 3, w / 4, y, -w / 4, y + 3);
@@ -722,11 +1213,10 @@ export function painter(c: CanvasRenderingContext2D) {
           box(-w / 2 + 2, y - 1, w - 4, 2, cream);
         }
       }
-      c.restore();
-      return;
+      return true;
     }
-    if (o.art === "net" || o.art === "scaffold") {
-      const frame = o.art === "scaffold";
+    if (art === "net" || art === "scaffold") {
+      const frame = art === "scaffold";
       const nx = frame ? 1 : Math.max(2, Math.round(w / 22));
       const ny = Math.max(2, Math.round(h / (frame ? 44 : 22)));
       c.translate(-w / 2, -h / 2);
@@ -753,34 +1243,497 @@ export function painter(c: CanvasRenderingContext2D) {
         box(0, y, w, 7, ink, 3);
         box(2, y + 2, w - 4, 3, frame ? "#ffc665" : color);
       }
+      return true;
+    }
+    return false;
+  }
+  function drawBody(
+    o: Idea,
+    p: Point,
+    angle: number,
+    time: number,
+    selected = false,
+    burning = o.flame,
+    riderFacing?: number,
+  ) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(angle);
+    const { w, h } = o;
+    if (selected) {
+      box(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, ink, 8);
+      box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, "#ffce50", 7);
+    }
+    if (burning) flames(w, h, time);
+    const color = finish(
+      o,
+      o.color ?? (o.bouncy ? "#fb6590" : o.heavy ? "#89929c" : o.floating ? "#59dce5" : "#e99b49"),
+    );
+    if (!o.modifiers.length && /^(plank|log|crate|barrel|basket|parcel|package|bell|sled|paper|letter|tray|raft|cork|magnet)$/.test(o.word)) {
+      drawItem(c, 0, h / 2, w, h, o.word);
+      c.restore();
+      return;
+    }
+    if (o.servingTemperature === "hot" && o.vessel !== "kettle") {
+      for (let i = 0; i < 3; i++) {
+        const phase = (time / 1050 + i / 3) % 1;
+        disk(
+          (i - 1) * w * 0.18 + Math.sin(phase * 6) * 2,
+          -h / 2 - 2 - phase * 12,
+          2 + phase,
+          "#ffffffe0",
+        );
+      }
+    }
+    if (
+      ((!o.pattern || (o.word === "shuttle" && o.pattern === "checked")) &&
+        motorArt(c, o, time, riderFacing)) ||
+      ((!o.pattern || !o.modifiers.some((m) => m === "striped" || m === "spotted")) &&
+        wildlife(c, o, time, riderFacing)) ||
+      (!o.pattern &&
+        (airframe(c, o, time, riderFacing) ||
+          marineArt(c, o, time, riderFacing) ||
+          fullProp(c, o, time) ||
+          propArt(c, o, time) ||
+          drinkArt(c, o, time) ||
+          foodArt(c, o, time) ||
+          recognitionArt(c, o.word, w, h, time, o.sampleColor ? o.color : undefined)))
+    ) {
+      c.restore();
+      return;
+    }
+    if (o.dish) {
+      c.scale(w / 60, h / 40);
+      const bowl = o.dish !== "plate";
+      const rim = bowl ? -5 : 7;
+      const liquid = o.dish === "soup";
+      if (liquid) {
+        path(ink, 8, 0, 19, -20, 24, -18, 13, 0);
+        path("#bed6e1", 11, -2, 20, -18, 22, -17, 13, -2);
+        box(-27, -13, 54, 14, ink, 6);
+        box(-23, -10, 46, 10, color, 4);
+      } else {
+        for (let i = -2; i <= 2; i++) {
+          const y = rim - (bowl ? 5 : 13) + Math.abs(i) * 2;
+          const x = 9 * i;
+          box(x - 7, y - 8, 14, rim - y + 11, ink, 6);
+          box(x - 5, y - 5, 10, rim - y + 7, color, 4);
+        }
+      }
+      for (const x of [-14, -4, 7, 14])
+        box(x, rim - (liquid ? 4 : 5 + Math.cos(x) * 3), 5, 4, x < 0 ? cream : "#e35933", 2);
+      path(ink, -29, rim, 29, rim, 15, 20, -15, 20);
+      path("#87c7de", -24, rim + 3, 24, rim + 3, 14, 17, -14, 17);
+      box(-30, rim, 60, 8, ink, 4);
+      box(-27, rim + 2, 54, 3, cream, 2);
+      c.restore();
+      return;
+    }
+    if (o.art === "hearth") {
+      if (w < h) {
+        c.scale(w / 20, h / 72);
+        box(-5, -32, 10, 68, ink, 4);
+        box(-2, -25, 4, 58, "#bb7540", 2);
+        box(-10, -36, 20, 25, ink, 5);
+        for (const y of [-33, -26, -19]) box(-7, y, 14, 5, burning ? "#ffb249" : color, 2);
+      } else {
+        c.scale(w / 74, h / 26);
+        for (const side of [-1, 1]) {
+          c.save();
+          c.rotate(side * 0.21);
+          box(-31, -8, 62, 15, ink, 6);
+          box(-28, -5, 56, 9, color, 4);
+          disk(24 * side, -1, 4, "#f5c781");
+          c.restore();
+        }
+        for (let i = -2; i <= 2; i++) {
+          box(i * 14 - 8, 2, 16, 11, ink, 5);
+          box(i * 14 - 6, 4, 12, 6, i % 2 ? "#82879a" : "#abb4ba", 3);
+        }
+      }
+      c.restore();
+      return;
+    }
+    if (drawClimb(o.art, w, h, color)) {
+      c.restore();
+      return;
+    }
+    if (o.art === "treehouse") {
+      c.scale(w / 142, h / 188);
+      box(-15, -35, 30, 129, ink, 5);
+      box(-11, -33, 22, 125, "#935934", 4);
+      for (const side of [-1, 1]) {
+        disk(42 * side, -46, 29, ink);
+        disk(42 * side, -46, 25, color);
+        disk(53 * side, -24, 17, ink);
+        disk(53 * side, -24, 13, color);
+      }
+      box(-49, -83, 98, 72, ink, 4);
+      box(-45, -81, 90, 65, "#c77c3a", 2);
+      for (let y = -71; y < -14; y += 11) box(-44, y, 88, 2, "#915330");
+      for (const side of [-1, 1]) {
+        box(28 * side - 11, -58, 22, 26, ink, 2);
+        box(28 * side - 8, -55, 16, 19, "#ffd66b");
+        box(28 * side - 1, -55, 2, 19, ink);
+      }
+      box(-59, -94, 118, 16, ink, 4);
+      box(-55, -91, 110, 8, "#de5942", 2);
+      box(-62, -19, 124, 11, ink, 3);
+      box(-59, -16, 118, 5, "#f5bc62", 2);
+      if (o.climbPath === "vertical" && !o.attachedLift && !o.attachedClimb) {
+        for (const x of [-12, 8]) box(x, -94, 4, 188, ink);
+        for (let y = -90; y < 92; y += 16) {
+          box(-13, y, 26, 7, ink, 2);
+          box(-11, y + 2, 22, 3, "#ffd266", 1);
+        }
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "fence" || o.art === "mesh") {
+      c.translate(-w / 2, -h / 2);
+      if (o.art === "mesh") {
+        c.save();
+        c.beginPath();
+        c.rect(0, 0, w, h);
+        c.clip();
+        c.strokeStyle = color;
+        c.lineWidth = 2;
+        c.beginPath();
+        for (let x = -h; x <= w; x += 16) {
+          c.moveTo(x, 0);
+          c.lineTo(x + h, h);
+          c.moveTo(x, h);
+          c.lineTo(x + h, 0);
+        }
+        c.stroke();
+        c.restore();
+        for (const x of [0, w - 8]) {
+          box(x, 0, 8, h, ink, 3);
+          box(x + 2, 2, 4, h - 4, color);
+        }
+      } else {
+        const count = Math.max(1, Math.round(w / 18));
+        const step = w / count;
+        for (let i = 0; i < count; i++) {
+          const x = i * step;
+          path(ink, x, h, x, 8, x + step / 2, 0, x + step - 1, 8, x + step - 1, h);
+          box(x + 3, 8, step - 7, h - 10, color, 2);
+        }
+      }
+      const bars = Math.max(2, Math.floor(h / 38));
+      for (let i = 0; i < bars; i++) {
+        const y = 4 + ((h - 14) * i) / (bars - 1);
+        box(0, y, w, 10, ink, 2);
+        box(2, y + 2, w - 4, 5, color, 1);
+        if (o.climbPath === "face")
+          for (const side of [-1, 1])
+            disk(w / 2 + side * faceOffset(w, 1 - y / h), y + 4, 3, "#ffd266");
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "fireStation") {
+      c.scale(w / 142, h / 164);
+      box(-71, -82, 142, 164, ink, 4);
+      box(-68, -79, 136, 158, color, 3);
+      for (let y = -71; y < 78; y += 9) box(-68, y, 136, 1, "#49293666");
+      box(-69, -80, 138, 5, cream);
+      box(-69, -6, 138, 6, cream);
+      for (const side of [-1, 1]) {
+        const x = side * 37;
+        for (const dx of [-12, 12]) {
+          box(x + dx - 10, -49, 20, 32, ink, 4);
+          box(x + dx - 7, -45, 14, 24, "#ffdb76", 2);
+          box(x + dx - 7, -35, 14, 3, ink);
+        }
+        box(x - 25, 9, 50, 73, ink, 4);
+        box(x - 22, 13, 44, 65, "#93acbb", 3);
+        for (let y = 20; y < 77; y += 9) box(x - 22, y, 44, 2, "#54667b");
+        box(x - 18, 22, 36, 12, ink, 2);
+        for (const dx of [-10, 0, 10]) box(x + dx - 4, 24, 8, 8, "#afdff6", 1);
+        box(x - 15, -70, 30, 12, ink, 5);
+        box(x - 12, -67, 24, 6, Math.sin(time / 210) * side > 0 ? "#ffed91" : "#e65437", 3);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "masonry" || o.art === "keep" || o.art === "clockTower" || o.art === "highrise") {
+      c.translate(-w / 2, -h / 2);
+      const city = o.art === "highrise",
+        clock = o.art === "clockTower",
+        castle = o.art === "keep";
+      const cap = castle ? Math.min(13, h * 0.1) : 0;
+      box(0, cap, w, h - cap, ink, 3);
+      box(3, cap + 3, w - 6, h - cap - 6, color, 1);
+      const cols = Math.max(2, Math.round(w / (city ? 24 : 31)));
+      const rows = Math.max(2, Math.round((h - cap) / (city ? 29 : 18)));
+      const dx = (w - 8) / cols,
+        dy = (h - cap - 8) / rows;
+      for (let i = 0; i < rows; i++) {
+        const y = cap + 4 + i * dy;
+        if (!city) box(3, y, w - 6, 2, "#162a4044");
+        for (let j = 0; j < cols; j++) {
+          const x = 4 + j * dx;
+          if (city) {
+            box(x + 2, y + 3, dx - 4, dy - 6, ink, 2);
+            box(x + 4, y + 5, dx - 8, dy - 11, (i * 3 + j * 7) % 5 < 2 ? "#ffd673" : "#91d3e9", 1);
+            box(x, y + dy - 4, dx, 3, "#15335299");
+          } else box(x + ((i % 2) * dx) / 2, y, 2, dy, "#162a4044");
+        }
+      }
+      if (castle) {
+        const n = Math.max(3, Math.round(w / 25)),
+          step = w / (n - 0.38);
+        for (let i = 0; i < n; i++) {
+          box(step * i, 0, step * 0.62, cap + 4, ink, 1);
+          box(step * i + 2, 3, step * 0.62 - 4, cap, color, 1);
+        }
+        for (const f of [0.24, 0.76]) {
+          box(w * f - 5, h * 0.29, 10, 22, ink, 5);
+          box(w * f - 2, h * 0.29 + 3, 4, 13, "#ffd673", 2);
+        }
+        const door = Math.min(36, w * 0.36, h * 0.25);
+        box((w - door) / 2, h - door * 1.3, door, door * 1.3, ink, door / 2);
+        box((w - door) / 2, h - door * 0.65, door, door * 0.65, ink);
+        for (let i = 1; i < 5; i++)
+          box((w - door) / 2 + (i * door) / 5 - 1, h - door, 2, door, "#ad835d");
+      }
+      if (clock) {
+        const r = Math.min(w * 0.37, h * 0.23),
+          y = r + 10;
+        disk(w / 2, y, r, ink);
+        disk(w / 2, y, r * 0.87, cream);
+        box(w / 2 - 2, y - r * 0.7, 4, r * 0.7, ink);
+        box(w / 2, y - 2, r * 0.55, 4, ink);
+        disk(w / 2, y, 3, red);
+      }
+      box(0, cap, w, 5, ink, 2);
+      box(2, cap, w - 4, 2, cream);
+      if (o.climbPath === "face") {
+        const steps = Math.max(2, Math.floor(h / 32));
+        for (let i = 0; i < steps; i++) {
+          const y = (h * (i + 0.5)) / steps;
+          for (const side of [-1, 1]) {
+            const x = w / 2 + side * faceOffset(w, 1 - y / h);
+            box(x - 7, y - 4, 14, 8, ink, 3);
+            box(x - 5, y - 3, 10, 4, "#ffc451", 2);
+          }
+        }
+      }
+      c.restore();
+      return;
+    }
+    if (o.landform) {
+      const left = -w / 2,
+        top = -h / 2;
+      const ice = o.cold;
+      const lava = o.landform === "volcano" && burning;
+      box(left, top, w, h, ink, 7);
+      box(left + 3, top + 3, w - 6, h - 6, color, 4);
+      const bands = Math.max(2, Math.round(h / 24));
+      for (let i = 0; i < bands; i++) {
+        const y = top + 3 + (i * (h - 6)) / bands;
+        const depth = (h - 6) / bands;
+        const x = Math.sin(i * 4.6) * w * 0.3;
+        path(
+          i % 2 ? "#15274538" : "#ffdb902a",
+          left + 3,
+          y,
+          x,
+          y + depth * 0.46,
+          -left - 3,
+          y,
+          -left - 3,
+          y + depth,
+          left + 3,
+          y + depth,
+        );
+        path("#16243355", x, y + depth * 0.46, x + 5, y + depth * 0.4, x + 3, y + depth);
+      }
+      const cap = ice
+        ? "#ddfaff"
+        : lava
+          ? "#ff9024"
+          : o.landform === "hill"
+            ? "#84bd48"
+            : o.landform === "dune"
+              ? "#ffda81"
+              : "#ffffff55";
+      box(left + 3, top + 3, w - 6, 6, cap, 2);
+      const count = Math.max(3, Math.round(w / 17));
+      for (let i = 0; i < count; i++) {
+        const x = left + 3 + (i * (w - 6)) / count;
+        const width = (w - 6) / count;
+        const drop = lava
+          ? 15 + 8 * Math.sin(time / 180 + i)
+          : ice
+            ? 10 + ((i * 17) % 15)
+            : 4 + ((i * 7) % 6);
+        path(cap, x, top + 8, x + width * 0.6, top + 8 + drop, x + width, top + 8);
+      }
+      if (o.climbPath === "face") {
+        for (let i = 0; i < bands; i++) {
+          const t = (i + 0.5) / bands;
+          for (const side of [-1, 1]) {
+            const x = side * faceOffset(w, t),
+              y = -top - h * t;
+            box(x - 7, y - 3, 14, 8, ink, 3);
+            box(x - 5, y - 2, 10, 4, ice ? "#72d8ff" : "#ffc451", 2);
+          }
+        }
+      }
       c.restore();
       return;
     }
     if (o.art === "holds") {
       box(-w / 2, -h / 2, w, h, ink, 9);
       box(3 - w / 2, 3 - h / 2, w - 6, h - 6, color, 6);
-      const rows = Math.max(1, Math.floor(h / 22));
-      for (let i = 0; i < rows; i++) {
-        const x = w * (i % 2 ? 0.2 : -0.2);
-        const y = h * ((i + 0.5) / rows - 0.5);
-        box(x - 10, y - 5, 20, 11, ink, 5);
-        box(x - 8, y - 3, 16, 6, i % 2 ? "#ffc451" : "#8de4dd", 3);
-      }
+      if (o.climbPath === "face") drawFaceHolds(w, h);
+      c.restore();
+      return;
+    }
+    if (o.liftRate && !o.attachedLift) {
+      drawLift(w, h, color);
       c.restore();
       return;
     }
     if (o.art === "ladder") {
-      const inset = Math.min(6, w / 6);
-      const n = Math.max(3, Math.floor(h / 18));
-      for (let i = 0; i < n; i++) {
-        const y = -h / 2 + ((i + 0.5) * h) / n;
-        box(-w / 2 + inset, y - 4, w - 2 * inset, 8, ink, 3);
-        box(-w / 2 + inset, y - 2, w - 2 * inset, 4, cream, 2);
+      drawLadder(w, h, color);
+      c.restore();
+      return;
+    }
+    if (o.art === "escalator") {
+      const speed = stairLift(o);
+      const steps = Math.max(4, Math.round(h / 14));
+      const rise = h / steps,
+        run = (w - 20) / steps;
+      const phase = ((((time * speed) / (1000 * rise)) % 1) + 1) % 1;
+      c.translate(-w / 2, h / 2);
+      path(ink, 0, 0, w - 20, -h, w, -h, w, 0);
+      path(color, 10, -3, w - 18, -h + 4, w - 4, -h + 4, w - 4, -3);
+      c.save();
+      c.beginPath();
+      c.rect(0, -h, w, h);
+      c.clip();
+      for (let i = 0; i < steps; i++) {
+        const x = (i + phase) * run,
+          y = -(i + phase) * rise;
+        box(x, y, run + 2, rise + 1, ink, 1);
+        box(x + 1, y + 2, run, 3, speed ? "#ffca55" : cream);
       }
-      for (const x of [-w / 2, w / 2 - 2 * inset]) {
-        box(x, -h / 2, 2 * inset, h, ink, 4);
-        box(x + 2, -h / 2 + 2, 2 * inset - 4, h - 4, color, 3);
+      c.restore();
+      box(w - 20, -h, 20, 8, ink, 2);
+      box(w - 20, -h + 1, 19, 3, cream);
+      path(
+        ink,
+        2,
+        0,
+        2,
+        -19,
+        w - 20,
+        -h - 19,
+        w - 3,
+        -h - 19,
+        w - 3,
+        -h + 1,
+        w - 7,
+        -h + 1,
+        w - 7,
+        -h - 14,
+        w - 18,
+        -h - 14,
+        6,
+        -14,
+        6,
+        0,
+      );
+      c.translate(w - 28, -21);
+      disk(0, 0, 13, ink);
+      if (speed) {
+        c.rotate(speed > 0 ? -0.65 : Math.PI - 0.65);
+        path("#82f7be", -7, -3, 0, -3, 0, -8, 9, 0, 0, 8, 0, 3, -7, 3);
+      } else box(-6, -6, 12, 12, "#ffc354", 2);
+      c.restore();
+      return;
+    }
+    if (o.cableRate) {
+      const span = w - 40;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-span / 2, 0);
+      c.quadraticCurveTo(0, 12, span / 2, 0);
+      c.strokeStyle = ink;
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.stroke();
+      for (const side of [-1, 1]) {
+        const x = side * (w / 2 - 10);
+        box(x - 10, -8, 20, 16, ink, 4);
+        box(x - 8, -6, 16, 12, color, 3);
+        disk(x, 0, 4, ink);
+        disk(x, 0, 2, cream);
       }
+      if (o.climbPath === "cable" && !o.broken) {
+        const at = cablePoint(o, 0);
+        box(at.x - 2, 0, 4, 15, ink);
+        box(at.x - 11, 13, 22, 7, ink, 3);
+        box(at.x - 9, 15, 18, 3, color, 1);
+        for (let i = 0; i < 2; i++) {
+          const x = at.x + 14 + i * 9;
+          path(ink, x, 9, x + 7, 14, x, 19, x, 16, x + 3, 14, x, 12);
+        }
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "ramp") {
+      const x = w / 2,
+        y = h / 2,
+        lip = Math.min(20, x);
+      if (o.slideRate) {
+        // Match the center line followed by each rider's feet.
+        const run = w - 20;
+        const length = Math.hypot(run, h);
+        for (const t of [0.35, 0.7, 1]) {
+          const post = run * (t - 0.5);
+          box(post - 5, y - h * t, 10, h * t, ink, 3);
+          box(post - 2, y - h * t, 4, h * t, "#89a9b4", 2);
+          box(post - 8, y - 5, 16, 5, ink, 2);
+        }
+        box(x - lip, -y, lip, 10, ink, 3);
+        box(x - lip, -y + 2, lip - 2, 5, color, 2);
+        c.translate(-run / 2, y);
+        c.rotate(-Math.atan2(h, run));
+        box(-8, -8, length + 16, 17, ink, 8);
+        box(-6, -6, length + 12, 13, color, 6);
+        box(0, -5, length, 2, cream, 1);
+        for (let d = 16; d < length - 10; d += 30)
+          path(cream, d - 5, 1, d + 2, -2, d + 5, -2, d, 1, d + 5, 4, d + 2, 4);
+        c.restore();
+        return;
+      }
+      path(ink, -x, y, x - lip, -y, x, -y, x, y);
+      path(color, -x + 10, y - 3, x - lip + 1, -y + 3, x - 3, -y + 3, x - 3, y - 3);
+      for (let i = 1; i < 5; i++) {
+        const top = y - (h * i) / 5;
+        box(-x + ((w - lip) * i) / 5, top, 4, y - top, ink);
+      }
+      path(
+        cream,
+        -x + 11,
+        y - 4,
+        x - lip + 1,
+        -y + 2,
+        x - 2,
+        -y + 2,
+        x - 2,
+        -y + 5,
+        x - lip + 2,
+        -y + 5,
+      );
       c.restore();
       return;
     }
@@ -890,6 +1843,116 @@ export function painter(c: CanvasRenderingContext2D) {
         disk(-27, 0, 4, ink);
         path(ink, 37, -6, 37, 6, 25, 6, 21, 0, 25, -6);
       }
+      c.restore();
+      return;
+    }
+    if (o.lootKind) {
+      c.scale(w / 40, h / 40);
+      if (o.word === "pearl") {
+        disk(0, 0, 20, ink);
+        disk(0, 0, 17, color);
+        disk(-5, -6, 6, cream);
+      } else if (o.lootKind === "coin") {
+        disk(0, 0, 20, ink);
+        disk(0, 0, 17, color);
+        disk(0, 0, 13, ink);
+        disk(0, 0, 11, color);
+        path(cream, 0, -9, 5, 0, 0, 9, -5, 0);
+      } else {
+        path(ink, -20, -6, -11, -20, 11, -20, 20, -6, 0, 20);
+        path(color, -16, -6, -9, -16, 9, -16, 16, -6, 0, 15);
+        path(cream, -16, -6, -9, -16, -4, -6);
+        path(cream, -4, -6, 4, -6, 0, 12);
+        box(-16, -7, 32, 2, ink);
+      }
+      c.restore();
+      return;
+    }
+    if (o.lootContainer) {
+      c.scale(w / 74, h / 54);
+      const safe = o.lootContainer === "safe";
+      const trim = safe ? "#c7d2dd" : "#ffc24f";
+      if (o.pack === "lunch" || o.pack === "basket") {
+        box(-18, -35, 36, 14, ink, 6);
+        box(-13, -30, 26, 8, cream, 3);
+      }
+      if (o.pack === "purse") {
+        path(ink, -21, -27, 21, -27, 14, -14, 31, 4, -31, 4, -14, -14);
+        box(-32, -3, 64, 30, ink, 12);
+        path(color, -15, -24, 15, -24, 10, -13, 27, 5, -27, 5, -10, -13);
+        box(-28, 1, 56, 22, color, 9);
+        if (o.open) box(-27, -23, 54, 42, ink, 12);
+        else {
+          box(-18, -17, 36, 8, ink, 4);
+          box(-15, -15, 30, 3, cream, 2);
+          disk(0, 8, 12, ink);
+          disk(0, 8, 9, trim);
+          path(cream, 0, 1, 4, 8, 0, 15, -4, 8);
+        }
+      } else {
+        box(-37, -27, 74, 54, ink, safe ? 4 : 10);
+        box(-34, -24, 68, 48, color, 6);
+      }
+      if (safe) {
+        box(-29, -20, 58, 40, ink, 3);
+        if (!o.open) {
+          box(-26, -17, 52, 34, trim, 2);
+          disk(0, 0, 14, ink);
+          disk(0, 0, 9, color);
+          box(-2, -12, 4, 10, cream);
+        } else box(-36, -21, 10, 44, trim, 3);
+      } else if (o.pack === "basket" || o.pack === "lunch") {
+        if (o.pack === "basket") {
+          box(-34, -23, 68, 46, color, 5);
+          for (let y = -15; y < 23; y += 9)
+            for (let x = -31 + (y % 2 ? 0 : 6); x < 26; x += 13) box(x, y, 10, 5, "#ffc479", 1);
+        }
+        box(-37, -20, 74, 11, ink, 3);
+        box(-34, -18, 68, 6, cream, 2);
+        for (let x = -32; x < 30; x += 12) box(x, -18, 6, 6, "#f35545");
+        if (o.open) box(-32, -22, 64, 38, ink, 5);
+        else box(-7, -14, 14, 12, trim, 2);
+      } else if (o.pack !== "purse") {
+        for (const x of [-26, 18]) box(x, -24, 8, 48, trim, 2);
+        box(-36, -7, 72, 5, ink);
+        if (o.open) box(-32, -18, 64, 19, ink, 5);
+        else box(-8, -10, 16, 14, trim, 2);
+      }
+      if (o.rewards && o.open) {
+        const count = o.rewards.length;
+        const slot = count === 1 ? 32 : 54 / count;
+        o.rewards.forEach((reward, i) => {
+          c.save();
+          c.translate(0, (safe ? 0 : -6) + (i - (count - 1) / 2) * slot);
+          const scale = Math.min(0.9, 50 / reward.w, (slot - 1) / reward.h);
+          c.scale(scale, scale);
+          drawBody(reward, { x: 0, y: 0 }, 0, time);
+          c.restore();
+        });
+      } else if (o.open) {
+        for (const x of [-17, -6, 5, 16]) {
+          const y = (safe ? 9 : -5) - (Math.abs(x) % 5);
+          disk(x, y, 7, "#d99020");
+          disk(x, y - 2, 6, "#ffdf51");
+          disk(x - 2, y - 4, 2, cream);
+        }
+      }
+      c.restore();
+      return;
+    }
+    if (o.keyRing && o.rewards) {
+      c.scale(w / 54, h / 24);
+      disk(-16, 0, 11, ink);
+      disk(-16, 0, 8, color);
+      disk(-16, 0, 5, ink);
+      const slot = 26 / o.rewards.length;
+      o.rewards.forEach((key, i) => {
+        c.save();
+        c.translate(6, slot * (i + 0.5) - 13);
+        c.scale(40 / key.w, Math.min(18, slot) / key.h);
+        drawBody(key, { x: 0, y: 0 }, 0, time);
+        c.restore();
+      });
       c.restore();
       return;
     }
@@ -1088,7 +2151,8 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     if (o.sensor && !o.solar && !o.windPowered) {
-      const indicator = o.powerSource ? "#ffec5d" : "#56717f";
+      const pressed = o.courseControl === "button" ? !o.switchedOff : o.powerSource;
+      const indicator = pressed ? "#ffec5d" : "#56717f";
       c.scale(w / 100, h / 44);
       if (o.sensor === "sundial") {
         box(-50, -22, 100, 44, ink, 20);
@@ -1120,7 +2184,7 @@ export function painter(c: CanvasRenderingContext2D) {
         }
       } else {
         box(-50, 0, 100, 22, ink, 3);
-        const y = o.readingCount ? -7 : -22;
+        const y = (o.courseControl === "button" ? pressed : o.readingCount) ? -7 : -22;
         box(-45, y, 90, 28, ink, 4);
         box(-42, y + 4, 84, 20, color, 3);
         for (const x of [-12, 0, 12]) box(x - 3, y + 7, 6, 13, indicator, 2);
@@ -1180,7 +2244,7 @@ export function painter(c: CanvasRenderingContext2D) {
     }
     if (o.aquatic) {
       c.scale(w / 100, h / 60);
-      if (o.speed < 0) c.scale(-1, 1);
+      if ((riderFacing ?? o.speed) < 0) c.scale(-1, 1);
       switch (o.aquatic) {
         case "rod":
           path(ink, -49, -30, 49, -21, 49, -7, -49, 0);
@@ -1414,7 +2478,7 @@ export function painter(c: CanvasRenderingContext2D) {
           c.rotate(o.conductive ? 0.65 : -0.65);
           box(-3, -24, 6, 35, ink);
           disk(0, -22, 9, ink);
-          disk(0, -22, 6, lit);
+          disk(0, -22, 6, o.courseControl && o.conductive ? "#8affcc" : lit);
           break;
         case "gear":
           for (let i = 0; i < 10; i++) {
@@ -1559,6 +2623,38 @@ export function painter(c: CanvasRenderingContext2D) {
         box(-29, -20, 43, 41, color, 8);
         box(-26, -18, 37, 8, "#593621", 4);
         box(-25, -7, 4, 20, cream, 2);
+      }
+      if (o.servingTemperature === "cold") {
+        for (const x of [-14, 5]) {
+          box(x, -9, 10, 10, "#a2eaff", 2);
+          box(x + 1, -8, 6, 3, cream, 1);
+        }
+      }
+      // A small ingredient emblem distinguishes similarly colored drinks.
+      if (
+        !pot &&
+        /juice|smoothie|tea|nectar|lemon|lime|shake|soda|milk|coconut|infusion/.test(o.word)
+      ) {
+        c.save();
+        c.translate(o.vessel === "mug" ? -6 : 0, 6);
+        disk(0, 0, 10, cream);
+        if (/milk|coconut/.test(o.word)) {
+          disk(0, 0, 8, "#774632");
+          disk(0, -1, 6, "#fffdf1");
+          if (o.word.includes("strawberry")) disk(0, 0, 4, "#cc2546");
+        } else if (/tea|infusion/.test(o.word)) {
+          path("#327154", -7, 6, -6, -2, 7, -7, 5, 4);
+          path(cream, -6, 6, 4, -4, -3, 6);
+        } else if (/lemon|lime|soda/.test(o.word)) {
+          disk(0, 0, 8, "#7bb143");
+          disk(0, 0, 6, "#ffdd62");
+          box(-1, -6, 2, 12, cream, 0);
+          box(-6, -1, 12, 2, cream, 0);
+        } else {
+          disk(0, 2, 6, /pear/.test(o.word) ? "#76ae46" : "#db4157");
+          path("#266849", 0, -3, 1, -8, 7, -7, 5, -4);
+        }
+        c.restore();
       }
       if (o.caffeinated) path("#ffeb76", 2, -4, -9, 7, -3, 7, -6, 17, 7, 3, 0, 3);
       c.restore();
@@ -1905,9 +3001,59 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.saddleHeight) {
+      const vx = "body" in o ? (o as Prop).body.linvel().x : o.speed;
+      c.scale((riderFacing ?? (Math.abs(vx) > 1 ? vx : o.speed)) < 0 ? -w / 100 : w / 100, h / 100);
+      const back = 50 - 100 * o.saddleHeight;
+      const camel = o.art === "camel" || o.art === "dromedary";
+      const gait = Math.sin(time / 96) * Math.min(4, Math.abs(vx) / 36);
+      // Far legs move out of phase with the near pair.
+      for (const [i, x] of [-32, 10, -20, 20].entries()) {
+        const toe = x + (i === 0 || i === 3 ? gait : -gait);
+        path(ink, x - 5, 8, x + 5, 8, toe + 3, 47, toe - 4, 47);
+        path(color, x - 2, 9, x + 2, 9, toe + 1, 43, toe - 1, 43);
+        if (o.art === "okapi") for (const y of [24, 31, 38]) box(toe - 4, y, 8, 3, cream);
+        box(toe - 5, 44, 12, 6, ink, 2);
+      }
+      path(ink, -32, 0, -44, 19, -49, 22, -47, 12, -39, -4);
+      if (camel) {
+        for (const x of o.art === "camel" ? [-22, 5] : [-8]) {
+          disk(x, back + 10, 15, ink);
+          disk(x, back + 10, 12, color);
+        }
+      }
+      const rump = camel ? -10 : back;
+      box(-41, rump, 70, 19 - rump, ink, 13);
+      box(-38, rump + 3, 64, 13 - rump, color, 10);
+      path(ink, 6, 4, 22, -40, 37, -36, 30, 4, 21, 13);
+      path(color, 10, 3, 24, -36, 34, -34, 27, 3, 20, 10);
+      if (o.art === "giraffe")
+        for (const x of [24, 33]) {
+          box(x - 2, -48, 4, 12, ink);
+          disk(x, -47, 3, ink);
+        }
+      path(ink, 24, -32, 13, -46, 29, -41);
+      box(19, -43, 23, 21, ink, 8);
+      box(22, -40, 17, 15, color, 6);
+      box(31, -35, 19, 14, ink, 6);
+      box(34, -32, 13, 8, cream, 4);
+      disk(44, -29, 1.6, ink);
+      if (o.sleeping) box(24, -35, 8, 2, ink);
+      else {
+        disk(28, -35, 4.5, cream);
+        disk(29, -35, 2.7, ink);
+      }
+      if (!o.unrideable) {
+        box(-14, back - 2, 28, 14, ink, 4);
+        box(-11, back + 1, 22, 8, red, 2);
+        box(-8, back + 4, 16, 2, cream);
+      }
+      c.restore();
+      return;
+    }
     if (o.animal || o.art === "pegasus") {
       const kind = o.animal ?? "horse";
-      c.scale((o.speed < 0 ? -w : w) / 100, h / 68);
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 100, h / 68);
       if (kind === "chameleon") {
         const step = Math.sin(time / 103) * 3;
         for (const x of [-14, 12]) {
@@ -2245,7 +3391,7 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     if (o.art === "tractor" || o.art === "cart" || o.art === "bike") {
-      c.scale((o.speed < 0 ? -w : w) / 120, h / 70);
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 120, h / 70);
       if (o.art === "bike") {
         path(ink, -44, 15, -20, -23, 29, -21, 42, 15, 33, 16, 22, -12, -14, -13, -34, 18);
         path(color, -36, 8, -17, -15, 25, -14, 3, 11);
@@ -2283,6 +3429,22 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "jetpack" && rigs.includes(o.word)) {
+      c.scale(w / 32, h / 32);
+      for (const [size, tone] of [
+        [30, ink],
+        [26, "#efa93e"],
+        [20, ink],
+        [16, cream],
+        [12, ink],
+      ] as const)
+        box(-size / 2, -size / 2, size, size, tone, size / 2);
+      box(6, -13, 6, 22, ink, 2);
+      box(8, -14, 3, 19, cream, 1);
+      box(3, -14, 12, 4, cream, 1);
+      c.restore();
+      return;
+    }
     if (o.art === "jetpack") {
       c.scale(w / 64, h / 58);
       box(-24, -19, 48, 38, ink, 6);
@@ -2299,7 +3461,7 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     if (o.art === "car") {
-      c.scale((o.speed < 0 ? -w : w) / 150, h / 60);
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 150, h / 60);
       path(ink, -68, -6, -44, -30, 22, -30, 45, -9, 75, -5, 75, 19, -75, 19, -75, -5);
       path(color, -66, -3, -43, -27, 20, -27, 43, -6, 72, -2, 72, 16, -72, 16, -72, -2);
       path("#c1f2ff", -56, -6, -40, -24, -14, -24, -14, -6);
@@ -2311,7 +3473,7 @@ export function painter(c: CanvasRenderingContext2D) {
       return;
     }
     if (o.art === "vehicle") {
-      c.scale(w / 190, h / 70);
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 190, h / 70);
       box(-95, -35, 190, 58, ink, 12);
       box(-92, -32, 184, 52, color, 9);
       for (let i = -80; i < 76; i += 44) box(i, -26, 36, 21, "#c1f2ff", 4);
@@ -2347,8 +3509,55 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
+    if (o.art === "helicopter") {
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 122, h / 56);
+      // Leave a gap above the cockpit for the seated pilot.
+      box(3, -25, 6, 14, ink, 1);
+      const blade = 33 * Math.abs(Math.cos(time / 73)) + 22;
+      box(6 - blade, -28, blade * 2, 4, ink, 2);
+      box(7 - blade, -27, blade * 2 - 2, 1, cream, 1);
+      path(ink, -57, -15, -47, -15, -39, -6, 6, -3, 6, 10, -53, 0);
+      path(color, -53, -12, -49, -12, -41, -4, 5, 0, 5, 6, -51, -2);
+      disk(-52, -6, 9, ink);
+      c.save();
+      c.translate(-52, -6);
+      c.rotate(time / 66);
+      box(-8, -1, 16, 2, cream, 1);
+      box(-1, -8, 2, 16, cream, 1);
+      c.restore();
+      for (const x of [-5, 28]) box(x, 15, 4, 12, ink, 1);
+      box(-14, 24, 61, 4, ink, 2);
+      box(-24, -16, 84, 36, ink, 17);
+      box(-21, -13, 78, 30, color, 14);
+      box(10, -12, 43, 24, ink, 10);
+      box(13, -10, 37, 19, "#77d9ee", 8);
+      box(18, -8, 14, 3, cream, 1);
+      box(-14, -7, 17, 13, ink, 3);
+      box(-11, -4, 11, 7, "#7298ad", 1);
+      c.restore();
+      return;
+    }
+    if (o.art === "shuttle") {
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 132, h / 48);
+      // Swept tail, heat shield and a forward canopy centered over the pilot.
+      path(ink, -60, 3, -65, -24, -48, -24, -25, -5, -12, 2, -32, 24, -57, 24);
+      path("#ed6747", -56, 0, -60, -20, -50, -20, -29, -2, -18, 2, -34, 20, -54, 20);
+      box(11, -23, 41, 31, ink, 14);
+      box(15, -19, 33, 22, "#7dccec", 11);
+      box(20, -16, 10, 3, cream, 2);
+      path(ink, -64, -12, 3, -12, 15, -4, 49, -4, 66, 7, 57, 17, -58, 17);
+      path(color, -60, -8, 2, -8, 14, 0, 48, 0, 60, 7, 54, 12, -55, 12);
+      for (const x of [-32, -18, -4]) {
+        disk(x, 0, 6, ink);
+        disk(x, 0, 3, "#90e9ff");
+      }
+      path(ink, 23, 5, -2, 24, -26, 24, -11, 5);
+      path("#ed6747", 13, 8, -3, 20, -19, 20, -9, 8);
+      c.restore();
+      return;
+    }
     if (o.art === "plane") {
-      c.scale(w / 122, h / 32);
+      c.scale(((riderFacing ?? o.speed) < 0 ? -w : w) / 122, h / 32);
       path(ink, -61, -16, -45, -16, -30, -4, 47, -4, 61, 11, 51, 16, -53, 16);
       path(color, -57, -13, -46, -13, -31, 0, 45, 0, 55, 10, 49, 13, -51, 13);
       path(ink, 20, 6, -9, -16, -24, -16, -6, 6);
@@ -2397,6 +3606,19 @@ export function painter(c: CanvasRenderingContext2D) {
         c.lineWidth = 0.095;
         c.strokeStyle = ink;
         switch (o.ballStyle) {
+          case "shell":
+          case "tire": {
+            const shell = o.ballStyle === "shell";
+            for (let i = 0; i < 12; i++) {
+              box(-0.045, -1, 0.09, shell ? 0.16 : 0.22, ink);
+              c.rotate(Math.PI / 6);
+            }
+            disk(0, 0, shell ? 0.82 : 0.56, ink);
+            disk(0, 0, shell ? 0.75 : 0.46, shell ? "#cff7ef" : "#a2b7c8");
+            if (!shell) disk(0, 0, 0.2, ink);
+            disk(-0.54, -0.55, 0.095, cream);
+            break;
+          }
           case "football":
             for (let i = 0; i < 5; i++) {
               path(ink, 0, 0, 0.39, 0, 0.12, 0.37);
@@ -2449,7 +3671,22 @@ export function painter(c: CanvasRenderingContext2D) {
       c.restore();
       return;
     }
-    c.scale(o.speed < 0 ? -1 : 1, 1);
+    c.scale((riderFacing ?? o.speed) < 0 ? -1 : 1, 1);
+    if (o.art === "pogo") {
+      c.scale(w / 34, h / 74);
+      box(-6, -36, 12, 73, ink, 4);
+      box(-3, -33, 6, 64, "#c8e1ea", 2);
+      for (const y of [-37, 6]) {
+        box(-17, y, 34, 9, ink, 4);
+        box(-14, y + 2, 28, 4, color, 2);
+      }
+      for (let y = 16; y < 31; y += 5) {
+        box(-8, y, 16, 5, ink, 2);
+        box(-6, y + 1, 12, 2, "#ffc759", 1);
+      }
+      c.restore();
+      return;
+    }
     if (o.art === "broom") {
       c.scale(w / 126, h / 26);
       box(-32, -5, 95, 10, ink, 5);
@@ -2459,6 +3696,106 @@ export function painter(c: CanvasRenderingContext2D) {
       for (const side of [-1, 1]) path(ink, -57, side * 6, -33, side * 3, -55, side * 3);
       box(-30, -10, 8, 20, ink, 3);
       box(-28, -8, 4, 16, red, 2);
+      c.restore();
+      return;
+    }
+    if (o.art === "snowmobile") {
+      c.scale(w / 124, h / 54);
+      box(-59, 4, 72, 23, ink, 10);
+      for (const x of [-46, -23, 0]) {
+        disk(x, 15, 8, "#66748a");
+        disk(x, 15, 4, ink);
+      }
+      path(ink, 24, 6, 32, 6, 41, 22, 52, 22, 62, 15, 58, 24, 49, 27, 18, 27, 15, 22, 33, 22);
+      path(ink, -61, -10, 4, -10, 13, -27, 26, -27, 32, -15, 53, -9, 60, 8, 5, 15, -57, 6);
+      path(color, -56, -6, 11, -6, 23, -15, 50, -6, 55, 5, 5, 11, -54, 3);
+      path("#a1ebef", 9, -10, 16, -24, 24, -24, 27, -16);
+      box(45, -4, 9, 6, cream, 2);
+      box(-54, -14, 36, 10, ink, 3);
+      c.restore();
+      return;
+    }
+    if (o.art === "sled") {
+      c.scale(w / 118, h / 28);
+      path(
+        ink,
+        -56,
+        9,
+        42,
+        9,
+        53,
+        4,
+        53,
+        -3,
+        48,
+        -6,
+        50,
+        -10,
+        58,
+        -6,
+        59,
+        5,
+        52,
+        12,
+        42,
+        14,
+        -56,
+        14,
+      );
+      box(-49, 10, 92, 2, "#abc6d2");
+      for (const x of [-40, 29]) box(x, -6, 8, 16, ink, 2);
+      box(-59, -14, 106, 12, ink, 3);
+      box(-56, -12, 100, 7, color, 2);
+      box(-53, -11, 92, 2, "#ffda92");
+      c.restore();
+      return;
+    }
+    if (o.art === "ski" || o.art === "snowboard") {
+      c.scale(w / 100, h / 14);
+      if (o.art === "ski") {
+        path(ink, -50, -1, 31, -1, 42, -6, 39, 1, 32, 4, -50, 4);
+        box(-17, -7, 29, 9, ink, 2);
+      }
+      path(ink, -50, -6, -40, -3, 37, -3, 50, -7, 47, 2, 36, 7, -40, 7, -49, 2);
+      path(color, -47, -2, -39, 0, 38, 0, 47, -4, 44, 1, 35, 4, -40, 4);
+      for (const x of [-14, 9]) box(x, -7, 7, 8, ink, 1);
+      box(24, 0, 6, 4, cream);
+      c.restore();
+      return;
+    }
+    if (o.art === "skateboard") {
+      c.scale(w / 120, h / 20);
+      path(ink, -60, -12, -43, -10, 43, -10, 60, -12, 57, -3, 44, 1, -44, 1, -57, -3);
+      path(color, -57, -10, -43, -8, 43, -8, 57, -10, 54, -5, 43, -2, -43, -2, -54, -5);
+      for (const x of [-36, 36]) {
+        box(x - 6, -2, 12, 5, ink, 1);
+        box(x - 3, -6, 6, 4, cream, 1);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "skates" || o.art === "iceSkates") {
+      c.scale(w / 48, h / 20);
+      for (const x of [-12, 12]) {
+        if (o.art === "iceSkates") {
+          box(x - 6, 1, 12, 7, ink);
+          box(x - 11, 5, 22, 5, ink, 2);
+          box(x - 9, 6, 18, 2, "#cceaf1");
+        }
+        box(x - 11, -10, 22, 12, ink, 4);
+        box(x - 9, -8, 18, 7, color, 3);
+        box(x - 4, -8, 3, 6, cream);
+      }
+      c.restore();
+      return;
+    }
+    if (o.art === "surfboard") {
+      c.scale(w / 170, h / 18);
+      path(ink, -85, -8, 52, -8, 85, -9, 75, 2, 56, 8, -64, 8, -85, 3);
+      path(color, -82, -5, 52, -5, 78, -6, 72, 0, 55, 5, -63, 5, -82, 1);
+      path("#fff4cd", -61, -5, -49, -5, -54, 5, -66, 4);
+      path("#fff4cd", 41, -5, 53, -5, 48, 5, 36, 5);
+      box(-34, -8, 68, 4, ink, 2);
       c.restore();
       return;
     }
@@ -2485,6 +3822,51 @@ export function painter(c: CanvasRenderingContext2D) {
       path("#99e8fa", -29, -4, -21, -15, 4, -15, 18, -4);
       path(color, -66, -1, 15, -1, 68, -5, 50, 15, -61, 15);
       path(cream, -62, 4, 59, 2, 54, 7, -61, 9);
+      c.restore();
+      return;
+    }
+    if (o.art === "ray") {
+      c.scale(w / 100, h / 48);
+      path(ink, -50, 2, -18, -7, -24, -24, 28, -17, 49, -8, 50, 8, 26, 17, -24, 24, -18, 7, -50, 9);
+      path(color, -15, -4, -19, -19, 26, -13, 47, -5, 47, 6, 24, 13, -19, 19, -15, 4);
+      path(cream, -11, 2, 31, -1, 43, 3, 25, 7);
+      for (const y of [-7, 7]) disk(32, y, 3, ink);
+      c.restore();
+      return;
+    }
+    const shark = o.art === "shark" || o.art === "hammerhead";
+    if (shark || o.art === "whale" || o.art === "orca" || o.art === "narwhal") {
+      c.scale(w / 100, h / 48);
+      const tusk = o.art === "narwhal";
+      const end = tusk ? 27 : 50;
+      path(ink, -50, -22, -31, -6, -16, -9, -17, 11, -34, 8, -49, 21, -43, 2);
+      path(color, -45, -15, -30, -3, -20, -5, -20, 8, -35, 5, -44, 14, -40, 2);
+      if (shark || o.art === "orca") path(ink, -12, -9, -16, -24, -7, -22, 6, -9);
+      if (tusk) {
+        path(ink, 19, -12, 50, -23, 22, -3);
+        path(cream, 21, -10, 41, -18, 21, -6);
+      }
+      box(-29, -15, end + 29, 34, ink, shark ? 14 : 17);
+      box(-26, -12, end + 23, 28, color, shark ? 11 : 14);
+      box(-12, 7, end + 6, 9, cream, 5);
+      path(ink, -4, 5, -15, 24, -4, 21, 6, 7);
+      if (o.art === "orca") box(12, -10, 15, 8, cream, 4);
+      if (shark) {
+        for (const x of [6, 10, 14]) box(x, -5, 1.7, 9, ink, 1);
+        path(ink, 22, 6, 48, 4, 40, 13, 28, 11);
+        for (const x of [29, 35, 41]) path(cream, x - 2, 6, x + 1, 10, x + 3, 6);
+      }
+      if (o.art === "hammerhead") {
+        box(36, -24, 13, 46, ink, 5);
+        box(39, -21, 7, 40, color, 3);
+      }
+      const eye = o.art === "hammerhead" ? 42 : end - 15;
+      const y = o.art === "hammerhead" ? -16 : -3;
+      if (o.sleeping) box(eye - 4, y, 8, 2, ink);
+      else {
+        disk(eye, y, 4, ink);
+        disk(eye + 1, y - 1, 1.5, cream);
+      }
       c.restore();
       return;
     }
@@ -2544,6 +3926,22 @@ export function painter(c: CanvasRenderingContext2D) {
       path(ink, 6, 5, -8, 23, 6, 20, 14, 9);
       disk(27, -2, 4, ink);
       disk(28, -3, 1.4, cream);
+      c.restore();
+      return;
+    }
+    if (o.art === "pterosaur") {
+      c.scale(w / 100, h / 48);
+      path(ink, -23, -1, -50, -7, -35, 5, -45, 17, -19, 10);
+      box(-30, -7, 56, 24, ink, 11);
+      box(-27, -4, 50, 18, color, 8);
+      path(ink, 2, 1, 15, -13, -1, -24, 28, -17, 50, -3, 25, 2, 17, 11);
+      path(color, 6, 1, 19, -13, 9, -19, 26, -14, 29, -5, 17, 8);
+      path("#ffbf57", 28, -11, 44, -4, 26, -2);
+      disk(21, -9, 5, cream);
+      disk(22, -9, 3, ink);
+      c.rotate(o.sleeping ? -0.45 : Math.sin(time / 118) * 0.36);
+      path(ink, 4, 10, -10, -18, -46, -19, -26, -7, -28, 2, -11, 0, -9, 12);
+      path(color, -1, 7, -12, -15, -36, -16, -22, -8, -24, -2, -9, -4, -7, 8);
       c.restore();
       return;
     }
@@ -2629,6 +4027,13 @@ export function painter(c: CanvasRenderingContext2D) {
     box(-w / 2, -h / 2, w, h, ink, 4);
     box(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, color, 2);
     box(-w / 2 + 4, -h / 2 + 3, w - 8, 3, cream);
+    if (o.material === "wood" && !o.pattern && h >= 14) {
+      for (let x = -w / 2 + 8; x < w / 2 - 14; x += 26) {
+        box(x, 0, 10, 2, "#4c303462");
+        box(x + 4, -2, 6, 2, "#fff3ce73");
+      }
+      box(-w / 2 + 4, h / 2 - 6, w - 8, 2, "#4c303475");
+    }
     if (o.noun === "rocket") {
       disk(w / 4, 0, h / 3, ink);
       disk(w / 4, 0, h / 4, "#8ee1d8");
@@ -2636,7 +4041,12 @@ export function painter(c: CanvasRenderingContext2D) {
     if (o.art === "carpet") {
       for (let x = 10 - w / 2; x < w / 2 - 4; x += 14) box(x, 3 - h / 2, 4, h - 6, cream);
     }
-    if (o.noun === "crate" && !o.art) {
+    if (
+      o.noun === "crate" &&
+      !o.art &&
+      !illustration(o.concept, o.word) &&
+      !(o.word === "block" && o.modifiers.some(hasIllustratedTrait))
+    ) {
       path(
         ink,
         5 - w / 2,
@@ -2659,27 +4069,41 @@ export function painter(c: CanvasRenderingContext2D) {
     for (const a of [-1, 1]) disk((w / 2 - 8) * a, 0, 2.5, ink);
     c.restore();
   }
-  function courier(p: Point, dir: number, time: number, moving: boolean, red: string = "#ef5036") {
-    c.save();
-    c.translate(p.x, p.y);
-    c.scale(dir, 1);
-    const stride = moving ? Math.sin(time / 60) * 5 : 0;
-    box(-11 - stride, 14, 10, 10, ink, 3);
-    box(3 + stride, 14, 10, 10, ink, 3);
-    box(-17, -5, 13, 20, "#83472d", 4);
-    box(-10, -7, 21, 25, ink, 5);
-    box(-7, -5, 15, 19, "#ffae35", 3);
-    path(red, 2, -4, -28, -10 + stride, -22, 1, -28, 6, 2, 3);
-    box(-15, -23, 32, 24, ink, 10);
-    box(-9, -17, 24, 15, cream, 7);
-    disk(2, -10, 2.5, ink);
-    disk(11, -10, 2.5, ink);
-    box(-15, -28, 28, 11, red, 6);
-    box(-14, -22, 36, 5, red, 3);
-    disk(-4, -24, 3, cream);
-    c.restore();
+  // Only the followed racer kicks up dust. Sample actual motion so a blocked
+  // jump or a late packet never shows a takeoff that didn't happen.
+  type Racer = ReturnType<typeof river>["racers"][number];
+  let lastFooting: { runner: Racer; at: Point; velocity: Point; grace: number } | undefined;
+  let dust: { at: Point; start: number; side: number } | undefined;
+  function footwork(runner: Racer, at: Point, velocity: Point, time: number) {
+    const previous = lastFooting;
+    lastFooting = { runner, at, velocity, grace: runner.grace };
+    if (previous?.runner !== runner) {
+      dust = undefined;
+      return;
+    }
+    const before = previous.velocity;
+    if (previous.grace && velocity.y < -200 && before.y >= -50) {
+      dust = { at: previous.at, start: time, side: 0 };
+    } else if (before.y > 140 && Math.abs(velocity.y) < 40) {
+      dust = { at, start: time, side: 0 };
+    } else if (runner.grace && Math.abs(before.x) > 140 && before.x * velocity.x <= 0) {
+      dust = { at, start: time, side: Math.sign(before.x) };
+    }
+    if (!dust) return;
+    const t = (time - dust.start) / 150;
+    if (t >= 1) {
+      dust = undefined;
+      return;
+    }
+    const size = Math.ceil(6 * (1 - t));
+    for (const side of [-1, 1]) {
+      if (dust.side && side !== dust.side) continue;
+      const x = dust.at.x + side * (13 + 18 * t);
+      const y = dust.at.y + 18 - 9 * t;
+      box(x, y, size, size, cream);
+      box(x + 8 * side, y + 4, size * 0.65, size * 0.65, "#ffd66a");
+    }
   }
-  const splashes = new WeakMap<object, { kit: Set<Prop>; at: number }>();
   let facing = 1;
   const drawScene = (
     scene: ReturnType<typeof river>,
@@ -2690,12 +4114,73 @@ export function painter(c: CanvasRenderingContext2D) {
     route?: { start?: Point; parcel?: boolean; zone?: boolean },
     inspected?: Prop,
     angle = 0,
-    edition?: { maker: number; reduced: boolean; tagTop?: number },
+    edition?: { seat?: number; maker: number; reduced: boolean; tagTop?: number; identify?: Point;
+      pierDirection?: number; chalk?: Prop; chalkEdit?: ChalkPlacement; pixel?: number },
   ) => {
-    if (edition) {
-      if (edition.reduced) time = 0;
-      millwater(c, edition.maker, scene.bounds.left, scene.bounds.right, time);
-    } else landscape(time, scene.bounds);
+    if (edition?.reduced) time = 0;
+    millwater(c, scene.terrain, time, !!edition);
+    if (edition?.chalkEdit) {
+      const { center, bag, floor } = edition.chalkEdit;
+      const unit = Math.max(1, edition.pixel ?? 1);
+      c.save();
+      c.lineJoin = c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(center - 22, bank + 3);
+      c.lineTo(center - 22, bank + 10);
+      c.lineTo(center + 22, bank + 10);
+      c.lineTo(center + 22, bank + 3);
+      if (bag && floor !== undefined) {
+        c.moveTo(bag.x, bag.y);
+        c.lineTo(bag.x, floor);
+        c.moveTo(bag.x - 4, floor);
+        c.lineTo(bag.x + 4, floor);
+      }
+      c.strokeStyle = ink;
+      c.lineWidth = 3.5 * unit;
+      c.stroke();
+      c.strokeStyle = cream;
+      c.lineWidth = 1.5 * unit;
+      c.stroke();
+      if (bag && edition.chalkEdit.upright) {
+        const y = Math.max(bag.y + 16, bank - 90);
+        c.beginPath();
+        for (let h = bank - 5; h > y; h -= 20) {
+          c.moveTo(center, h);
+          c.lineTo(center, Math.max(y, h - 9));
+        }
+        if (Math.abs(bag.x - center) > 8) {
+          const x = center + Math.sign(bag.x - center) * 9;
+          c.moveTo(center, y);
+          c.lineTo(x, y);
+          c.lineTo(x, y + 5);
+        }
+        c.strokeStyle = ink;
+        c.lineWidth = 3.5 * unit;
+        c.stroke();
+        c.strokeStyle = "#ffdc72";
+        c.lineWidth = 1.5 * unit;
+        c.stroke();
+      }
+      c.restore();
+    }
+    if (edition?.pierDirection && edition.seat !== undefined) {
+      const { x, y } = scene.racers[edition.seat].body.translation();
+      c.save();
+      c.translate(x, y);
+      c.scale(edition.pierDirection, 1);
+      c.lineCap = c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(27, 33);
+      c.lineTo(35, 40);
+      c.lineTo(27, 47);
+      c.lineWidth = 8;
+      c.strokeStyle = ink;
+      c.stroke();
+      c.lineWidth = 4;
+      c.strokeStyle = cream;
+      c.stroke();
+      c.restore();
+    }
     const left = route?.zone && pos ? scene.zoneStart(pos.x) : scene.zoneLeft;
     if (left !== undefined) {
       c.save();
@@ -2754,8 +4239,8 @@ export function painter(c: CanvasRenderingContext2D) {
     )
       beam(preview, pos, angle, selected);
     if (scene.racers.length) {
-      const field = (origin: Point, source?: Prop) => {
-        for (const { point } of scene.magneticTargets(origin, source)) {
+      const field = (origin: Point, source?: Prop, personal?: readonly Prop[]) => {
+        for (const { point } of scene.magneticTargets(origin, source, personal)) {
           c.beginPath();
           c.moveTo(point.x, point.y);
           c.lineTo(origin.x, origin.y);
@@ -2769,6 +4254,10 @@ export function painter(c: CanvasRenderingContext2D) {
       c.lineDashOffset = -(time / 18) % 15;
       for (const magnet of scene.props) {
         if (magnet.magnetic) field(magnet.body.translation(), magnet);
+      }
+      const personal = scene.crossings[edition?.seat ?? 0];
+      for (const magnet of personal) {
+        if (magnet.magnetic) field(magnet.body.translation(), magnet, personal);
       }
       if (preview?.magnetic && pos) field(pos);
       c.restore();
@@ -2832,22 +4321,186 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
-    for (const prop of scene.props) {
+    // Co-located rival supports share a single translucent silhouette.
+    // Owner dots sit below the tread and the local solid always paints last.
+    const viewer = edition?.seat ?? 0;
+    const silhouettes = new Map<string, { item: Prop; owners: number[] }>();
+    scene.crossings.forEach((pieces, seat) => {
+      if (seat === viewer) return;
+      for (const item of pieces) {
+        // Only maker-issued copies need rival silhouettes. Private builds
+        // are visible to their creator alone.
+        if (!item.issuedFrom || scene.racers[seat].usedPickups.has(item)) continue;
+        const p = item.body.translation();
+        const key = [p.x, p.y, item.w, item.h, item.round ? "circle" : item.body.rotation()].join(
+          "/",
+        );
+        const group = silhouettes.get(key);
+        if (group) group.owners.push(seat);
+        else silhouettes.set(key, { item, owners: [seat] });
+      }
+    });
+    for (const { item, owners } of silhouettes.values()) {
+      const at = item.body.translation();
       c.save();
+      c.globalAlpha = 0.24;
+      object(item, at, item.body.rotation(), time, false, false, scene.rainDistance);
+      c.restore();
+      c.save();
+      c.translate(at.x, at.y);
+      c.rotate(item.body.rotation());
+      c.setLineDash([6, 5]);
+      c.strokeStyle = "#fff1cda8";
+      c.lineWidth = 2;
+      if (item.round) {
+        c.beginPath();
+        c.arc(0, 0, item.w / 2, 0, 2 * Math.PI);
+        c.stroke();
+      } else c.strokeRect(-item.w / 2, -item.h / 2, item.w, item.h);
+      c.restore();
+      c.save();
+      c.font = "bold 11px system-ui";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      owners.forEach((seat, n) => {
+        const x = at.x + (n - (owners.length - 1) / 2) * 18;
+        const y = at.y + item.h / 2 + 12;
+        disk(x, y, 9, cream);
+        disk(x, y, 7.5, seatColors[seat]);
+        c.fillStyle = "#fff";
+        c.fillText(String(seat + 1), x, y);
+      });
+      c.restore();
+    }
+    function riderFacing(item: Prop) {
+      if (
+        item.animal ||
+        item.noun === "fish" ||
+        item.noun === "bird" ||
+        item.roadRide ||
+        item.aquatic === "sub" ||
+        item.art === "speedboat" ||
+        item.art === "plane" ||
+        item.art === "shuttle" ||
+        item.art === "helicopter"
+      )
+        return scene.racers.find((r) => r.mode?.item === item)?.mode?.side;
+    }
+    for (const item of [...scene.props, ...scene.crossings[viewer] ?? []]) {
+      if (item.climbPath === "cable") {
+        const at = item.body.translation();
+        for (const foot of scene.cablePosts(item, at, scene.objectLayer(item)) ?? []) {
+          box(foot.x - 5, at.y, 10, foot.y - at.y, ink, 2);
+          box(foot.x - 2, at.y, 4, foot.y - at.y, "#ce9656", 1);
+        }
+      }
+      if (!item.trip) continue;
+      const at = item.body.translation();
+      const y = at.y + item.h * (0.5 - item.trip.progress);
+      const width = (item.attachedLift?.w ?? item.w) - 10;
+      box(at.x - width / 2, y - 5, width, 10, ink, 3);
+      box(at.x - width / 2 + 2, y - 3, width - 4, 6, "#edac59", 2);
+      box(at.x - width / 2 + 2, y - 3, width - 4, 2, cream);
+    }
+    for (const line of scene.ropes) {
+      const end = line.hit!.item ? line.head : line.hit!.top;
+      c.save();
+      c.beginPath();
+      c.moveTo(line.origin.x, line.origin.y);
+      c.lineTo(end.x, end.y);
+      c.strokeStyle = ink;
+      c.lineWidth = 7;
+      c.stroke();
+      c.strokeStyle = "#ffd66a";
+      c.lineWidth = 4;
+      c.setLineDash([9, 3]);
+      c.stroke();
+      c.restore();
+      for (const p of [line.origin, end]) {
+        disk(p.x, p.y, 8, ink);
+        disk(p.x, p.y, 5, "#ffd66a");
+      }
+    }
+    for (const [i, r] of scene.racers.entries()) {
+      if (!r.tether) continue;
+      const pos = r.body.translation();
+      // Once above the impact point the racer is climbing the support face.
+      const head = r.tether.hit && !r.tether.hit.item && pos.y < r.tether.head.y
+        ? { x: r.tether.hit.top.x, y: Math.max(r.tether.hit.top.y, pos.y - 32) }
+        : r.tether.head;
+      c.save();
+      c.beginPath();
+      c.moveTo(pos.x, pos.y);
+      c.lineTo(head.x, head.y);
+      c.strokeStyle = ink;
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = seatColors[i];
+      c.lineWidth = 3;
+      c.stroke();
+      disk(head.x, head.y, 6, ink);
+      disk(head.x, head.y, 3, cream);
+      c.restore();
+    }
+    if (edition) {
+      for (const item of [...scene.props, ...scene.crossings[viewer] ?? []]) {
+        if (item.opacity >= 1) brace(c,scene,item);
+      }
+      scene.racers.forEach((r,i) => rails(c,r,seatColors[i],edition.reduced));
+    }
+    const driver = scene.racers[viewer];
+    const stowed =
+      driver?.mode?.loadSide && driver.mode.kind !== "Climb" ? driver.cargo?.item : undefined;
+    for (const crossing of scene.crossings[viewer]) {
+      if (crossing === stowed || (driver.usedPickups.has(crossing) && !crossing.climbingChalk)) continue;
+      c.save();
+      if (crossing.climbingChalk && driver.usedPickups.has(crossing)) c.globalAlpha *= 0.22;
+      if (scene.objectLayer(crossing) !== scene.racers[edition?.seat ?? 0].layer)
+        c.globalAlpha *= 0.45;
+      object(
+        crossing,
+        crossing.body.translation(),
+        crossing.body.rotation(),
+        time,
+        false,
+        crossing.burning,
+        scene.rainDistance,
+        riderFacing(crossing),
+      );
+      if (edition && crossing.opacity >= 1) response(c,crossing,time,edition.reduced);
+      c.restore();
+    }
+    for (const prop of scene.props) {
+      if ((prop.spent && prop.pickupOnly) ||
+          (prop.creator !== undefined && driver?.usedPickups.has(prop) && !prop.climbingChalk) ||
+          (edition?.chalkEdit && preview && pos && prop === selected)) continue;
+      c.save();
+      if (prop.climbingChalk && driver?.usedPickups.has(prop)) c.globalAlpha *= 0.22;
+      if (
+        edition &&
+        !scene.staging &&
+        scene.objectLayer(prop) !== scene.racers[edition.seat ?? 0].layer
+      )
+        c.globalAlpha *= 0.45;
       const highlighted = prop === selected || prop === inspected || prop === scene.held();
       if (prop.opacity < 1 && !highlighted && !scanned.has(prop)) {
         const revealed = scene.props.some((light) => glowReaches(light, prop));
         if (!revealed) c.globalAlpha *= prop.opacity;
       }
+      if (prop.lootKind && scene.racers[viewer]?.snacks.has(prop)) c.globalAlpha *= 0.25;
       object(
-        prop,
+        prop.lootContainer && scene.racers[viewer]?.snacks.has(prop)
+          ? { ...prop, locked: false, open: true }
+          : prop,
         prop.body.translation(),
         prop.body.rotation(),
         time,
         highlighted,
         prop.burning,
         scene.rainDistance,
+        riderFacing(prop),
       );
+      if (edition) response(c,prop,time,edition.reduced);
       if (
         edition &&
         !prop.pickupOnly &&
@@ -2867,7 +4520,7 @@ export function painter(c: CanvasRenderingContext2D) {
         // Match the orientation test in river.platforms even after a half turn.
         const angle = prop.body.rotation();
         const cosine = Math.cos(angle);
-        if (prop.oneWay && Math.abs(cosine) > 0.7) {
+        if (prop.oneWay && prop.art !== "drawbridge" && Math.abs(cosine) > 0.7) {
           c.translate(x, y);
           c.rotate(angle + (cosine < 0 ? Math.PI : 0));
           const h = prop.h / 2;
@@ -2893,7 +4546,7 @@ export function painter(c: CanvasRenderingContext2D) {
         c.arc(x, y, prop.w / 2 + 4, -Math.PI / 2, Math.PI * ((prop.heat / 0.75) * 2 - 0.5));
         c.stroke();
       }
-      if (prop.switchedOff) {
+      if (prop.switchedOff && !(scene.staging && scene.poweredByControl(prop))) {
         const at = prop.body.translation();
         const x = at.x + prop.w / 2 - 4,
           y = at.y - prop.h / 2 + 4;
@@ -2907,7 +4560,80 @@ export function painter(c: CanvasRenderingContext2D) {
       }
       c.restore();
     }
+    // Local anchors rotate with the target. Draw over the bodies so a wrap
+    // remains distinguishable from a line disappearing behind its endpoint.
+    for (const source of [...scene.props, ...(scene.crossings[viewer] ?? [])]) {
+      const binding = source.binding;
+      if (!binding) continue;
+      const a = anchorPosition(binding.first);
+      const b = binding.second ? anchorPosition(binding.second) : source.body.translation();
+      const target = binding.first.item;
+      const color = source.color ?? "#ffcf72";
+      c.save();
+      c.beginPath();
+      if (target?.bound === source) {
+        const p = target.body.translation();
+        c.translate(p.x, p.y);
+        c.rotate(target.body.rotation());
+        for (const turn of [-1, 1]) {
+          c.moveTo(-target.w / 2, turn * target.h / 4);
+          c.lineTo(target.w / 2, -turn * target.h / 4);
+        }
+        c.roundRect(-target.w / 2, -target.h / 4, target.w, target.h / 2, 5);
+      } else {
+        // The unspent length stays in the hand or on the ground. Drawing it
+        // as sag would run hundreds of pixels below the bank on a short tie.
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+      }
+      c.strokeStyle = ink;
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = color;
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+      if (binding.second && binding.length - Math.hypot(b.x - a.x, b.y - a.y) > source.w) {
+        const low = a.y > b.y ? a : b;
+        coil(source, { x: low.x, y: low.y - source.h / 2 }, 0);
+      }
+      for (const p of [a, b]) {
+        disk(p.x, p.y, 6, ink);
+        disk(p.x, p.y, 3, color);
+      }
+    }
     const markers: RaceMarker[] = [];
+    const keepClear: RaceMarker[] = [];
+    // Pin a small chalk sack to the live pickup. Reserve its space when
+    // arranging player numbers, even when all six cross the same spot.
+    const supply = edition?.chalk?.body.translation() ?? edition?.chalkEdit?.bag;
+    if (supply) {
+      const unit = Math.max(1, (edition?.pixel ?? 1) * 0.88);
+      const y = supply.y - 17 - 13 * unit;
+      markers.push({ x: supply.x, y, left: 14 * unit, right: 14 * unit, height: 15 * unit });
+      keepClear.push({ x: supply.x, y, left: 18 * unit, right: 18 * unit, height: 15 * unit },
+        { x: supply.x, y: supply.y, left: 20, right: 20, height: 17 });
+      c.save();
+      c.translate(supply.x, y);
+      c.scale(unit, unit);
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(-7, -10);
+      c.lineTo(7, -10);
+      c.lineTo(4, -5);
+      c.bezierCurveTo(13, 2, 12, 10, 3, 10);
+      c.lineTo(-3, 10);
+      c.bezierCurveTo(-12, 10, -13, 2, -4, -5);
+      c.closePath();
+      c.fillStyle = cream;
+      c.fill();
+      c.strokeStyle = ink;
+      c.lineWidth = 3;
+      c.stroke();
+      box(-6, -6, 12, 3, ink, 1);
+      box(-5, 0, 10, 5, "#278478", 2);
+      c.restore();
+    }
     if (scene.racers.length) {
       for (const item of scene.props) {
         const { x, y } = item.body.translation();
@@ -2929,16 +4655,13 @@ export function painter(c: CanvasRenderingContext2D) {
             c.restore();
           }
         }
-        const boost = item.pickupOnly && (item.thrust || item.balloonLift);
-        if (!item.edible && !item.drinkable && !boost) continue;
+        const gear = item.pickupOnly && (item.thrust || item.balloonLift || item.keyType);
+        if (!item.lootKind && !item.lootContainer && !item.edible && !item.drinkable && !gear)
+          continue;
         // A solid edible prop grants speed but cannot satisfy a collection goal.
-        const counts = scene.snackGoal > 0 && scene.isSnack(item);
+        const counts = scene.snackGoal > 0 && scene.isCollectible(item);
         const below = counts && (item === scene.flagCarrier || item === scene.parcelCarrier);
-        const top = below
-          ? y + item.h / 2 + 12
-          : counts
-            ? Math.max(12, y - item.h / 2 - 12)
-            : Math.max(8, y - item.h / 2 - 9);
+        const top = below ? y + item.h / 2 + 12 : counts ? y - item.h / 2 - 12 : y - item.h / 2 - 9;
         if (counts) {
           markers.push({ x, y: top, left: 38, right: 38, height: 12 });
           box(x - 38, top - 8, 76, 16, ink, 8);
@@ -2947,28 +4670,76 @@ export function painter(c: CanvasRenderingContext2D) {
           path("#ffd66a", x, top - 9, x + 8, top, x, top + 9, x - 8, top);
         } else box(x - 25, top - 6, 50, 12, ink, 6);
         scene.racers.forEach((runner, i) => {
+          if (scene.sandbox && runner.finished) return;
           // Splash resets fuel, but a collected edible boost stays credited.
-          const used = boost && !counts ? runner.refueled : runner.snacks;
+          const used = gear && !counts ? runner.usedPickups : runner.snacks;
           const offset = counts ? (i < 3 ? -11 : 11) : 0;
           if (!used.has(item)) disk(x + 8 * i - 20 + offset, top, 3.3, seatColors[i]);
         });
       }
-      scene.raceDevices().forEach((device, i) => {
+      const devices = scene.raceDevices();
+      for (const device of scene.props) {
+        const linked = scene.remotelyControlled(device);
+        if (!linked && !devices.includes(device)) continue;
+        const letters = devices
+          .map((input, i) =>
+            (linked ? scene.controls(input, device) : input === device)
+              ? String.fromCharCode(65 + i)
+              : "",
+          )
+          .join("");
         const { x, y } = device.body.translation();
         c.save();
-        const on = !device.switchedOff;
-        const top = Math.min(451, y + device.h / 2 + 6);
-        markers.push({ x, y: top + 12, left: 31, right: 31, height: 12 });
-        box(x - 31, top, 62, 23, ink, 7);
+        const on = linked && scene.staging ? scene.poweredByControl(device) : !device.switchedOff;
+        // Put the control above a stacked device if its label would cover
+        // a reaction or another machine directly underneath.
+        const below = Math.min(451, y + device.h / 2 + 6);
+        const crowded = scene.props.some(other => {
+          if (other === device || other.pickupOnly) return false;
+          const q = other.body.translation();
+          return Math.abs(q.x - x) < other.w / 2 + 32 &&
+            q.y - other.h / 2 < below + 23 && q.y + other.h / 2 > below;
+        });
+        const top = crowded ? y - device.h / 2 - 39 : below;
+        const state = device.doorway
+          ? on
+            ? device.art === "drawbridge"
+              ? "RAISED"
+              : "OPEN"
+            : device.passage && !scene.staging
+              ? "WAIT"
+              : device.locked && !linked
+                ? "LOCKED"
+                : device.art === "drawbridge"
+                  ? "DOWN"
+                  : "CLOSED"
+          : on
+            ? "ON"
+            : "OFF";
+        const label = (linked ? "← " : "") + letters + " " + state;
         c.font = "bold 15px system-ui";
+        const half = Math.max(31, Math.ceil(c.measureText(label).width / 2) + 7);
+        markers.push({ x, y: top + 12, left: half, right: half, height: 12 });
+        box(x - half, top, half * 2, 23, ink, 7);
         c.textAlign = "center";
         c.fillStyle = on ? "#8affcc" : "#ffcf58";
         c.textBaseline = "middle";
-        c.fillText(String.fromCharCode(65 + i) + (on ? " ON" : " OFF"), x, top + 12);
+        c.fillText(label, x, top + 12);
         c.restore();
-      });
+      }
     }
-    for (const prop of scene.props) {
+    for (const prop of [...scene.props, ...scene.crossings[viewer]]) {
+      if (prop.blast) {
+        const pos = prop.body.translation();
+        c.save();
+        c.translate(pos.x, pos.y);
+        for (let i = 0; i < 10; i++) {
+          c.rotate(Math.PI / 5);
+          const d = 12 + (40 - prop.blast) * 1.6;
+          disk(d, 0, prop.blast * 0.42, i % 2 ? "#fc622d" : "#ffe16b");
+        }
+        c.restore();
+      }
       if (!prop.sprayTime || !prop.sprayedFrom) continue;
       const from = prop.sprayedFrom,
         to = prop.body.translation();
@@ -2993,8 +4764,7 @@ export function painter(c: CanvasRenderingContext2D) {
       const first = route.start;
       const startIcon = (point: Point) => {
         const dir = point.x < 500 ? 1 : -1;
-        if (edition) expedition(c, edition.maker, point, dir);
-        else courier(point, dir, time, false);
+        expedition(c, edition?.maker ?? 0, point, dir, time / 1000);
       };
       if (first) startIcon(first);
       if (pos) {
@@ -3013,7 +4783,19 @@ export function painter(c: CanvasRenderingContext2D) {
       (scene.requiredCargo && scene.held() !== scene.requiredCargo)
     )
       c.globalAlpha = 0.45;
-    if (!scene.taskFinish) flag(scene.flag, time);
+    for (const mark of scene.impacts) {
+      const radius = edition?.reduced ? 12 : 3 + (18 - mark.life) * 0.86;
+      const color = mark.kind === "splash" ? "#78ecff" : mark.kind === "bump" ? "#ff9753" :
+        mark.kind === "pickup" ? "#9cffb0" : "#ffe69d";
+      c.save();
+      c.globalAlpha = edition?.reduced ? 1 : mark.life / 18;
+      for (let i = 0; i < 5; i++) {
+        const angle = i * Math.PI / 4;
+        disk(mark.x + radius * Math.cos(angle), mark.y - radius * Math.sin(angle), 2.2, color);
+      }
+      c.restore();
+    }
+    if (!scene.sandbox && !scene.taskFinish) flag(scene.flag, time, edition?.tagTop);
     c.globalAlpha = 1;
     for (const goal of [scene.flagSwitch, scene.secondTask]) {
       if (!goal) continue;
@@ -3057,12 +4839,13 @@ export function painter(c: CanvasRenderingContext2D) {
     const held = scene.held();
     const person = scene.hero.translation();
     if (held) facing = Math.sign(held.body.translation().x - person.x) || facing;
-    if (!scene.racers.length) courier(person, facing, time, Math.abs(vx) > 5);
+    if (!scene.racers.length) expedition(c, 0, person, facing, time / 1000, Number(person.y > water - 8), !!held, Math.abs(vx) > 5);
     else {
-      const loose = scene.props.filter((p) => p.handling === "carry");
+      const loose = scene.carryables(viewer);
       if (loose.length > 1)
         loose.forEach((item, i) => {
-          if (scene.racers.some((r) => r.cargo?.item === item)) return;
+          if (item.bound || item.binding || scene.racers.some((r) =>
+            r.cargo?.item === item || r.cargo?.item.binding?.first.item === item)) return;
           const p = item.body.translation();
           c.save();
           markers.push({ ...p, left: 10, right: 10, height: 10 });
@@ -3079,13 +4862,20 @@ export function painter(c: CanvasRenderingContext2D) {
         const p = r.body.translation();
         const item = r.cargo.item;
         const at = item.body.translation();
+        const aboard = r.mode?.loadSide && r.mode.kind !== "Climb";
+        if (i !== viewer && ((aboard && item.issuedFrom) || scene.crossings[i].includes(item)))
+          return;
         c.save();
-        c.strokeStyle = seatColors[i];
-        c.lineWidth = 7;
-        c.beginPath();
-        c.moveTo(p.x, p.y);
-        c.lineTo(at.x, at.y);
-        c.stroke();
+        if (item === stowed) {
+          object(item, at, item.body.rotation(), time, false, item.burning, scene.rainDistance);
+        } else if (!aboard) {
+          c.strokeStyle = seatColors[i];
+          c.lineWidth = 7;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(at.x, at.y);
+          c.stroke();
+        }
         markers.push({ ...at, left: 13, right: 13, height: 13 });
         disk(at.x, at.y, 13, cream);
         disk(at.x, at.y, 11, seatColors[i]);
@@ -3096,26 +4886,66 @@ export function painter(c: CanvasRenderingContext2D) {
         c.fillText(String(i + 1), at.x, at.y);
         c.restore();
       });
-      scene.racers.forEach((r, i) => {
+      const drawRacer = (i: number) => {
+        const r = scene.racers[i];
         if (r.finished) return;
-        const moving = Math.abs(r.body.linvel().x) > 5;
+        const velocity = r.body.linvel();
+        const moving = Math.abs(velocity.x) > 5;
         if (!edition) {
-          courier(r.body.translation(), r.facing, time, moving, seatColors[i]);
+          expedition(c, i, r.body.translation(), r.facing, time / 1000, 0, !!r.cargo, moving);
           return;
         }
-        // The runner gets a fresh equipment set at respawn, even when pickup credit survives.
-        let splash = splashes.get(r);
-        if (splash?.kit !== r.refueled) {
-          splash = { kit: r.refueled, at: splash ? time : -1000 };
-          splashes.set(r, splash);
-        }
-        const wet = edition.reduced ? 0 : Math.max(0, 1 - (time - splash.at) / 550);
+        // Wading retains equipment and progress.
+        const wet = edition.reduced ? 0 : Number(r.body.translation().y > water - 8);
         const p = r.body.translation();
+        if (r.activeTool && r.activeTool !== "step" && !r.mode) {
+          const role = r.activeTool;
+          const side = ["vault","step","paddle","thrust","waterjet"].includes(role);
+          const y = role === "lift" ? -39 : side || role === "climb" || role === "flap" ? 0 : 21;
+          c.save();
+          c.translate(p.x + (side ? r.facing * 18 : 0),p.y + y);
+          c.scale(r.facing,1);
+          const word = r.tools.get(role)?.word ?? "";
+          const clock = edition.reduced ? 0 : time;
+          // Dive gear sits in front of the face and is drawn after the rider.
+          if (word !== "mask" && word !== "goggles" && word !== "suit" && !equipment(c, word, clock, seatColors[i], true))
+            toolArt(role, clock, seatColors[i], Math.min(55, (r.rising?.start ?? p.y) - p.y));
+          c.restore();
+        }
+        if (i === edition.seat) {
+          if (edition.reduced || scene.staging || r.mode || wet) lastFooting = undefined;
+          else footwork(r, p, velocity, time);
+        }
         if (r.standing || (Math.abs(p.y + 24 - bank) < 1 && Math.abs(p.x - 500) > gap / 2)) {
           box(p.x - 13, p.y + 23, 26, 3, "#162d3899", 2);
         }
-        if (r.mode?.kind === "Drive") {
-          const size = Math.min(1, r.mode.item.w / 54, r.mode.item.h / 48 + 0.25);
+        if (r.mode?.item.ballStyle === "shell" && r.mode.item.round) {
+          const scale = Math.min(1, r.mode.item.w / 86);
+          c.save();
+          c.translate(p.x, p.y);
+          c.scale(scale, scale);
+          expedition(
+            c,
+            i,
+            { x: 0, y: 0 },
+            r.facing,
+            time / 1000,
+            wet,
+            false,
+            moving,
+          );
+          c.restore();
+        } else if (r.mode?.kind === "Drive") {
+          const craft = r.mode.item;
+          const size =
+            craft.aquatic === "sub" ||
+            craft.art === "speedboat" ||
+            craft.art === "helicopter" ||
+            craft.art === "shuttle" ||
+            craft.art === "saucer" ||
+            craft.art === "plane"
+              ? Math.min(0.72, craft.w / 125, craft.h / 69)
+              : Math.min(1, craft.w / 54, craft.h / 48 + 0.25);
           c.save();
           c.translate(p.x, p.y);
           c.scale(size, size);
@@ -3125,15 +4955,56 @@ export function painter(c: CanvasRenderingContext2D) {
           expedition(c, i, { x: 0, y: 0 }, r.facing, 0, wet, true);
           c.restore();
         } else {
-          const stride = r.mode
-            ? Math.sin((r.mode.progress * r.mode.item.h) / 5) * 4
-            : moving
-              ? Math.sin(time / 60) * 4
-              : 0;
-          expedition(c, i, p, r.facing, stride, wet, !!r.cargo);
+          if (r.mode?.item.climbPath === "cable") {
+            box(p.x - 2, p.y - 32, 4, 24, ink);
+            disk(p.x, p.y - 32, 7, ink);
+            disk(p.x, p.y - 32, 5, seatColors[i]);
+            disk(p.x, p.y - 32, 2, cream);
+            box(p.x - 15, p.y - 14, 30, 5, ink, 2);
+          }
+          const seconds = r.mode && !r.mode.item.liftRate
+            ? (r.mode.progress * r.mode.item.h) / 80
+            : time / 1000;
+          if (r.mode?.item.climbPath === "cable") {
+            expedition(c, i, p, r.facing, 0, wet, true);
+          } else if (r.mode?.slideSpeed) {
+            c.save();
+            c.translate(p.x, p.y + 24);
+            c.rotate(0.28);
+            expedition(c, i, { x: 0, y: -24 }, -1, 0, wet, true);
+            c.restore();
+          } else expedition(c, i, p, r.facing, seconds, wet, !!r.cargo, moving || !!r.mode);
         }
-      });
+        if (!r.mode && r.activeTool === "swim" && r.tools.get("swim")?.word === "suit") {
+          c.save();
+          c.translate(p.x, p.y + 8);
+          c.scale(0.73, 0.72);
+          equipment(c, "suit", edition.reduced ? 0 : time, seatColors[i], true);
+          c.restore();
+        }
+        if (!r.mode && r.activeTool === "dive") {
+          const word = r.tools.get("dive")?.word;
+          if (word === "mask" || word === "goggles") {
+            c.save();
+            c.translate(p.x + r.facing * 4, p.y - 10);
+            c.scale(0.65, 0.65);
+            equipment(c, word, edition.reduced ? 0 : time, seatColors[i], true);
+            c.restore();
+          }
+        }
+      };
+      // At the shared start and when racers overlap, keep my movement visible.
+      for (let i = 0; i < scene.racers.length; i++) {
+        if (i !== edition?.seat) drawRacer(i);
+      }
+      if (edition?.seat !== undefined) drawRacer(edition.seat);
       const tags = raceTags(scene, markers, edition?.tagTop);
+      const local = tags.find(tag => tag.i === edition?.seat);
+      if (local && !scene.staging && !scene.sandbox && scene.terrain.path &&
+          local.p.x >= scene.terrain.mill && local.r.rested === bank) {
+        keepClear.push({ x: local.x, y: local.y, left: 32, right: 48, height: 18 },
+          { x: local.p.x, y: local.p.y, left: 36, right: 36, height: 46 });
+      }
       // Paint every connector before any badge so lines never cross the digits.
       c.save();
       c.lineWidth = 2;
@@ -3168,7 +5039,13 @@ export function painter(c: CanvasRenderingContext2D) {
           disk(-3, -8, 2, cream);
           c.restore();
         }
-        if (r.glide?.open) {
+        if (r.glide?.open && r.glide.word === "wings") {
+          c.save();
+          c.translate(x + 26, y);
+          c.scale(0.55, 0.65);
+          equipment(c, "wings", edition?.reduced ? 0 : time, seatColors[i], true);
+          c.restore();
+        } else if (r.glide?.open) {
           c.save();
           // Keep each canopy beside its own number when riders overlap.
           c.translate(x + 22, y);
@@ -3178,6 +5055,18 @@ export function painter(c: CanvasRenderingContext2D) {
           path(seatColors[i], -19, -1, -15, -7, -6, -11, 6, -11, 15, -7, 19, -1);
           path(cream, -5, -1, -2, -11, 2, -11, 5, -1);
           c.restore();
+        }
+        if (r.typing) {
+          // The tag layout reserves space even when all six type at once.
+          const tail = y < r.body.translation().y ? 1 : -1;
+          box(x+4,y-12,42,24,ink,11);
+          box(x+6,y-10,38,20,cream,10);
+          box(x+16,y+tail*11-4,8,9,ink,2);
+          box(x+18,y+tail*10-3,4,7,cream,1);
+          for (let j=0;j<3;j++) {
+            const lift = edition?.reduced ? 0 : Math.max(0, Math.sin(time/130-j*1.3))*4;
+            disk(x+21+j*8,y+1-lift,2.7,ink);
+          }
         }
         disk(x, y, 15, cream);
         disk(x, y, 13, seatColors[i]);
@@ -3201,10 +5090,10 @@ export function painter(c: CanvasRenderingContext2D) {
       c.strokeStyle = ink;
       c.stroke();
       c.lineWidth = 5;
-      c.strokeStyle = "#ffae35";
+      c.strokeStyle = cream;
       c.stroke();
       disk(handX, handY, 6, ink);
-      disk(handX, handY, 4, cream);
+      disk(handX, handY, 4, "#385966");
       c.restore();
     }
     if (scene.staging) {
@@ -3246,6 +5135,18 @@ export function painter(c: CanvasRenderingContext2D) {
         c.restore();
       }
       c.globalAlpha = 1;
+    }
+    if (edition && !preview) {
+      const racer = scene.racers[viewer];
+      const point = edition.identify;
+      const underPointer =
+        point &&
+        (scene.crossings[viewer]?.findLast((item) => item.body.collider(0).containsPoint(point)) ??
+          scene.carrierAt(point));
+      const focus = underPointer ?? selected ?? racer?.target ?? racer?.nearby;
+      // The active sack has its own cue. The attachment label would cover it and the seat badge.
+      if (focus && focus !== edition.chalk && focus.body.isValid() && focus.opacity >= 1)
+        focusedTag(c, focus, edition.tagTop ?? 0, keepClear);
     }
   };
   return Object.assign(drawScene, {

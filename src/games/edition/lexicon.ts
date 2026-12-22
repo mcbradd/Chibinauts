@@ -130,6 +130,11 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
   inherit("bat", "fruit bat|flying fox|vampire bat", { color: "#624665" });
   inherit("dragon", "wyvern|drake|wyrm|sky dragon", { color: "#4ba75b" });
+  inherit(
+    "campfire",
+    "camp fire|bon fire|fire pit|firepit|fire ring|fire bowl|brazier|hearth|fireplace|open fire|wood fire|log fire|signal fire|cooking fire|camping fire|blaze",
+  );
+  inherit("torch", "flaming torch|burning torch|tiki torch|garden torch|wall torch|hand torch");
   inherit("wyvern", "fire dragon|fire drake|phoenix|firebird", { flame: true, color: "#ef5325" });
   inherit("wyvern", "ice dragon|frost dragon|snow dragon", { cold: true });
   inherit("eagle", "griffin|gryphon|griffon|hippogriff|thunderbird", {
@@ -173,22 +178,51 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("trout", "swordfish|marlin|sailfish|barracuda|pike|gar", { w: 146, speed: 162 });
   inherit(
     "shark",
-    "great white|great white shark|hammerhead|hammerhead shark|tiger shark|bull shark|mako",
+    "great white|great white shark|white shark|tiger shark|bull shark|mako|mako shark",
     { w: 160, h: 62, speed: 126, color: "#73859a" },
   );
-  inherit("whale", "blue whale|humpback whale|sperm whale|whale shark|humpback|leviathan", {
-    w: 236,
-    h: 86,
-    speed: 54,
-    color: "#396da8",
+  inherit(
+    "great white shark",
+    "hammerhead|hammerhead shark|great hammerhead|great hammerhead shark",
+    { art: "hammerhead" },
+  );
+  inherit(
+    "whale",
+    "blue whale|humpback whale|sperm whale|fin whale|gray whale|grey whale|right whale|bowhead whale|humpback|leviathan",
+    {
+      w: 236,
+      h: 86,
+      speed: 54,
+      color: "#396da8",
+    },
+  );
+  inherit("shark", "whale shark", { w: 236, h: 86, speed: 54, color: "#396da8" });
+  inherit("whale", "orca|killer whale|blackfish|orca whale", {
+    art: "orca",
+    h: 69,
+    color: "#383541",
   });
-  inherit("whale", "orca|killer whale|blackfish", { h: 69, color: "#383541" });
-  inherit("whale", "beluga|beluga whale|narwhal", { w: 159, h: 56, color: "#ece5dd" });
-  inherit("dolphin", "porpoise|bottlenose dolphin|seal|sea lion|otter|sea otter", {
+  inherit("whale", "beluga|beluga whale|white whale", { w: 159, h: 56, color: "#ece5dd" });
+  inherit("beluga", "narwhal|narwhale|narwhal whale", { art: "narwhal" });
+  inherit(
+    "dolphin",
+    "porpoise|harbor porpoise|bottlenose dolphin|bottle nose dolphin|common dolphin|spinner dolphin|river dolphin",
+    { speed: 123, color: "#688c9d" },
+  );
+  inherit("dolphin", "seal|sea lion|otter|sea otter", {
+    mountAction: undefined,
     speed: 123,
     color: "#688c9d",
   });
-  inherit("fish", "ray|stingray|manta|manta ray|skate|skate fish|flounder|halibut", {
+  inherit("fish", "ray|stingray|sting ray|manta|manta ray|eagle ray|devil ray", {
+    art: "ray",
+    mountAction: "Ride",
+    w: 137,
+    h: 24,
+    speed: 68,
+    color: "#527ca3",
+  });
+  inherit("fish", "skate|skate fish|flounder|halibut", {
     w: 137,
     h: 24,
     speed: 68,
@@ -239,7 +273,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   // the gold parcel objective into contested cargo.
   inherit(
     "parcel",
-    "cardboard box|carton|cardboard carton|shipping box|packing box|moving box|shipping carton|packing carton",
+    "cardboard box|carton|cardboard carton|shipping box|shipping package|shipping parcel|delivery package|delivery parcel|delivery box|packing box|moving box|shipping carton|packing carton",
     { courseCargo: true },
   );
   inherit(
@@ -263,7 +297,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   );
   inherit(
     "electromagnet",
-    "electro magnet|electro-magnet|electric magnet|lifting magnet|scrap magnet|junkyard magnet|crane magnet|industrial magnet|magnetic crane|wrecking magnet",
+    "electro magnet|electro-magnet|electric magnet|lifting magnet|scrap magnet|junkyard magnet|crane magnet|industrial magnet|magnetic crane|wrecking magnet|scrapyard magnet|scrap yard magnet|salvage magnet|hoist magnet|magnetic lifter|lifting electromagnet|junkyard crane|scrapyard crane|scrap yard crane|electromagnetic crane|magnet crane",
     { w: 74, h: 54, color: "#566dc3" },
   );
   inherit("cannonball", "ball bearing|bearing", {
@@ -290,6 +324,35 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     w: 20,
     h: 20,
     color: "#fffdee",
+  });
+  inherit(
+    "ball",
+    "hamster ball|hamster sphere|human hamster ball|zorb|zorb ball|zorbing ball|orb ball|body zorb|bubble ball|inflatable human ball",
+    {
+      w: 86,
+      h: 86,
+      bouncy: false,
+      mountAction: "Ride",
+      ballStyle: "shell",
+      color: "#79d6d2",
+    },
+  );
+  inherit(
+    "ball",
+    "spare tire|spare tyre|rubber tire|rubber tyre|car tire|car tyre|tractor tire|tractor tyre|rubber wheel|car wheel|wagon tire|wagon tyre",
+    {
+      w: 66,
+      h: 66,
+      bouncy: false,
+      ballStyle: "tire",
+      color: "#41485a",
+    },
+  );
+  inherit("cannonball", "wrecking ball|demolition ball|iron ball weight|steel wrecking ball", {
+    w: 78,
+    h: 78,
+    courseCargo: true,
+    color: "#62768a",
   });
   inherit("basketball", "basket ball|streetball|street ball|netball|net ball");
   inherit(
@@ -482,7 +545,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     floating: true,
     speed: 68,
   });
-  inherit("block", "horse|stallion|mare|mustang|gelding|steed|racehorse|thoroughbred|zebra", {
+  inherit("block", "horse|stallion|mare|mustang|gelding|steed|zebra", {
     animal: "horse",
     mountAction: "Ride",
     seeks: "produce",
@@ -490,6 +553,16 @@ export function extendLibrary(nouns: Map<string, Traits>) {
     h: 88,
     speed: 153,
     color: "#b0643a",
+  });
+  inherit("horse", "racehorse|race horse|thoroughbred|thoroughbred horse", { speed: 195 });
+  inherit("horse", "show jumper|showjumper|show jumping horse|showjumping horse", {
+    riderJumpSpeed: 560,
+  });
+  inherit("horse", "draft horse|draught horse|workhorse|work horse|cart horse|carthorse", {
+    heavy: true,
+    w: 155,
+    h: 100,
+    speed: 112,
   });
   inherit("horse", "pony|donkey|mule|foal|colt|filly|burro", {
     w: 99,
@@ -622,7 +695,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("air vent", "ceiling fan|ceiling vent|air curtain", { outlet: "down" });
   inherit(
     "block",
-    "wind|gust|gust of wind|wind gust|draft|draught|tailwind|air current|crosswind|jet stream",
+    "wind|gust|gust of wind|wind gust|draft|draught|tailwind|tail wind|air current|air stream|airstream|crosswind|cross wind|jet stream|blast of air|air blast",
     {
       art: "gust",
       courseSurface: true,
@@ -649,6 +722,20 @@ export function extendLibrary(nouns: Map<string, Traits>) {
       w: 94,
       h: 26,
       outlet: "up",
+      airflow: 1.45,
+    },
+  );
+  inherit("blower", "wind tunnel|horizontal wind tunnel|jet blast|jet wash|jetwash", {
+    w: 42,
+    h: 112,
+    outlet: "right",
+  });
+  inherit(
+    "air vent",
+    "vertical wind tunnel|skydiving tunnel|indoor skydiving tunnel|air column|column of air|updraft fan",
+    {
+      w: 144,
+      h: 32,
       airflow: 1.45,
     },
   );
@@ -887,9 +974,15 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   });
   inherit(
     "plane",
-    "water bomber|fire plane|air tanker|fire helicopter|water helicopter|firefighting aircraft|fire drone",
+    "water bomber|fire plane|air tanker|firefighting aircraft|fire drone",
     { respondsToFire: true, spray: 260, speed: 160, color: "#ed5330" },
   );
+  inherit("helicopter", "fire helicopter|water helicopter", {
+    respondsToFire: true,
+    spray: 260,
+    speed: 160,
+    color: "#ed5330",
+  });
   inherit(
     "block",
     "fire extinguisher|extinguisher|foam extinguisher|spray bottle|water sprayer|sprayer|squirt bottle|garden sprayer|mister",
@@ -957,7 +1050,7 @@ export function extendLibrary(nouns: Map<string, Traits>) {
   inherit("t rex", "t. rex|t.rex|t. rex dinosaur|tyrannosaurus-rex");
   inherit(
     "ufo",
-    "u.f.o.|u.f.o|unidentified flying craft|unidentified flying object|alien ship|alien spacecraft",
+    "u.f.o.|u.f.o|unidentified flying craft|unidentified flying object|alien ship|alien spacecraft|alien spaceship|alien space ship|alien saucer",
   );
   inherit(
     "airship",

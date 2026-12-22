@@ -1,4 +1,4 @@
-import { brass, brush, type Canvas, ink, ivory, red, reduced } from "./brush";
+import { brass, brush, type Canvas, ink, ivory, red, reduced } from "./brush.ts";
 
 export const colors = ["#b42622", "#1752bd", "#006960", "#8b3080", "#3b6c13", "#aa4610"];
 const enamel = [red, "#429cff", "#4ad9bd", "#cd60be", "#91ce3d", "#ffa657"];
@@ -265,10 +265,10 @@ export function drawCourier(
   }
   c.restore();
 }
-export function badge(seat: number) {
+export function portrait(seat: number) {
   const c = document.createElement("canvas");
   c.width = c.height = 120;
   const ctx = c.getContext("2d");
   if (ctx) drawCourier(ctx, 60, 145, 122, seat, 2.5);
-  return `<span class="badge" style="--seat:${colors[seat]}"><img alt="" src="${c.toDataURL()}"><b>${seat + 1}</b></span>`;
+  return c.toDataURL();
 }

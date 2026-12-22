@@ -154,17 +154,57 @@ export function workshop(inherit: Inherit) {
     w: 158,
     h: 18,
   });
+  inherit("board", "gate|garden gate|wooden gate|shutter|screen", { w: 119, h: 88 });
+  inherit("gate", "locker door|hut|shed|cabin|doghouse|barn", { w: 112, h: 135 });
   inherit(
     "board",
-    "fence|picket fence|barricade|barrier|gate|garden gate|palisade|fence panel|wood fence|fence post|railing|wooden gate|shutter|screen",
-    { w: 119, h: 88 },
+    "fence|fence panel|picket fence|garden fence|yard fence|wood fence|wooden fence|privacy fence|stockade|barricade|barrier",
+    {
+      courseSurface: true,
+      climbPath: "face",
+      art: "fence",
+      color: "#d69753",
+      w: 119,
+      h: 88,
+    },
   );
-  inherit("gate", "locker door|hut|shed|cabin|doghouse|treehouse|barn", { w: 112, h: 135 });
+  inherit("fence", "palisade|palisade fence|stockade fence", { h: 154 });
+  inherit("fence", "railing|railings|balustrade|guardrail|guard rail", { h: 56 });
+  inherit("fence", "fence post|gate post|fencepost|gatepost", { w: 24, h: 118 });
+  inherit(
+    "fence",
+    "chain link fence|chainlink fence|wire fence|wire mesh fence|mesh fence|metal fence|security fence|wire mesh|chicken wire",
+    {
+      art: "mesh",
+      material: "metal",
+      metal: true,
+      flammable: false,
+      color: "#93acbb",
+      h: 154,
+    },
+  );
+  inherit("ladder", "treehouse|tree house|tree fort|treetop house|tree hut|tree hideout", {
+    art: "treehouse",
+    entrance: "optional",
+    color: "#4da659",
+    w: 142,
+    h: 188,
+  });
   inherit(
     "box",
     "pallet|shipping pallet|wood pallet|workbench|coffin|trunk|treasure chest|cask|basket|picnic basket",
     { w: 91, h: 57 },
   );
+  inherit("box", "lunchbox|lunch box|lunch bag|bento box|snack box", {
+    lootContainer: "chest",
+    pack: "lunch",
+    color: "#4bc3b8",
+  });
+  inherit("basket", "picnic hamper|food hamper", {
+    lootContainer: "chest",
+    pack: "basket",
+    color: "#d39a53",
+  });
   // Empty pails are light enough to carry. Use the shared metal and wood
   // rules so a material edit changes what pulls or floats the same cargo.
   inherit(
@@ -303,7 +343,7 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "wall",
-    "fort|castle|fortress|turret|chimney|column|obelisk|monument|statue|sculpture|tombstone|gravestone|headstone|ruins|mountain|cliff|crag|mesa|hill|pyramid|arch|dam|levee|breakwater",
+    "chimney|column|obelisk|monument|statue|sculpture|tombstone|gravestone|headstone|ruins|mountain|cliff|crag|mesa|hill|pyramid|arch|dam|levee|breakwater",
     { w: 132, h: 143, heavy: true, art: "stone", color: "#89989e" },
   );
   inherit(
@@ -349,9 +389,12 @@ export function workshop(inherit: Inherit) {
 
   inherit(
     "wire",
-    "key|key ring|keyring|keychain|key chain|bunch of keys|set of keys|door key|house key|room key|hotel key|spare key|car key|ignition key|bike key|garage key|locker key|mailbox key|vault key|safe key|chest key|treasure key|cabinet key|padlock key|brass key|old key|antique key|iron key|clock key|wind-up key|windup key|key fob|keyfob",
+    "key|door key|house key|room key|hotel key|spare key|car key|ignition key|bike key|garage key|locker key|mailbox key|vault key|safe key|chest key|treasure key|cabinet key|padlock key|brass key|old key|antique key|iron key|clock key|wind-up key|windup key|key fob|keyfob",
     { keyType: "regular", w: 54, h: 24, color: "#ffbf35" },
   );
+  inherit("key", "key ring|keyring|keychain|key chain|bunch of keys|set of keys|ring of keys", {
+    keyRing: true,
+  });
   inherit(
     "key",
     "master key|masterkey|skeleton key|passkey|pass key|universal key|magic key|golden master key",
@@ -369,12 +412,15 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "safe",
-    "vault|bank vault|vault door|bank safe|floor safe|wall safe|gun safe|hotel safe|money safe|safe door",
+    "vault|bank vault|bank safe|floor safe|wall safe|gun safe|hotel safe|money safe",
     { hasLock: true, w: 90, h: 95 },
   );
+  inherit("door", "front door|back door|side door|main door|entrance door|lobby door", {
+    doorway: true,
+  });
   inherit(
     "gate",
-    "security gate|prison gate|castle gate|portcullis|iron gate|jail door|cell door|security door|bank door|iron door|steel door|airlock|air lock|prison door|fortress gate|draw gate|floodgate|flood gate|sluice gate|garage door|rolling door|roller door|sliding door|sliding gate|elevator door|hangar door|toll gate|tollgate|border gate|turnpike gate|barrier gate|blast door|blast gate|safety gate|baby gate|dog gate|pet gate|farm gate|ranch gate|front gate|back gate|city gate|main gate|factory gate|wrought iron gate|metal gate|metal door|emergency exit|fire door",
+    "security gate|prison gate|castle gate|castle door|house door|hotel door|entrance gate|doorway|portcullis|iron gate|jail door|cell door|security door|bank door|iron door|steel door|airlock|air lock|prison door|fortress gate|draw gate|floodgate|flood gate|sluice gate|garage door|rolling door|roller door|sliding door|sliding gate|elevator door|hangar door|toll gate|tollgate|border gate|turnpike gate|barrier gate|blast door|blast gate|safety gate|baby gate|dog gate|pet gate|farm gate|ranch gate|front gate|back gate|city gate|main gate|factory gate|wrought iron gate|metal gate|metal door|emergency exit|fire door|fire exit|fire exit door|emergency exit door|fire escape door|fire safety door|emergency door|exit door",
     {
       hasLock: true,
       doorway: true,
@@ -385,6 +431,11 @@ export function workshop(inherit: Inherit) {
       w: 35,
       h: 142,
     },
+  );
+
+  inherit(
+    "security gate",
+    "vault door|bank vault door|safe door|strongroom door|hospital door|school door|office door|station door|train station gate|police station door|subway gate|ticket gate|airport gate|shop door|store door|warehouse door|factory door|loading bay door|shop gate|school gate",
   );
 
   // A built-in belt stays anchored. A conveying object can still drift or fly.
@@ -402,11 +453,24 @@ export function workshop(inherit: Inherit) {
   );
   inherit(
     "conveyor",
-    "moving walkway|moving sidewalk|moving pavement|travelator|travellator|autowalk|people mover|moving path|escalator|moving stairs|moving staircase",
+    "moving walkway|moving sidewalk|moving pavement|travelator|travellator|autowalk|people mover|moving path",
     {
       conveyor: 140,
       w: 394,
       h: 24,
+      color: "#387e73",
+    },
+  );
+  inherit(
+    "stairs",
+    "escalator|moving stairs|moving staircase|moving stairway|moving steps|electric stairs|electric staircase|powered stairs|automatic staircase",
+    {
+      art: "escalator",
+      w: 202,
+      h: 128,
+      conveyor: 140,
+      material: "metal",
+      metal: true,
       color: "#387e73",
     },
   );

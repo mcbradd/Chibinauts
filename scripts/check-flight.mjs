@@ -1,0 +1,413 @@
+// Focused regression for the former direct-to-flag solution.
+
+import assert from "node:assert/strict";
+import R from "@dimforge/rapier2d-deterministic-compat";
+import { createServer } from "vite";
+
+await R.init();
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false },
+  appType: "custom",
+});
+try {
+  const { river, courseBounds, bank, water, riverbed } = await server.ssrLoadModule("/src/games/edition/river.ts");
+  const start = (seed = 1) => {
+    const s = river(undefined, undefined, undefined, courseBounds, seed);
+    s.lineUp();
+    s.startRace();
+    return s;
+  };
+  const idle = {
+    direction: 0,
+    vertical: 0,
+    jump: false,
+    down: false,
+    dropPressed: false,
+    use: false,
+    take: false,
+    nextCargo: false,
+    nextDevice: false,
+  };
+  // Six simultaneous requests for a shared racer build. Ownership
+  // survives dismount and cannot be reassigned to a closer rival.
+  {
+    const s = start();
+    assert.ok(s.buildCrossing(5, "cargo bicycle", true));
+    const bike = s.buildsBySeat[5][0];
+    const tick = (use) => s.race(s.racers.map((_, i) => ({ ...idle, use: use(i) })));
+    for (let i = 0; i < 5; i++) tick(() => false);
+    assert.ok(s.racers[5].target === bike);
+    assert.ok(s.racers.slice(0, 5).every(r => r.target !== bike));
+    tick(() => true);
+    assert.ok(s.racers[5].mode?.item === bike);
+    tick(() => false);
+    tick(i => i === 5);
+    assert.ok(!s.racers[5].mode);
+    tick(i => i !== 5);
+    assert.ok(s.racers.every(r => !r.mode));
+    s.dispose();
+  }
+  const { airspace, ascent, hasGrip } = await server.ssrLoadModule("/src/games/edition/airspace.ts");
+  const { coursePiece } = await server.ssrLoadModule("/src/games/edition/words.ts");
+  {
+    const s = start();
+    const { castLine } = airspace(s.terrain, courseBounds, bank, water);
+    const from = { x: -180, y: 295 }, to = { x: 26, y: 67 };
+    assert.equal(castLine(from, to, [], false, 0), undefined);
+    s.drop(coursePiece("fixed crate"), { x: -5, y: 100 });
+    s.drop(coursePiece("fixed crate"), { x: -90, y: 190 });
+    const nearest = s.props.at(-1);
+    assert.ok(castLine(from, to, s.props, false, 0)?.item === nearest, "Near crate must win");
+    const above = { x: 450, y: water - 10 }, below = { x: 450, y: riverbed + 10 };
+    assert.equal(Math.round(castLine(above, below, [], false, 0)?.point.y), water);
+    assert.equal(Math.round(castLine(above, below, [], true, 0)?.point.y), riverbed);
+    const r = s.racers[0];
+    r.body.setTranslation(from, true);
+    assert.ok(s.buildCrossing(0, "grappling gun"));
+    const tick = (action = {}) => s.race(s.racers.map((_, i) => i ? idle : { ...idle, ...action }));
+    for (let i = 0; i < 12; i++) tick();
+    tick({ jump: true });
+    assert.ok(r.tether && !r.tether.hit, "Line must travel before attachment");
+    for (let i = 0; i < 12 && !r.tether?.hit; i++) tick();
+    assert.ok(r.tether?.hit?.item === nearest, "Line must attach to the first solid");
+    tick({ down: true });
+    assert.equal(r.tether, undefined);
+    s.dispose();
+  }
+  // Open sky. A missed shot still spends the launcher, without any credit.
+  {
+    const s = start();
+    const r = s.racers[0];
+    r.body.setTranslation({ x: -425, y: bank - 24 }, true);
+    const tick = (jump = false) => s.race(s.racers.map((_, i) => ({ ...idle, jump: !i && jump })));
+    assert.ok(s.buildCrossing(0, "rope gun"));
+    for (let i = 0; i < 12; i++) tick();
+    tick(true);
+    assert.ok(r.tether && !r.rig);
+    for (let i = 0; i < 90; i++) tick();
+    assert.ok(!r.tether && !s.ropes.length && !r.assists.size);
+    tick(true);
+    assert.ok(!r.tether, "A miss cannot reload the launcher");
+    s.dispose();
+  }
+  {
+    const s = start();
+    const [a, b] = s.racers;
+    // A solid requested at another runner must move to a free spot.
+    b.body.setTranslation({ x: a.body.translation().x + 59, y: 296 }, true);
+    assert.ok(s.buildCrossing(0, "loose crate", true));
+    const crate = s.buildsBySeat[0][0];
+    assert.ok(!b.shape.contactCollider(crate.body.collider(0), 0));
+    // Private and shared gear, even when requested on the same tick.
+    for (const [i, word] of ["equip ball", "equip fan", "equip stick", "equip shoe", "equip tube", "equip sail"].entries())
+      assert.ok(s.buildCrossing(i, word, i % 2 === 0));
+    const items = s.buildsBySeat.flat();
+    for (let i=0;i<items.length;i++) for (const other of items.slice(0,i))
+      assert.ok(!other.body.collider(0).contactCollider(items[i].body.collider(0), 0));
+    a.body.setTranslation({ x:-150, y:294 }, true);
+    b.body.setTranslation({ x:-122, y:294 }, true);
+    s.race(s.racers.map((_, i) => ({ ...idle, direction: i === 0 ? 1 : i === 1 ? -1 : 0 })));
+    assert.ok(s.impacts.some(m => m.kind === "bump"));
+    assert.ok(a.body.linvel().x < 280 && b.body.linvel().x > -280);
+    for (let i=0;i<8;i++) s.race(s.racers.map(() => idle));
+    assert.ok(s.impacts.some(m => m.kind === "solid"));
+    s.dispose();
+  }
+  {
+    const s = start();
+    const top = s.terrain.shelves.find(p=>p.kind==="viaduct").y;
+    for (const r of s.racers) r.body.setTranslation({ x: s.terrain.mill + 298, y: bank - 24 }, true);
+    const tick = (jump = false) => s.race(s.racers.map(() => ({ ...idle, jump })));
+    assert.ok(s.buildCrossing(5, "grappling gun", true));
+    for (let i = 0; i < 12; i++) tick();
+    assert.deepEqual(s.racers.map(r => !!r.rig), [false,false,false,false,false,true]);
+    s.race(s.racers.map((_, i) => ({ ...idle, jump: i === 5 })));
+    for (let i = 0; i < 240; i++) tick();
+    assert.equal(s.ropes.length, 1);
+    assert.ok(!s.racers[5].rig && !s.racers[5].tether);
+    for (const alias of ["grappling hook", "grapnel", "climbing rope", "rope gun", "harpoon gun", "speargun"])
+      assert.equal(s.buildCrossing(0, alias, true), false, alias);
+    s.race(s.racers.map((_,i)=>({...idle,jump:i!==5})));
+    assert.ok(s.racers.slice(0, 5).every(r => r.tether?.hit === s.ropes[0].hit));
+    assert.ok(!s.racers[5].tether);
+    for (let i = 0; i < 240; i++) tick();
+    assert.equal(s.ropes.length, 1);
+    assert.ok(s.racers.every(r => r.rested === top && !r.tether));
+    assert.deepEqual(s.racers.map(r => r.assists.size), [0,0,0,0,0,1]);
+    // Everyone drops through the same ledge and retries from the original launch point.
+    s.race(s.racers.map(() => ({ ...idle, down: true, dropPressed: true })));
+    for (let i = 0; i < 150; i++) tick();
+    assert.ok(s.racers.every(r => r.rested === bank && r.grace));
+    tick(true);
+    assert.ok(s.racers.every(r => !r.tether), "The shooter and all five rivals spent their ride");
+    assert.equal(s.ropes.length, 1);
+    s.dispose();
+  }
+  {
+    const s = start();
+    const bell = coursePiece("fixed tiny triggered gong");
+    s.drop(bell, {x:191, y:246});
+    const tick = (use = false) => s.race(s.racers.map(() => ({ ...idle, use })));
+    for (let i = 0; i < 12; i++) tick();
+    const first = tick(true);
+    assert.equal(first.events.length, 1);
+    assert.equal(first.events[0].users.length, 6);
+    assert.equal(tick(true).events.length, 0);
+    for (let i = 0; i < 72; i++) tick();
+    assert.ok(s.busy(s.props[0]));
+    assert.equal(tick(true).events.length, 0, "Wait for the gong to finish");
+    for (let i = 0; i < 5; i++) tick();
+    assert.ok(!s.busy(s.props[0]));
+    assert.equal(tick(true).events.length, 1);
+    s.dispose();
+  }
+  {
+    const s = start();
+    const lift = coursePiece("triggered elevator");
+    s.drop(lift, {x:200, y:bank-lift.h/2});
+    const tick = (action = {}) => s.race(s.racers.map(() => ({ ...idle, ...action })));
+    for (let i=0;i<12;i++) tick();
+    tick({use:true});
+    tick({take:true});
+    const car = s.props[0];
+    for (let i=0;i<45;i++) tick({vertical:1});
+    tick({take:true});
+    assert.ok(!car.switchedOff && car.trip.direction === 1 && car.trip.progress > 0);
+    tick({use:true});
+    tick({use:true});
+    assert.ok(s.racers.every(r=>!r.mode), "A moving car cannot be reboarded");
+    for (let i=0;i<120;i++) tick();
+    assert.equal(car.trip.progress, 1);
+    tick({use:true});
+    assert.equal(car.trip.direction, -1);
+    s.dispose();
+  }
+  {
+    const s = start();
+
+    const r = s.racers[0];
+    r.body.setTranslation({ x: s.terrain.mill + 298, y: bank - 24 }, true);
+    const tick = (jump = false) => s.race(s.racers.map((_,i) => ({ ...idle, jump: !i && jump })));
+    assert.ok(s.buildCrossing(0, "equip fan", true));
+    for (let i=0;i<12;i++) tick();
+    tick(true);
+    assert.equal(r.rising.tool, "fan");
+    assert.ok(!r.tools.has("fan"));
+    for (let i=0;i<240;i++) tick();
+    assert.ok(r.rested < bank && r.grace);
+    tick(true);
+    assert.ok(!r.rising, "Landing must not reload the fan");
+    assert.equal(s.buildCrossing(0, "equip propeller"), false);
+    s.dispose();
+  }
+  // Hold Up on the pier and in the opening right alongside it.
+  {
+    const s = start();
+    const [pier, air] = s.racers;
+    pier.body.setTranslation({ x: s.terrain.mill + 350, y: bank - 24 }, true);
+    air.body.setTranslation({ x: s.terrain.mill + 298, y: bank - 24 }, true);
+    for (let i = 0; i < 12; i++) s.race(s.racers.map(() => idle));
+    for (let i = 0; i < 30; i++)
+      s.race(s.racers.map(() => ({ ...idle, vertical: -1, jump: i === 0 })));
+    assert.ok(!pier.rising && !air.rising && !air.tether && !pier.assists.size,
+      "Bare hands cannot climb a pier or an opening");
+    for (let i = 0; i < 720; i++) {
+      s.race(s.racers.map((_, seat) => ({ ...idle, vertical: -1, jump: i % 12 === seat })));
+      assert.ok(s.racers.every(r => !r.rising && !r.tether && r.rested === bank));
+    }
+    assert.ok(s.buildCrossing(0, "equip gloves"));
+    for (let i = 0; i < 120; i++) s.race(s.racers.map(() => idle));
+    s.race(s.racers.map(() => ({ ...idle, jump: true })));
+    assert.equal(pier.rising?.item, s.buildsBySeat[0][0]);
+    const landing = pier.rising.hook.y + 24;
+    for (let i = 0; i < 480; i++) s.race(s.racers.map(() => ({ ...idle, vertical: -1 })));
+    assert.equal(pier.rested, landing, "Spent gloves cannot climb a second pier");
+    assert.ok(!pier.rising);
+    // A private bag cannot equip a rival. Interrupted climbs spend a
+    // dose, and returning to the bag cannot refill the same racer.
+    assert.ok(s.buildCrossing(0, "climbing chalk", false));
+    for (let i = 0; i < 12; i++) s.race(s.racers.map(() => idle));
+    // A late key-up must not silently spend the next dose.
+    for (let tick = 0; tick < 360; tick++)
+      s.race(s.racers.map(() => ({ ...idle, vertical: -1, jump: tick === 0 })));
+    assert.equal(pier.chalk?.doses, 5, "One press can only spend one dose");
+    const second = pier.rested;
+    assert.ok(second < landing && !pier.rising);
+    s.race(s.racers.map(() => idle));
+    for (let dose = 5; dose > 0; dose--) {
+      assert.equal(pier.chalk?.doses, dose);
+      s.race(s.racers.map(() => ({ ...idle, vertical: -1, jump: true })));
+      assert.equal(pier.rising?.item, s.buildsBySeat[0][1]);
+      for (let i = 0; i < 60; i++) s.race(s.racers.map(() => idle));
+      assert.ok(!pier.rising && pier.rested === second);
+    }
+    for (let i = 0; i < 240; i++) s.race(s.racers.map(() => ({ ...idle, vertical: -1 })));
+    assert.ok(!pier.chalk && !pier.rising && pier.rested === second);
+    s.dispose();
+  }
+  // Press at the first possible grace tick, including the few frames
+  // where the downward ray sees a deck but the feet are still in the air.
+  {
+    const s = start(68346);
+    const tools = ["fan", "balloon", "wing", "pole", "ball", "rocket"];
+    const launches = tools.map(() => 0);
+    const climbs = tools.map(() => 0);
+    const chalk = coursePiece("climbing chalk");
+    assert.ok(chalk?.pickupOnly);
+    s.drop(chalk, { x: s.terrain.mill + 350, y: bank - 24 });
+    for (const [i, r] of s.racers.entries()) {
+      r.body.setTranslation({ x: s.terrain.mill + 350, y: bank - 24 }, true);
+      assert.ok(s.buildCrossing(i, "equip " + tools[i]));
+    }
+    for (let tick = 0; tick < 2600; tick++) {
+      const floors = s.racers.map(r => r.rested);
+      s.race(s.racers.map(r => ({
+        ...idle,
+        vertical: tick >= 12 && r.rested > s.terrain.base ? -1 : 0,
+        jump: tick >= 12 && !!r.grace && !r.rising && r.body.translation().y > s.terrain.base,
+      })));
+      for (const [i, r] of s.racers.entries()) {
+        if (r.rising?.tick !== 1) continue;
+        if (r.rising.tool === "climb") {
+          assert.ok(hasGrip(s.terrain, r.body.translation(), r.rising.hook));
+          assert.equal(r.rising.item.word, "climbing chalk");
+          climbs[i]++;
+        } else launches[i]++;
+        assert.equal(r.rested, floors[i], tools[i] + " refreshed lift during takeoff");
+        assert.ok(floors[i] - (r.rising.hook.y + 24) <= ascent, tools[i]);
+      }
+      if (s.racers.every(r => r.rested <= s.terrain.base)) break;
+    }
+    assert.deepEqual(launches, tools.map(() => 1), "Each kit gives exactly one launch");
+    assert.ok(climbs.every(n => n === 6), "Each remaining rise requires physical grip");
+    assert.ok(s.racers.every(r => r.assists.size === 1 && r.rested <= s.terrain.base));
+    s.dispose();
+  }
+  // Isolate contact at the truss, then clear sky off the starting bank.
+  // Use the same public builds, steering and collision masks as the race.
+  for (const [name, outcome, x] of [
+    ["plane", "Crash landing", 317],
+    ["blimp", "Bounced off", 317],
+    ["jet", "Engine blew", 317],
+    ["flying horse", "Bounced off", 317],
+    ["hot air balloon", "Balloon popped", 135],
+    ["jetpack", "Boost stopped", 135],
+    ["helicopter", "Lift spent", -160],
+  ]) {
+    const s = start();
+    const r = s.racers[0];
+    r.body.setTranslation({ x, y: 295 }, true);
+    assert.ok(s.buildCrossing(0, name));
+    const vehicle = s.buildsBySeat[0][0];
+    let flew = false;
+    for (let k = 0; k < 450 && !r.impactTicks; k++) {
+      s.race(
+        s.racers.map((_, i) =>
+          i
+            ? idle
+            : {
+                ...idle,
+                use: k === 4,
+                jump: k === 4 || k === 21,
+                vertical: -1,
+                direction: k > 4 && x === 317 ? 1 : 0,
+              },
+        ),
+      );
+      if (r.mode?.item === vehicle) flew = true;
+      if (x === 317) assert.ok(vehicle.body.translation().x + vehicle.w / 2 <= 510);
+      if (x === -160 && k === 220) assert.ok(r.mode && r.body.translation().y < 0);
+    }
+    assert.ok(flew || vehicle.pickupOnly);
+    assert.match(r.impact, new RegExp(outcome), name);
+    assert.ok(!r.mode && !r.liftTicks);
+    if (name === "jet") assert.ok(vehicle.blast);
+    if (outcome === "Bounced off") assert.ok(vehicle.body.linvel().x < 0);
+    s.dispose();
+  }
+  const spans = ["plank", "equip wheel", "equip bike", "equip shoe", "equip ski", "equip brake"];
+  const gear = ["equip paddle", "equip swimsuit", "equip boat", "equip pump", "equip mask", "equip tube"];
+  const craft = ["plane", "helicopter", "blimp", "drone", "magic carpet", "ufo"];
+  const kits = ["equip gloves", "equip ball", "equip steps", "equip wing", "equip pole", "equip balloon"];
+
+  const average = [];
+  for (const fly of [false, true]) {
+    const results = [];
+    for (let seed = 0; seed < 6; seed++) {
+      // One aircraft per race. Rotate the pilot through all seats on
+      // each course, comparing each flight with that seat on foot.
+      for (let pilotSeat = 0; pilotSeat < (fly ? 6 : 1); pilotSeat++) {
+      const s = start(seed);
+      s.drop(coursePiece("climbing chalk"), s.startPoint);
+      const rests = s.racers.map(() => new Set());
+      const times = Array(6).fill(null);
+      const log = Array(6).fill("");
+      for (let i = 0; i < 6; i++) assert(s.buildCrossing(i, spans[i], true));
+      for (let k = 0; k < 120 * 42; k++) {
+        const commands = s.racers.map((r, i) => {
+          const { x, y } = r.body.translation(),
+            v = r.body.linvel();
+          const own = s.buildsBySeat[i];
+          const pilot = fly && i === pilotSeat;
+          if (r.finished) {
+            times[i] ??= k;
+            return idle;
+          }
+          if (r.rested < 0) rests[i].add(r.rested);
+          if (x > 752 && own.length === 1) s.buildCrossing(i, gear[i]);
+          if (x > 1040 && own.length === 2) s.buildCrossing(i, pilot ? craft[i] : kits[i]);
+          if (
+            ["Crash landing", "Engine blew", "Bounced off", "Lift spent · find a ledge"].includes(
+              r.impact,
+            )
+          )
+            log[i] = r.impact;
+          if (pilot && own.length >= 3 && !log[i]) {
+            if (r.mode) return { ...idle, direction: x < s.flag.x ? 1 : 0, vertical: -1 };
+            return { ...idle, use: !!r.target?.flying };
+          }
+          if (pilot && log[i] && own.length === 3) s.buildCrossing(i, kits[i]);
+          if (r.tether || r.rising) return r.rising?.tool === "climb" ? { ...idle, vertical: -1 } : idle;
+          // Land on the mill before turning toward the shorter summit ledges.
+          if (y < s.terrain.base && r.rested > s.terrain.base) return idle;
+          const aim = r.rested > s.terrain.base+5 ? s.terrain.mill+350 : s.flag.x;
+          const near = Math.abs(aim - x) < 10;
+          const creek = s.terrain.path.creek;
+          const direction = near ? 0 : Math.sign(aim - x);
+          const jump =
+            (!!r.grace || (y > 330 && v.y >= -1 && Math.abs(x - creek.right) < 120)) &&
+            (near ||
+              (y > 320 && Math.abs(x - creek.right) < 120) ||
+              s.terrain.jumpAhead(x, y + 24, direction) ||
+              (x > 270 && Math.abs(v.x) < 10));
+          return { ...idle, direction, jump, vertical: jump ? -1 : 0 };
+        });
+        s.race(commands);
+        if (times.every(Boolean)) break;
+      }
+      assert.ok(times.every(Boolean), JSON.stringify([seed,fly,times,s.racers.map(r=>[r.body.translation(),[...r.assists]])]));
+      assert.ok(
+        rests.every((landings) => landings.size >= 6),
+        "A racer bypassed the terrain",
+      );
+      if (fly) {
+        assert.ok(log[pilotSeat], "Expected every diagonal flight to hit a support");
+        results.push(times[pilotSeat]);
+      } else results.push(...times);
+      s.dispose();
+      }
+    }
+    const seconds = results.reduce((a, b) => a + b, 0) / results.length / 120;
+    average.push(seconds);
+    console.log(
+      fly ? "Diagonal flight then recovery" : "Ground and climbing",
+      results.length,
+      "finishes, mean",
+      seconds.toFixed(2),
+      "seconds",
+    );
+  }
+  assert.ok(average[1] >= average[0] * 0.95, "Direct flight gained more than five percent");
+} finally {
+  await server.close();
+}

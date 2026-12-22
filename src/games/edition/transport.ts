@@ -82,9 +82,12 @@ export function transport(inherit: Inherit) {
 
   inherit(
     "car",
-    "automobile|auto|sedan|saloon|compact|compact car|hatchback|coupe|convertible|station wagon|estate car|family car|minivan|van|suv|sport utility vehicle|roadster|crossover|rental car|electric car|hybrid car|self driving car|driverless car",
+    "automobile|auto|sedan|saloon|compact|compact car|hatchback|coupe|convertible|station wagon|estate car|family car|minivan|van|suv|sport utility vehicle|roadster|crossover|rental car|electric car|hybrid car",
     { w: 145, h: 59 },
   );
+  inherit("auto", "vehicle|jeep|off roader|offroader");
+  inherit("auto", "duck boat|duck car|amphibian vehicle", { floating: true, swimming: true });
+  inherit("auto", "self driving car|driverless car", { waitForDriver: false });
   inherit("auto", "taxi|taxicab|cab|yellow cab|taxi cab|courtesy car|shuttle|airport shuttle", {
     color: "#ffcf43",
     pattern: "checked",
@@ -116,7 +119,7 @@ export function transport(inherit: Inherit) {
   );
   inherit(
     "truck",
-    "pickup|pickup truck|pick up truck|lorry|delivery truck|moving van|delivery van|moving truck|cargo truck|flatbed|flatbed truck|mail truck|postal truck|ice cream truck|food truck|tow truck|garbage truck|trash truck|dump truck|tanker truck|cement mixer|concrete mixer|tractor trailer|semi|semi truck|big rig|moving lorry|box truck",
+    "pickup|pickup truck|pick up truck|lorry|delivery truck|moving van|delivery van|moving truck|cargo truck|freight truck|cargo van|freight van|flatbed|flatbed truck|mail truck|postal truck|ice cream truck|food truck|tow truck|garbage truck|trash truck|dump truck|tanker truck|cement mixer|concrete mixer|tractor trailer|semi|semi truck|big rig|moving lorry|box truck",
     { w: 187, h: 81, heavy: true, speed: 96 },
   );
   inherit(
@@ -157,6 +160,8 @@ export function transport(inherit: Inherit) {
     {
       wheels: true,
       art: "bike",
+      nounFamily: "bike",
+      waitForDriver: true,
       w: 108,
       h: 62,
       metal: true,
@@ -167,13 +172,14 @@ export function transport(inherit: Inherit) {
   inherit(
     "bike",
     "wheelchair|power chair|electric wheelchair|mobility scooter|baby carriage|stroller|pram|pushchair|baby buggy",
-    { w: 81, h: 64, speed: 63, color: "#538dc8" },
+    { nounFamily: undefined, w: 81, h: 64, speed: 63, color: "#538dc8" },
   );
   inherit(
     "bike",
     "wheel barrow|shopping cart|shopping trolley|cart|hand cart|pushcart|hand truck|dolly|luggage cart|baggage cart|garden cart|rickshaw|chariot|wagon|red wagon|carriage|coach carriage|horse cart|covered wagon",
     {
       art: "cart",
+      nounFamily: undefined,
       w: 117,
       h: 62,
       speed: 74,
@@ -196,18 +202,108 @@ export function transport(inherit: Inherit) {
   });
   inherit(
     "skateboard",
-    "longboard|penny board|roller skate|roller skates|inline skates|roller blades|rollerblade|skates|caster|casters",
-    { wheels: true, w: 84, h: 22, speed: 140 },
+    "skate board|street skateboard|cruiser board|cruiser skateboard|trick skateboard",
   );
+  inherit("skateboard", "electric skateboard|electric skate board|motorized skateboard", {
+    speed: 195,
+    metal: true,
+  });
+  inherit(
+    "skateboard",
+    "longboard|caster board|waveboard|wave board|mountain board|mountainboard",
+    { w: 84, h: 18, speed: 140 },
+  );
+  inherit("longboard", "electric longboard", { speed: 195, metal: true });
+  inherit("skateboard", "penny board", { w: 54, speed: 140 });
+  inherit(
+    "skateboard",
+    "roller skate|roller skates|inline skate|inline skates|roller blades|rollerblade|skates",
+    { art: "skates", w: 48, h: 20, speed: 140 },
+  );
+  inherit("plank", "caster|casters", { wheels: true, w: 84, h: 22, speed: 140 });
+  inherit("plank", "skateboard deck", { w: 142, h: 17, speed: 72, color: "#b86342" });
+  // Blades and runners steer on ice. The motor adds propulsion to a snowmobile.
   inherit(
     "plank",
-    "sled|sledge|sleigh|toboggan|snowboard|ski|skis|bobsled|luge|snowmobile|dog sled|ice skate|ice skates|skateboard deck",
-    { w: 142, h: 17, speed: 72, color: "#b86342" },
+    "sled|sledge|sleigh|toboggan|bobsled|bobsleigh|luge|dog sled|snow sled|ice sled",
+    {
+      art: "sled",
+      mountAction: "Ride",
+      w: 118,
+      h: 28,
+      gripFactor: 0.18,
+      iceGrip: 0.1,
+      color: "#bd4e32",
+    },
   );
+  inherit("sled", "snowboard|snow board|splitboard|split board", {
+    art: "snowboard",
+    w: 98,
+    h: 14,
+    riderJumpSpeed: 390,
+    iceGrip: 0.16,
+    color: "#48bbab",
+  });
+  inherit(
+    "snowboard",
+    "ski|skis|snow skis|downhill skis|cross country skis|alpine skis|jump skis",
+    {
+      art: "ski",
+      w: 124,
+      h: 14,
+      color: "#f2ae32",
+    },
+  );
+  inherit(
+    "snowboard",
+    "ice skate|ice skates|figure skate|figure skates|hockey skates|speed skates|ice skating boots",
+    {
+      art: "iceSkates",
+      w: 44,
+      h: 22,
+      iceGrip: 0.24,
+      color: "#62a4ed",
+      metal: true,
+    },
+  );
+  inherit("sled", "snowmobile|snow mobile|snow machine|motor sled|motorized sled|snow scooter", {
+    art: "snowmobile",
+    mountAction: "Drive",
+    w: 124,
+    h: 54,
+    metal: true,
+    material: "metal",
+    speed: 175,
+    iceGrip: 0.22,
+    gripFactor: 0.6,
+    color: "#e04c3b",
+  });
 
+  // Piloted spacecraft share flight controls. Loose engines, models and
+  // fireworks retain the rocket pickup's single boost.
+  inherit(
+    "plane",
+    "spacecraft|space craft|spaceship|space ship|rocketship|rocket ship|starship|star ship|space transport|space vehicle|space rocket|moon rocket|space cruiser|star cruiser|space freighter",
+    { art: "shuttle", rocketMotor: true, w: 132, h: 48, color: "#e6edf6" },
+  );
+  inherit(
+    "spacecraft",
+    "space shuttle|orbital shuttle|shuttlecraft|shuttle craft|orbiter|spaceplane|space plane|rocket plane|launch vehicle",
+    { w: 154, h: 54, color: "#f7bd64" },
+  );
+  inherit("spacecraft", "interceptor|space fighter|star fighter|starfighter|space fighter jet", {
+    w: 112,
+    h: 42,
+    color: "#72c5f2",
+  });
+  inherit(
+    "spacecraft",
+    "space capsule|space pod|lunar module|lunar lander|moon lander|lander|escape pod",
+    { w: 86, h: 54, color: "#f2a676" },
+  );
   inherit(
     "rocket",
-    "spacecraft|space craft|space shuttle|spaceplane|space plane|space capsule|rocketship|space ship|orbiter|lunar module|lunar lander|moon lander|starship|star ship|space transport|interceptor|orbital shuttle|satellite|artificial satellite|space station|space vehicle|rocket booster|booster rocket|launch vehicle|booster|rocket engine|thruster|jet thruster|turbofan|afterburner|ion engine|warp drive|model rocket|bottle rocket|skyrocket|firework|fireworks|roman candle|flare|signal flare",
+    "satellite|artificial satellite|space station|rocket booster|booster rocket|booster|rocket engine|thruster|jet thruster|turbofan|afterburner|ion engine|warp drive|model rocket|bottle rocket|skyrocket|firework|fireworks|roman candle|flare|signal flare",
     {
       thrust: 278,
       speed: 0,
@@ -224,17 +320,23 @@ export function transport(inherit: Inherit) {
     "jet boots|rocket boots|rocket skates|jump boots|jet shoes|jet skates|rocket shoes|rocket sneakers|boost boots|jetpack boots|thruster boots|jump shoes|jet sneakers|rocket powered boots|booster boots|anti gravity boots",
     { art: "jetBoots", thrust: 278, speed: 0, color: "#408dc9" },
   );
-  inherit(
-    "spacecraft",
-    "rocket car|jet car|land speed car|rocket bike|rocket board|rocket skateboard|rocket train|rocket truck|rocket wagon|rocket boat|rocket ship toy",
-    {
-      thrust: 350,
-      w: 129,
-      h: 46,
-      wheels: true,
-      color: "#56b1d9",
-    },
-  );
+  // Keep the chassis, boarding action and handling of the named vehicle.
+  const booster = { rocketMotor: true, waitForDriver: true, color: "#56b1d9" };
+  inherit("race car", "rocket car|jet car|land speed car", booster);
+  inherit("bike", "rocket bike", booster);
+  inherit("skateboard", "rocket board|rocket skateboard", booster);
+  inherit("train", "rocket train", booster);
+  inherit("truck", "rocket truck", booster);
+  inherit("wagon", "rocket wagon", booster);
+  inherit("speedboat", "rocket boat", booster);
+  inherit("sled", "rocket sled", booster);
+  inherit("model rocket", "rocket ship toy|toy rocket ship|toy rocket", {
+    thrust: 350,
+    w: 129,
+    h: 46,
+    wheels: true,
+    color: "#56b1d9",
+  });
   inherit(
     "plane",
     "aircraft|aeroplane|airliner|jetliner|passenger plane|cargo plane|freighter plane|transport plane|biplane|seaplane|floatplane|float plane|bush plane|private jet|business jet|jumbo jet|jumbo plane|fighter plane|fighter jet|jet plane|stunt plane|crop duster|cropdusting plane|ultralight plane|model airplane|model plane|remote control plane|toy plane|air taxi|flying boat|flying car|flying machine|ornithopter",
@@ -272,7 +374,7 @@ export function transport(inherit: Inherit) {
   );
   inherit(
     "block",
-    "wing|wings|pair of wings|bird wing|bird wings|angel wing|angel wings|fairy wings|butterfly wings|dragon wings|bat wings|feathered wings|mechanical wings|artificial wings|wing pack|winged shoes|winged sandals|winged boots|flying boots|winged helmet|flying hat|propeller hat",
+    "wing|wings|pair of wings|bird wing|bird wings|angel wing|angel wings|fairy wings|butterfly wings|dragon wings|bat wings|feathered wings|mechanical wings|artificial wings|wing pack|wing backpack|winged shoes|flying shoes|winged sneakers|winged sandals|flying sandals|winged boots|flying boots|winged helmet|flying hat|propeller hat",
     {
       winged: true,
       flying: true,

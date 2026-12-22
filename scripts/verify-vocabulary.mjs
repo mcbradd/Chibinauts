@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { briefs, orderOf } from "../src/games/edition/vocabulary.ts";
 import { raceScores } from "../src/core/raceScores.ts";
+import { briefs, orderOf } from "../src/games/edition/vocabulary.ts";
 
 const response =
   (trigger, effect) =>
@@ -42,6 +42,55 @@ export async function verifyVocabulary(server) {
   const { coursePiece, communityAdjectives, communityObjects } = await load("words");
   const { river } = await load("river");
   const { courseHash, openRace } = await load("raceLink");
+  // Both simultaneous submissions and later attempts use the host's
+  // ordered build path. A failed phrase must not consume any free words.
+  for (const first of [0, 5]) {
+    const scene = river();
+    try {
+      scene.lineUp();
+      const other = 5 - first;
+      assert(scene.buildCrossing(first, "Blue Flying Car"));
+      for (const phrase of ["large cars", "sedan", "blue truck", "hovering truck", "blue flying truck"])
+        assert(!scene.buildCrossing(other, phrase), phrase);
+      assert(!scene.buildCrossing(first, "car"));
+      assert.equal(scene.buildsBySeat[other].length, 0);
+      assert(scene.buildCrossing(other, "large red rock"));
+      assert(!scene.buildCrossing(2, "giant crate"));
+      assert(scene.buildCrossing(2, "green crate"));
+      assert(scene.buildCrossing(first, "rocket boots"));
+      for (const phrase of ["jet belt", "jump jets", "jet shoes", "rocket skates",
+        "shoes", "boots", "jet pack", "rocket", "jet", "yellow shoe"])
+        assert(!scene.buildCrossing(other, phrase), phrase);
+      assert(scene.buildCrossing(other, "yellow plank"));
+      assert(scene.buildCrossing(first, "parachute"));
+      assert(!scene.buildCrossing(other, "reserve parachute"));
+    } finally {
+      scene.dispose();
+    }
+  }
+  for (const [first, ...variants] of [
+    ["shoe", "sneakers", "boot", "large boots", "jet boots", "equip sneakers"],
+    ["equip bike", "bike", "cargo bicycle", "motorcycle", "motorized scooter", "rocket bike", "quad bike", "unicycle", "equip cycle"],
+    ["equip ball", "equip trampoline", "equip spring"],
+    ["grappling hook", "equip gloves", "equip claws", "tether", "pitons", "rope gun", "ascender", "ice axe", "climbing rope", "harpoon"],
+    ["speedboat", "raft", "boat", "kayak", "canoe", "sailboat", "ship", "houseboat", "equip boat"],
+    ["equip fan", "hand fan", "ceiling fan", "fan", "drone", "helicopter", "equip propeller"],
+    ["plank", "bridge", "road", "platform"],
+    ["coffee", "apple", "milk", "bread"],
+    ["parachute", "umbrella", "wings"],
+  ]) {
+    for (const other of variants) {
+      for (const pair of [[first, other], [other, first]]) {
+        const scene = river();
+        try {
+          scene.lineUp();
+          assert(scene.buildCrossing(0, pair[0]), pair[0]);
+          assert(!scene.buildCrossing(1, pair[1]), pair.join(" / "));
+          assert.equal(scene.buildsBySeat[1].length, 0);
+        } finally { scene.dispose(); }
+      }
+    }
+  }
   const idle = Array.from({ length: 6 }, () => ({
     direction: 0,
     jump: false,
@@ -87,10 +136,12 @@ export async function verifyVocabulary(server) {
     try {
       scene.lineUp();
       assert(
-        openRace(scene, courseHash([[100, 280], [900, 280], null, [[piece.name, 500, 190]]])),
+        openRace(scene, courseHash([scene.terrain.index, null, [[piece.name, 500, 190]]])),
         phrase + " course round trip",
       );
       assert.equal(scene.props[0].name, piece.name);
+      const spans = ["plank", "equip wheel", "equip bike", "equip shoe", "equip ski", "equip brake"];
+      for (const [seat, span] of spans.entries()) assert(scene.buildCrossing(seat, span));
       scene.startRace();
       for (const runner of scene.racers)
         runner.body.setTranslation({ x: 500, y: 190 - piece.h / 2 - 24 }, true);
@@ -100,8 +151,12 @@ export async function verifyVocabulary(server) {
       for (const runner of scene.racers) assert.deepEqual(runner.body.linvel(), velocity);
       if (adjective && piece.bouncy) assert(velocity.y < 0, "shared rebound");
       // Independent, nonexclusive completion on a common legal tick.
-      for (const runner of scene.racers) runner.body.setTranslation(scene.flag, true);
-      scene.race(idle);
+      for (const runner of scene.racers) {
+        runner.body.setTranslation({ x: scene.flag.x, y: scene.startPoint.y }, true);
+        runner.body.setLinvel({ x: 0, y: 0 }, true);
+      }
+      for (let tick = 0; tick < 280; tick++)
+        scene.race(idle.map((input) => ({ ...input, jump: tick % 90 === 10 })));
       assert(scene.racers.every((r) => r.finished));
       for (let maker = 0; maker < 6; maker++) {
         assert.deepEqual(

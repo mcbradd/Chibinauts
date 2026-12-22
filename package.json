@@ -13,7 +13,18 @@
     "live": "node scripts/live.mjs",
     "match:online": "node scripts/online-match.mjs",
     "design": "impeccable detect --github README.md docs/welcome index.html src",
-    "worker": "node scripts/edition/run/worker.ts"
+    "worker": "node scripts/edition/run/worker.ts",
+    "qa:interactions": "node scripts/interactions/run.mjs",
+    "qa:test-interactions": "node --test scripts/interactions/test.mjs",
+    "qa:placement": "node scripts/placement/inventory.mjs && node scripts/placement/terrain.mjs && node scripts/placement/scenarios.mjs && node scripts/placement/visual.mjs",
+    "qa:items": "node scripts/item-qa/run.mjs",
+    "qa:setup": "python scripts/item-qa/vision.py --setup",
+    "qa:repair": "node scripts/item-resolution/run.mjs --codex",
+    "qa:resolve": "node scripts/item-resolution/run.mjs",
+    "qa:tickets": "node scripts/item-resolution/run.mjs --import",
+    "qa:test-resolution": "node --test scripts/item-resolution/test.mjs",
+    "qa:recognition": "node scripts/recognition/run.mjs",
+    "qa:test-recognition": "node --test scripts/recognition/test.mjs"
   },
   "repository": {
     "type": "git",
