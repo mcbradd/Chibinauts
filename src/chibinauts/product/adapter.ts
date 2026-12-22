@@ -18,13 +18,12 @@ export default {
       });
     return true;
   },
-  onResult(record) {
+  onStudioFinish(opening, tick) {
     const id = new URLSearchParams(location.search).get("commission");
-    const tick = record.finishes[0];
     if (!id || !tick || !/^[0-7]\.[0-5]$/.test(id)) return;
     const [station, variant] = id.split(".").map(Number);
     void import("./catalog").then(({ proofCourse }) => {
-      if (new URL(record.url).hash === proofCourse(station, variant)) recordProof(id, tick);
+      if (new URL(opening).hash === proofCourse(station, variant)) recordProof(id, tick);
     });
   },
 } satisfies PartyOptions;
