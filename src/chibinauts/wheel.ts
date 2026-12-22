@@ -1,4 +1,4 @@
-import { proof } from "./printing.ts";
+import { describe } from "../games/edition/words";
 
 export const wheel = { x: 338, y: 267, radius: 145, paddles: 12, blade: 13 };
 const gravity = 790,
@@ -20,8 +20,11 @@ export type Sample = {
 // Millwater's loading guide aims a paddle at the bottom of the print.
 // The unladen wheel is driven by a descending stream with 253 px of head.
 // Both ingredients get the same drive, paddle spacing, gravity and ledge.
-export function simulateWheel(word: string) {
-  const stamp = proof(word);
+// Exaggerate cork for the opening illustration, independent of the playable course.
+function simulateWheel(word: "cork" | "log") {
+  const stamp = word === "cork"
+    ? { ...describe("wooden block"), w: 44, h: 36 }
+    : describe(word);
   const width = stamp.w * 1.34,
     height = stamp.h * 1.34;
   const { radius, paddles, blade } = wheel;
@@ -91,7 +94,7 @@ export function simulateWheel(word: string) {
   return states;
 }
 const cache = new Map<string, Sample[]>();
-export function wheelAt(word: string, seconds: number) {
+export function wheelAt(word: "cork" | "log", seconds: number) {
   if (!cache.has(word)) cache.set(word, simulateWheel(word));
   return cache.get(word)![Math.floor(Math.max(0, seconds % 6) * rate)];
 }

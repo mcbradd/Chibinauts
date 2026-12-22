@@ -1,5 +1,5 @@
 export { reduced } from "./brush";
-export { badge, colors, drawCourier } from "./crew";
+export { drawCourier } from "./crew";
 export { drawItem } from "./items";
 export { cue, mute } from "./sound";
 export {

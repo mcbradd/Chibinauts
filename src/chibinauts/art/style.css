@@ -179,6 +179,24 @@ label select {
     0 0 0 var(--line) var(--ink),
     0 0.5em 0 #0b1c25;
 }
+.atlas-preview {
+  display: block;
+  width: 100%;
+  height: 3.6rem;
+  object-fit: cover;
+  border-radius: 0.4rem;
+}
+.library a {
+  color: #24586a;
+  font-weight: 850;
+}
+.library .slot {
+  align-items: start;
+}
+footer a {
+  color: var(--stock);
+  padding: 0.5em 0.65em;
+}
 .wordmark {
   position: absolute;
   width: 53%;
