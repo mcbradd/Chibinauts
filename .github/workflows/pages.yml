@@ -11,6 +11,10 @@ on:
         required: true
         type: boolean
         default: true
+      follow_up:
+        description: Scheduled by an earlier release to catch up once
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -37,6 +41,7 @@ jobs:
         env:
           SYNC: ${{ github.event_name != 'workflow_dispatch' || inputs.sync }}
           PAUSED: ${{ vars.PAUSE_SYNC }}
+          FOLLOW_UP: ${{ inputs.follow_up }}
         shell: bash
         run: |
           set -euo pipefail
@@ -51,7 +56,7 @@ jobs:
           base=$(cat .github/release/upstream)
           upstream=$(curl -fsS --max-time 15 "${UPSTREAM_SITE}build.json?sync=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" |
             jq -er '.sha | select(test("^[0-9a-f]{40}$"))')
-          if [[ "$GITHUB_EVENT_NAME" == schedule && "$base" == "$upstream" ]] &&
+          if [[ "$base" == "$upstream" && ( "$GITHUB_EVENT_NAME" == schedule || "$FOLLOW_UP" == true ) ]] &&
             curl -fsS --max-time 10 "${SITE}build.json?check=$GITHUB_RUN_ID" |
               jq -e --arg sha "$GITHUB_SHA" --arg upstream "$upstream" '.sha == $sha and .upstream == $upstream'; then
             echo "Already current"
@@ -144,6 +149,7 @@ jobs:
     env:
       LIVE_URL: https://mcbradd.github.io/Chibinauts/
       RELEASE_SHA: ${{ needs.build.outputs.sha }}
+      RELEASE_UPSTREAM: ${{ needs.build.outputs.upstream }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,3 +163,36 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium --only-shell
       - run: node scripts/chibinauts-check.mjs
       - run: npm run match:online
+  catch-up:
+    needs: [build, verify]
+    if: vars.PAUSE_SYNC != 'true' && !inputs.follow_up
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Check once for a new GTFM_Party publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT_SHA: ${{ needs.build.outputs.sha }}
+          INCORPORATED: ${{ needs.build.outputs.upstream }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          published=$(curl -fsS --max-time 15 "${UPSTREAM_SITE}build.json?after=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" |
+            jq -er '.sha | select(test("^[0-9a-f]{40}$"))')
+          if [[ "$published" == "$INCORPORATED" ]]; then
+            exit 0
+          fi
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          if [[ "$(git ls-remote --exit-code "$remote" refs/heads/main | cut -f1)" != "$PRODUCT_SHA" ]]; then
+            echo "Chibinauts main advanced during this release."
+            exit 0
+          fi
+          source="$RUNNER_TEMP/gtfm-upstream.git"
+          git init --bare "$source"
+          git -C "$source" fetch --no-tags "$UPSTREAM" refs/heads/main
+          git -C "$source" merge-base --is-ancestor "$published" FETCH_HEAD
+          git -C "$source" merge-base --is-ancestor "$INCORPORATED" "$published"
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f sync=true -f follow_up=true
+          echo "Queued a bounded follow-up for GTFM_Party $published." >> "$GITHUB_STEP_SUMMARY"

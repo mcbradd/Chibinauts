@@ -4,19 +4,15 @@
 
 ## How updates arrive
 
-A push to Chibinauts main or a manual run checks [GTFM_Party main](https://github.com/mcbradd/GTFM_Party/tree/main) by default. Scheduled checks run at minutes 07, 22, 37 and 52 each hour UTC. GitHub can delay these checks. [GitHub disables public schedules after 60 days without repository activity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Re-enable the workflow in Actions and select **Run workflow** on main to catch up. An unchanged schedule skips the build if the public revision matches both repositories.
+A push to Chibinauts main, a scheduled check or a manual run reads the [published GTFM_Party revision](https://mcbradd.github.io/GTFM_Party/build.json). Before a build, the workflow confirms that revision is in [GTFM_Party main](https://github.com/mcbradd/GTFM_Party/tree/main). Scheduled checks are configured for minutes 07, 22, 37 and 52 each hour UTC. The workflow retries pending updates on these checks and skips the build when Pages already serves the expected product and upstream revisions. GitHub can delay or drop scheduled runs and disables public schedules after 60 days of repository inactivity. [GitHub Actions schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
-[The upstream pin](upstream) records the last incorporated upstream commit. [The sync script](sync.mjs) applies the binary-capable Git diff from the pin to the new public head with three-way conflict detection. It refuses a rewritten upstream history or a dirty checkout. Upstream code, including shared scoring, river simulation, words, dependencies and build tools, can advance. Chibinauts only runs the shared modules that its entry point imports. Upstream-only screens stay in the source tree.
+[The upstream pin](upstream) records the incorporated upstream commit. [The sync script](sync.mjs) checks the shared tree against that pin before copying the new upstream revision. It rejects local shared-file edits, a dirty checkout and non-descendant upstream revisions. Runtime changes, tool-only changes, additions and deletions follow the same path. Release candidates use the shared entry point, six-player course generator, editor, physics and level design tools from that tree.
 
-The following paths are owned here and excluded from the upstream diff.
+[The product overlay](ownership.mjs) lists the Chibinauts-owned paths. Its Vite wrapper supplies the product identity, site path and adapter to the shared build. Edit the shared markup, canonical game, shared art, course fixtures and tools in GTFM_Party. Keep original reference art outside the published repositories.
 
-- `src/chibinauts/`, `tests/chibinauts/`, `public/chibinauts/`, `scripts/chibinauts-check.mjs`
-- `index.html`, `vite.config.ts`, `README.md`, `AGENTS.md`
-- `.github/`, `.gitattributes`, `.gitmodules`, `.gitignore`, `.npmrc`
+The read-only candidate job checks release sync, objects, TypeScript, the production build and the product entry points in Chromium. A fresh writer reconstructs the tested commit and checks its exact hash before fast-forwarding Chibinauts main. The writer runs only the checked-in release script. A separate Pages job deploys the tested artifact and checks the promoted product `sha` and the incorporated `upstream` in public `build.json`. Each deployment has a run-specific version and UTC build time. The read-only verification job runs the product check and the shared six-player maker match on Pages. The workflow run can identify the commit that triggered sync, so use the promoted `sha` and `upstream` from its deployment check when collecting evidence.
 
-The read-only candidate job runs the sync regression fixture, object checks, 48 layouts and three complete 24-contest CPU journeys, TypeScript, production build and Chromium smoke tests. A fresh writer reconstructs the tested commit, checks the exact hash and fast-forwards only Chibinauts main. It runs no candidate dependencies. The same workflow deploys the tested artifact through a separate Pages job. The action run may identify the pre-sync trigger commit. Public `build.json` must show the promoted product commit in `sha` and the incorporated upstream revision in `upstream`. Each deployment has a run-specific version and UTC build time.
-
-No token shared across repositories is required. Read access to GTFM_Party main is public. No original editor, review or board automation runs in this repository.
+After a verified release, a final job checks once for a newer published GTFM_Party revision. If it finds a trusted descendant and product main still points to the verified release, it queues one catch-up run using the Chibinauts Actions token. The catch-up run cannot queue another. Scheduled checks continue to detect subsequent upstream updates. GTFM_Party main is public and the token stays scoped to the Chibinauts repository.
 
 ## Local worktree
 
@@ -35,7 +31,7 @@ Work in a separate checkout for concurrent development. After integrating and ch
 git push https://github.com/mcbradd/Chibinauts.git HEAD:refs/heads/main
 ```
 
-A successful run may add a sync commit. Run the local helper again to pick it up. Compare `git rev-parse HEAD`, `Get-Content .github/release/upstream` and `Invoke-RestMethod https://mcbradd.github.io/Chibinauts/build.json`. The optional command `node .github/release/rooms.mjs` tests live PeerJS signaling with isolated Chromium clients, six simultaneous seats, spectator delivery, seat rejection and rejoin.
+A successful run may add a sync commit. Run the local helper again to pick it up. Compare `git rev-parse HEAD`, `Get-Content .github/release/upstream` and `Invoke-RestMethod https://mcbradd.github.io/Chibinauts/build.json`.
 
 ### Windows backup check
 
@@ -55,18 +51,16 @@ To pause locally, run `Disable-ScheduledTask -TaskName 'Chibinauts - verified sy
 
 ## Recovery
 
-- If the candidate fails to merge or build, the existing Pages deployment remains. Inspect the run. Address incompatible interfaces in product code. If a shared file needs a manual merge, reproduce the sync on a disposable branch from product main, fetch the upstream tip, apply `node .github/release/sync.mjs <full-upstream-sha>`, resolve conflicts, record the reviewed upstream SHA in the pin, test, commit and integrate the reviewed result.
-- A concurrent change to either main can stop promotion. The next check starts from the new heads. A deployment failure after promotion leaves a mismatch. A scheduled check retries publication, or run the workflow manually.
-- To hold an incompatible upstream revision, set the repository Actions variable `PAUSE_SYNC` to `true`. The product can still publish. For a bad deployed sync, fast-forward a clean product checkout, run `git revert <bad-sync-commit>` to restore the previous code and pin, then push as above. For a product regression, revert the relevant product change. Confirm the new public revision, fix the regression and remove the pause before running sync again.
-- For a single build of the current product without pulling upstream, clear the sync checkbox on a manual run. This does not pause scheduled checks.
+- If the candidate fails its checks, the existing Pages deployment remains. Reproduce against the published upstream SHA in a clean product worktree with `node .github/release/sync.mjs <full-upstream-sha>`. Fix shared code in GTFM_Party and product code in the overlay. Checks compare the entire shared tree against the pin before every update.
+- A concurrent change to either repository can stop promotion. The next scheduled check restarts from the current product head and published upstream. It also retries if product main advanced but Pages did not.
+- Set `PAUSE_SYNC` to `true` to hold publication. For an upstream regression, fix forward or publish an upstream revert before restoring synchronization. For a product regression, revert the relevant overlay change. Remove the pause after the repaired source is available.
 
 ## Compatibility and verification
 
-The product commit identifies an online room. A separate rules ID hashes the simulation source tree rooted in the journey, Rapier version, objects and adjectives. Changing unrelated artwork or deployment settings keeps Studio scenes compatible. An incompatible slot can still be exported as JSON. After a production build, run the browser checks with these commands.
+The product commit identifies the release and the upstream revision identifies its shared source. Studio uses the shared course format. After a production build, run the browser check locally.
 
 ```powershell
-node .github/release/smoke.mjs
-node .github/release/studio.mjs
+node scripts/chibinauts-check.mjs
 ```
 
-Set `LIVE_URL` to the public site including the trailing slash for public checks. The separate `node .github/release/online.mjs` command uses real PeerJS connections in seven isolated Chromium clients to compare one set of results. Set `ROUNDS` to `6` for a full rotation. Browser clients cannot establish human usability across separate physical devices.
+For the public check, set `LIVE_URL` to the Pages base URL, including the trailing slash, and `RELEASE_SHA` to its promoted product revision. Run `npm run match:online` on the same revision. The match uses ordinary game controls and six real signaling connections through a full maker rotation.
