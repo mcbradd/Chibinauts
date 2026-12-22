@@ -115,7 +115,7 @@ jobs:
   deploy:
     needs: [build, promote]
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 22
     permissions:
       pages: write
       id-token: write
@@ -127,30 +127,46 @@ jobs:
         id: pages
         with:
           reporting_interval: 2000
-      - name: Confirm both public revisions
+      - &confirm-public-revisions
+        name: Confirm both public revisions
         env:
           EXPECTED: ${{ needs.build.outputs.sha }}
           NEXT: ${{ needs.build.outputs.upstream }}
+        shell: bash
         run: |
-          for attempt in {1..30}; do
-            if curl -fsS --max-time 5 "${SITE}build.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" |
-              jq -e --arg sha "$EXPECTED" --arg upstream "$NEXT" '.sha == $sha and .upstream == $upstream'; then
-              echo "Live at $SITE ($EXPECTED, GTFM_Party $NEXT)" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
+          set -euo pipefail
+          # Pages can retain a cached response for 600 seconds even after deploy-pages returns.
+          deadline=$((SECONDS + 660))
+          last_observed=
+          for ((attempt = 1; SECONDS < deadline; attempt++)); do
+            url="${SITE}build.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB-$attempt"
+            if manifest=$(curl -fsS --max-time 5 -H 'Cache-Control: no-cache' "$url"); then
+              if jq -e --arg sha "$EXPECTED" --arg upstream "$NEXT" \
+                '.product == "Chibinauts" and .sha == $sha and .upstream == $upstream' \
+                <<< "$manifest" >/dev/null; then
+                echo "Live at $SITE ($EXPECTED, GTFM_Party $NEXT)" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              observed=$(jq -c '{product, sha, upstream}' <<< "$manifest" 2>/dev/null || true)
+              if [[ -n "$observed" && "$observed" != "$last_observed" ]]; then
+                echo "Waiting for $EXPECTED and $NEXT. Pages still reports $observed."
+                last_observed=$observed
+              fi
             fi
-            sleep 2
+            sleep 10
           done
           echo "::error::Pages did not serve $EXPECTED and $NEXT"
           exit 1
   verify:
     needs: [build, deploy]
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 24
     env:
       LIVE_URL: https://mcbradd.github.io/Chibinauts/
       RELEASE_SHA: ${{ needs.build.outputs.sha }}
       RELEASE_UPSTREAM: ${{ needs.build.outputs.upstream }}
     steps:
+      - *confirm-public-revisions
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.sha }}
