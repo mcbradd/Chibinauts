@@ -162,6 +162,8 @@ jobs:
       - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium --only-shell
       - run: node scripts/chibinauts-check.mjs
+        env:
+          WATCH: '1'
       - run: npm run match:online
   catch-up:
     needs: [build, verify]

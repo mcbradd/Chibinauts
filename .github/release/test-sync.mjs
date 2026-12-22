@@ -29,7 +29,6 @@ try {
     "src/chibinauts/art/style.css",
     "src/chibinauts/product/features.ts",
     ".github/workflows/pages.yml",
-    "tests/chibinauts/test.ts",
     "public/chibinauts/game.webmanifest",
   ];
   const terrain = "src/games/edition/terrain.ts";
