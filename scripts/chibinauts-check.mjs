@@ -195,6 +195,19 @@ try {
   await page.getByRole("heading", { name: "Beat the dawn" }).waitFor();
   await page.getByRole("button", { name: "Try a log" }).click();
   await page.getByRole("button", { name: "Try a cork" }).click();
+  assert.equal(await page.getByLabel("Atlas route").locator("option:checked").textContent(), "Room seed");
+  await page.getByRole("link", { name: "Dev panel", exact: true }).click();
+  const panel = page.locator("#devPanel");
+  await panel.getByLabel("Map seed", { exact: true }).waitFor();
+  await panel.getByLabel("Lock seed", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Host a match", exact: true }).waitFor();
+  await page.goto(site.href);
+  await page.getByRole("link", { name: "Studio", exact: true }).click();
+  const newCourse = page.getByRole("link", { name: "New generated course", exact: true });
+  assert.equal(await newCourse.getAttribute("href"), "?studio");
+  await newCourse.click();
+  await page.getByRole("button", { name: "Inspect terrain", exact: true }).waitFor();
+  await page.goto(site.href);
   await page.getByRole("link", { name: "Fieldbook" }).click();
   assert.equal(await page.getByRole("link", { name: "Attempt challenge" }).count(), 6);
   const commission = await page

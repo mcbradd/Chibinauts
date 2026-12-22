@@ -159,7 +159,7 @@ function home(app: HTMLElement) {
     atlas.field,
     node(
       "small",
-      "Vote for a route to choose the starting course seed and suggested items. The maker places items with the shared editor.",
+      "Room seed starts a fresh generated map. Named Atlas routes use their own seeds and suggest items for the maker.",
     ),
     routeArt,
     container(
@@ -179,6 +179,7 @@ function home(app: HTMLElement) {
   const footer = node("footer");
   const actions = ["Fieldbook", "Studio", "Index", "Community", "Guide"];
   for (const name of actions) footer.append(link(name, `?library=${name.toLowerCase()}`));
+  footer.append(link("Dev panel", "?online&dev"));
   footer.append(
     node("small", `v${__BUILD__.version} · ${new Date(__BUILD__.time).toLocaleString()}`),
   );
@@ -236,19 +237,16 @@ function studio(app: HTMLElement) {
     "Studio",
     "Open a shared course to place words, undo edits, save a scene and run it with five rivals. Rewind returns to the opening layout.",
   );
+  main.append(link("New generated course", "?studio"), node("h2", "Templates"));
   const settlement = select("Settlement", settlements);
   const variant = select(
     "Challenge",
     commissions(0).map(({ title }) => title),
   );
-  const launch = button(
-    "Open scene",
-    () => {
-      const draft = challenge(settlement.input.selectedIndex, variant.input.selectedIndex);
-      if (draft) location.assign(playUrl(draft.hash));
-    },
-    "primary",
-  );
+  const launch = button("Open template", () => {
+    const draft = challenge(settlement.input.selectedIndex, variant.input.selectedIndex);
+    if (draft) location.assign(playUrl(draft.hash));
+  });
   main.append(container("row", settlement.field, variant.field, launch));
   const status = node("p");
   status.setAttribute("role", "status");
