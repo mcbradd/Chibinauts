@@ -6,12 +6,14 @@ Chibinauts extends [GTFM_Party](https://mcbradd.github.io/GTFM_Party/) with a vi
 
 In each contest one of six players builds the course from words. Everyone races together, including the maker. Each finisher earns one point for every later arrival or miss. Same-tick arrivals tie. A maker who finishes earns one extra point. A maker who misses scores −5.
 
-Select **Try a log** on the opening screen. Choose **Demo** to watch all six CPU racers, **Solo** for a CPU-filled trip or **Host** to share a four-letter room code. Friends use **Join** or **Watch** on the same build. Keep the host tab active. A returning player has 15 seconds to reclaim their seat in the same tab after the host detects a disconnect. Watchers receive the course and standings and cannot control a racer.
+Select **Try a log** to compare a log and cork in the opening illustration. Choose **Demo** to watch six CPU racers, **Solo** to race with five CPUs or **Host** to share a six-letter match code. Friends use **Join** to take a seat or **Watch** to follow the course and standings without taking a seat. The Atlas vote sets the shared course seed and suggests words for the maker. Each player races on their own device.
+
+Open **Fieldbook** to take on a published challenge or use it as a starting scene in **Studio**. Studio uses the shared course editor to place words, set objectives, undo, save, rewind and export scenes. Existing compact Studio scenes can be exported as originally saved or remapped to a shared course with supported words.
 
 The browser host runs the simulation. PeerJS provides public signaling for direct WebRTC connections. Private networks that block peer traffic may prevent joining. Treat a room code as an invitation for anyone who knows it. Reload if someone is on a different release.
 
 ## Development
 
-Use Node 24 and run `npm ci` followed by `npm run dev`. Open the printed URL under `/Chibinauts/`. For a production check run `node scripts/chibinauts-check.mjs`, `npm run build`, `npx playwright install chromium --only-shell` and `node .github/release/smoke.mjs`. This exercises the opening and a trip from the Atlas to the maker's course on desktop and landscape phone sizes.
+Use Node 24 and run `npm ci` followed by `npm run dev`. Open the printed URL under `/Chibinauts/`. For a production check run `npm run build`, `npx playwright install chromium --only-shell` and `node scripts/chibinauts-check.mjs`. Set `WATCH=1` to also check a real six-seat room, a voted Atlas route, and early and late read-only Watch clients.
 
-[Release and recovery](.github/release/README.md) explains how shared changes from [GTFM_Party main](https://github.com/mcbradd/GTFM_Party/tree/main) reach this site. Gameplay, art and interface changes specific to Chibinauts live under [src/chibinauts](src/chibinauts/). Existing documentation elsewhere in this repository describes upstream work unless it explicitly refers to Chibinauts.
+The Chibinauts adapter provides the landing page, route descriptions and challenge library. The course generator, race, editor, room and save format come from [GTFM_Party main](https://github.com/mcbradd/GTFM_Party/tree/main). [Release and recovery](.github/release/README.md) describes how each shared update reaches this site.

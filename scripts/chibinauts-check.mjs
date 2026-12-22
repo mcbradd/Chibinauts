@@ -85,7 +85,7 @@ async function watchMatch() {
     [host, ...peers, watcher].map((page) =>
       page
         .locator("header strong")
-        .filter({ hasText: "Reach the red flag!" })
+        .filter({ hasText: /Round 1\/6 .* finished/ })
         .waitFor({ timeout: 12000 }),
     ),
   );
@@ -94,7 +94,7 @@ async function watchMatch() {
   await late.goto(new URL(`?online&action=watch&code=${code}`, site).href);
   await late
     .locator("header strong")
-    .filter({ hasText: "Reach the red flag!" })
+    .filter({ hasText: /Round 1\/6 .* finished/ })
     .waitFor({ timeout: 25000 });
   assert.match(await late.locator("h1").innerText(), /Chibinauts · Watch/);
   assert.equal(await late.getByLabel("Your crossing").isVisible(), false);
@@ -166,7 +166,7 @@ try {
   await page.locator("#go").click();
   await page
     .locator("header strong")
-    .filter({ hasText: "Reach the red flag!" })
+    .filter({ hasText: /Round 1\/6 .* finished/ })
     .waitFor({ timeout: 12000 });
   const rewind = page.getByRole("button", { name: "Rewind scene", exact: true });
   await rewind.waitFor({ timeout: 70000 });
