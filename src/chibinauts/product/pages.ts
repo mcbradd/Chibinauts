@@ -1,12 +1,21 @@
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { validCourse } from "../../games/edition/savedCourse";
+import {
+  clearScene,
+  decode,
+  pinnedWords,
+  pinWord,
+  saveScene,
+  sceneFrom,
+  sceneSlots,
+} from "../../games/edition/studioStorage";
 import { coursePiece } from "../../games/edition/words";
 import { drawAtlas, drawItem, drawStation, wordmark } from "../art/index";
 import { cue } from "../art/sound";
 import { opening } from "../paint";
 import { challenge, commissions, importedCourse, settlements, trialPhrase } from "./catalog";
 import { routes } from "./routes";
-import { clearScene, decode, getNotes, oldNote, oldSlots, proofs, saveNotes, saveScene, sceneFrom, sceneSlots } from "./storage";
+import { getNotes, oldNote, oldSlots, proofs, saveNotes } from "./storage";
 import "../art/style.css";
 
 declare const __BUILD__: { version: string; time: string };
@@ -40,7 +49,7 @@ function link(text: string, url: string, css = "") {
 function select(label: string, choices: readonly string[], current = 0) {
   const field = node("label", label);
   const input = node("select");
-  choices.forEach((name, index) => input.add(new Option(name, String(index))));
+  for (const [index, name] of choices.entries()) input.add(new Option(name, String(index)));
   input.selectedIndex = current;
   field.append(input);
   return { field, input };
@@ -81,7 +90,10 @@ function home(app: HTMLElement) {
   const canvas = node("canvas");
   canvas.width = 1000;
   canvas.height = 500;
-  canvas.setAttribute("aria-label", "A cork and a log take different paths through the illustrated mill wheel");
+  canvas.setAttribute(
+    "aria-label",
+    "A cork and a log take different paths through the illustrated mill wheel",
+  );
   const context = canvas.getContext("2d");
   let log = false;
   let started = performance.now();
@@ -103,7 +115,10 @@ function home(app: HTMLElement) {
   }
   showcase.append(canvas, sample);
   const ticket = node("section", "", "ticket");
-  const atlas = select("Atlas route", routes.map(({ name }) => name));
+  const atlas = select(
+    "Atlas route",
+    routes.map(({ name }) => name),
+  );
   const routeArt = sketch(400, 96, (c) => drawAtlas(c, 400, 96, 0, 0));
   routeArt.className = "atlas-preview";
   atlas.input.onchange = () => {
@@ -131,23 +146,43 @@ function home(app: HTMLElement) {
       code.focus();
       return;
     }
-    const query = new URLSearchParams({ online: "", action, route: routes[atlas.input.selectedIndex].name });
+    const query = new URLSearchParams({
+      online: "",
+      action,
+      route: routes[atlas.input.selectedIndex].name,
+    });
     if (value) query.set("code", value);
     if (action === "watch" && !value) query.delete("action");
     location.assign(`?${query}`);
   }
-  code.onkeydown = (event) => { if (event.key === "Enter") enter("join"); };
+  code.onkeydown = (event) => {
+    if (event.key === "Enter") enter("join");
+  };
   ticket.append(
     node("h1", "Beat the dawn"),
     node("p", "A GTFM_Party extension. Build with words and race all six couriers together."),
-    atlas.field, routeArt,
-    container("row", button("Solo", () => enter("solo"), "primary"), button("Host", () => enter("host")), button("Demo", () => enter("demo"))),
-    container("row", code, button("Join", () => enter("join")), button("Watch", () => enter("watch"))), status,
+    atlas.field,
+    routeArt,
+    container(
+      "row",
+      button("Solo", () => enter("solo"), "primary"),
+      button("Host", () => enter("host")),
+      button("Demo", () => enter("demo")),
+    ),
+    container(
+      "row",
+      code,
+      button("Join", () => enter("join")),
+      button("Watch", () => enter("watch")),
+    ),
+    status,
   );
   const footer = node("footer");
   const actions = ["Fieldbook", "Studio", "Index", "Community", "Guide"];
   for (const name of actions) footer.append(link(name, `?library=${name.toLowerCase()}`));
-  footer.append(node("small", `v${__BUILD__.version} · ${new Date(__BUILD__.time).toLocaleString()}`));
+  footer.append(
+    node("small", `v${__BUILD__.version} · ${new Date(__BUILD__.time).toLocaleString()}`),
+  );
   main.append(showcase, ticket);
   app.replaceChildren(main, footer);
   if (reduced.matches) paint(started + 3000);
@@ -155,21 +190,35 @@ function home(app: HTMLElement) {
 }
 
 function fieldbook(app: HTMLElement, station = 0) {
-  const completed = settlements.flatMap((_, i) => commissions(i)).filter(({ id }) => proofs(id).length).length;
-  const main = page(app, "Fieldbook", `${completed} of 48 current challenges delivered. Each commission uses a shared course and awards a receipt when Pip reaches the flag with its objective intact.`);
+  const completed = settlements
+    .flatMap((_, i) => commissions(i))
+    .filter(({ id }) => proofs(id).length).length;
+  const main = page(
+    app,
+    "Fieldbook",
+    `${completed} of 48 current challenges delivered. Each commission uses a shared course and awards a receipt when Pip reaches the flag with its objective intact.`,
+  );
   const settlement = select("Settlement", settlements, station);
   settlement.input.onchange = () => fieldbook(app, settlement.input.selectedIndex);
   const grid = container("grid commissions");
   for (const [variant, task] of commissions(station).entries()) {
     const best = proofs(task.id)[0];
     const archive = oldNote(station, variant);
-    const card = container("slot sample", node("h2", task.title), node("p", task.briefing),
+    const card = container(
+      "slot sample",
+      node("h2", task.title),
+      node("p", task.briefing),
       sketch(240, 112, (c) => drawStation(c, 120, 111, 112, station, 1)),
       link("Attempt challenge", playUrl(task.hash, task.id)),
-      link("Open in Studio", playUrl(task.hash)));
+      link("Open in Studio", playUrl(task.hash)),
+    );
     if (best) card.append(node("strong", `Delivered · ${(best / 120).toFixed(3)}s`));
     if (archive && decode(archive)) {
-      card.append(button("Export archived delivery", () => download(`Chibinauts-fieldbook-${task.id}.json`, archive)));
+      card.append(
+        button("Export archived delivery", () =>
+          download(`Chibinauts-fieldbook-${task.id}.json`, archive),
+        ),
+      );
     }
     grid.append(card);
   }
@@ -177,16 +226,30 @@ function fieldbook(app: HTMLElement, station = 0) {
 }
 
 let physics: Promise<unknown> | undefined;
-const init = () => { physics ??= R.init(); return physics; };
+const init = () => {
+  physics ??= R.init();
+  return physics;
+};
 
 function studio(app: HTMLElement) {
-  const main = page(app, "Studio", "Open a shared course to place words, undo edits, save a scene and run it with five rivals. Rewind returns to the opening layout.");
+  const main = page(
+    app,
+    "Studio",
+    "Open a shared course to place words, undo edits, save a scene and run it with five rivals. Rewind returns to the opening layout.",
+  );
   const settlement = select("Settlement", settlements);
-  const variant = select("Challenge", commissions(0).map(({ title }) => title));
-  const launch = button("Open scene", () => {
-    const draft = challenge(settlement.input.selectedIndex, variant.input.selectedIndex);
-    if (draft) location.assign(playUrl(draft.hash));
-  }, "primary");
+  const variant = select(
+    "Challenge",
+    commissions(0).map(({ title }) => title),
+  );
+  const launch = button(
+    "Open scene",
+    () => {
+      const draft = challenge(settlement.input.selectedIndex, variant.input.selectedIndex);
+      if (draft) location.assign(playUrl(draft.hash));
+    },
+    "primary",
+  );
   main.append(container("row", settlement.field, variant.field, launch));
   const status = node("p");
   status.setAttribute("role", "status");
@@ -206,8 +269,17 @@ function studio(app: HTMLElement) {
         clearScene(i);
         drawSlots();
       });
-      grid.append(container("slot", node("strong", title), link("Reopen scene", playUrl(scene.course)),
-        button("Export JSON", () => download(`Chibinauts-slot-${i + 1}.json`, JSON.stringify(scene, null, 2))), clear));
+      grid.append(
+        container(
+          "slot",
+          node("strong", title),
+          link("Reopen scene", playUrl(scene.course)),
+          button("Export JSON", () =>
+            download(`Chibinauts-slot-${i + 1}.json`, JSON.stringify(scene, null, 2)),
+          ),
+          clear,
+        ),
+      );
     }
     if (!grid.childElementCount) grid.append(node("p", "No scenes saved yet."));
   }
@@ -247,19 +319,40 @@ function studio(app: HTMLElement) {
   const old = container("grid slots");
   for (const [i, text] of oldSlots().entries()) {
     if (!text || text === "null") continue;
-    old.append(container("slot", node("strong", `Original slot ${i + 1}`),
-      button("Remap to shared course", () => void migrate(text, `Remapped slot ${i + 1}`).catch(() => {
-        status.textContent = "Could not remap this scene. Export the original to keep it.";
-      })),
-      button("Export original JSON", () => download(`Chibinauts-original-slot-${i + 1}.json`, text))));
+    old.append(
+      container(
+        "slot",
+        node("strong", `Original slot ${i + 1}`),
+        button(
+          "Remap to shared course",
+          () =>
+            void migrate(text, `Remapped slot ${i + 1}`).catch(() => {
+              status.textContent = "Could not remap this scene. Export the original to keep it.";
+            }),
+        ),
+        button("Export original JSON", () =>
+          download(`Chibinauts-original-slot-${i + 1}.json`, text),
+        ),
+      ),
+    );
   }
-  if (old.childElementCount) main.append(node("h2", "Original Studio scenes"),
-    node("p", "Remapping places supported words on the current course. The original terrain, coordinates and machine state stay in the original export."), old);
+  if (old.childElementCount)
+    main.append(
+      node("h2", "Original Studio scenes"),
+      node(
+        "p",
+        "Remapping places supported words on the current course. The original terrain, coordinates and machine state stay in the original export.",
+      ),
+      old,
+    );
 }
 
 const pairs = [
-  ["cork", "log"], ["heavy drum", "floating drum"], ["noisy drum", "padded drum"],
-  ["iron ladder", "wooden ladder"], ["tiny crate", "fixed tiny crate"],
+  ["cork", "log"],
+  ["heavy drum", "floating drum"],
+  ["noisy drum", "padded drum"],
+  ["iron ladder", "wooden ladder"],
+  ["tiny crate", "fixed tiny crate"],
 ];
 
 function tryPhrase(phrase: string) {
@@ -267,13 +360,21 @@ function tryPhrase(phrase: string) {
 }
 
 function index(app: HTMLElement, selected = pairs[0]) {
-  const main = page(app, "Index", "Compare two words from the shared dictionary and bring your choice into Studio.");
+  const main = page(
+    app,
+    "Index",
+    "Compare two words from the shared dictionary and bring your choice into Studio.",
+  );
   const pins = container("row");
+  const original = getNotes("press-pins");
+  if (!getNotes("chibinauts.pins.migrated") && Array.isArray(original)) {
+    for (const word of original) if (typeof word === "string" && coursePiece(word)) pinWord(word);
+    saveNotes("chibinauts.pins.migrated", true);
+  }
   function listPins() {
-    const entries = getNotes("press-pins");
-    const phrases = Array.isArray(entries) ? entries.filter((item) => typeof item === "string").slice(0, 12) : [];
-    pins.replaceChildren(...phrases.map((phrase) => button(phrase, () => index(app, [phrase, "tiny crate"]))));
-    return phrases;
+    pins.replaceChildren(
+      ...pinnedWords().map((phrase) => button(phrase, () => index(app, [phrase, "tiny crate"]))),
+    );
   }
   const fields = selected.map((phrase, i) => {
     const input = node("input");
@@ -283,8 +384,7 @@ function index(app: HTMLElement, selected = pairs[0]) {
     const preview = container("specimen");
     const properties = node("p");
     const pin = button("Pin phrase", () => {
-      const value = input.value.trim();
-      saveNotes("press-pins", [value, ...listPins().filter((item) => item !== value)].slice(0, 12));
+      pinWord(input.value);
       listPins();
     });
     const test = button("Try in Studio", () => tryPhrase(input.value));
@@ -292,26 +392,45 @@ function index(app: HTMLElement, selected = pairs[0]) {
       const idea = coursePiece(input.value);
       pin.disabled = test.disabled = !idea;
       properties.textContent = idea
-        ? [idea.name, idea.floating && "Floats", idea.fixed && "Fixed", idea.heavy && "Heavy", idea.magnetic && "Magnetic", idea.noise && "Makes sound"].filter(Boolean).join(" · ")
+        ? [
+            idea.name,
+            idea.floating && "Floats",
+            idea.fixed && "Fixed",
+            idea.heavy && "Heavy",
+            idea.magnetic && "Magnetic",
+            idea.noise && "Makes sound",
+          ]
+            .filter(Boolean)
+            .join(" · ")
         : "Try another phrase from the shared dictionary.";
       preview.replaceChildren();
       if (!idea) return;
-      preview.append(sketch(190, 96, (c) => {
-        const scale = Math.min(150 / idea.w, 74 / idea.h);
-        drawItem(c, 95, 48 + (idea.h * scale) / 2, idea.w * scale, idea.h * scale, idea.name);
-      }));
+      preview.append(
+        sketch(190, 96, (c) => {
+          const scale = Math.min(150 / idea.w, 74 / idea.h);
+          drawItem(c, 95, 48 + (idea.h * scale) / 2, idea.w * scale, idea.h * scale, idea.name);
+        }),
+      );
     }
     input.oninput = inspect;
     inspect();
     return container("sample", input, preview, properties, container("row", pin, test));
   });
   listPins();
-  main.append(container("grid", ...fields), node("h2", "Pinned phrases"), pins,
-    container("row", ...pairs.map((pair) => button(pair.join(" / "), () => index(app, pair)))));
+  main.append(
+    container("grid", ...fields),
+    node("h2", "Pinned phrases"),
+    pins,
+    container("row", ...pairs.map((pair) => button(pair.join(" / "), () => index(app, pair)))),
+  );
 }
 
 function community(app: HTMLElement) {
-  const main = page(app, "Community", "Solve a word challenge on the shared course. Answers stay in this browser.");
+  const main = page(
+    app,
+    "Community",
+    "Solve a word challenge on the shared course. Answers stay in this browser.",
+  );
   const exercises = [
     ["Wish", "Make a foothold and use it to get higher.", "tiny crate"],
     ["Swap", "Replace an iron ladder with something lighter.", "wooden ladder"],
@@ -327,7 +446,9 @@ function community(app: HTMLElement) {
       saveNotes(`chibinauts.press.1.reply${name}`, answer.value.trim());
       tryPhrase(answer.value);
     });
-    const update = () => { test.disabled = !coursePiece(answer.value); };
+    const update = () => {
+      test.disabled = !coursePiece(answer.value);
+    };
     answer.oninput = update;
     update();
     return container("sample", node("h2", name), node("p", prompt), answer, test);
@@ -345,8 +466,20 @@ export function mount(name: string | null) {
   else if (name === "index") index(app);
   else if (name === "community") community(app);
   else if (name === "guide") {
-    const main = page(app, "Guide", "Take turns making a course. All six couriers start together and race toward the same flag.");
-    main.append(node("p", "Move with A and D or the arrow keys. Jump with Up or Space and use E for the nearby action. Type a new tool while racing without pausing the other couriers."),
-      node("p", "Earn one point per courier you beat. Ties earn no advantage. The maker gets one extra point for reaching the flag, or loses five points for missing."));
+    const main = page(
+      app,
+      "Guide",
+      "Take turns making a course. All six couriers start together and race toward the same flag.",
+    );
+    main.append(
+      node(
+        "p",
+        "Move with A and D or the arrow keys. Jump with Up or Space and use E for the nearby action. Type a new tool while racing without pausing the other couriers.",
+      ),
+      node(
+        "p",
+        "Earn one point per courier you beat. Ties earn no advantage. The maker gets one extra point for reaching the flag, or loses five points for missing.",
+      ),
+    );
   } else home(app);
 }

@@ -1,4 +1,4 @@
-import { describe } from "../games/edition/words";
+import { describe as wordProperties } from "../games/edition/words";
 
 export const wheel = { x: 338, y: 267, radius: 145, paddles: 12, blade: 13 };
 const gravity = 790,
@@ -22,9 +22,8 @@ export type Sample = {
 // Both ingredients get the same drive, paddle spacing, gravity and ledge.
 // Exaggerate cork for the opening illustration, independent of the playable course.
 function simulateWheel(word: "cork" | "log") {
-  const stamp = word === "cork"
-    ? { ...describe("wooden block"), w: 44, h: 36 }
-    : describe(word);
+  const stamp =
+    word === "cork" ? { ...wordProperties("wooden block"), w: 44, h: 36 } : wordProperties(word);
   const width = stamp.w * 1.34,
     height = stamp.h * 1.34;
   const { radius, paddles, blade } = wheel;
