@@ -6,11 +6,11 @@ Chibinauts extends [GTFM_Party](https://mcbradd.github.io/GTFM_Party/) with a vi
 
 In each contest one of six players builds the course from words. Everyone races together, including the maker. Each finisher earns one point for every later arrival or miss. Same-tick arrivals tie. A maker who finishes earns one extra point. A maker who misses scores −5.
 
-Select **Try a log** to compare a log and cork in the opening illustration. Choose **Demo** to watch six CPU racers, **Solo** to race with five CPUs or **Host** to share a six-letter match code. Friends use **Join** to take a seat or **Watch** to follow the course and standings without taking a seat. The Atlas vote sets the shared course seed and suggests words for the maker. Each player races on their own device.
+Select **Try a log** to compare a log and cork in the opening illustration. Choose **Demo** to watch six CPU racers, **Solo** to race with five CPUs or **Host** to share a six-letter match code. Friends use **Join** to take a seat or **Watch** to follow the course and standings without taking a seat. Vote for an Atlas route to choose the shared course seed and suggest starting items for the maker to place. Each player races on their own device.
 
 Open **Fieldbook** to take on a published challenge or use it as a starting scene in **Studio**. Studio uses the shared course editor to place words, set objectives, undo, save, rewind and export scenes. Existing compact Studio scenes can be exported as originally saved or remapped to a shared course with supported words.
 
-The browser host runs the simulation. PeerJS provides public signaling for direct WebRTC connections. Private networks that block peer traffic may prevent joining. Treat a room code as an invitation for anyone who knows it. Reload if someone is on a different release.
+The browser host runs the simulation. PeerJS provides public signaling for direct WebRTC connections. Private networks that block peer traffic may prevent joining. Treat a room code as an invitation for anyone who knows it. A disconnected guest can rejoin their seat from the same tab during the 15-second reservation while the host retains the match replay.
 
 ## Development
 

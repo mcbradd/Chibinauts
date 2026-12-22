@@ -115,15 +115,12 @@ function home(app: HTMLElement) {
   }
   showcase.append(canvas, sample);
   const ticket = node("section", "", "ticket");
-  const atlas = select(
-    "Atlas route",
-    routes.map(({ name }) => name),
-  );
+  const atlas = select("Atlas route", ["Room seed", ...routes.map(({ name }) => name)]);
   const routeArt = sketch(400, 96, (c) => drawAtlas(c, 400, 96, 0, 0));
   routeArt.className = "atlas-preview";
   atlas.input.onchange = () => {
     const draw = routeArt.getContext("2d");
-    if (draw) drawAtlas(draw, 400, 96, atlas.input.selectedIndex, 0);
+    if (draw) drawAtlas(draw, 400, 96, Math.max(0, atlas.input.selectedIndex - 1), 0);
   };
   const code = node("input");
   code.id = "code";
@@ -146,11 +143,9 @@ function home(app: HTMLElement) {
       code.focus();
       return;
     }
-    const query = new URLSearchParams({
-      online: "",
-      action,
-      route: routes[atlas.input.selectedIndex].name,
-    });
+    const query = new URLSearchParams({ online: "", action });
+    const route = routes[atlas.input.selectedIndex - 1];
+    if (route) query.set("route", route.name);
     if (value) query.set("code", value);
     if (action === "watch" && !value) query.delete("action");
     location.assign(`?${query}`);
@@ -162,6 +157,10 @@ function home(app: HTMLElement) {
     node("h1", "Beat the dawn"),
     node("p", "A GTFM_Party extension. Build with words and race all six couriers together."),
     atlas.field,
+    node(
+      "small",
+      "Vote for a route to choose the starting course seed and suggested items. The maker places items with the shared editor.",
+    ),
     routeArt,
     container(
       "row",

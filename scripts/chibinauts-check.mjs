@@ -103,6 +103,22 @@ async function watchMatch() {
     .waitFor({ timeout: 25000 });
   assert.match(await late.locator("h1").innerText(), /Chibinauts · Watch/);
   assert.equal(await late.getByLabel("Your crossing").isVisible(), false);
+  const returning = peers[0];
+  const seat = await returning.locator("h1").innerText();
+  await returning.reload({ waitUntil: "domcontentloaded" });
+  await returning
+    .locator("header strong")
+    .filter({ hasText: /Round 1\/6 .* finished/ })
+    .waitFor({ timeout: 15000 });
+  assert.equal(
+    await returning.locator("h1").innerText(),
+    seat,
+    "Rejoin must keep the original seat",
+  );
+  const crossing = returning.getByLabel("Your crossing");
+  await crossing.fill("wings");
+  await crossing.press("Enter");
+  await returning.waitForFunction(() => document.querySelector("#crossing input")?.value === "");
   await scoreNow(host);
   await Promise.all(
     [host, ...peers, watcher, late].map((page) =>
@@ -116,7 +132,7 @@ async function watchMatch() {
   assert.equal(await watcher.locator("#dispatch").innerText(), result);
   assert.equal(await late.locator("#dispatch").innerText(), result);
   console.log(
-    "Six player seats plus read-only early and late Watch synchronized on the voted Atlas route",
+    "Six player seats plus read-only early and late Watch synchronized on the voted Atlas route, including a resumed race input after same-tab reconnect",
   );
 }
 
