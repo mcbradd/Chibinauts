@@ -35,6 +35,11 @@ async function newPage() {
   return page;
 }
 
+async function scoreNow(page) {
+  await page.getByRole("button", { name: "End race" }).click();
+  await page.getByRole("button", { name: "Score now" }).click();
+}
+
 async function watchMatch() {
   const host = await newPage();
   const peers = [];
@@ -98,6 +103,7 @@ async function watchMatch() {
     .waitFor({ timeout: 25000 });
   assert.match(await late.locator("h1").innerText(), /Chibinauts · Watch/);
   assert.equal(await late.getByLabel("Your crossing").isVisible(), false);
+  await scoreNow(host);
   await Promise.all(
     [host, ...peers, watcher, late].map((page) =>
       page
@@ -168,6 +174,7 @@ try {
     .locator("header strong")
     .filter({ hasText: /Round 1\/6 .* finished/ })
     .waitFor({ timeout: 12000 });
+  await scoreNow(page);
   const rewind = page.getByRole("button", { name: "Rewind scene", exact: true });
   await rewind.waitFor({ timeout: 70000 });
   await rewind.click();
