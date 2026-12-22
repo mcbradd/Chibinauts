@@ -29,8 +29,11 @@ function layout(hash) {
   ];
 }
 
-async function newPage() {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+async function newPage(touch = false) {
+  const page = await browser.newPage({
+    hasTouch: touch,
+    viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 800 },
+  });
   page.on("pageerror", (error) => errors.push(error.message));
   return page;
 }
@@ -40,10 +43,50 @@ async function scoreNow(page) {
   await page.getByRole("button", { name: "Score now" }).click();
 }
 
+async function startWithHeldTouch(host, racer) {
+  const stick = racer.getByLabel("Movement stick");
+  const status = racer.locator("header strong");
+  const session = await racer.context().newCDPSession(racer);
+  await host.locator("#go").click();
+  await status.filter({ hasText: "Start right!" }).waitFor({ timeout: 5000 });
+  const box = await stick.boundingBox();
+  assert.ok(box, "Movement stick must be available during Ready");
+  const point = {
+    id: 1,
+    x: Math.round(box.x + box.width * 0.35),
+    y: Math.round(box.y + box.height * 0.68),
+  };
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+  try {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ ...point, x: point.x + 42 }],
+    });
+    assert.ok(await stick.evaluate((element) => element.classList.contains("steering")));
+    assert.match(await status.innerText(), /Start right!/);
+    await status.filter({ hasText: /Round 1\/6 .* finished/ }).waitFor({ timeout: 5000 });
+    const start = Number((await racer.locator("#raceGoal").innerText()).match(/→ (\d+)/)?.[1]);
+    assert.ok(Number.isFinite(start), "The race HUD must show the distance to the flag");
+    await racer.waitForFunction(
+      (distance) => {
+        const current = document.querySelector("#raceGoal")?.textContent?.match(/→ (\d+)/);
+        return current && Number(current[1]) < distance - 36;
+      },
+      start,
+      { timeout: 4000 },
+    );
+  } finally {
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await session.detach();
+  }
+  await racer.locator(".touch-move.active").waitFor({ state: "hidden" });
+  console.log("One continuous touch moved a racer from Ready into the shared race");
+}
+
 async function watchMatch() {
   const host = await newPage();
   const peers = [];
-  for (let i = 0; i < 5; i++) peers.push(await newPage());
+  for (let i = 0; i < 5; i++) peers.push(await newPage(i === 4));
   const watcher = await newPage();
   const lobby = new URL("?online", site);
   await Promise.all([host, ...peers, watcher].map((page) => page.goto(lobby.href)));
@@ -85,7 +128,7 @@ async function watchMatch() {
   // Three player votes plus P1 break the tie for the Night Exchange.
   const supplies = host.getByRole("combobox", { name: "Atlas supplies" });
   assert.ok((await supplies.locator("option").allTextContents()).includes("lamp"));
-  await host.locator("#go").click();
+  await startWithHeldTouch(host, peers[4]);
   await Promise.all(
     [host, ...peers, watcher].map((page) =>
       page
