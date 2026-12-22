@@ -25,38 +25,61 @@ try {
   git("config", "core.autocrlf", "false");
   const owned = [
     "scripts/chibinauts-check.mjs",
-    "index.html",
-    "src/chibinauts/art/hero.svg",
+    "vite.config.ts",
+    "src/chibinauts/art/style.css",
+    "src/chibinauts/product/features.ts",
     ".github/workflows/pages.yml",
     "tests/chibinauts/test.ts",
-    "public/chibinauts/badge.svg",
+    "public/chibinauts/game.webmanifest",
   ];
-  const shared = "src/core/raceScores.ts";
-  write(shared, "before");
+  const terrain = "src/games/edition/terrain.ts";
+  const art = "src/chibinauts/art/fonts.css";
+  const runner = "scripts/level-study/run.mjs";
+  const obsolete = "scripts/level-study/obsolete.mjs";
+  const geometry = "scripts/level-study/geometry.mjs";
+  write(terrain, "export const generation = 6;");
+  write("index.html", '<script src="/src/main.ts" type="module"></script>');
+  write(runner, 'import "./obsolete.mjs";');
+  write(obsolete, "export const approach = 'old';");
   const base = commit("Base");
   for (const path of owned) write(path, "upstream");
-  write(shared, "after");
-  const next = commit("Upstream advance");
+  write(terrain, "export const generation = 7;");
+  write(art, "body { font-family: Nunito Sans, sans-serif; }");
+  const next = commit("Upstream runtime change");
+  write(runner, 'import "./geometry.mjs";');
+  write(geometry, "export const approach = 'new';");
+  git("rm", "--", obsolete);
+  const tools = commit("Upstream tools only");
+  assert.deepEqual(git("diff", "--name-only", next, tools).split("\n"), [
+    geometry, obsolete, runner,
+  ]);
   git("switch", "-c", "product", base);
   for (const path of owned) write(path, "product");
   write(".github/release/upstream", base);
   const product = commit("Product");
   const target = sync(next);
   assert.equal(sync(next), target);
-  assert.equal(git("show", "HEAD:" + shared), "after");
+  for (const path of ["index.html", terrain, art])
+    assert.equal(git("rev-parse", "HEAD:" + path), git("rev-parse", next + ":" + path));
+  const withTools = sync(tools);
+  assert.equal(sync(tools), withTools);
+  assert.notEqual(withTools, target);
+  assert.equal(git("rev-parse", "HEAD:" + terrain), git("rev-parse", target + ":" + terrain));
+  for (const path of [runner, geometry])
+    assert.equal(git("rev-parse", "HEAD:" + path), git("rev-parse", tools + ":" + path));
+  assert.equal(git("ls-files", "--", obsolete), "");
   for (const path of owned) assert.equal(git("show", "HEAD:" + path), "product");
-  assert.equal(readFileSync(join(cwd, ".github/release/upstream"), "utf8").trim(), next);
+  assert.equal(readFileSync(join(cwd, ".github/release/upstream"), "utf8").trim(), tools);
   assert.throws(() => sync(base)); // upstream rewind
   git("switch", "--detach", product);
   assert.equal(sync(next), target); // promotion can reproduce the exact staged build
-  git("switch", "product");
-  git("switch", "--detach", product);
-  write(shared, "conflicting local change");
-  assert.throws(() => sync(next)); // uncommitted files
-  const local = commit("Conflict");
-  assert.throws(() => sync(next));
+  assert.equal(sync(tools), withTools);
+  write(terrain, "export const generation = 12;");
+  assert.throws(() => sync(tools), /Use a clean checkout/);
+  const local = commit("Local terrain edit");
+  assert.throws(() => sync(tools), /Shared paths differ/);
   assert.equal(git("rev-parse", "HEAD"), local);
-  console.log("Protected paths, shared code, deterministic promotion and conflict stops passed");
+  console.log("Shared terrain and art, tool-only additions and deletions, protected paths and deterministic promotion passed");
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

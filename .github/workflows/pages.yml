@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       sync:
-        description: Incorporate the latest GTFM_Party main
+        description: Incorporate the current published GTFM_Party revision
         required: true
         type: boolean
         default: true
@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 env:
   UPSTREAM: https://github.com/mcbradd/GTFM_Party.git
+  UPSTREAM_SITE: https://mcbradd.github.io/GTFM_Party/
   SITE: https://mcbradd.github.io/Chibinauts/
 jobs:
   build:
@@ -36,23 +37,28 @@ jobs:
         env:
           SYNC: ${{ github.event_name != 'workflow_dispatch' || inputs.sync }}
           PAUSED: ${{ vars.PAUSE_SYNC }}
+        shell: bash
         run: |
-          base=$(cat .github/release/upstream)
-          upstream=$base
-          if [[ "$SYNC" == true && "$PAUSED" != true ]]; then
-            upstream=$(git ls-remote --exit-code "$UPSTREAM" refs/heads/main | cut -f1)
+          set -euo pipefail
+          if [[ "$PAUSED" == true ]]; then
+            echo "Chibinauts publication is paused."
+            exit 0
           fi
-          [[ "$upstream" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$SYNC" != true ]]; then
+            echo "::error::Chibinauts releases must include the published GTFM_Party revision."
+            exit 1
+          fi
+          base=$(cat .github/release/upstream)
+          upstream=$(curl -fsS --max-time 15 "${UPSTREAM_SITE}build.json?sync=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" |
+            jq -er '.sha | select(test("^[0-9a-f]{40}$"))')
           if [[ "$GITHUB_EVENT_NAME" == schedule && "$base" == "$upstream" ]] &&
             curl -fsS --max-time 10 "${SITE}build.json?check=$GITHUB_RUN_ID" |
               jq -e --arg sha "$GITHUB_SHA" --arg upstream "$upstream" '.sha == $sha and .upstream == $upstream'; then
             echo "Already current"
             exit 0
           fi
-          if [[ "$upstream" != "$base" ]]; then
-            git fetch --no-tags "$UPSTREAM" refs/heads/main
-            test "$(git rev-parse FETCH_HEAD)" = "$upstream"
-          fi
+          git fetch --no-tags "$UPSTREAM" refs/heads/main
+          git merge-base --is-ancestor "$upstream" FETCH_HEAD
           sha=$(node .github/release/sync.mjs "$upstream")
           echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -70,13 +76,11 @@ jobs:
           node .github/release/test-sync.mjs
           npm ci --no-audit --no-fund
           node scripts/check-objects.mjs
-          node scripts/chibinauts-check.mjs
           npx --no-install tsc --noEmit
           npm run build
-          npx --no-install playwright install chromium --only-shell
-          node .github/release/smoke.mjs
-          node .github/release/studio.mjs
-          jq -e --arg sha "$PRODUCT_SHA" --arg upstream "$NEXT" '.sha == $sha and .upstream == $upstream' dist/build.json
+          npx --no-install playwright install --with-deps chromium --only-shell
+          node scripts/chibinauts-check.mjs
+          jq -e --arg sha "$PRODUCT_SHA" --arg upstream "$NEXT" '.product == "Chibinauts" and .sha == $sha and .upstream == $upstream' dist/build.json
           grep -F '/Chibinauts/assets/' dist/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.plan.outputs.sha
@@ -133,3 +137,23 @@ jobs:
           done
           echo "::error::Pages did not serve $EXPECTED and $NEXT"
           exit 1
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      LIVE_URL: https://mcbradd.github.io/Chibinauts/
+      RELEASE_SHA: ${{ needs.build.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium --only-shell
+      - run: node scripts/chibinauts-check.mjs
+      - run: npm run match:online

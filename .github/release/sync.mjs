@@ -2,52 +2,25 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { owned, shared } from "./ownership.mjs";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const pin = ".github/release/upstream";
 const base = readFileSync(pin, "utf8").trim();
 const next = process.argv[2];
 for (const revision of [base, next]) assert.match(revision, /^[0-9a-f]{40}$/);
 assert.equal(git("status", "--porcelain"), "", "Use a clean checkout");
+// Any product edit to a shared path must land upstream first. Catch even an
+// edit in a path untouched by the incoming revision, including tool-only syncs.
+assert.equal(
+  git("diff", "--cached", "--name-status", base, "--", ...shared),
+  "",
+  "Shared paths differ from the recorded upstream revision",
+);
 if (next !== base) {
   // The previous upstream commit need not be an ancestor of the product branch.
   git("merge-base", "--is-ancestor", base, next);
-  const owned = [
-    ".github",
-    ".gitattributes",
-    ".gitmodules",
-    ".gitignore",
-    ".npmrc",
-    "src/chibinauts",
-    "public/chibinauts",
-    "tests/chibinauts",
-    "scripts/chibinauts-check.mjs",
-    "AGENTS.md",
-    "README.md",
-    "index.html",
-    "vite.config.ts",
-  ];
-  const changes = execFileSync(
-    "git",
-    [
-      "diff",
-      "--no-renames",
-      "--binary",
-      "--full-index",
-      base,
-      next,
-      "--",
-      ".",
-      ...owned.map((path) => ":(exclude,icase,literal)" + path),
-    ],
-    { maxBuffer: 128 * 1024 * 1024 },
-  );
-  if (changes.length) {
-    execFileSync("git", ["apply", "--index", "--3way", "--whitespace=nowarn", "-"], {
-      input: changes,
-      stdio: ["pipe", "inherit", "inherit"],
-    });
-  }
-  // A renamed parent must not bypass the protected paths.
+  git("restore", "--source", next, "--staged", "--worktree", "--", ...shared);
+  git("diff", "--cached", "--exit-code", next, "--", ...shared);
   git("diff", "--cached", "--exit-code", "--", ...owned);
   writeFileSync(pin, next + "\n");
   git("add", "--", pin);
