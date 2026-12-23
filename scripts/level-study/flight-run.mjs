@@ -3,23 +3,24 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, appendFileSync, writeFileSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
-import { startBrowser, openings } from "./instrument.mjs";
-import { observeFlight, variants, xs, ys, gear, allocation } from "./flight.mjs";
+import { dominant, observe } from "./analysis.mjs";
+import { ascentLeader, ascentStats } from "./ascent.mjs";
+import { allocation, gear, observeFlight, variants, xs, ys } from "./flight.mjs";
 import {
-  verifyFlight,
-  leaders,
-  plan,
   conclude,
   conditions,
   flightStats,
+  leaders,
   names,
+  plan,
+  verifyFlight,
 } from "./flight-metrics.mjs";
-import { dominant, observe } from "./analysis.mjs";
-import { ascentLeader, ascentStats } from "./ascent.mjs";
+import { openings, startBrowser } from "./instrument.mjs";
+
 const string = { type: "string" };
 const { values: args } = parseArgs({
   options: {
@@ -199,7 +200,8 @@ try {
       for (const [j, task] of tasks.entries()) verifyFlight(results[j], task, base, deadline);
       for (const [j, arm] of list.entries()) {
         const rows = results.slice(2 * j, 2 * j + 2).flat();
-        const summary = (stats[arm] = flightStats(rows, deadline, openings));
+        const summary = flightStats(rows, deadline, openings);
+        stats[arm] = summary;
         const course = rows[0].hash;
         const sameLayout = Object.keys(hashes).filter((key) => hashes[key] === course);
         hashes[arm] = course;

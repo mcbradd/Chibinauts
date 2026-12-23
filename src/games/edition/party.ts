@@ -23,6 +23,7 @@ import { acceptsNext } from "./admission";
 import { staleTicks, validMask } from "./online/events";
 import { mapSeedControls, planNextMap, takeMapSeed } from "./mapSeed";
 import { gameProduct, type PartyOptions, productFeatureUrl, productRevision } from "./product";
+import { recap, recapPanel } from "../../ui/recap";
 import { checkpoint, type RoundRecord, readMatch } from "./raceHistory";
 import {
   boundaryHint,
@@ -34,6 +35,7 @@ import {
   replayProfile,
 } from "./raceLink";
 import { attachDiagnostics } from "./diagnostics";
+import { heartbeatMs } from "./online/guest";
 import { raceRoom } from "./raceRoom";
 import { sandboxCatchUp, sandboxHistory } from "./sandboxReplay";
 import { clearScene, pinnedWords, pinWord, saveScene, sceneSlots, unpinWord } from "./studioStorage";
@@ -1025,7 +1027,8 @@ export async function play(options: PartyOptions = {}) {
         ? "Waiting for P1 to resume"
         : player ? "Round " + (roundIndex + 1) + "/6"
         : "Round " + (roundIndex + 1) + "/6 · " + finished + "/6 finished";
-      if (title.textContent !== heading) title.textContent = heading;
+      const label = covered.size ? heading + " · CPU ×" + covered.size : heading;
+      if (title.textContent !== label) title.textContent = label;
     }
   }
   function showAction(seat: number, devices: ReturnType<typeof scene.raceDevices>) {
@@ -1235,7 +1238,7 @@ export async function play(options: PartyOptions = {}) {
       const fuel = phase === "race" && finish === null ? scene.racers[i].fuel.length : 0;
       const summary = sandbox
         ? `P${i + 1} · ${scene.buildsBySeat[i].length} made`
-        : `P${i + 1}` +
+        : `P${i + 1}` + (covered.has(i) ? " · CPU" : "") +
           (tasks.length ? "<span>" + tasks.join(" · ") + "</span>" : "");
       const equipment = (fuel ? "Jet ×" + fuel + " · " : "") + (sprint ? "⚡ " : "") +
         (rising ? "Rising · " : glide ? (glide.open ? "Gliding · " : "Packed · ") : "");
@@ -1647,8 +1650,23 @@ export async function play(options: PartyOptions = {}) {
           round: turn(), phase, tick: ticks, seed: mapSeed,
           bounds: { ...courseBounds, ceiling, riverbed: scene.terrain.riverbed },
         }),
-        onSeatLost: clearSeatInputs,
+        onController: changeController,
+        seatSummary: (id) => {
+          const built = scene.buildsBySeat[id];
+          const labels = built.slice(-5).map((piece) => piece.word);
+          const gear = labels.length ? labels.join(", ") : "No builds yet";
+          const state = phase === "result" ? (placing(id) || "Missed the flag")
+            : scene.racers[id].finished ? "Finished" : cpuStatus(id);
+          const action = phase === "result" ? "Resume to play the next race."
+            : "Resume to take control. The race continues while you decide.";
+          return state + " · " + built.length + " made · " + gear + ". " + action;
+        },
         onSettled: resultAgreement,
+        stoppedRace(): HTMLElement {
+          const settled = rounds.length - Number(phase === "result" && !room?.settled);
+          const layout = opening && replayProfile(new URL(opening).hash) !== undefined ? opening : "";
+          return recapPanel(recap(layout, rounds.map((round) => round.finishes), settled));
+        },
         releaseInputs,
       })
     : undefined;
@@ -1675,6 +1693,7 @@ export async function play(options: PartyOptions = {}) {
   // Six-player races use 120 ticks per second. Refresh held inputs every
   // eighth of a second, and stop after half a second without a fresh sample.
   const refreshTicks = 15;
+  const covered = new Set<number>();
   // Keep the host's view of each seat for every tick still accepting input.
   // Bind E and F to the objects shown on that frame. In a mode E is
   // Exit and F is the nearby action.
@@ -1820,6 +1839,16 @@ export async function play(options: PartyOptions = {}) {
     seat.nextCargo = seat.nextDevice = seat.use = seat.take = seat.up = seat.down = seat.jumpButton = false;
     clearSeatInputs(i);
     get("#sandboxCount").textContent = seats.filter((s) => s.control).length + "/6";
+  }
+  function changeController(i: number, cpu: boolean) {
+    clearSeatInputs(i);
+    const seat = seats[i];
+    seat.control = cpu ? "CPU" : i === room!.seat ? "WASD" : "Online";
+    if (cpu) covered.add(i);
+    else covered.delete(i);
+    seat.nextCargo = seat.nextDevice = seat.use = seat.take = seat.up = seat.down = seat.jumpButton = false;
+    drafts[i] = undefined;
+    if (phase === "result") resultAgreement();
   }
   function clearSeatInputs(i: number) {
     masks[i] = neutral;
@@ -2141,6 +2170,7 @@ export async function play(options: PartyOptions = {}) {
     return true;
   }
 
+  let lastHeartbeat = 0;
   function updateControls() {
     if (!room || room.watching || room.replaying || demo || catchingUp) return;
     // A background tab keeps its focused draft. Drop the public typing
@@ -2158,7 +2188,10 @@ export async function play(options: PartyOptions = {}) {
     const stamp = changedAt ?? performance.now();
     changedAt = undefined;
     // Use the displayed frame for targeting even when replay has advanced.
-    if (sent === mask && (!mask || ticks - sentAt < refreshTicks)) return;
+    const now = performance.now();
+    const heartbeat = room.seat > 0 && !sandbox && phase === "race" && now - lastHeartbeat >= heartbeatMs;
+    if (!heartbeat && sent === mask && (!mask || ticks - sentAt < refreshTicks)) return;
+    lastHeartbeat = now;
     sentAt = ticks;
     sent = mask;
     if (!room.seat) schedule(0, mask, ticks, displayedTick, stamp);
@@ -2176,6 +2209,11 @@ export async function play(options: PartyOptions = {}) {
     const [kind, round, value, ...values] = packet;
     if (round !== turn()) return;
     const host = room.seat === 0;
+    if (!sandbox && !host && kind === "controller" && typeof value === "number") {
+      // The checkpoint has already validated the admitted seat and generation.
+      changeController(value, values[0] === 0);
+      return true;
+    }
     if (sandbox && !host && kind === "presence" && typeof value === "number" &&
         Number.isInteger(value) && value >= 1 && value < seats.length && typeof values[0] === "boolean") {
       setSandboxSeat(value, values[0]);
@@ -3155,14 +3193,14 @@ export async function play(options: PartyOptions = {}) {
       const roll = randomRoll((roomSeed + rematches) ^ 0x5495ab);
       speeds = seats.map(() => typingSpeed(roll));
     }
-    crossingForm.hidden = !room || demo || room.watching;
+    crossingForm.hidden = !room || demo || room.watching || room.replaying;
     if (!room) for (const seat of seats) scene.buildCrossing(seat.i, spans[seat.i]);
     input.blur();
     const onScreen = (portraitTest || touchScreen) && !room?.watching && seats[viewedSeat()].control === "WASD";
     const cargoCount = scene.props.filter((p) => p.handling === "carry").length;
     const controls = scene.raceDevices();
     const deviceCount = controls.filter((item) => item.courseControl !== "plate").length;
-    touch.show(onScreen);
+    touch.show(onScreen && !room?.replaying);
     pressed.clear();
     taps.clear();
     remaining = 2;
@@ -3817,6 +3855,11 @@ export async function play(options: PartyOptions = {}) {
       }
       displayedTick = ticks;
       if (!room.live) return;
+      if (!room.watching && (phase === "race" || phase === "ready")) {
+        crossingForm.hidden = scene.racers[room.seat].finished;
+        touch.show(portraitTest || touchScreen);
+        sent = -1;
+      }
     }
     if (catchingUp) {
       if (!catchingUp.advance((packet) => applyPacket(0, packet))) {
@@ -3827,6 +3870,7 @@ export async function play(options: PartyOptions = {}) {
       displayedTick = ticks;
       enableSandbox();
     }
+    room?.checkGuests();
     if (!room && portrait()) {
       requestAnimationFrame(frame);
       return;

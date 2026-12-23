@@ -1,11 +1,12 @@
 import "./menu.css";
+import { bindGamepad } from "./gamepad";
 
-const menu = "#raceRoom[open], #displaySettings[open], #roomExit[open]";
+const menu = "#raceRoom[open], #displaySettings[open], #roomExit[open], #padKeys[open]";
 
 export function bindMenuInput(room: HTMLDialogElement) {
   const hint = document.createElement("span");
   hint.className = "joinHint";
-  hint.textContent = "Enter to join.";
+  hint.textContent = matchMedia("(pointer: coarse)").matches ? "Tap Join." : "Enter to join.";
   room.querySelector(".homeJoin p")?.append(" ", hint);
   function prompt(text: string) {
     if (hint.textContent !== text) hint.textContent = text;
@@ -19,6 +20,7 @@ export function bindMenuInput(room: HTMLDialogElement) {
     if (pressed) interrupted = true;
     pressed = false;
   }
+  bindGamepad(room, interrupt);
   window.addEventListener("blur", interrupt);
   document.addEventListener("pointercancel", interrupt, true);
   document.addEventListener(
@@ -26,18 +28,15 @@ export function bindMenuInput(room: HTMLDialogElement) {
     (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       interrupted = false;
-      pressed =
-        event.pointerType === "mouse" &&
-        event.target instanceof Element &&
-        !!event.target.closest(menu);
-      if (pressed) prompt("Click Join.");
+      pressed = event.target instanceof Element && !!event.target.closest(menu);
+      if (pressed) prompt(event.pointerType === "mouse" ? "Click Join." : "Tap Join.");
     },
     true,
   );
   document.addEventListener(
     "pointerup",
     (event) => {
-      if (event.pointerType === "mouse" && event.button === 0) pressed = false;
+      if (event.isPrimary && event.button === 0) pressed = false;
     },
     true,
   );

@@ -3,23 +3,24 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, appendFileSync, writeFileSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
-import { startBrowser, openings } from "./instrument.mjs";
+import { dominant, observe } from "./analysis.mjs";
 import { observeApproach, variants } from "./approach.mjs";
+import { ascentLeader, ascentStats } from "./ascent.mjs";
 import {
-  verifyContact,
-  leaders,
-  plan,
   conclude,
   conditions,
   contactStats,
+  leaders,
   names,
+  plan,
+  verifyContact,
 } from "./contact-metrics.mjs";
-import { dominant, observe } from "./analysis.mjs";
-import { ascentLeader, ascentStats } from "./ascent.mjs";
+import { openings, startBrowser } from "./instrument.mjs";
+
 const string = { type: "string" };
 const { values: args } = parseArgs({
   options: {
@@ -179,7 +180,8 @@ try {
       for (const [j, task] of tasks.entries()) verifyContact(results[j], task, base, deadline);
       for (const [j, arm] of list.entries()) {
         const rows = results.slice(2 * j, 2 * j + 2).flat();
-        const summary = (stats[arm] = contactStats(rows, deadline, openings));
+        const summary = contactStats(rows, deadline, openings);
+        stats[arm] = summary;
         const course = rows[0].hash;
         const sameLayout = Object.keys(hashes).filter((key) => hashes[key] === course);
         hashes[arm] = course;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { spacing } from "../level-analysis-spacing.mjs";
 import { seatSummary } from "./seat-summary.mjs";
 
@@ -199,7 +199,8 @@ for (const panel of ["common", "fresh"]) {
         assert(p, "Extend " + key);
         assert.equal(s.b.finish, (p.finish ?? Infinity) > 5400 ? null : p.finish);
         assert.equal(s.b.touch, (p.touch?.[0] ?? Infinity) > 5400 ? undefined : p.touch[0]);
-        const detail = (affected[key] ??= { p, earlier: {} });
+        affected[key] ??= { p, earlier: {} };
+        const detail = affected[key];
         detail.earlier[a] = s;
       }
     }

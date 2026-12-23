@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { classify, closePiers } from "./piers.mjs";
+
 const [root, base, candidate, original] = process.argv.slice(2);
 assert(root && base && candidate);
 function load(group) {
@@ -133,7 +134,8 @@ function compare(a, b) {
         "width" + width,
         width < 760 ? "policyBelow760" : "policyAtLeast760",
       ]) {
-        const g = (groups[key] ??= { rounds: 0, base: 0, candidate: 0 });
+        groups[key] ??= { rounds: 0, base: 0, candidate: 0 };
+        const g = groups[key];
         g.rounds++;
         g.base += Number(u.close);
         g.candidate += Number(v.close);
@@ -156,7 +158,9 @@ function compare(a, b) {
         firstSecond[idx].push(times[1] - times[0]);
         spread[idx].push(times[5] - times[0]);
         pierClose[idx] += closePiers(row);
-        row.racers.forEach((p, i) => seatTimes[i][idx].push(p.finish));
+        row.racers.forEach((p, i) => {
+          seatTimes[i][idx].push(p.finish);
+        });
       }
       joint++;
       cut += Number(assess(y, u.first + 120).observed);
