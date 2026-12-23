@@ -48,6 +48,8 @@ export const tools = {
   ferry: ["boat", "canoe", "ship", "raft", "kayak"],
   bounce: ["ball", "basketball", "football", "soccer ball"],
   spring: ["spring", "trampoline", "pogo stick"],
+  rotor: ["helicopter"],
+  drone: ["drone"],
   fan: ["fan", "propeller", "windmill"],
   vault: ["pole", "stick", "bat", "broom"],
   climb: ["gloves", "glove", "claws"],
@@ -64,6 +66,8 @@ export const highTools = new Set<Tool>([
   "bounce",
   "spring",
   "fan",
+  "rotor",
+  "drone",
   "vault",
   "climb",
   "lift",
@@ -71,10 +75,10 @@ export const highTools = new Set<Tool>([
   "flap",
   "step",
 ]);
-// Contact assists require a solid face. Flight supplies its own lift.
+// Earlier courses keep their gear identities. No contact arms a wall jump.
 // Rebound and vault gear still need a real launch surface.
 export const gripTools = new Set<Tool>(["step", "climb"]);
-export const flightTools = new Set<Tool>(["fan", "flap", "lift", "thrust"]);
+export const flightTools = new Set<Tool>(["fan", "flap", "lift", "thrust", "rotor", "drone"]);
 export const hints: Record<Tool, string> = {
   roll: "Build momentum on land",
   stride: "Take longer strides on the ground",
@@ -91,15 +95,17 @@ export const hints: Record<Tool, string> = {
   dive: "Dive to the bed and push off",
   waterjet: "Burst forward in water",
   ferry: "Sail across water",
-  bounce: "Jump for one rebound",
-  spring: "Jump to compress and spring up",
-  fan: "Jump to start an updraft",
-  vault: "Jump to pole vault",
-  climb: "Jump to scale the wall hand over hand",
-  lift: "Jump to float up",
-  thrust: "Jump for a rocket burst",
-  flap: "Jump to flap upward",
-  step: "Jump to step up the ladder",
+  bounce: "Use for one rebound",
+  spring: "Use to compress and spring up",
+  rotor: "Hold Use for helicopter lift",
+  drone: "Hold Use for drone lift",
+  fan: "Hold Use for an updraft",
+  vault: "Use to pole vault",
+  climb: "Gloves do not allow wall jumps",
+  lift: "Hold Use to float up",
+  thrust: "Hold Use for rocket thrust",
+  flap: "Hold Use to flap upward",
+  step: "Choose a flight kit to clear cliffs",
 };
 
 export function slot(role: Tool) {

@@ -42,12 +42,13 @@ export const choices = {
       "lift",
       "thrust",
       "flap",
-      "step",
+      "rotor",
+      "drone",
     ),
     "grappling gun",
   ],
   // Tall continuous faces have no intermediate footing for a second vault.
-  face: equipped("climb", "step", "fan", "flap", "lift", "thrust"),
+  face: equipped("rotor", "drone", "fan", "flap", "lift", "thrust"),
   span: [
     "plank",
     "bridge",
@@ -116,7 +117,8 @@ export function preference(seed: number, phase: Phase) {
 type Race = ReturnType<typeof river>;
 
 export function hasAscentKit(r: Race["racers"][number]) {
-  return !!(r.rig || r.chalk) || [...r.tools.keys()].some(role => highTools.has(role));
+  return !!(r.rig && firesLine(r.rig.name)) ||
+    [...r.tools.keys()].some(role => highTools.has(role) && role !== "step" && role !== "climb");
 }
 
 // Bound CPU planning only. Human requests and recovery advice remain
