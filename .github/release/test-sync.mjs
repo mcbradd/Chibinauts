@@ -24,11 +24,22 @@ try {
   git("config", "user.email", "test@example.invalid");
   git("config", "core.autocrlf", "false");
   const owned = [
-    "scripts/chibinauts-check.mjs",
     "vite.config.ts",
-    "src/chibinauts/art/style.css",
-    "src/chibinauts/product/features.ts",
     ".github/workflows/pages.yml",
+    "README.md",
+    "AGENTS.md",
+    ".gitattributes",
+    ".npmrc",
+    ".gitignore",
+  ];
+  const runtime = [
+    "src/chibinauts/art/index.ts",
+    "src/chibinauts/art/style.css",
+    "src/chibinauts/art/sound.ts",
+    "src/chibinauts/paint.ts",
+    "src/chibinauts/wheel.ts",
+    "src/chibinauts/product/features.ts",
+    "scripts/chibinauts-check.mjs",
     "public/chibinauts/game.webmanifest",
   ];
   const terrain = "src/games/edition/terrain.ts";
@@ -41,7 +52,7 @@ try {
   write(runner, 'import "./obsolete.mjs";');
   write(obsolete, "export const approach = 'old';");
   const base = commit("Base");
-  for (const path of owned) write(path, "upstream");
+  for (const path of [...owned, ...runtime]) write(path, "upstream");
   write(terrain, "export const generation = 7;");
   write(art, "body { font-family: Nunito Sans, sans-serif; }");
   const next = commit("Upstream runtime change");
@@ -58,7 +69,7 @@ try {
   const product = commit("Product");
   const target = sync(next);
   assert.equal(sync(next), target);
-  for (const path of ["index.html", terrain, art])
+  for (const path of ["index.html", terrain, art, ...runtime])
     assert.equal(git("rev-parse", "HEAD:" + path), git("rev-parse", next + ":" + path));
   const withTools = sync(tools);
   assert.equal(sync(tools), withTools);
@@ -73,6 +84,12 @@ try {
   git("switch", "--detach", product);
   assert.equal(sync(next), target); // promotion can reproduce the exact staged build
   assert.equal(sync(tools), withTools);
+  const before = git("rev-parse", "HEAD");
+  git("switch", "-c", "modified-adapter");
+  write("src/chibinauts/product/features.ts", "fork");
+  commit("Unexpected divergence");
+  assert.throws(() => sync(tools), /Shared paths differ/);
+  git("switch", "--detach", before);
   write(terrain, "export const generation = 12;");
   assert.throws(() => sync(tools), /Use a clean checkout/);
   const local = commit("Local terrain edit");
