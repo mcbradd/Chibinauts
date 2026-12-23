@@ -1,11 +1,14 @@
+import { gamepads, controller as letterWheel } from "../../games/edition/controller.ts";
 import type { Stamp } from "../../games/edition/maker/edit.ts";
 import type { FerryPrint, pinFerry } from "../../games/edition/maker/opening.ts";
 import { type FerryView, paintFerry } from "../../games/edition/maker/paint.ts";
 import type { Point } from "../../games/edition/matter/solver.ts";
 import type { TravelInput } from "../../games/edition/matter/travel.ts";
+import { quickPad } from "../input/quickPad.ts";
 import { runKeyboard } from "../input/runKeyboard.ts";
 import { runAction, runPrompt } from "../settings/controls.ts";
 import { preferences } from "../settings/store.ts";
+import { floatingStick } from "./floatingStick.ts";
 import "./quickRun.css";
 
 type Lift = Point & { id: number; generation: number };
@@ -107,6 +110,18 @@ export function quickRun(root: HTMLElement, options: Options) {
     canvas.tabIndex = -1;
   }
   const keys = runKeyboard();
+  const pad = quickPad();
+  const wheel = local === null ? undefined : letterWheel(find(".quickField"), input);
+  let writing = false;
+  let showPad = false;
+  function clearPad() {
+    pad.reset();
+    showPad = writing = false;
+    wheel?.close();
+  }
+  const touch = local !== null && navigator.maxTouchPoints > 0;
+  const { mirrored, scale } = preferences.original.touchLayout;
+  const typingKeys = new Map<number, { button: HTMLButtonElement; draft: string }>();
   const held = new Map<number, { bit: number; sampled: boolean }>();
   let taps = 0;
   let page: QuickRunView | undefined;
@@ -118,12 +133,20 @@ export function quickRun(root: HTMLElement, options: Options) {
   let notice = "";
   const playable = () =>
     !disposed && local !== null && !!page && !page.finished && !page.remaining && page.tick < 2400;
+  const stick = touch
+    ? floatingStick(canvas, mirrored, playable, (x, y) => {
+        if (camera) aim(camera.unproject({ x, y }));
+      })
+    : undefined;
   const busy = () =>
     !playable() || !!page?.pending || sent || !!page?.cooldown || (page?.spent ?? 0) >= 3;
   let press: Lift | undefined;
   function reset() {
+    clearPad();
     keys.clear();
     held.clear();
+    typingKeys.clear();
+    stick?.reset();
     taps = 0;
     press = undefined;
   }
@@ -180,20 +203,32 @@ export function quickRun(root: HTMLElement, options: Options) {
               ? "Pending"
               : cooldown
                 ? `Accepted · ${(cooldown / 60).toFixed(1)}s`
-                : notice || "Follow the arrows to the flag";
+                : notice ||
+                  (touch
+                    ? `Drag ${mirrored ? "right" : "left"} side · Tap to aim`
+                    : "Follow the arrows to the flag");
     if (status.textContent !== msg) status.textContent = msg;
     const settings = preferences.original;
-    const text =
-      document.activeElement === input
-        ? "Arrows to race · Shift + arrows select · Esc to aim"
-        : `${runPrompt("left", settings)}  ${runPrompt("right", settings)} move · ${runPrompt("jump", settings)} jump · IJKL aim · 0 follow · Enter type`;
+    const text = writing
+      ? "Aim stick · Match face button · Click left stick to finish"
+      : showPad
+        ? "A jump · Y type · X print · RB lift · Right stick aim · B follow"
+        : document.activeElement === input
+          ? "Arrows to race · Shift + arrows select · Esc to aim"
+          : `${runPrompt("left", settings)}  ${runPrompt("right", settings)} move · ${runPrompt("jump", settings)} jump · IJKL aim · 0 follow · Enter type`;
     if (hints.textContent !== text) hints.textContent = text;
     draw();
   }
   function aim(point?: Point) {
     if (!playable()) return;
     pinned = point;
-    notice = point ? "Aim set · 0 to follow" : "Aim follows you";
+    notice = point
+      ? touch
+        ? "Aim set · Tap ◎ to follow"
+        : showPad
+          ? "Aim set · B to follow"
+          : "Aim set · 0 to follow"
+      : "Aim follows you";
     refresh();
   }
   canvas.onclick = (e) => {
@@ -240,7 +275,9 @@ export function quickRun(root: HTMLElement, options: Options) {
     const current = selected();
     press = current && { ...current };
   }
-  lift.onpointerdown = bindLift;
+  lift.onpointerdown = (e) => {
+    if (!touch || e.pointerType !== "touch") bindLift();
+  };
   lift.onkeydown = (e) => {
     if (e.key === " " && !e.repeat) bindLift();
   };
@@ -264,6 +301,7 @@ export function quickRun(root: HTMLElement, options: Options) {
   });
   input.onfocus = refresh;
   input.onblur = () => {
+    typingKeys.clear();
     composing = false;
     refresh();
   };
@@ -325,7 +363,8 @@ export function quickRun(root: HTMLElement, options: Options) {
     e.preventDefault();
     keys.down(e, preferences.original, true);
   }
-  // Only move buttons use capture. Printing and lifting use one native click.
+  // A tap between samples counts once. A longer press preserves the held
+  // mask so that travel can vary jump height without launching on landing.
   moves.forEach((button, index) => {
     const bit = 1 << index;
     button.onpointerdown = (e) => {
@@ -346,12 +385,145 @@ export function quickRun(root: HTMLElement, options: Options) {
       if (!e.detail && playable()) taps |= bit;
     };
   });
+  if (touch) {
+    screen.classList.add("quickTouch");
+    screen.classList.toggle("quickMirrored", mirrored);
+    screen.style.setProperty("--touch-size", String(scale));
+    input.inputMode = "none";
+    input.placeholder = "Word";
+    canvas.setAttribute(
+      "aria-description",
+      `Drag the ${mirrored ? "right" : "left"} side to move. Tap to aim. Use Follow to aim ahead again.`,
+    );
+    // Only the primary touch gets a native click. Commit on release
+    // for either thumb, with capture and draft checks like itemKeyboard.
+    screen.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.target !== input) e.preventDefault();
+      },
+      { passive: false },
+    );
+    screen.addEventListener(
+      "click",
+      (e) => {
+        if (e.detail && e.pointerType === "touch" && e.target !== input) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true,
+    );
+    function action(button: HTMLButtonElement) {
+      button.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch" || button.disabled || composing) return;
+        for (const key of typingKeys.values()) if (key.button === button) return;
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        if (button === lift) bindLift();
+        typingKeys.set(e.pointerId, { button, draft: input.value });
+      });
+      button.onpointerup = (e) => {
+        const key = typingKeys.get(e.pointerId);
+        typingKeys.delete(e.pointerId);
+        if (
+          key?.button !== button ||
+          composing ||
+          document.elementFromPoint(e.clientX, e.clientY) !== button
+        )
+          return;
+        if (button === print && key.draft !== input.value) return;
+        button.click();
+      };
+      button.onlostpointercapture = button.onpointercancel = (e) => typingKeys.delete(e.pointerId);
+    }
+    moves[2].textContent = "Jump";
+    const follow = document.createElement("button");
+    follow.type = "button";
+    follow.className = "quickTouchKey quickFollow";
+    follow.setAttribute("aria-label", "Follow your racer");
+    follow.textContent = "◎";
+    follow.onclick = () => aim();
+    for (const button of [follow, print, lift]) action(button);
+    const keyboard = document.createElement("div");
+    keyboard.className = "quickLetters";
+    keyboard.setAttribute("role", "group");
+    keyboard.setAttribute("aria-label", "Item keyboard");
+    screen.append(keyboard);
+    function type(key: string) {
+      if (input.disabled || composing) return;
+      input.focus({ preventScroll: true });
+      let start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      if (key === "Backspace" && start === end) start = Math.max(0, start - 1);
+      const value = key === "Backspace" ? "" : key === "Space" ? " " : key;
+      if (input.value.length + value.length - (end - start) > input.maxLength) return;
+      input.setRangeText(value, start, end, "end");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    for (const key of [..."qwertyuiopasdfghjklzxcvbnm-", "Space", "Backspace"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.letter = key;
+      button.className = "quickTouchKey";
+      button.setAttribute("aria-label", key);
+      button.textContent = key === "Backspace" ? "⌫" : key;
+      button.onclick = () => type(key);
+      action(button);
+      keyboard.append(button);
+    }
+    keyboard.append(follow);
+  }
+  function padMask() {
+    if (
+      !wheel ||
+      composing ||
+      document.hidden ||
+      !document.hasFocus() ||
+      document.querySelector("dialog[open]")
+    ) {
+      clearPad();
+      return 0;
+    }
+    const state = wheel.poll();
+    if (!state || state.pressed[9]) {
+      clearPad();
+      return 0;
+    }
+    if (writing) {
+      if (state.pressed[10]) {
+        clearPad();
+        showPad = true;
+        canvas.focus({ preventScroll: true });
+      } else wheel.write(state);
+      return 0;
+    }
+    const intent = pad.sample(gamepads(), true);
+    if (intent.active) showPad = true;
+    if (intent.aim) {
+      const at = target();
+      aim({ x: at.x + intent.aim.x, y: at.y + intent.aim.y });
+    }
+    if (intent.action === "focus") {
+      writing = true;
+      pad.reset();
+      input.focus({ preventScroll: true });
+      wheel.write({ ...state, pressed: [] });
+      return 0;
+    }
+    if (intent.action === "follow") aim();
+    if (intent.action === "print" || intent.action === "lift") submit(intent.action);
+    return intent.mask;
+  }
   const controller = new AbortController();
   const { signal } = controller;
+  for (const event of ["gamepadconnected", "gamepaddisconnected", "keydown", "pointerdown"])
+    window.addEventListener(event, clearPad, { signal, capture: true });
   window.addEventListener("keydown", keydown, { signal });
   window.addEventListener("keyup", (e) => keys.up(e.code), { signal });
   window.addEventListener("blur", reset, { signal });
   window.addEventListener("pagehide", reset, { signal });
+  if (touch) window.addEventListener("resize", reset, { signal });
   document.addEventListener("visibilitychange", reset, { signal });
   return {
     draft: () => input.value,
@@ -367,7 +539,7 @@ export function quickRun(root: HTMLElement, options: Options) {
     },
     sample(): TravelInput {
       if (!playable()) return neutral();
-      let mask = keys.sample() | taps;
+      let mask = keys.sample() | taps | (stick?.sample() ?? 0) | padMask();
       taps = 0;
       for (const press of held.values()) {
         mask |= press.bit;
