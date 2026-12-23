@@ -2,6 +2,46 @@
 
 [Play](https://mcbradd.github.io/GTFM_Party/) · [Issue 3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Schedule and test criteria](docs/studio/schedule.md) · [Shared examples](docs/studio/contracts.md)
 
+## Issue 3 • Pilot findings and next decisions
+
+At e04c4da8 the six-browser preview charged only P2 and all five denied racers kept their words and stamps. Use `CHECK_PRINT=1` with the published SITE and RELEASE_SHA when running `node scripts/maker-online.mjs` for the dispute alone. Unset CHECK_PRINT for full rotations. Same-tick losses name a seat. A later print against an existing spring can only establish occupancy.
+
+The first removal comparison at 3c25ffbd accidentally skipped Jump after Undo. Keep that observation as a road control. G28c restored the identical takeoff at tick 499. An independent reverse-order replay measured 18 contests and 108 finishes across stock, removal and block.
+
+| Independent Pin Ferry comparison | Maker finish tick | Other five | Maker points | Route |
+| --- | ---: | ---: | ---: | --- |
+| Maker jumps on the spring | 1027 | 1685 | 6 | Clear the middle deck |
+| Undo spring, repeat that jump | 1673 | 1685 | 6 | Land on the middle deck |
+| Rival adds overhead spring at tick 485 | 1701 | 1685 | 1 | Land on the middle deck |
+
+The spring changed the route and saved 646 ticks against the paired removal. It earned no extra points. A rival could counter it, but these fixed tactics tied after rotating makers. Keep G28–30 open. `node scripts/studio/ferryTrial.ts` exercises the eight baseline arms, including a separate wait. The strategy plan enumerates controls and assignments. Neither distinct obstacle orders nor a best-response reversal has been demonstrated. Next require a maker response to the overhead spring and compare against an equally capable rival and an unedited start.
+
+K56a assigns empty slots only. No private intentions, negative prompts or cold judgments have been collected. K10a reproduced the pinned [source audit](docs/production2/language.md#offline-audit-performed-for-this-report) with 97,618 noun and 21,575 adjective labels. These are offline source counts. No dictionary is packaged or credited as playable coverage. K56 must finish before new content authoring.
+
+## Issue 3 • From the spring pilot to a contested crossing
+
+At c7abecd6 [Release](https://github.com/mcbradd/GTFM_Party/actions/runs/51298148759), [online Race](https://github.com/mcbradd/GTFM_Party/actions/runs/51298358180) and [Chibinauts 7bb5c1a3](https://github.com/mcbradd/Chibinauts/actions/runs/51298371719) passed. Both public sites held one jump at the cliff and returned to the ground between four takeoffs in 40 taps. In the separate maker pilot the six clients finished all 36 crossings and tied at 16. That scripted result leaves the strategic comparison open.
+
+The next decisions belong to six simultaneous players. One makes a shared shortcut, five prepare responses. All six retain their own commands, clock, three Run prints and independent finish credit. An overlapping print gets one winner under G09. Losing players keep their print and phrase. Never award a shortcut to a particular seat by construction.
+
+| Story | Owner, paths, ports | Check before integration |
+| --- | --- | --- |
+| K10a | Source QA, feat/studio-gates, scripts/craft/source, tests/unit/studio/wordnet*, 5184/4184 | C01. Verify the 2025 standard XML pin, provenance and exclusion from assets before expanding accepted words. Integrator verifies the audit. |
+| K56a | Steward, feat/studio-atlas, scripts/craft/seal, tests/unit/studio/intentGrid*, 5191/4191 | C01. Verify balance on empty allocation slots. Integrator reviews only allocation logic. Keep actual cases private and separate. |
+| G28a | Strategy QA, feat/studio-sound, scripts/studio/strategyPlan.ts and tests/unit/studio/strategyPlan.test.ts, 5192/4192 | G27f. Freeze comparison coordinates and refusal controls. Integrator verifies counts and differences from G28b. |
+| G28b | Integrator, release/studio-unification, scripts/studio/ferryTrial.ts and tests/unit/studio/ferryTrial.test.ts, 5181/4181 | G27f. Measure real baseline tactics and refusals with replay before changing content. Strategy QA verifies independently. |
+
+Use Node 24, separate checkouts from c7abecd6 and the schedule's story checks. Revert a failing module and its tests together. No player-facing changes or new challenge material in this measurement batch.
+
+## Issue 3 • H31 pilot after G28b
+
+The six equal prints at Run tick 485 in 3c25ffbd spend one stamp. The other five can still ride that spring, changing their crossing from tick 1685 to 1027. The old reply only says “Taken · try another spot”. Preserve the winner already chosen by G09. Show the denied player who claimed the spot and that they kept their stamp. Teach everyone that a rival's spring works for them. Do not reveal anyone else's rejected request or prevent movement.
+
+* H31a, authority, feat/studio-gates, Node 24, 5184/4184. Own src/games/edition/online/quickHost.ts, the PersonalReply type in maker/rotation.ts and tests/unit/studio/quickClaimReply.test.ts. The private reply string is `claimed:P1` through `claimed:P6` when G09 names a winner. Keep the existing fallback reason, wire shape and public replay. Integrator checks against the UI and a six-player room.
+* H31b, integrator on release/studio-unification, Node 24, 5181/4181 and the existing isolated control test on 4196. Own ui/actions/quickRun.ts, its control and touch checks and ui/quickWaiting.ts. Verify denial, simultaneous movement, draft, balance, both styles and notice size. Source QA checks the integrated result. Roll back the message change independently of physics and replay.
+
+* H31c and G28c, integrator at 71d8f462, 5181/4181. Extend scripts/maker-online.mjs with an optional additional disputed print through ordinary controls and independent live evidence. Leave the normal six-turn proof intact. Correct the removal control in scripts/studio/ferryTrial.ts and tests/unit/studio/ferryTrial.test.ts after independent replay showed the unedited comparison omitted the stock takeoff. Strategy QA verifies. Roll back diagnostic changes separately from the reducer.
+
 ## Steering on steep slopes • Issue 3, J07
 
 On 6323885a the six-seat physics probe found a second source of lift. Alternating directions every fourth tick on a 65° fixed plank gained 170 px without a jump. One jump on a 55° plank with reversals every seventh tick reached 157 px. Steady steering passed. The integrator owns river.ts and check-studio-single-jump.mjs on release/studio-unification, Node 24, 5181/4181. Independent slope QA uses 5198/4198. Preserve contacts, jump speed and the common clock. Revert this slice if bank, ramp, rig or Demo controls regress. Recheck on both public sites.
