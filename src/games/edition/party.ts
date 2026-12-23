@@ -1,24 +1,27 @@
 import { anchorPosition, attachmentLabel } from "./attachments";
 import { typingSpeed, typingTime } from "./typing";
-import { randomRoll, preference, choices, buildPriorities, recoveryChoices, jumpChoices, buildLimit } from "./raceChoices";
-import { advanceMillRoute, chalkCue, millRoute, recoverySite, releaseHint } from "./millRoute";
+import { randomRoll, preference, choices, buildPriorities, hasAscentKit, recoveryChoices, jumpChoices, cpuBuildLimit } from "./raceChoices";
+import { landscapeMove, landscapePlans, landscapeHint } from "./landscapeRoute";
+import { advanceMillRoute, galleryStep, chalkCue, millRoute, recoverySite, releaseHint } from "./millRoute";
 import { approachChalk, ascentDirection, chalkAdvice, chalkPlacement, chalkSupply, inputDelay, releaseChalk, riseAdvice, sampleAscent } from "./chalkApproach";
-import { hints, highTools } from "./raceTools";
+import { hints, highTools, gripTools, flightTools } from "./raceTools";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { instruments } from "../../audio/instruments";
-import { raceScores } from "../../core/raceScores";
+import { roundClock } from "../../core/roundClock";
 import { actionLabel, isEscalator, manualSprayer, modeFor } from "./actions";
 import { anchor, hasGrip, ascent, firesLine, millGrips, nearerPier, rigs } from "./airspace";
 import { ceiling, pitch, required } from "./collapse";
 import { controller, gamepads } from "./controller";
 import { courseView } from "./courseView";
-import { terrainReceipt } from "./courseInspector";
+import { terrainReport } from "./courseInspector";
 import { courseWordMenu } from "./courseWordMenu";
 import { cpuCourse } from "./cpuCourses";
 import { buildingSeconds } from "./devPanel";
 import { painter, seatColors as defaultSeatColors } from "./draw";
 import { names as defaultNames, portrait as defaultPortrait } from "./millwater";
-import { mapSeedControls, takeMapSeed } from "./mapSeed";
+import { acceptsNext } from "./admission";
+import { staleTicks, validMask } from "./online/events";
+import { mapSeedControls, planNextMap, takeMapSeed } from "./mapSeed";
 import { gameProduct, type PartyOptions, productFeatureUrl, productRevision } from "./product";
 import { checkpoint, type RoundRecord, readMatch } from "./raceHistory";
 import {
@@ -30,6 +33,7 @@ import {
   replayGeneration,
   replayProfile,
 } from "./raceLink";
+import { attachDiagnostics } from "./diagnostics";
 import { raceRoom } from "./raceRoom";
 import { sandboxCatchUp, sandboxHistory } from "./sandboxReplay";
 import { clearScene, pinnedWords, pinWord, saveScene, sceneSlots, unpinWord } from "./studioStorage";
@@ -38,22 +42,17 @@ import {
   courseBounds,
   crossingPiece,
   describe,
-  gap,
   type Idea,
   keyFits,
   lockHint,
   type Point,
   type Prop,
   river,
-  riverbed,
   sandboxPiece,
-  water,
 } from "./river";
 import {
   type CourseGeneration,
-  courseProfile,
   currentCourseGeneration,
-  isCourseProfile,
   raceSeconds as defaultRaceSeconds,
   roomSeedCount,
 } from "./terrain";
@@ -71,6 +70,7 @@ import {
 import "./party.css";
 import { itemKeyboard } from "./itemKeyboard";
 import { landscapePrompt, portraitTest, touchScreen } from "./landscape";
+import "./raceHud.css";
 import { placementLens } from "./placementLens";
 import { touchControls } from "./touch";
 
@@ -245,17 +245,18 @@ export async function play(options: PartyOptions = {}) {
   const pressPass = crew?.portrait ?? defaultPortrait;
   await R.init();
   document.body.innerHTML = `<main class="play-surface">
- <header><h1>${gameProduct}</h1><strong></strong><time></time><button id="inspectTerrain" aria-label="Inspect terrain">Map seed</button><button id="endRace" hidden>End race</button><dialog id="scoreNow" aria-label="End race">Unfinished racers will miss this round. <button>Score now</button><button>Cancel</button></dialog><div class="modes"><button data-fullscreen>Fullscreen</button><button id="sound" aria-pressed="false">Sound off</button><a href="?online">Online</a><a href="?handoff">2-player handoff</a><a href="?online&action=solo">Solo</a><a href="?classic">Classic</a></div></header>
- <section></section>
+ <header><h1>${gameProduct}</h1><strong></strong><time></time><button id="inspectTerrain" aria-label="Inspect terrain">Map seed</button><div class="modes"><button data-fullscreen>Fullscreen</button><button id="sound" aria-pressed="false">Sound off</button><a href="?online">Online</a><a href="?handoff">2-player handoff</a><a href="?online&action=solo">Solo</a><a href="?classic">Classic</a></div></header>
+ <section id="standings" aria-label="Race standings"></section>
+ <div id="personalBuilds" hidden></div>
  <div id="dispatch" hidden></div>
  <div id="raceGoal" hidden></div>
  <div id="chalkPlacement" hidden></div>
- <div class="field"><canvas id="worldView" width="1000" height="480" aria-label="Six couriers race across the river to the red flag"></canvas><div class="stage"><div class="arena"><div id="aim" hidden></div></div></div></div>
+ <div class="field"><canvas id="worldView" width="1000" height="480" aria-label="Six racers cross the landscape to the red flag"></canvas><div class="stage"><div class="arena"><div id="aim" hidden></div></div></div></div>
  <div class="hud-space"></div>
  <aside id="roster"><button id="resumeMatch" hidden></button><span id="count"></span><button id="first" hidden>P1 gamepad</button><button id="second">Add arrows</button></aside>
  <span id="padHelp" hidden></span>
  <nav><div class="word-entry"><input maxlength="128" role="combobox" autocomplete="off" aria-controls="pieces" aria-autocomplete="list" aria-expanded="false" aria-label="Course piece" value="tiny crate"><div id="pieces" role="listbox" aria-label="Race words" hidden></div></div>
- <button id="parcel">Add parcel</button><button id="snackRule" hidden>Require snacks</button><button id="switchRule" hidden>Require switch</button><button id="removePiece" hidden>Remove</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Start race</button></nav>
+ <button id="parcel">Add parcel</button><button id="snackRule" hidden>Require snacks</button><button id="switchRule" hidden>Require switch</button><button id="removePiece" hidden>Remove</button><button id="undo">Undo</button><div id="review" hidden><button id="prior" aria-label="Previous course">&#9664;</button> <span id="courseName" aria-live="polite"></span> <button id="later" aria-label="Next course">&#9654;</button> <small id="nextMapSeed" hidden></small></div><button id="remix" hidden>Remix</button><button id="copyCourse">Copy course</button><input id="manualCourse" aria-label="Course link" readonly hidden><button id="go">Start race</button></nav>
  <form id="crossing" hidden>
    <label><span>Your crossing</span> <input aria-label="Your crossing" role="combobox" aria-autocomplete="list" aria-controls="crossingWords" aria-expanded="false" maxlength="64" autocomplete="off" placeholder="plank, equip ball…"></label>
    <div id="crossingWords" role="listbox" tabindex="-1" aria-label="Crossing words" hidden></div>
@@ -271,23 +272,36 @@ export async function play(options: PartyOptions = {}) {
  <dialog id="terrainInspector" aria-labelledby="terrainHeading">
    <h2 id="terrainHeading">Starting terrain</h2>
    <dl>
-     <dt>Map seed</dt><dd><code id="terrainMapSeed"></code></dd>
+     <dt>Current map seed</dt><dd><code id="terrainMapSeed"></code></dd>
      <dt>Terrain ID</dt><dd><code id="terrainId"></code></dd>
      <dt>First river</dt><dd id="terrainRiver"></dd>
      <dt>Second creek</dt><dd id="terrainCreek"></dd>
      <dt>Upper pier offset</dt><dd id="terrainOffset"></dd>
    </dl>
+   <small id="networkRules" hidden></small>
    <div id="terrainSeedControls"></div>
+   <small id="roundSeedRule" hidden>Each round gets a random seed unless Lock seed is checked.</small>
+   <div id="demoSeedActions" hidden>
+     <button type="button" id="restartDemo">Restart demo</button>
+     <small>Restart at round 1 with fresh results. Leave the seed blank for a random map.</small>
+   </div>
    <input id="seedForCopying" aria-label="Map seed for manual copying" readonly hidden>
-   <form method="dialog"><button type="button" id="copyMapSeed">Copy map seed</button><button>Close</button></form>
+   <textarea id="terrainReport" aria-label="Terrain report for manual copying" rows="5" readonly hidden></textarea>
+   <form method="dialog">
+     <button type="button" id="leaveRace" hidden>Leave race</button>
+     <button type="button" id="copyMapSeed">Copy map seed</button>
+     <button type="button" id="copyTerrain">Copy terrain report</button>
+     <button>Close</button>
+   </form>
  </dialog>
  </main>`;
   document.body.hidden = false;
   const get = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-  if (portraitTest) get("main").classList.add("portrait-test");
+  const main = get("main");
+  if (portraitTest) main.classList.add("portrait-test");
   const sound = instruments(get<HTMLButtonElement>("#sound"));
   function playInstrument(item: Idea) {
-    if (item.noise) sound(item.instrument ?? "speaker", item.material);
+    if (item.noise && !room?.replaying) sound(item.instrument ?? "speaker", item.material);
   }
   const canvas = get<HTMLCanvasElement>("canvas"),
     context = canvas.getContext("2d")!,
@@ -348,7 +362,6 @@ export async function play(options: PartyOptions = {}) {
     return {
       card,
       i,
-      score: 0,
       finish: null as number | null,
       builtUntil: 0,
       control: "",
@@ -366,15 +379,16 @@ export async function play(options: PartyOptions = {}) {
   });
   let millRoutes = seats.map(millRoute);
   const rejected = new Set<string>();
-  let maker = 0;
+  let roundIndex = 0;
   let rematches = 0,
     roomSeed = wordPreview ? 0 : Math.floor(Math.random() * roomSeedCount);
-  let mapSeed: number | undefined;
+  // The lobby backdrop and word preview never consume a map selection.
+  let mapSeed = 0;
   let sandbox = false;
   let historyLog: ReturnType<typeof sandboxHistory> | undefined;
   let catchingUp: ReturnType<typeof sandboxCatchUp> | undefined;
   const courseRiver = (
-    profile = courseProfile(roomSeed, maker, rematches),
+    profile: number,
     generation: CourseGeneration = currentCourseGeneration,
   ) => river(undefined, undefined, playInstrument, courseBounds, profile, sandbox, generation);
   let scene = courseRiver(mapSeed),
@@ -382,6 +396,7 @@ export async function play(options: PartyOptions = {}) {
     padFirst = false,
     phase: "build" | "ready" | "race" | "result" = "build",
     remaining = 0,
+    timer = roundClock(),
     ticks = 0,
     lag = 0;
   let pos: Point | undefined;
@@ -470,7 +485,7 @@ export async function play(options: PartyOptions = {}) {
     aim.hidden = true;
   });
   const held = (code: string) => pressed.has(code) || touch.held(code);
-  // Pointer previews redraw each frame. Parse only when the maker edits.
+  // Pointer previews redraw each frame. Parse only when the player edits.
   const requested = new URLSearchParams(location.search).get("object")?.replaceAll("-", " ");
   if (requested && communityObjects.has(requested)) input.value = requested;
   const adjective = new URLSearchParams(location.search).get("adjective");
@@ -500,7 +515,7 @@ export async function play(options: PartyOptions = {}) {
   let previousStart = false;
   function assign() {
     const controllers = pads();
-    // The opening Start press claims the maker seat. Require a fresh press to race.
+    // The opening Start press claims the editor. Require a fresh press to race.
     const join = !!controllers[0]?.buttons[9]?.pressed && document.hasFocus();
     if (join && !previousStart && !padFirst) {
       padFirst = true;
@@ -645,8 +660,50 @@ export async function play(options: PartyOptions = {}) {
   }
   const goalBar = get("#raceGoal");
   const goalText = document.createElement("span");
+  const progress = document.createElement("b");
+  const actionPrompt = document.createElement("small");
+  progress.hidden = actionPrompt.hidden = true;
+  const scores = document.createElement("button");
+  scores.id = "raceScores";
+  scores.hidden = true;
+  scores.setAttribute("aria-controls", "standings personalBuilds");
+  scores.title = "Racers, controls and your creations";
+  clock.after(scores);
+  const personalBuilds = get("#personalBuilds");
+  function showScores(open: boolean) {
+    scores.setAttribute("aria-expanded", String(open));
+    main.classList.toggle("scores-open", open);
+    personalBuilds.hidden = !open;
+  }
+  scores.onclick = (event) => {
+    showScores(!!personalBuilds.hidden);
+    if (!personalBuilds.hidden) hud();
+    if (event.detail || personalBuilds.hidden) scores.blur();
+  };
+  function raceHud(active: boolean) {
+    const playing = active && !demo && !room?.watching;
+    main.classList.toggle("race-active", active);
+    main.classList.toggle("race-player", playing);
+    scores.hidden = !playing;
+    if (studio) {
+      // A test run has no expiry. The opening already contains every editor change.
+      if (active) clock.after(rewindScene);
+      else openStudio.before(rewindScene);
+      rewindScene.hidden = false;
+      rewindScene.setAttribute("aria-label", "Rewind scene");
+      rewindScene.textContent = active ? "Rewind" : "Rewind scene";
+    }
+    progress.hidden = actionPrompt.hidden = true;
+    showScores(false);
+  }
   let pierDirection = 0;
-  let buildNotice = "";
+  let noticeUntil = 0;
+  let timedNotice = "";
+  let briefing = "";
+  function expireNotice(seconds: number) {
+    timedNotice = status.textContent ?? "";
+    noticeUntil = ticks + Math.ceil(seconds / scene.dt);
+  }
   const switchName = document.createElement("button");
   switchName.hidden = true;
   switchName.title = "Next action (R) · Previous action (Shift+R)";
@@ -654,22 +711,22 @@ export async function play(options: PartyOptions = {}) {
     controlChanged(e);
     if (room && phase === "race") taps.add(e.shiftKey ? "PreviousDevice" : "KeyR");
   };
-  goalBar.append(goalText, switchName);
+  goalBar.append(progress, " ", goalText, " ", actionPrompt, switchName);
   function availableKey(seat: number, lock: Prop) {
 
     const choices = spareKeys.filter(({ key, words }) =>
       keyFits(lock, key) && !scene.words.conflicts(words).length);
     if (!choices.length) return;
-    // Pair free words with racers who still need a key in maker order.
+    // Pair free words with racers who still need a key in round order.
     // Skip anyone who built a fitting key, even if it isn't picked up yet.
     let index = 0;
-    for (let i = maker; i !== seat; i = (i + 1) % seats.length) {
+    for (let i = roundIndex; i !== seat; i = (i + 1) % seats.length) {
       if (!scene.hasKey(scene.racers[i], lock) &&
           !scene.buildsBySeat[i].some((p) => p.keyType && keyFits(lock, p))) index++;
     }
     return choices[index % choices.length].phrase;
   }
-  // Keep the bank rendezvous and non-chalk equipment approaches.
+  // The first launch needs a clear approach from the bank.
   // Elevated chalk choices use the actual bearings in millRoute.
   function ascentRoute(runner: (typeof scene.racers)[number]) {
     const shot = runner.rig && firesLine(runner.rig.name);
@@ -708,14 +765,33 @@ export async function play(options: PartyOptions = {}) {
     if (!site.direction || r.momentum) return "Stop";
     return "Walk with " + site.item.word + (site.direction > 0 ? " →" : " ←");
   }
+  // A spectator has no personal goal. Keep each instruction until all
+  // remaining racers have satisfied it, even after the first finish.
+  function spectatorGoal(devices: ReturnType<typeof scene.raceDevices>) {
+    const pending: string[] = [];
+    const racers = scene.racers;
+    function progress(label: string, met: (r: (typeof racers)[number]) => boolean) {
+      const done = racers.filter((r) => r.finished || met(r)).length;
+      if (done < racers.length) pending.push(label + " (" + done + "/" + racers.length + " racers)");
+    }
+    if (scene.terrain.landscape) progress("Solve 3 obstacles with different builds", r => r.solved.size === 3);
+    else progress("Use " + required + " different builds", (r) => r.assists.size >= required);
+    if (scene.snackGoal) progress(collectionGoal(scene), (r) => scene.snackCount(r) >= scene.snackGoal);
+    if (scene.requireSwitch) progress(switchTask(devices), (r) => r.switched);
+    if (scene.parcel) progress("Touch the parcel", (r) => r.collected);
+    return pending.length ? pending.join(" · ") + " · then flag" : "Reach the red flag";
+  }
   // Read the same restored layout that determines finish eligibility. Never
-  // trust a maker-supplied label or count another runner's progress as ours.
+  // trust a course-supplied label or count another runner's progress as ours.
   function onlineGoal(seat: number, devices: ReturnType<typeof scene.raceDevices>) {
     const racing = phase === "race";
     const runner = scene.racers[seat];
     const tasks: string[] = [];
-    if ((racing || phase === "ready") && !scene.buildsBySeat[seat].length)
-      tasks.push("Build your crossing");
+    const own = scene.buildsBySeat[seat];
+    const land = scene.terrain.landscape;
+    const used = land ? runner.solved.size : runner.assists.size;
+    const active = racing || phase === "ready";
+    const player = active && !demo && !room?.watching;
     let keyStep: Prop | string | undefined;
     function keyTask(lock: Prop) {
       const source = scene.keySource(runner.body.translation(), lock, runner) ?? availableKey(seat, lock);
@@ -760,26 +836,19 @@ export async function play(options: PartyOptions = {}) {
       }
     }
     if (scene.parcel && !(racing && runner.collected)) tasks.push("Touch the parcel");
-    const label = tasks.length ? tasks.join(" + ") + " · then flag" : "Reach the red flag";
     const dx = scene.flag.x - runner.body.translation().x;
     const craft = runner.mode?.item;
     const summit = scene.terrain.ledges.at(-1)!;
     const position = runner.body.translation();
     const path = scene.terrain.path;
-    // At the mill the live goal replaces the old build instructions.
-    // A rejection, word hint or event may already have replaced the receipt.
-    if (racing && path && position.x > scene.terrain.mill - 50) {
-      crossingWords.dismissEmptyPrompt();
-      if (buildNotice && status.textContent === buildNotice) status.textContent = "";
-      buildNotice = "";
-    }
+    if (active) crossingWords.dismissEmptyPrompt();
     const section =
       position.y > bank - 180 && path?.sections.find((s) => Math.abs(position.x - s.x) < 350);
     const height = Math.round(position.y + 24 - scene.terrain.base);
     const onRoof = !runner.layer && scene.launchReady(runner, position) &&
       scene.terrain.shelves.some(s => s.kind === "mill" && s.y === runner.rested &&
         Math.abs(position.y + 24 - s.y) <= 2 && position.x >= s.x && position.x <= s.x + s.width);
-    const location = onRoof ? "Mill roof" : runner.layer
+    const location = land ? "" : onRoof ? "Mill roof" : runner.layer
       ? scene.terrain.biome.layers[runner.layer].name
       : section
         ? { log: "Fallen tree", bluff: "Rock bluff", creek: "Creek" }[section.kind]
@@ -788,7 +857,7 @@ export async function play(options: PartyOptions = {}) {
           : "Quay";
     let hint = (dx > 0 ? "→ " : "← ") + Math.round(Math.abs(dx));
     if (height > 3) hint += " · ↑ " + height;
-    if (craft?.flying && Math.abs(dx) <= 26 && height < ascent - 200) {
+    if (!land && craft?.flying && Math.abs(dx) <= 26 && height < ascent - 200) {
       if (runner.layer === summit.layer && tasks.length) hint = "";
       else
         hint = craft.body.translation().y + craft.h / 2 > summit.y + 1 ? "↑ Fly higher" : "↓ Land";
@@ -797,11 +866,11 @@ export async function play(options: PartyOptions = {}) {
       craft?.waterRide &&
       (!craft.roadRide || craft.body.translation().y + craft.h / 2 > bank + 1)
     ) {
-      if (craft.roadRide && (!craft.diving || craft.body.translation().y <= water))
+      if (craft.roadRide && (!craft.diving || craft.body.translation().y <= scene.terrain.water))
         hint = "Steer into the bank to climb out";
       else if (!craft.roadRide && scene.dockedBank(craft) !== undefined) hint = "Exit onto the bank";
       else if (craft.diving) {
-        const depth = Math.max(0, Math.round(craft.body.translation().y - water));
+        const depth = Math.max(0, Math.round(craft.body.translation().y - scene.terrain.water));
         hint = (depth ? "Depth " + depth : "Surfaced") + " · ↓ Dive · ↑ Surface";
       } else hint = "→ Steer across";
     } else if (!craft && position.x < scene.terrain.far && position.y > bank + 30)
@@ -826,11 +895,13 @@ export async function play(options: PartyOptions = {}) {
     pierDirection = 0;
     const controls = seats[seat];
     const typing = document.activeElement === crossingInput || runner.typing;
-    const recovery = racing && !typing && recoveryHint(seat);
-    const supply = racing && !typing && !tasks.length && (riseAdvice(scene, seat) ||
+    const recovery = !land && racing && !typing && recoveryHint(seat);
+    const supply = !land && racing && !typing && !tasks.length && (riseAdvice(scene, seat) ||
       chalkAdvice(scene, seat, controls, ascentRoute(runner).x));
     if (typing) {
       hint = "Finish typing";
+    } else if (land) {
+      hint = landscapeHint(scene, seat, controls);
     } else if (runner.tether || runner.rising) {
       const line = runner.tether;
       const source = line ? (line.tool.creator === seat ? line.tool.word : "Shared rope")
@@ -860,7 +931,8 @@ export async function play(options: PartyOptions = {}) {
           ? "Wait for footing" : "Hold ↑ Chalk ×" + runner.chalk?.doses)
         : shot ? "Stop + ↑ Fire" : grip ? "Stop + ↑ Climb" : "Stop + ↑ Launch";
       const cue = chalkCue(scene, seat, millRoutes[seat], controls);
-      if ((runner.grace || runner.body.linvel().y >= -1) && position.y > bank &&
+      const step = galleryStep(scene, seat);
+      if (scene.canRecover(runner, position) &&
           (Math.abs(position.x - path.creek.right) < 110 || Math.abs(position.x - scene.terrain.far) < 110))
         hint = "↑ Bank";
       else if (!runner.cargo && ready && scene.ropeAt(position, runner) &&
@@ -869,6 +941,13 @@ export async function play(options: PartyOptions = {}) {
       else if (cue) {
         hint = cue.hint;
         pierDirection = cue.direction ?? 0;
+      } else if (step) {
+        const distance = Math.round(Math.abs(step.delta));
+        hint = step.steer && step.jump && step.direction
+          ? "Jump " + (step.direction > 0 ? "→" : "←") + " · Balcony"
+          : step.direction
+          ? (step.direction > 0 ? "→ " : "← ") + distance + " · Balcony"
+          : step.jump ? releaseHint(controls) || "↑ Hop · Balcony" : "Landing";
       } else if (!hint.includes("↑ Leap") && position.x > scene.terrain.mill - 50) {
         if (runner.liftTicks) hint = "Lifting";
         else if (position.y < bank - 140 && (!ready || Math.abs(position.y + 24 - runner.rested) > 2)) hint = "Landing";
@@ -896,29 +975,56 @@ export async function play(options: PartyOptions = {}) {
     }
     if (runner.chalk && !hint.includes("Hold ↑ Chalk")) hint += " · Chalk ×" + runner.chalk.doses;
     if (runner.impactTicks) hint += " · " + runner.impact;
-    if (craft?.flying || runner.liftTicks || runner.powered) {
+    if (!land && (craft?.flying || runner.liftTicks || runner.powered)) {
       const left = Math.max(0, Math.floor(ascent - runner.rested + position.y + 24));
       hint += left < 100 ? " · Stand on a ledge to recharge" : " · Lift left " + left;
     }
     if (runner.liftTicks) hint += " · Lift " + Math.ceil(runner.liftTicks / 120) + "s";
-    const count = runner.assists.size + "/" + required;
-    if (runner.assists.size < required && !recovery && !supply)
-      hint += " · Use different items " + count + (position.y < bank - 140 ? " before flag" : "");
-    else hint = count + " · " + hint;
+    // Keep course objectives separate from the personal creation requirement.
+    // In particular, collecting a snack cannot make the flag ready at 1/3.
+    if (land) {
+      if (used < required) tasks.unshift(!active ? "Different builds for " +
+        land.challenges.map(c => c.kind).join(" → ") : "Next " +
+        land.challenges.find(c => !runner.solved.has(c.kind))!.kind);
+    } else if (!active) tasks.unshift("Use " + required + " of your own builds");
+    else if (used < required) {
+      if (!own.length && position.x < scene.terrain.far) tasks.unshift("Build your crossing");
+      else if (own.length === used) tasks.unshift("Build & use " + (required - used) + (used ? " more" : " items"));
+      else if (own.length < required) tasks.unshift("Build " + (required - own.length) + " more · Use " + required);
+      else tasks.unshift("Use " + (required - used) + (used ? " more of yours" : " of your builds"));
+    }
+    const label = tasks.length ? tasks.join(" · ") : "Reach the red flag";
+    if (player) {
+      const count = "P" + (seat + 1) + " · Made " + own.length + " · Used " +
+        Math.min(used, required) + "/" + required;
+      progress.hidden = false;
+      if (progress.textContent !== count) progress.textContent = count;
+      if (progress.dataset.ready !== String(!tasks.length)) progress.dataset.ready = String(!tasks.length);
+      if (!personalBuilds.hidden) {
+        const items = own.map(item => ((land ? runner.solutions : runner.assists).has(item.useKey) ? "✓ " : "○ ") + item.word);
+        const controls = touchScreen ? "Drag on left · Tap Jump" : "WASD or arrows · E activate · F grab · Q/R cycle";
+        const detail = (shareItems ? "Shared objects" : "Creator only") +
+          " · Unlimited builds · " + (items.length ? "✓ Used · ○ Unused — " + items.join(" · ") : controls);
+        if (personalBuilds.textContent !== detail) personalBuilds.textContent = detail;
+      }
+    }
     if (racing && runner.finished) crossingForm.hidden = true;
-    const text =
-      racing && !demo && !room?.watching
-        ? seats[seat].finish === null
-          ? "P" + (seat + 1) + " · " + location + " · " + (hint ? hint + " · " : "") + label
-          : "You finished " + placing(seat)
-        : "Each player · " + label;
+    const text = !active ? "Each player · " + label + " · then flag"
+      : !player ? spectatorGoal(devices)
+      : seats[seat].finish !== null ? "You finished " + placing(seat)
+      : [label, location, racing && hint].filter(Boolean).join(" · ");
     if (goalText.textContent !== text) goalText.textContent = text;
     showAction(seat, devices);
-    if (racing) {
+    if (active) {
       const finished = seats.filter((s) => s.finish !== null).length;
+      if (player && scores.textContent !== finished + "/6") {
+        scores.textContent = finished + "/6";
+        scores.setAttribute("aria-label", "Racers · " + finished + " of 6 finished");
+      }
       const heading = waitingForHost
         ? "Waiting for P1 to resume"
-        : "Round " + (maker + 1) + "/6 · " + finished + "/6 finished";
+        : player ? "Round " + (roundIndex + 1) + "/6"
+        : "Round " + (roundIndex + 1) + "/6 · " + finished + "/6 finished";
       if (title.textContent !== heading) title.textContent = heading;
     }
   }
@@ -948,28 +1054,36 @@ export async function play(options: PartyOptions = {}) {
   }
   function cpuStatus(i: number) {
     const runner = scene.racers[i];
-    const last = scene.buildsBySeat[i].at(-1);
-    if (last && ticks < seats[i].builtUntil) return "Built " + last.word;
-    if (runner.typing) return "Typing…";
-    if (runner.tether) return runner.tether.hit ? "Climbing rope" : "Firing " + runner.tether.tool.word;
-    if (runner.rising) return "Using " + runner.rising.item.word;
-    if (runner.activeTool) {
-      const item = runner.tools.get(runner.activeTool) ?? (runner.activeTool === "climb" ? runner.rig : undefined);
-      return "Using " + (item?.word ?? runner.activeTool);
+    const current = runner.rising?.item ?? (runner.activeTool && runner.tools.get(runner.activeTool));
+    const name = (item: Prop) => shareItems || item.creator === undefined ? item.word : "gear";
+    const speed = runner.body.linvel();
+    const action = runner.typing ? "Typing…"
+      : runner.tether ? runner.tether.hit ? "Climbing rope" : "Firing " + name(runner.tether.tool)
+      : current ? "Using " + name(current)
+      : runner.mode ? runner.mode.kind + " · " + name(runner.mode.item)
+      : runner.cargo ? "Holding " + name(runner.cargo.item)
+      : speed.y < -16 ? "Jumping" : speed.y > 16 ? "Falling"
+      : Math.abs(speed.x) > 5 ? "Running" : "";
+    if (action) {
+      // Do not announce the previous build again after the action ends.
+      seats[i].builtUntil = 0;
+      return action;
     }
-    return last ? "Racing" : "Building…";
+    const last = scene.buildsBySeat[i].at(-1);
+    if (last && ticks < seats[i].builtUntil) return "Built " + name(last);
+    return phase === "ready" ? "Ready" : last ? "Racing" : "Preparing";
   }
   function hud() {
     if (phase === "result") return;
     const devices = scene.raceDevices(room?.watching ? viewedSeat() : room?.seat);
-    snackRule.hidden = phase !== "build" || !scene.snackCount() || seats[maker].control === "CPU";
+    snackRule.hidden = phase !== "build" || !scene.snackCount() || seats[roundIndex].control === "CPU";
     if (!snackRule.hidden) {
       const label = scene.snackGoal
         ? "Collect " + scene.snackGoal + " of " + scene.snackCount()
         : "Require " + collectionName(scene);
       if (snackRule.textContent !== label) snackRule.textContent = label;
     }
-    switchRule.hidden = phase !== "build" || !devices.length || seats[maker].control === "CPU";
+    switchRule.hidden = phase !== "build" || !devices.length || seats[roundIndex].control === "CPU";
     if (!switchRule.hidden) {
       const label = scene.requireSwitch ? "Switch required" : "Require switch";
       if (switchRule.textContent !== label) {
@@ -1014,7 +1128,7 @@ export async function play(options: PartyOptions = {}) {
         !!r.mode && (r.mode.kind === "Climb" || !r.mode.item.riderJumpSpeed),
       );
     }
-    seats.forEach(({ card, control: binding, i, score }) => {
+    seats.forEach(({ card, control: binding, i }) => {
       if (card.hidden) return;
       const control = touchScreen && binding === "WASD" ? "Touch" : binding;
       const target = scene.racers[i].target;
@@ -1076,7 +1190,7 @@ export async function play(options: PartyOptions = {}) {
             : riding
               ? control + " · Riding"
               : control;
-      const itemLabel = item && scene.crossings[i].includes(item) ? item.word : "item" + number;
+      const itemLabel = shareItems && item && scene.crossings[i].includes(item) ? item.word : "item" + number;
       const remote =
         binding === "Online" && phase === "race"
           ? [
@@ -1098,50 +1212,46 @@ export async function play(options: PartyOptions = {}) {
               : seats[i].offline
                 ? "Reconnect · Start"
                 : [grab, prompt, mode && key + " Exit"].filter(Boolean).join(" / ");
-      const task =
-        (scene.snackGoal || scene.requireSwitch || scene.parcel) &&
-        phase !== "build" &&
-        finish === null
-          ? scene.snackGoal && scene.snackCount(scene.racers[i]) < scene.snackGoal
-            ? collectionProgress(scene.snackCount(scene.racers[i]))
-            : scene.requireSwitch && !scene.racers[i].switched
-              ? "Switch"
-              : scene.parcel && !scene.racers[i].collected
-                ? "Parcel"
-                : "Flag"
-          : "";
+      const racer = scene.racers[i];
+      const tasks: string[] = [];
+      if (!sandbox && phase !== "build" && finish === null) {
+        const collected = scene.snackGoal && scene.snackCount(racer);
+        if (collected < scene.snackGoal) tasks.push("◆ " + collected + "/" + scene.snackGoal);
+        if (scene.requireSwitch && !racer.switched) {
+          const objective = devices.length && devices.every((p) => p.doorway) ? "Gate"
+            : devices.length && devices.every((p) => p.courseControl === "plate") ? "Plate" : "Switch";
+          tasks.push(objective);
+        }
+        if (scene.parcel && !racer.collected) tasks.push("Parcel");
+        if (room) {
+          const used = scene.terrain.landscape ? racer.solved.size : racer.assists.size;
+          if (!tasks.length && used >= required) tasks.push("Flag");
+          tasks.unshift("Used " + used + (used > required ? "" : "/" + required));
+        } else if (!tasks.length && (scene.snackGoal || scene.requireSwitch || scene.parcel)) tasks.push("Flag");
+      }
       const sprint = phase === "race" && finish === null && scene.racers[i].sprint > 0;
       const rising = phase === "race" && finish === null && scene.racers[i].liftTicks;
       const glide = phase === "race" && finish === null && scene.racers[i].glide;
       const fuel = phase === "race" && finish === null ? scene.racers[i].fuel.length : 0;
-      card.classList.toggle("maker", !sandbox && i === maker);
       const summary = sandbox
         ? `P${i + 1} · ${scene.buildsBySeat[i].length} made`
-        : `P${i + 1}${i === maker ? " ★" : ""} · ${score} pt${task ? " / " + task : ""}`;
-      const label = `${summary}<small>${fuel ? "Jet ×" + fuel + " · " : ""}${sprint ? "⚡ " : ""}${rising ? "Rising · " : glide ? (glide.open ? "Gliding · " : "Packed · ") : ""}${state}</small>`;
+        : `P${i + 1}` +
+          (tasks.length ? "<span>" + tasks.join(" · ") + "</span>" : "");
+      const equipment = (fuel ? "Jet ×" + fuel + " · " : "") + (sprint ? "⚡ " : "") +
+        (rising ? "Rising · " : glide ? (glide.open ? "Gliding · " : "Packed · ") : "");
+      if (!scores.hidden && room?.seat === i) {
+        const action = finish !== null ? "" : (equipment + (state === control ? "" : state)).replace(/ · $/, "");
+        actionPrompt.hidden = !action;
+        if (actionPrompt.textContent !== action) actionPrompt.textContent = action;
+      }
+      const label = `${summary}<small>${equipment}${state}</small>`;
       if (card.innerHTML !== label) card.innerHTML = label;
     });
     if (sandbox) return;
-    const label =
-      phase === "race" && ticks * scene.dt < 0.45
-        ? "GO!"
-        : phase === "ready"
-          ? "Ready " + Math.ceil(remaining)
-          : room && phase === "build" && !remaining
-            ? pending
-              ? "Sending"
-              : buildSeconds
-                ? buildSeconds + "s on edit"
-                : "Untimed"
-            : remaining === Infinity
-              ? "Untimed"
-              : remaining > 0
-                ? Math.ceil(remaining) + "s"
-                : phase === "build"
-                  ? seats[maker].control === "CPU"
-                    ? raceSeconds + "s race"
-                    : buildSeconds + "s"
-                  : "";
+    const label = phase === "race" && room && !studio ? timer.label(ticks, scene.dt)
+      : phase === "ready" ? "Ready " + Math.ceil(remaining)
+      : phase === "build" && room ? "Studio"
+      : remaining === Infinity ? "Untimed" : remaining > 0 ? Math.ceil(remaining) + "s" : "";
     if (clock.textContent !== label) {
       clock.textContent = label;
       if (phase === "race" && remaining > 0 && remaining <= 3) sound("alarm");
@@ -1151,35 +1261,81 @@ export async function play(options: PartyOptions = {}) {
   const manual = get<HTMLInputElement>("#manualCourse");
   const inspectTerrain = get<HTMLButtonElement>("#inspectTerrain");
   const terrainInspector = get<HTMLDialogElement>("#terrainInspector");
-  const seedEditor = mapSeedControls(get("#terrainSeedControls"));
+  attachDiagnostics(terrainInspector, () => {
+    const connection = room?.connection() ?? "Local";
+    const mode = sandbox ? "Sandbox" : studio ? "Studio" : demo ? "Demo"
+      : room?.watching ? "Watch" : connection === "Local" ? "Solo race" : "Race";
+    return { mode, connection, terrain: (display ?? scene).terrain };
+  });
+  const nextMapSeed = get("#nextMapSeed");
+  let nextMap: ReturnType<typeof planNextMap> | undefined;
+  function showNextSeed() {
+    nextMapSeed.hidden = !nextMap;
+    if (nextMap) nextMapSeed.textContent = "Next seed " + nextMap.preview();
+  }
+  const seedEditor = mapSeedControls(get("#terrainSeedControls"), showNextSeed);
   const copyMapSeed = get<HTMLButtonElement>("#copyMapSeed");
   const seedForCopying = get<HTMLInputElement>("#seedForCopying");
+  const copyTerrain = get<HTMLButtonElement>("#copyTerrain");
+  const reportForCopying = get<HTMLTextAreaElement>("#terrainReport");
+  const fields = ["#terrainMapSeed", "#terrainId", "#terrainRiver", "#terrainCreek", "#terrainOffset"].map(id => get(id));
+  let inspectorRevision = 0;
+  const leaveRace = get<HTMLButtonElement>("#leaveRace");
+  leaveRace.onclick = () => room?.leave();
   inspectTerrain.onclick = () => {
+    leaveRace.hidden = !room?.live || studio || sandbox;
     const terrain = (display ?? scene).terrain;
-    const receipt = terrainReceipt(terrain);
-    seedEditor.show(terrain.seed, !sandbox && (!room || room.seat === 0));
+    const report = terrainReport(terrain);
+    inspectorRevision++;
+    get("#demoSeedActions").hidden = !demo;
+    const agreement = room?.invitation;
+    const summary = get("#networkRules");
+    summary.hidden = !agreement;
+    if (agreement) {
+      const policy = sandbox ? "Untimed Sandbox"
+        : agreement.policy === "Locked" ? "Seed " + mapSeed + " locked for this match"
+        : "New seed each round";
+      summary.textContent = (shareItems ? "All players" : "Creator only") + " · " + policy;
+    }
+    get("#roundSeedRule").hidden = !!agreement || !room || !!room.seat || studio || sandbox;
+    seedEditor.show(terrain.seed, !agreement && !sandbox && (!room || room.seat === 0));
     copyMapSeed.textContent = "Copy map seed";
-    seedForCopying.hidden = true;
+    copyTerrain.textContent = "Copy terrain report";
+    copyMapSeed.hidden = copyTerrain.hidden = sandbox;
+    seedForCopying.hidden = reportForCopying.hidden = true;
     seedForCopying.value = String(terrain.seed);
-    get("#terrainMapSeed").textContent = seedForCopying.value;
-    get("#terrainId").textContent = receipt.id;
-    get("#terrainRiver").textContent = receipt.river + " units";
-    get("#terrainCreek").textContent = receipt.creek === undefined ? "None" : receipt.creek + " units";
-    get("#terrainOffset").textContent = receipt.offset + " units";
+    reportForCopying.value = sandbox ? "" : report.map(([label, value]) => `${label} · ${value}`).join("\n");
+    report.forEach(([label, value], index) => {
+      const field = fields[index];
+      const term = field.closest("dd")?.previousElementSibling;
+      if (term) term.textContent = label;
+      field.textContent = value;
+    });
     terrainInspector.showModal();
   };
-  copyMapSeed.onclick = async () => {
-    const seed = seedForCopying.value;
-    try {
-      await navigator.clipboard.writeText(seed);
-      if (terrainInspector.open && seedForCopying.value === seed) copyMapSeed.textContent = "Copied";
-    } catch {
-      if (!terrainInspector.open || seedForCopying.value !== seed) return;
-      seedForCopying.hidden = false;
-      seedForCopying.focus();
-      seedForCopying.select();
-    }
-  };
+  function bindCopy(button: HTMLButtonElement, field: HTMLInputElement | HTMLTextAreaElement) {
+    const label = button.textContent;
+    let attempt = 0;
+    button.onclick = async () => {
+      if (button.hidden || !field.value || !terrainInspector.open) return;
+      button.textContent = label;
+      const view = inspectorRevision;
+      const request = ++attempt;
+      const current = () => terrainInspector.open && view === inspectorRevision && request === attempt;
+      field.hidden = true;
+      try {
+        await navigator.clipboard.writeText(field.value);
+        if (current()) button.textContent = "Copied";
+      } catch {
+        if (!current()) return;
+        field.hidden = false;
+        field.focus();
+        field.select();
+      }
+    };
+  }
+  bindCopy(copyMapSeed, seedForCopying);
+  bindCopy(copyTerrain, reportForCopying);
   let cpuBriefing = "";
 
   // Store each opening layout with the results awarded on that course.
@@ -1320,7 +1476,7 @@ export async function play(options: PartyOptions = {}) {
     rounds.push(...saved.rounds);
     rematches = saved.rematches;
     roomSeed = saved.roomSeed ?? 0;
-    maker = rounds.length - 1;
+    roundIndex = rounds.length - 1;
     dual = saved.controls[1] === "Arrows";
     padFirst = saved.controls[0] !== "WASD";
     seats.forEach((seat, i) => {
@@ -1343,29 +1499,21 @@ export async function play(options: PartyOptions = {}) {
     viewed = (index + rounds.length) % rounds.length;
     const round = rounds[viewed];
     const finished = round.finishes.filter((t) => t !== null).length;
-    const deltas = raceScores(viewed, round.finishes);
     clock.textContent = finished + "/6 finished";
     const first = Math.min(...round.finishes.map((t) => t ?? Infinity));
     const front = names.map((_, i) => "P" + (i + 1)).filter((_, i) => round.finishes[i] === first);
     const headline = !finished
-      ? "No deliveries"
+      ? "No finishes"
       : front.length === 6
         ? "Six-way tie at the flag"
         : front.length > 1
           ? front.join(", ") + " tie for first"
-          : front[0] + " delivers first";
-    const detail =
-      round.finishes[viewed] === null ? "missed −5" : deltas[viewed] - 1 + " beaten + 1 maker";
-    dispatch.textContent = `Round ${viewed + 1} · ${headline}  /  P${viewed + 1} ${names[viewed]} · ${detail}`;
+          : front[0] + " finishes first";
+    dispatch.textContent = `Round ${viewed + 1} · ${headline}`;
     dispatch.hidden = false;
-    seats.forEach(({ card, score }, i) => {
-      card.classList.toggle("maker", i === viewed);
-      const place = placing(i, round.finishes),
-        missed = round.missed[i],
-        delta = deltas[i];
-      const earned = (delta > 0 ? "+" : "") + delta;
-      const outcome = place || "Missed " + missed;
-      card.innerHTML = `P${i + 1}${i === viewed ? " ★" : ""} · ${score} total<small>${outcome} / ${earned}</small>`;
+    seats.forEach(({ card }, i) => {
+      const outcome = placing(i, round.finishes) || "Missed " + round.missed[i];
+      card.innerHTML = `P${i + 1}<small>${outcome}</small>`;
     });
     manual.hidden = true;
     copy.textContent = "Copy course";
@@ -1392,7 +1540,7 @@ export async function play(options: PartyOptions = {}) {
       (display.parcel ? " + parcel" : "") +
       (display.snackGoal ? " · " + collectionGoal(display) : "");
     copy.hidden = false;
-    const next = (maker + 1) % 6;
+    const next = (roundIndex + 1) % 6;
     remix.hidden = !!room || seats[next].control === "CPU";
     remix.textContent = next ? "P" + (next + 1) + " remix" : "Remix in rematch";
   }
@@ -1427,24 +1575,19 @@ export async function play(options: PartyOptions = {}) {
   matchText.onblur = () => (matchText.hidden = true);
   copyMatch.after(matchText);
   copyMatch.onclick = async () => {
-    if (!room || phase !== "result" || rounds.length !== 6) return;
+    if (!room?.settled || phase !== "result" || rounds.length !== 6) return;
     const match = rematches;
-    // Only include public scoring data. A course may contain private choices.
+    // Only include public finish times. A course may contain private choices.
     const lines = [
-      gameProduct + " " + productRevision.slice(0, 7) + " · Online · Results and points earned",
+      gameProduct + " " + productRevision.slice(0, 7) + " · Online · Finish times",
       "",
-      "| Maker | P1 | P2 | P3 | P4 | P5 | P6 |",
+      "| Round | P1 | P2 | P3 | P4 | P5 | P6 |",
       "| --- | --- | --- | --- | --- | --- | --- |",
       ...rounds.map((round, index) => {
-        const points = raceScores(index, round.finishes);
-        const cells = round.finishes.map((tick, i) => {
-          const outcome =
-            tick === null ? "Missed " + round.missed[i] : (tick * scene.dt).toFixed(3) + "s";
-          return outcome + " (" + (points[i] > 0 ? "+" : "") + points[i] + ")";
-        });
-        return "| P" + (index + 1) + " | " + cells.join(" | ") + " |";
+        const cells = round.finishes.map((tick, i) =>
+          tick === null ? "Missed " + round.missed[i] : (tick * scene.dt).toFixed(3) + "s");
+        return "| " + (index + 1) + " | " + cells.join(" | ") + " |";
       }),
-      "| Total | " + seats.map((s) => s.score).join(" | ") + " |",
     ].join("\n");
     try {
       await navigator.clipboard.writeText(lines);
@@ -1468,8 +1611,8 @@ export async function play(options: PartyOptions = {}) {
         const code = room!.sandboxCode;
         sandbox = !!code;
         shareItems = settings.shareItems;
-        buildSeconds = settings.building;
-        raceSeconds = settings.race || Infinity;
+        buildSeconds = 0;
+        raceSeconds = Infinity;
         roomSeed = room!.seed;
         mapSeed = settings.mapSeed;
         demo = humans.length === 0;
@@ -1500,10 +1643,16 @@ export async function play(options: PartyOptions = {}) {
         crew,
         home: location.pathname,
         routes: options.routes,
+        eventFrame: () => ({
+          round: turn(), phase, tick: ticks, seed: mapSeed,
+          bounds: { ...courseBounds, ceiling, riverbed: scene.terrain.riverbed },
+        }),
         onSeatLost: clearSeatInputs,
+        onSettled: resultAgreement,
+        releaseInputs,
       })
     : undefined;
-  const viewedSeat = () => (room?.watching ? maker : (room?.seat ?? 0));
+  const viewedSeat = () => (room?.watching ? roundIndex : (room?.seat ?? 0));
   const portrait = landscapePrompt(
     () => {
       view.clear();
@@ -1512,7 +1661,7 @@ export async function play(options: PartyOptions = {}) {
       taps.clear();
     },
     ".play-surface, #raceRoom",
-    "#raceRoom button, #go, canvas",
+    "#raceRoom button:not(#homeSettings), #go, canvas",
     portraitTest || !room || touchScreen,
     portraitTest,
   );
@@ -1526,7 +1675,6 @@ export async function play(options: PartyOptions = {}) {
   // Six-player races use 120 ticks per second. Refresh held inputs every
   // eighth of a second, and stop after half a second without a fresh sample.
   const refreshTicks = 15;
-  const staleTicks = 60;
   // Keep the host's view of each seat for every tick still accepting input.
   // Bind E and F to the objects shown on that frame. In a mode E is
   // Exit and F is the nearby action.
@@ -1575,7 +1723,7 @@ export async function play(options: PartyOptions = {}) {
       (mask !== 0 && ticks - viewed >= staleTicks) ||
       sample < lastSample[seat]
     )
-      return;
+      return false;
     lastSample[seat] = sample;
     // One render can span several physics steps. Place the event on the
     // host's fixed-step timeline, even if this frame hasn't advanced yet.
@@ -1612,18 +1760,10 @@ export async function play(options: PartyOptions = {}) {
       next.set(seat, held);
       queued.set(at + 1, next);
     }
+    return true;
   }
-  let sent = -1,
-    lastPreview = "",
-    acceptedPreview = "",
-    buildDeadline = 0,
-    editSent = false,
-    lastSecond = 0,
-    previewTime = 0,
-    pending = false;
-  const turn = () => rematches * 6 + maker;
-  const validMask = (n: unknown): n is number =>
-    typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 0x3fffffff && (n & 0xffe00) === 0;
+  let sent = -1;
+  const turn = () => rematches * 6 + roundIndex;
 
   function startSandbox(code: string) {
     get("main").classList.add("sandbox");
@@ -1647,7 +1787,7 @@ export async function play(options: PartyOptions = {}) {
     scene = courseRiver(mapSeed);
     scene.lineUp();
     scene.startRace();
-    view.startRace();
+    view.startRace(scene);
     phase = "race";
     remaining = raceSeconds = Infinity;
     lastQueued.fill(0);
@@ -1704,14 +1844,23 @@ export async function play(options: PartyOptions = {}) {
   // stay editable. At race start keep the same claims for all six seats.
   function claimLayout(layout: readonly Idea[], claims = levelWords()) {
     for (const requested of makerWords(layout)) {
-      if (!claims.claim(maker, requested)) return wordConflict(claims, requested);
+      if (!claims.claim(roundIndex, requested)) return wordConflict(claims, requested);
     }
     return "";
   }
   function loadLayout(hash: string, previewOnly = false) {
-    const fresh = courseRiver(studio ? replayProfile(hash) : mapSeed, replayGeneration(hash));
+    let fresh = courseRiver(mapSeed, replayGeneration(hash));
     fresh.lineUp();
-    if (!openRace(fresh, hash) || claimLayout(fresh.props, fresh.words)) {
+    if (!openRace(fresh, hash) || (studio && claimLayout(fresh.props, fresh.words))) {
+      fresh.dispose();
+      return false;
+    }
+    // Generated objectives spend no player words. A historical
+    // opening keeps its own ground and goals, never an old coordinate
+    // transplanted into a newly generated cliff.
+    if (fresh.terrain.generation !== currentCourseGeneration &&
+        fresh.terrain.generation !== scene.terrain.generation &&
+        !(turn() === 0 && (hash === location.hash || (room && room.seat !== 0 && roundIndex === 0)))) {
       fresh.dispose();
       return false;
     }
@@ -1725,7 +1874,6 @@ export async function play(options: PartyOptions = {}) {
     return true;
   }
   function courseRejected() {
-    pending = false;
     input.hidden = false;
     get("nav").hidden = false;
     status.textContent = "This layout cannot be shared. Undo your last edit and race again.";
@@ -1733,14 +1881,11 @@ export async function play(options: PartyOptions = {}) {
   function startSharedCourse(hash: string) {
     if (!room) return;
     if (!loadLayout(hash)) {
-      if (!room.seat) {
-        if (maker === 0) courseRejected();
-        else room.send(["edit", turn()]);
-      } else room.fail("Unable to open the host's course. Refresh and rejoin.");
+      if (studio) courseRejected();
+      else room.fail("Unable to open this course. Refresh and rejoin.");
       return;
     }
     if (!room.seat) room.send(["start", turn(), hash]);
-    buildDeadline = 0;
     masks.fill(neutral);
     openingPieces = scene.props.slice();
     targets[0].fill(neutral);
@@ -1756,40 +1901,9 @@ export async function play(options: PartyOptions = {}) {
     sent = -1;
     start();
   }
-  // P1 owns the deadline and keeps a validated snapshot, even on rounds
-  // where the maker's browser stops sending edits. Never restart on undo.
-  function expireBuild(now: number) {
-    if (!room || room.seat !== 0 || !buildDeadline || now < buildDeadline) return false;
-    startSharedCourse(acceptedPreview);
-    return true;
-  }
-  function publishPreview(now: number) {
-    if (!room || room.replaying || room.seat !== maker || pending || now < previewTime) return;
-    previewTime = now + 120;
-    const hash = new URL(raceLink(scene)).hash;
-    const edited = remaining > 0;
-    if (hash === lastPreview && editSent === edited) return;
-    lastPreview = hash;
-    editSent = edited;
-    const packet = ["preview", turn(), hash, edited];
-    if (room.seat) room.send(packet);
-    else receive(0, packet);
-  }
   function submitCourse() {
-    if (room?.replaying) return;
     if (!room) return start();
-    if (pending || room.seat !== maker || phase !== "build") return;
-    const hash = new URL(raceLink(scene)).hash;
-    if (!room.seat) {
-      if (!expireBuild(performance.now())) startSharedCourse(hash);
-      return;
-    }
-    if (!loadLayout(hash, true)) return courseRejected();
-    input.blur();
-    input.hidden = true;
-    get("nav").hidden = true;
-    pending = true;
-    room.send(["start", turn(), hash]);
+    if (studio && !room.seat && phase === "build") startSharedCourse(new URL(raceLink(scene)).hash);
   }
   const crossingForm = get<HTMLFormElement>("#crossing");
   const crossingInput = get<HTMLInputElement>("#crossing input");
@@ -1832,7 +1946,10 @@ export async function play(options: PartyOptions = {}) {
   get<HTMLButtonElement>("#rig").onclick = () => {
     if (!room) return;
     if (sandbox) return requestCrossing("grappling gun");
-    const available = ["grappling gun", "climbing chalk", ...preference(scene.terrain.seed, "height")]
+    const options = scene.terrain.landscape ?
+      [...preference(scene.terrain.seed, "face"), "grappling gun", "climbing chalk"] :
+      ["grappling gun", "climbing chalk", ...preference(scene.terrain.seed, "height")];
+    const available = options
       .find((name) => !scene.words.conflicts(creationWords(crossingPiece(name)!, name)).length);
     if (available) requestCrossing(available);
     else showConflict("All climbing kits have been claimed");
@@ -1843,7 +1960,18 @@ export async function play(options: PartyOptions = {}) {
       return tieHint;
     if (built.handling === "carry" && built.attachmentPoint === "Single")
       return "Grab, then Activate near a solid object to attach.";
-    if (built.climbingChalk) return "Touch for six climbs · Hold Up against a wall or pier";
+    if (scene.terrain.landscape && built.flame) return "Fire spreads between trees and buildings · Spray to put it out";
+    if (scene.terrain.landscape && built.spray) return "Spray burning trees or buildings to save them";
+    if (scene.terrain.landscape && built.climbingChalk) return "Hold Up at a cliff to use chalk";
+    if (scene.terrain.landscape && built.fieldTool) {
+      if (gripTools.has(built.fieldTool)) return "Hold Up against a cliff, tree or building to climb";
+      if (flightTools.has(built.fieldTool)) return "Hold Up to fly · Release to coast";
+      if (highTools.has(built.fieldTool)) return hints[built.fieldTool] + " · Launch from solid ground";
+    }
+    if (scene.terrain.landscape && rigs.includes(built.name) && !firesLine(built.name))
+      return "Hold Up against a cliff, tree or building to climb";
+    if (scene.terrain.landscape && firesLine(built.name)) return "Face a cliff · Stop and press Up to fire";
+    if (built.climbingChalk) return "One pickup, one climb · Hold Up against a wall or pier";
     if (built.fieldTool) {
       const usage = highTools.has(built.fieldTool)
         ? sandbox ? "Stop first" : "Stop first · One use"
@@ -1883,7 +2011,7 @@ export async function play(options: PartyOptions = {}) {
       if (built.thrust) return actionLabel(built) + ", then jump again in midair";
       if (built.balloonLift) return "Down releases lift · Watch for beams overhead";
       if (built.fallSpeed) return actionLabel(built) + ", then jump to glide. Down dives";
-      return actionLabel(built) + (sandbox ? "" : " for speed. Only the maker’s snacks count");
+      return actionLabel(built) + (sandbox ? "" : " for speed");
     }
     if (built.art === "hearth") return "Light or put out your fire";
     if (manualSprayer(built)) return shareItems ? "Spray a nearby fire" : "Spray when your own burning build is in reach";
@@ -1924,7 +2052,8 @@ export async function play(options: PartyOptions = {}) {
     return claims.conflicts(requested).map(({ seat, word, noun }) => {
       const label = word[0].toUpperCase() + word.slice(1);
       if (seat === null) return label + " can only be used once in this request.";
-      return names[seat] + (noun ? " has already created the " : " has already used ") + label + ".";
+      const who = room && !sandbox ? "P" + (seat + 1) + " · " + names[seat] : names[seat];
+      return who + (noun ? " has already created the " : " has already used ") + label + ".";
     }).join(" ");
   }
   // Remote boarding and switch notices can arrive in the same frame.
@@ -1941,6 +2070,10 @@ export async function play(options: PartyOptions = {}) {
   });
   function requestCrossing(phrase: string, at?: Point) {
     if (!room || crossingForm.hidden) return;
+    if (room.watching || room.replaying || catchingUp) {
+      showConflict("Wait for the course to catch up, then try again.");
+      return;
+    }
     blockedUntil = 0;
     const idea = resolveItem(phrase);
     // A known adjective may also make this combination unsuitable for
@@ -1970,35 +2103,52 @@ export async function play(options: PartyOptions = {}) {
     if (portraitTest && draft === draftId) crossingInput.value = "";
     const packet: unknown[] = ["buildCrossing", turn(), phrase];
     if (at) packet.push([at.x, at.y]);
-    if (room.seat) room.send(packet);
-    else receive(0, packet);
+    if (!room.seat) receive(0, packet);
+    else if (!room.send(packet)) buildReply(false, "unsent");
   }
-  function buildReply(accepted: boolean) {
-    const request = pendingBuilds.shift();
-    if (request && !accepted) rejected.add(request.phrase.trim().toLowerCase());
-    if (request?.draft !== undefined) {
+  function buildReply(accepted: boolean, reason?: unknown) {
+    // A CPU host has seat zero too. Only a live local submission owns
+    // the field, error feedback and receipt. Replay has no pending draft.
+    if (!room || demo || room.watching || room.replaying || catchingUp) return false;
+    // A local failure happened before transmission. Earlier drafts still
+    // have their own replies in flight on the ordered channel.
+    const request = reason === "unsent" ? pendingBuilds.pop() : pendingBuilds.shift();
+    if (!request) return false;
+    if (!accepted && !reason) rejected.add(request.phrase.trim().toLowerCase());
+    if (request.draft !== undefined) {
       if (request.draft !== draftId) return false;
       crossingInput.value = accepted ? "" : request.phrase;
     }
     if (!accepted) {
+      if (reason) {
+        showConflict(reason === "stale" ? "The course advanced. Try your word again."
+          : reason === "invalid" ? "Check the word and placement, then try again."
+          : "Build not received. Check the connection and try again.");
+        return false;
+      }
       // Ordered delivery has already replayed the winner of a simultaneous request.
-      const idea = request && resolveItem(request.phrase);
+      const idea = resolveItem(request.phrase);
       const blocked = idea && conflictMessage(idea, request.phrase);
       if (blocked) showConflict(blocked);
+      else if (idea && scene.blocksLastRoute(room.seat, idea, request.phrase))
+        showConflict("That would block the last route to the flag. Try another tool.");
       else if (!sandbox && idea?.fixed && !idea.pickupOnly && idea.art !== "gust")
-        status.textContent = idea.climbPath
+        showConflict(request.phrase + " · " + (idea.climbPath
           ? "Stand on solid ground with space for the climb."
-          : "Find a clear patch of ground or a ledge to support this item.";
-      else status.textContent = "No room for this item. Try moving or using a smaller one.";
+          : "Find a clear patch of ground or a ledge to support this item."));
+      else showConflict("No room for " + request.phrase + ". Move or try a smaller item.");
     }
     return true;
   }
 
   function updateControls() {
     if (!room || room.watching || room.replaying || demo || catchingUp) return;
+    // A background tab keeps its focused draft. Drop the public typing
+    // indicator on blur and resume it only when the player returns.
+    const typing = document.activeElement === crossingInput && document.hasFocus() && !document.hidden;
     const mask = onlineKeys.reduce(
       (n, codes, i) => n | (codes.some((code) => held(code) || taps.has(code)) ? 1 << i : 0),
-      (document.activeElement === crossingInput ? typingBit : 0) |
+      (typing ? typingBit : 0) |
       (taps.has("PreviousDevice") ? previousDevice : 0) |
         (Math.abs(touch.x) << 21) |
         (Math.abs(touch.y) << 25) |
@@ -2011,17 +2161,17 @@ export async function play(options: PartyOptions = {}) {
     if (sent === mask && (!mask || ticks - sentAt < refreshTicks)) return;
     sentAt = ticks;
     sent = mask;
-    if (room.seat) room.send(["keys", turn(), mask, ticks, displayedTick, stamp]);
-    else schedule(0, mask, ticks, displayedTick, stamp);
+    if (!room.seat) schedule(0, mask, ticks, displayedTick, stamp);
+    else if (!room.send(["keys", turn(), mask, ticks, displayedTick, stamp])) sent = -1;
   }
   // The host sequences the same inputs for every deterministic physics step.
   // Only the host advances the race clock. Clients replay ordered frame batches.
-  function receive(from: number, packet: unknown[]) {
+  function receive(from: number, packet: unknown[]): boolean | void {
     if (!room?.live) return;
     if (catchingUp) catchingUp.enqueue(packet);
-    else applyPacket(from, packet);
+    else return applyPacket(from, packet);
   }
-  function applyPacket(from: number, packet: unknown[]) {
+  function applyPacket(from: number, packet: unknown[]): boolean | void {
     if (!room?.live) return;
     const [kind, round, value, ...values] = packet;
     if (round !== turn()) return;
@@ -2034,7 +2184,7 @@ export async function play(options: PartyOptions = {}) {
     // Only the host assigns the owner. Ordered delivery puts each construction
     // between the same two step packets on all six devices.
     if (!host && kind === "rejectCrossing" && value === room.seat) {
-      buildReply(false);
+      buildReply(false, values[0]);
       return;
     }
     if (kind === "buildCrossing" && (phase === "ready" || phase === "race")) {
@@ -2042,7 +2192,7 @@ export async function play(options: PartyOptions = {}) {
       const point = values[host ? 0 : 1];
       const at = sandbox && Array.isArray(point) && point.length === 2 &&
         point.every(Number.isFinite) && point[0] >= courseBounds.left && point[0] <= courseBounds.right &&
-        point[1] >= ceiling && point[1] <= riverbed
+        point[1] >= ceiling && point[1] <= scene.terrain.riverbed
         ? { x: point[0], y: point[1] } : undefined;
       if (
         typeof seat !== "number" ||
@@ -2055,8 +2205,8 @@ export async function play(options: PartyOptions = {}) {
       ) {
         if (sandbox && !host) room.fail("Could not sync sandbox items. Rejoin with the same code.");
         else if (seat === room.seat) buildReply(false);
-        else if (host) room.send(["rejectCrossing", turn(), seat]);
-        return;
+        else if (host) room.sendTo(from, ["rejectCrossing", turn(), from]);
+        return false;
       }
       // One continuous notice per accepted build, never a fallback between tool uses.
       seats[seat].builtUntil = ticks + Math.ceil(1 / scene.dt);
@@ -2068,20 +2218,15 @@ export async function play(options: PartyOptions = {}) {
       if (seat === room.seat && !demo && !catchingUp) {
         const pieces = scene.buildsBySeat[seat];
 
-        if (!buildReply(true)) return;
+        if (!buildReply(true)) return true;
         const built = pieces[pieces.length - 1];
         const layer = scene.objectLayer(built);
-        status.textContent =
-          value +
-          " · " +
-          scene.terrain.biome.layers[layer].name +
-          " · " +
-          pieces.length +
-          " created · " + (shareItems ? "All players" : "Creator only") + " · " +
-          buildHint(built);
-        buildNotice = status.textContent;
+        const receipt = sandbox ? pieces.length + " created · All players" : shareItems ? "Shared" : "Yours only";
+        status.textContent = value + " · " + scene.terrain.biome.layers[layer].name +
+          " · " + receipt + " · " + buildHint(built);
+        if (!sandbox) expireNotice(5);
       }
-      return;
+      return true;
     }
     if (phase === "ready" && typeof value === "number" && Number.isFinite(value)) {
       if (!host && kind === "sync") {
@@ -2111,47 +2256,17 @@ export async function play(options: PartyOptions = {}) {
       validMask(value) &&
       (phase === "ready" || phase === "race")
     ) {
-      schedule(from, value, values[0], values[1], values[2]);
-    } else if (
-      kind === "clock" &&
-      phase === "build" &&
-      !host &&
-      typeof value === "number" &&
-      Number.isInteger(value) &&
-      value >= 1 &&
-      value <= buildSeconds
-    ) {
-      remaining = value;
-    } else if (kind === "edit" && !host && phase === "build" && room.seat === maker && pending) {
-      courseRejected();
-    } else if (
-      (kind === "start" || kind === "preview") &&
-      phase === "build" &&
-      (!host || from === maker) &&
-      typeof value === "string"
-    ) {
-      if (host && expireBuild(performance.now())) return;
-      if (kind === "start") return startSharedCourse(value);
-      // Validate P1's own preview without replacing the editor or its undo history.
-      const ownPreview = room.seat === maker;
-      if (ownPreview && !host && !room.replaying) return;
-      if (!loadLayout(value, ownPreview && !room.replaying)) return;
-      if (room.replaying && ownPreview) {
-        edits.length = 0;
-        for (const prop of scene.props) edits.push(() => scene.remove(prop));
-        if (scene.snackGoal) edits.push(() => (scene.snackGoal = 0));
-        if (scene.requireSwitch) edits.push(() => (scene.requireSwitch = false));
-        if (scene.parcel) edits.push(() => scene.setParcel());
-      }
-      if (host) {
-        const edited = values[0] === true || (acceptedPreview !== "" && acceptedPreview !== value);
-        acceptedPreview = value;
-        if (buildSeconds && edited && !buildDeadline)
-          buildDeadline = performance.now() + buildSeconds * 1000;
-        room.send(["preview", round, value]);
-      }
+      return schedule(from, value, values[0], values[1], values[2]);
+    } else if (!host && kind === "start" && phase === "build" && typeof value === "string") {
+      // Guests reconstruct the seeded course. A participant cannot insert
+      // a build phase or supply a replacement layout.
+      const generated = cpuCourse(scene.terrain).hash;
+      if (value !== generated) return room.fail("Course does not match the shared seed.");
+      startSharedCourse(generated);
+      return room.live;
     } else if (!host && kind === "go" && phase === "ready") {
       launchRace();
+      return true;
     } else if (
       !host &&
       kind === "step" &&
@@ -2170,42 +2285,57 @@ export async function play(options: PartyOptions = {}) {
     ) {
       lastHostStep = performance.now();
       waitingForHost = false;
-      for (let i = 0; i < value && ticks * scene.dt < raceSeconds; i++) tick(values);
-      remaining = raceSeconds - ticks * scene.dt;
-    } else if (
-      !host &&
-      !sandbox && kind === "finish" &&
-      phase === "race" &&
-      Array.isArray(value) &&
-      value.length === 6 &&
-      value.every((t) => t === null || (Number.isInteger(t) && t > 0 && t <= ticks))
-    ) {
-      seats.forEach((s, i) => (s.finish = value[i]));
+      const through = ticks + value;
+      for (let i = 0; i < value && timeLeft() > 0; i++) tick(values);
+      remaining = timeLeft();
+      return ticks === through;
+    } else if (!host && !sandbox && kind === "finish" && phase === "race") {
+      // Ordered steps already captured each first valid finish. A result
+      // packet cannot grant a finish that the creations and contacts did not.
+      if ((remaining > 0 && !scene.racers.every(r => r.finished)) ||
+          !Array.isArray(value) || value.length !== seats.length ||
+          !seats.every((seat, i) => value[i] === seat.finish)) {
+        room.fail("Race results disagree with the course. Refresh to rejoin your seat.");
+        return;
+      }
       finish();
-    } else if (
-      !host && kind === "next" && phase === "result" &&
-      (value == null || isCourseProfile(value))
-    ) advance(undefined, value ?? undefined);
+      return true;
+    } else if (!host && kind === "next" && phase === "result") {
+      if (!acceptsNext(room.invitation, mapSeed, value, from))
+        return room.fail("Invalid map seed. Refresh and rejoin.");
+      advance(value);
+      return turn() === round + 1 && mapSeed === value;
+    }
+  }
+  function timeLeft() {
+    if (!room || sandbox || studio) return raceSeconds - ticks * scene.dt;
+    return timer.remaining(ticks) * scene.dt;
   }
   function launchRace() {
     lastHostStep = performance.now();
     waitingForHost = false;
     phase = "race";
+    // Re-sample held controls if the final Ready packet arrived after Go.
+    if (room?.seat) sent = -1;
+    if (room && status.textContent === briefing) status.textContent = "";
     remaining = raceSeconds;
-    endRace.hidden = room?.seat !== 0 || raceSeconds !== Infinity;
-    title.textContent = "Reach the red flag!";
+    timer = roundClock();
+    title.textContent = "Race!";
     scene.startRace();
+    if (room && !room.replaying && !catchingUp) sound.startRace();
     for (const prop of scene.props) playInstrument(prop);
   }
 
   function build(reuse?: string) {
+    nextMap = undefined;
+    nextMapSeed.hidden = true;
     replaceOnFocus = true;
     dispatch.hidden = true;
     copyMatch.hidden = matchText.hidden = true;
     review.hidden = remix.hidden = true;
     display?.dispose();
     display = undefined;
-    if (!maker) rounds.length = 0;
+    if (!roundIndex) rounds.length = 0;
     cpuBriefing = "";
     terrainInspector.close();
     copy.hidden = manual.hidden = saveSceneButton.hidden = rewindScene.hidden = routeSupplies.hidden = pinDraft.hidden = pinned.hidden = true;
@@ -2220,35 +2350,35 @@ export async function play(options: PartyOptions = {}) {
     });
     closeEditor();
     view.clear();
-    view.reset();
+    view.reset(scene);
     phase = "build";
     remaining = 0;
     pos = undefined;
-    if (!maker && !room) assign();
-    title.textContent = `Round ${maker + 1}/6 · P${maker + 1} builds`;
+    if (!roundIndex && !room) assign();
+    title.textContent = `Round ${roundIndex + 1}/6 · P${roundIndex + 1} builds`;
     go.textContent = "Start race";
-    roster.hidden = !!room || maker !== 0;
-    pending = false;
-    lastPreview = acceptedPreview = "";
-    editSent = false;
-    previewTime = buildDeadline = 0;
+    roster.hidden = !!room || roundIndex !== 0;
     go.hidden = false;
     get("nav").hidden = false;
-    if (room) {
-      lastSecond = 0;
+    const source = reuse
+      ? new URL(reuse).hash
+      : turn() === 0 && location.hash.startsWith("#race=")
+        ? location.hash
+        : "";
+    if (room && !studio) {
       goalBar.hidden = false;
-      if (seats[maker].control === "CPU" || room.seat !== maker) {
-        get("nav").hidden = true;
-        input.hidden = true;
-        if (!room.seat && seats[maker].control === "CPU")
-          startSharedCourse(cpuCourse(maker, rematches, scene.terrain.seed).hash);
-        else if (room.watching) status.textContent = "Watching P" + (maker + 1) + " build";
-        else
-          status.textContent = touchScreen
-            ? "Move with the arrows. Jump or drop through platforms."
-            : "WASD or arrows to move. Up or Space jumps. Down drops through. E activates. F grabs or drops.";
-        return;
-      }
+      get("nav").hidden = true;
+      go.hidden = input.hidden = true;
+      title.textContent = "Round " + (roundIndex + 1) + "/6";
+      if (!room.seat) {
+        // Only a standalone Demo can explicitly replay a historic layout.
+        // A shared race always uses the selected seed and generated goals.
+        const replay = demo && source && loadLayout(source, true);
+        startSharedCourse(replay ? source : cpuCourse(scene.terrain).hash);
+        if (demo && source && !replay)
+          status.textContent = "Saved layout does not fit. The original link is unchanged. Showing a generated course.";
+      } else status.textContent = "Waiting for the shared start";
+      return;
     }
     second.textContent = dual ? "Remove arrows" : "Add arrows";
     parcel.hidden = input.hidden = undo.hidden = false;
@@ -2259,11 +2389,6 @@ export async function play(options: PartyOptions = {}) {
       updatePins();
     }
     routeSupplies.hidden = routeSupplies.options.length < 2;
-    const source = reuse
-      ? new URL(reuse).hash
-      : !maker && location.hash.startsWith("#race=")
-        ? location.hash
-        : "";
     if (source) {
       const replay = !room ? replayProfile(source) : undefined;
       const generation = replayGeneration(source);
@@ -2303,11 +2428,11 @@ export async function play(options: PartyOptions = {}) {
       scene = courseRiver(mapSeed);
       scene.lineUp();
     }
-    if (seats[maker].control === "CPU") {
-      const course = cpuCourse(maker, rematches, scene.terrain.seed);
+    if (seats[roundIndex].control === "CPU") {
+      const course = cpuCourse(scene.terrain);
       parcel.hidden = input.hidden = undo.hidden = true;
       if (openRace(scene, course.hash)) {
-        title.textContent = `Round ${maker + 1}/6 · P${maker + 1} ready`;
+        title.textContent = `Round ${roundIndex + 1}/6 · P${roundIndex + 1} ready`;
         cpuBriefing = course.briefing;
         status.textContent = cpuBriefing;
         hud();
@@ -2318,14 +2443,14 @@ export async function play(options: PartyOptions = {}) {
       scene.lineUp();
       status.textContent = "Build across the river to the red flag.";
     } else if (source)
-      status.textContent = "Could not open this course. Starting with an open river.";
+      status.textContent = "This layout does not fit the current course. The original link is unchanged. Opening an empty course.";
     else
       status.textContent = touchScreen
         ? "Tap to place. Tap the map to travel. Pinch to zoom."
         : "Click to place. Click the map to travel. Drag to pan or move a piece. Scroll to zoom.";
-    if (room)
+    if (room && !source)
       status.textContent =
-        "Map or drag to explore · Use 3 different items to reach the high flag · " +
+        "Explore the map · Use a different creation at each obstacle · " +
         (buildSeconds ? buildSeconds + "s on edit" : "Start when ready");
     hud();
   }
@@ -2441,7 +2566,7 @@ export async function play(options: PartyOptions = {}) {
       if (!phrase) return;
       const at = locate(event);
       at.x = Math.max(courseBounds.left, Math.min(courseBounds.right, at.x));
-      at.y = Math.max(ceiling, Math.min(riverbed, at.y));
+      at.y = Math.max(ceiling, Math.min(scene.terrain.riverbed, at.y));
       tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at, phrase };
     });
     field.addEventListener("pointermove", (event) => {
@@ -2561,7 +2686,7 @@ export async function play(options: PartyOptions = {}) {
     return idea && !boundaryHint(at, idea) && scene.fits(idea, at, selected) ? idea : undefined;
   }
   function placementAdvice() {
-    if (phase !== "build" || input.hidden || aiming || sandbox) return;
+    if (scene.terrain.landscape || phase !== "build" || input.hidden || aiming || sandbox) return;
     const idea = piece();
     if (!idea?.climbingChalk && !scene.props.some(p => p.climbingChalk)) return;
     if (!idea && selected) return chalkPlacement(scene, undefined, true, true);
@@ -2607,7 +2732,7 @@ export async function play(options: PartyOptions = {}) {
     if (!idea) {
       const surface = piece();
       if (!surface) {
-        words.explain(seats[maker].pad < 0);
+        words.explain(seats[roundIndex].pad < 0);
         return;
       }
       status.textContent =
@@ -2615,7 +2740,7 @@ export async function play(options: PartyOptions = {}) {
         (surface.climbPath === "cable" ? "Place both zip line posts over solid ground with room for riders." :
         !surface.round &&
         at.y + surface.h / 2 > bank &&
-        Math.abs(at.x - 500) + surface.w / 2 > gap / 2
+        (at.x - surface.w / 2 < scene.terrain.near || at.x + surface.w / 2 > scene.terrain.far)
           ? "Move the piece higher so it clears the bank."
           : "Leave the banks, start, flag and other pieces clear.");
       return;
@@ -2719,7 +2844,7 @@ export async function play(options: PartyOptions = {}) {
         " to collect " +
         idea.rewards
           // Food can be anchored on the course. Inside a chest, only the
-          // maker's description matters, including caffeine and color.
+          // player's description matters, including caffeine and color.
           .map((reward) => reward.name.replace(/\bfixed /, ""))
           .join(" + ") +
         ". One equipment set. Everyone can collect keys and checkpoint credit.";
@@ -2887,7 +3012,7 @@ export async function play(options: PartyOptions = {}) {
         " layer. Up jumps back, Down drops forward.";
   }
   function makerControls(dt: number) {
-    const owner = seats[phase === "result" ? (maker + 1) % 6 : maker];
+    const owner = seats[phase === "result" ? (roundIndex + 1) % 6 : roundIndex];
     const seat = owner.control === "CPU" ? seats[0] : owner;
     if (seat.pad < 0) return;
     const pad = makerPad.poll(seat.pad);
@@ -2904,7 +3029,7 @@ export async function play(options: PartyOptions = {}) {
         seat.control +
         (rounds.length > 1 ? " · LB/RB browse" : "") +
         (remix.hidden ? "" : " · Y remix") +
-        (maker === 5 ? " · Start rematch" : " · Start next round");
+        (roundIndex === 5 ? " · Start rematch" : " · Start next round");
       if (edge[4]) prior.click();
       if (edge[5]) later.click();
       if (edge[3] && !remix.hidden) remix.click();
@@ -3001,7 +3126,7 @@ export async function play(options: PartyOptions = {}) {
   }
   function start() {
     cancelAim();
-    if (!maker && !resume.hidden) {
+    if (!roundIndex && !resume.hidden) {
       resume.hidden = true;
       checkpoint([], [], rematches, roomSeed);
     }
@@ -3011,21 +3136,22 @@ export async function play(options: PartyOptions = {}) {
     deselect();
     closeEditor();
     view.clear();
-    view.startRace();
+    view.startRace(scene);
     phase = "ready";
+    if (room) raceHud(true);
     crossingInput.value = "";
     crossingWords.clear();
     pendingBuilds.length = 0;
     blockedUntil = 0;
     nextBuild.fill(0);
-    buildNotice = "";
     millRoutes = seats.map(millRoute);
     rejected.clear();
     for (const seat of seats) seat.builtUntil = 0;
+    noticeUntil = 0;
     drafts.fill(undefined);
     summitChecked.fill(false);
     failed.forEach(set => set.clear());
-    if (maker === 0 || !speeds.length) {
+    if (roundIndex === 0 || !speeds.length) {
       const roll = randomRoll((roomSeed + rematches) ^ 0x5495ab);
       speeds = seats.map(() => typingSpeed(roll));
     }
@@ -3049,6 +3175,14 @@ export async function play(options: PartyOptions = {}) {
     title.textContent = first.x < scene.startPoint.x ? "← Start left!" : "Start right! →";
     parcelMode(false);
     parcel.hidden = input.hidden = undo.hidden = go.hidden = roster.hidden = true;
+    if (room) {
+      briefing = room.watching ? "Watching the race"
+        : demo ? "Demo · Six CPU racers"
+        : touchScreen ? "Drag on left to move · Tap Jump · Use each word once"
+        : "WASD or arrows · E activate · F grab · Use each word once";
+      status.textContent = briefing;
+      return;
+    }
     status.textContent = scene.requireSwitch
       ? "Each runner must " +
         switchTask(controls).toLowerCase() +
@@ -3072,12 +3206,10 @@ export async function play(options: PartyOptions = {}) {
                       ? "Jump aboard with W, Up or gamepad A. Release left or right to ride."
                       : "Left / Right to run · Up to jump · Down to drop through · Gamepad stick or D-pad and A";
     if (cpuBriefing) status.textContent = cpuBriefing;
-    if (room?.watching) status.textContent = "Watching the maker";
-    else if (room && demo) status.textContent = "Demo · Six CPU racers";
     else if (onScreen)
       status.textContent =
         "Use each noun and adjective once per round · Drag left to move · Tap Jump on the right";
-    else if (room || scene.props.some(modeFor))
+    else if (scene.props.some(modeFor))
       status.textContent = [
         "Each noun and adjective is available once per round",
         "WASD or arrows · Up jumps · Down drops through",
@@ -3093,34 +3225,56 @@ export async function play(options: PartyOptions = {}) {
         .join(" | ");
     else if (scene.snackGoal) status.textContent = snackBriefing();
   }
-  function advance(reuse?: string, seed?: number) {
+  function advance(seed: number, reuse?: string) {
     if (phase !== "result") return;
+    beginTurn((roundIndex + 1) % seats.length, seed, reuse);
+  }
+  function beginTurn(index: number, seed: number, reuse?: string) {
     mapSeed = seed;
-    maker = (maker + 1) % 6;
-    if (!maker) {
+    roundIndex = index;
+    if (!roundIndex) {
       rematches++;
       if (!room) checkpoint([], [], rematches, roomSeed);
-      seats.forEach((s) => (s.score = 0));
     }
     build(reuse);
   }
+  get("#restartDemo").onclick = () => {
+    if (!demo || !terrainInspector.open || !seedEditor.save(true)) return;
+    // A deliberate fresh start supersedes an imported opening. Retain the
+    // chosen sharing rules, even when browser storage is blocked.
+    if (location.hash.startsWith("#race="))
+      room?.replaceUrl(location.pathname + location.search);
+    beginTurn(0, takeMapSeed());
+  };
   remix.onclick = () => {
-    if (!remix.hidden) advance(rounds[viewed].url);
+    if (remix.hidden || phase !== "result") return;
+    const url = rounds[viewed].url;
+    advance(takeMapSeed({ replay: replayProfile(new URL(url).hash) }), url);
   };
   go.onclick = () => {
     if (phase === "build") submitCourse();
-    else if (phase === "result" && !room?.seat) {
-      const nextMaker = (maker + 1) % seats.length;
-      const nextMatch = rematches + Number(nextMaker === 0);
-      const seed = takeMapSeed(courseProfile(roomSeed, nextMaker, nextMatch));
-      room?.send(["next", turn(), seed ?? null]);
-      advance(undefined, seed);
+    else if (phase === "result" && !room?.seat && (!room || room.settled)) {
+      const seed = nextMap ? nextMap.take() : takeMapSeed();
+      room?.send(["next", turn(), seed]);
+      advance(seed);
     }
   };
   window.onkeydown = (e) => {
+    if (e.key === "Escape" && !e.isComposing && !e.repeat && room?.live && !studio &&
+        personalBuilds.hidden && !document.querySelector("dialog[open]") && e.target !== crossingInput) {
+      e.preventDefault();
+      room.leave();
+      return;
+    }
     if (room?.watching || room?.replaying) return;
+    if (!personalBuilds.hidden && e.key === "Escape") {
+      showScores(false);
+      scores.blur();
+      return;
+    }
+    if (e.target === scores && (e.code === "Space" || e.key === "Enter")) return;
     if (e.target === buildButton && e.code === "Space") return;
-    if (e.target instanceof Element && e.target.closest("#raceRoom, #scoreNow, #endRace, #exitSandbox, #studioLibrary, #terrainInspector")) return;
+    if (e.target instanceof Element && e.target.closest("#raceRoom, #exitSandbox, #studioLibrary, #terrainInspector")) return;
     if (catchingUp) return;
     if (e.target === crossingInput) {
       if (e.key === "Escape") crossingInput.blur();
@@ -3182,20 +3336,11 @@ export async function play(options: PartyOptions = {}) {
     document.addEventListener("freeze", releaseInputs);
     window.addEventListener("pagehide", releaseInputs);
   }
-  const endRace = get<HTMLButtonElement>("#endRace");
-  const scoreNow = get<HTMLDialogElement>("#scoreNow");
-  endRace.onclick = () => scoreNow.showModal();
-  get<HTMLButtonElement>("#scoreNow button:last-child").onclick = () => scoreNow.close();
-  get<HTMLButtonElement>("#scoreNow button").onclick = () => {
-    if (phase === "race" && room?.seat === 0 && raceSeconds === Infinity) endRound();
-  };
   function endRound() {
     room?.send(["finish", turn(), seats.map((s) => s.finish)]);
     finish();
   }
   function finish() {
-    endRace.hidden = true;
-    scoreNow.close();
 
     const missed = scene.racers.map((r, seat) => {
       const pending = [];
@@ -3205,7 +3350,9 @@ export async function play(options: PartyOptions = {}) {
       const collected = scene.snackCount(r);
       if (collected < scene.snackGoal)
         pending.push(room ? collectionProgress(collected) : collectionName(scene));
-      if (room && r.assists.size < required)
+      if (room && scene.terrain.landscape && r.solved.size < required)
+        pending.push("obstacles " + r.solved.size + "/" + required);
+      else if (room && r.assists.size < required)
         pending.push("items " + r.assists.size + "/" + required);
       return pending.join(" + ") || "flag";
     });
@@ -3219,50 +3366,54 @@ export async function play(options: PartyOptions = {}) {
       );
     resultsScreen();
   }
+  function resultAgreement() {
+    if (phase !== "result") return;
+    const pending = !!room && !room.settled;
+    go.disabled = pending;
+    copyMatch.hidden = !room || rounds.length !== 6 || pending;
+    if (pending) {
+      status.textContent = "Provisional · Waiting for players to confirm the result.";
+      return;
+    }
+    const label = room?.invitation ? "Settled · " : "";
+    const result = roundIndex === 5 ? "Six rounds complete" : "Finish times · Ties share a place";
+    status.textContent = label + result + (room?.seat ? ". P1 advances the match." : "");
+  }
   function resultsScreen() {
     phase = "result";
+    if (room) raceHud(false);
     crossingForm.hidden = true;
     goalBar.hidden = true;
     touch.show(false);
     remaining = 0;
-    // Recalculate from ticks on both paths. Reloading cannot award points twice.
-    seats.forEach((s) => (s.score = 0));
-    rounds.forEach((round, index) => {
-      const changes = raceScores(index, round.finishes);
-      seats.forEach((seat, i) => (seat.score += changes[i]));
-    });
-    title.textContent = maker === 5 ? "Final scores" : "Match totals after round " + (maker + 1);
-    if (room && !studio && maker < 5) {
-      const next = maker + 1;
-      const handoff =
-        seats[next].control === "CPU"
-          ? "CPU P" + (next + 1) + " builds next"
-          : room.seat === next
-            ? "You build next"
-            : "P" + (next + 1) + " builds next";
-      title.textContent = "Round " + (maker + 1) + " · " + handoff;
-    }
-    const best = Math.max(...seats.map((s) => s.score));
-    const leaders = seats.filter((s) => s.score === best).map((s) => "P" + (s.i + 1));
-    status.textContent =
-      (maker === 5 ? "Top score · " + leaders.join(" & ") + " · " : "") +
-      "+1 per rival beaten. Ties give no advantage. Maker gets +1 for finishing or −5 for missing.";
+    title.textContent = "Round " + (roundIndex + 1) + " complete";
+    resultAgreement();
     get("nav").hidden = false;
     go.hidden = !!room?.seat || studio;
     saveSceneButton.hidden = rewindScene.hidden = !studio;
-    copyMatch.hidden = !room || rounds.length !== 6;
-    if (room?.seat) status.textContent += " P1 advances the match.";
-    showCourse(maker);
-    go.textContent = maker === 5 ? "Rematch" : "Next round";
-    if (demo && maker < 5) {
+    showCourse(roundIndex);
+    if (room?.seat === 0 && !studio && !sandbox) {
+      nextMap = planNextMap(room.invitation
+        ? { locked: room.invitation.policy === "Locked", seed: mapSeed }
+        : undefined);
+      showNextSeed();
+    }
+    go.textContent = roundIndex === 5 ? "Rematch" : "Next round";
+    if (demo && roundIndex < 5) {
       const round = turn();
       setTimeout(() => {
-        if (phase === "result" && round === turn()) go.click();
+        // Give the viewer time to finish entering a seed. A restart
+        // changes the turn, so an older timeout cannot advance its race.
+        const next = () => {
+          if (phase === "result" && round === turn()) go.click();
+        };
+        if (terrainInspector.open) terrainInspector.addEventListener("close", next, { once: true });
+        else next();
       }, 4000);
     }
   }
   // CPU seats submit a normal word request after GO. Only the host does
-  // this, between step packets, using the same limit and validation as P1.
+  // this, between step packets. Only their planning has a build budget.
   function cpuTarget(seat: number) {
     const r = scene.racers[seat],
       p = r.body.translation();
@@ -3273,10 +3424,13 @@ export async function play(options: PartyOptions = {}) {
     const route = (seat + scene.terrain.seed + Math.floor(scene.terrain.seed / 6)) % 6;
     const goal = device ?? target ?? scene.flag;
     let aim = goal.x;
-    if (goal === scene.flag && r.rested > scene.terrain.base + 5) {
+    if (!scene.terrain.landscape && goal === scene.flag && r.rested > scene.terrain.base + 5) {
       const { grip, x } = ascentRoute(r);
-      // Keep the rendezvous clear of the longest creek's log.
-      aim = grip ? x : !r.chalk ? scene.terrain.mill + 320 : x + (route - 2) * 12;
+      // Aim under the actual deck. A shot needs an open arch, while
+      // unbound takeoffs can spread out across the supported span.
+      aim = grip || r.rig ? x : r.rested < bank
+        ? scene.terrain.mill + scene.terrain.upperOffset + 218 + (route - 2) * 26
+        : x + (route - 2) * 26;
       const log = scene.terrain.path?.solids.find(p => p.kind === "log");
       if (log) aim = Math.max(aim, log.x + log.width + 22);
       if (grip) aim = millRoutes[seat].aim ?? aim;
@@ -3289,7 +3443,6 @@ export async function play(options: PartyOptions = {}) {
   const failed = seats.map(() => new Set<string>());
   let speeds: number[] = [];
   const nextBuild = Array(6).fill(0);
-  const chalkClaim = creationWords(crossingPiece("climbing chalk")!);
   function buildForCPUs() {
     // Rotate priority for same-tick requests without delaying anyone's start.
     const seed = scene.terrain.seed;
@@ -3304,7 +3457,7 @@ export async function play(options: PartyOptions = {}) {
         if (ticks < draft.due && !runner.finished) continue;
         drafts[s.i] = undefined;
         masks[s.i] = neutral;
-        if (!runner.finished && own.length < buildLimit) {
+        if (!runner.finished && own.length < cpuBuildLimit) {
           if (draft.recovery) {
             const site = recoverySite(scene, s.i, millRoutes[s.i]);
             if (!site?.stable || site.item || site.airborne ||
@@ -3318,7 +3471,7 @@ export async function play(options: PartyOptions = {}) {
         continue;
       }
       if (runner.finished || runner.mode || runner.rising || runner.tether || runner.liftTicks ||
-        own.length >= buildLimit) continue;
+        own.length >= cpuBuildLimit) continue;
       // Finish the jump or fall before starting a new word.
       if (!runner.grace || Math.abs(runner.body.linvel().y) > 16) continue;
       const { goal, lock, route } = cpuTarget(s.i);
@@ -3339,6 +3492,12 @@ export async function play(options: PartyOptions = {}) {
           return true;
         }
       }
+      if (scene.terrain.landscape) {
+        const key = lock && availableKey(s.i, lock);
+        if (key) choose([key]);
+        else for (const options of landscapePlans(scene, s.i)) if (choose(options)) break;
+        continue;
+      }
       const state = millRoutes[s.i];
       const site = recoverySite(scene, s.i, state);
       // Keep ordinary land choices and typing schedules on the ascent,
@@ -3351,6 +3510,18 @@ export async function play(options: PartyOptions = {}) {
         if (site.airborne || !site.stable || site.item || s.direction || s.down || s.up) continue;
         choose(recoveryChoices(scene, s.i), true);
         continue;
+      }
+      // Once everyone has secured a first ascent, a spare family may
+      // save a bay of jumps. Pay the normal typing time while on a deck.
+      if (runner.firstAscent && runner.rested < bank && runner.rested > scene.terrain.base &&
+          !hasAscentKit(runner) &&
+          scene.terrain.shelves.some(f => f.kind === "viaduct" && f.y === runner.rested) &&
+          scene.racers.every(r => r.finished || r.firstAscent || hasAscentKit(r))) {
+        // A real wall makes a grip viable here too. Pay its full word cost
+        // and require the same successful placement and pickup as a player.
+        const tools = preference(seed, "height").filter(word => word.startsWith("equip "));
+        const spare = [...tools, "climbing chalk"].filter(word => word.length * 12 / speeds[s.i] < 3);
+        if (choose(spare)) continue;
       }
       if (own.length && lock) {
         const phrase = availableKey(s.i, lock);
@@ -3377,7 +3548,7 @@ export async function play(options: PartyOptions = {}) {
         const racer = scene.racers[s.i];
         racer.typing = !!(inputs && inputs[s.i][0] & typingBit);
         const mill = millRoutes[s.i];
-        if (room && !sandbox) advanceMillRoute(scene, s.i, mill, s, s.control === "CPU");
+        if (room && !sandbox && !scene.terrain.landscape) advanceMillRoute(scene, s.i, mill, s, s.control === "CPU");
         const cpuTyping = s.control === "CPU" && racer.typing;
         if (inputs && s.control !== "CPU") {
           const mask = inputs[s.i][0];
@@ -3390,6 +3561,8 @@ export async function play(options: PartyOptions = {}) {
           nextDevice = !!(mask & (128 | previousDevice));
         } else if (cpuTyping) {
           // Keep controls neutral until the draft is submitted.
+        } else if (s.control === "CPU" && scene.terrain.landscape) {
+          ({ direction, up, down, use, take, nextDevice } = landscapeMove(scene, s.i, s, ticks));
         } else if (s.control === "CPU" && mill.phase) {
           down = mill.phase === "drop";
           direction = mill.direction;
@@ -3445,7 +3618,7 @@ export async function play(options: PartyOptions = {}) {
             direction &&
             r.body.linvel().y > 85 &&
             p.y < 330 &&
-            (Math.abs(p.x - 500) < 160 || goal.y < p.y - 48)
+            ((p.x > scene.terrain.near && p.x < scene.terrain.far) || goal.y < p.y - 48)
           )
             up = true;
           // Sprinters stay grounded for the food bonus. Gliders launch at the bank.
@@ -3487,10 +3660,7 @@ export async function play(options: PartyOptions = {}) {
               up = !s.up && (!!r.grace || r.body.linvel().y >= -1);
             else if (Math.abs(aim - p.x) < 10 && r.grace) {
               direction = 0;
-              const atMill = goal === scene.flag && r.rested > scene.terrain.base + 5;
-              const waiting = atMill && r.rested === bank && !r.chalk && !scene.ropeAt(p, r) &&
-                !scene.words.conflicts(chalkClaim).length;
-              up = !s.up && !waiting && scene.launchReady(r, p);
+              up = !s.up && scene.launchReady(r, p);
             }
           }
           if (p.y > bank && (r.grace || r.body.linvel().y >= -1) && Math.abs(scene.terrain.far - p.x) < 120)
@@ -3505,7 +3675,14 @@ export async function play(options: PartyOptions = {}) {
               : ride.progress >= 1);
           }
           if (room && !sandbox && started && goal === scene.flag && !use && !take) {
-            const seek = approachChalk(scene, s.i, mill, ticks + 1, s);
+            const step = galleryStep(scene, s.i, mill);
+            if (step) {
+              direction = step.direction;
+              up = step.jump && !s.up;
+              down = false;
+            }
+            const seek = !r.rig && ![...r.tools.keys()].some(role => highTools.has(role)) &&
+              approachChalk(scene, s.i, mill, ticks + 1, s);
             if (seek) {
               direction = seek.direction;
               up = seek.up;
@@ -3574,7 +3751,7 @@ export async function play(options: PartyOptions = {}) {
         return move;
       }),
     );
-    if (room && !sandbox)
+    if (room && !sandbox && !scene.terrain.landscape)
       seats.forEach(s => sampleAscent(scene, s.i, ticks + 1, s.direction));
     // A guest can replay host steps between a quick tap and the next frame.
     // Only updateControls consumes that guest's pending input.
@@ -3583,9 +3760,13 @@ export async function play(options: PartyOptions = {}) {
       ticks++;
       return;
     }
-    if (scene.racers.some((r, i) => r.cargo && !priorCargo[i]) && remaining > 3)
+    if (!room?.replaying && scene.racers.some((r, i) => r.cargo && !priorCargo[i]) && remaining > 3)
       sound("drum", "fabric");
     for (const { device } of events) playInstrument(device);
+    if (noticeUntil && ticks >= noticeUntil) {
+      noticeUntil = 0;
+      if (status.textContent === timedNotice) status.textContent = "";
+    }
     const announce = !blockedUntil || performance.now() >= blockedUntil;
     if (announce && events.length) {
       const devices = scene.raceDevices();
@@ -3606,14 +3787,18 @@ export async function play(options: PartyOptions = {}) {
     }
     if (announce && notices.length)
       status.textContent = notices.join(" / ") + (events.length ? " / " + status.textContent : "");
+    if (room && !sandbox && announce && (events.length || notices.length)) expireNotice(3);
     ticks++;
     scene.racers.forEach((r, i) => {
-      releaseChalk(scene, i, millRoutes[i]);
+      if (!scene.terrain.landscape) releaseChalk(scene, i, millRoutes[i]);
       if (room?.seat === 0)
         targets[ticks % staleTicks][i] = [0,
           pieceId(i, r.mode?.item ?? r.target),
           pieceId(i, r.mode ? r.target : (r.cargo?.item ?? r.nearby))];
-      if (!sandbox && r.finished) seats[i].finish ??= ticks;
+      if (!sandbox && r.finished && seats[i].finish === null) {
+        seats[i].finish = ticks;
+        if (room && !studio) timer.finish(ticks);
+      }
       if (studio && i === 0 && seats[i].finish === ticks) options.onStudioFinish?.(opening, ticks);
     });
   }
@@ -3625,6 +3810,14 @@ export async function play(options: PartyOptions = {}) {
     if (phase === "race" && now - last > 100) raceStart += now - last - 100;
     last = now;
     if (room && !room.live) return;
+    if (room?.replaying) {
+      if (room.catchUp()) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      displayedTick = ticks;
+      if (!room.live) return;
+    }
     if (catchingUp) {
       if (!catchingUp.advance((packet) => applyPacket(0, packet))) {
         requestAnimationFrame(frame);
@@ -3641,13 +3834,13 @@ export async function play(options: PartyOptions = {}) {
     if (!writing) {
       const racing = phase === "race" || phase === "ready";
       const pad =
-        !room && !racing && seats[maker].pad >= 0
-          ? (gamepads()[seats[maker].pad] ?? undefined)
+        !room && !racing && seats[roundIndex].pad >= 0
+          ? (gamepads()[seats[roundIndex].pad] ?? undefined)
           : pads()[0];
       if (view.pad(pad, dt, racing) && !drag) pos = undefined;
     }
     if (!room) {
-      if (phase === "build" && maker === 0) assign();
+      if (phase === "build" && roundIndex === 0) assign();
       else reconnect();
       if (phase === "result" || phase === "build") makerControls(dt);
     }
@@ -3656,19 +3849,7 @@ export async function play(options: PartyOptions = {}) {
       releaseInputs();
     } else if (room && (phase === "race" || phase === "ready")) updateControls();
     if (phase === "build") {
-      if (room) {
-        const current = performance.now();
-        if (!expireBuild(current)) {
-          publishPreview(current);
-          if (!room.seat && buildDeadline) {
-            remaining = Math.min(buildSeconds, (buildDeadline - current) / 1000);
-            if (Math.ceil(remaining) !== lastSecond) {
-              lastSecond = Math.ceil(remaining);
-              room.send(["clock", turn(), lastSecond]);
-            }
-          }
-        }
-      } else if (remaining > 0 && (remaining -= dt) <= 0) submitCourse();
+      if (!room && remaining > 0 && (remaining -= dt) <= 0) submitCourse();
     } else if (phase === "ready") {
       if (room && !room.seat && (!probe || now - probe >= 250)) {
         probe = performance.now();
@@ -3682,7 +3863,7 @@ export async function play(options: PartyOptions = {}) {
       }
     } else if (phase === "race" && !room?.seat) {
       lag += dt;
-      while (lag >= scene.dt && ticks * scene.dt < raceSeconds) {
+      while (lag >= scene.dt && timeLeft() > 0) {
         if (room && !sandbox && ticks % 6 === 0) buildForCPUs();
         const before = ticks;
         const changes = queued.get(ticks);
@@ -3702,11 +3883,11 @@ export async function play(options: PartyOptions = {}) {
         do {
           tick(room ? masks : undefined);
           lag -= scene.dt;
-        } while (lag >= scene.dt && ticks * scene.dt < raceSeconds && !queued.has(ticks) &&
+        } while (lag >= scene.dt && timeLeft() > 0 && !queued.has(ticks) &&
           (!room || ticks % 6 !== 0));
         if (room) broadcast(["step", turn(), ticks - before, ...masks]);
       }
-      remaining = raceSeconds - ticks * scene.dt;
+      remaining = timeLeft();
       if (remaining <= 0 || scene.racers.every((r) => r.finished)) {
         endRound();
       }
@@ -3716,15 +3897,27 @@ export async function play(options: PartyOptions = {}) {
     const chalkEdit = placementAdvice();
     placement.hidden = !chalkEdit;
     if (placement.textContent !== (chalkEdit?.label ?? "")) placement.textContent = chalkEdit?.label ?? "";
-    const seedLabel = "Map seed " + (display ?? scene).terrain.seed;
-    if (inspectTerrain.textContent !== seedLabel) inspectTerrain.textContent = seedLabel;
-    const density = frameWorld();
     const following = phase === "ready" || phase === "race";
-    const demoSpace = following && demo ? hudSpace.getBoundingClientRect() : undefined;
-    if (demoSpace) view.followDemo(scene, demoSpace, dt);
-    else if (following) view.follow(scene.racers[viewedSeat()].body.translation());
+    const seedLabel = (following && room && !sandbox ? "Seed " : "Map seed ") + (display ?? scene).terrain.seed;
+    if (inspectTerrain.textContent !== seedLabel) inspectTerrain.textContent = seedLabel;
+    const focus = demo || room?.watching ? scene.racers.reduce((a, r, i) =>
+      r.solved.size > scene.racers[a].solved.size ? i : a, roundIndex) : viewedSeat();
+    const density = frameWorld();
+    const raceSpace = following && room && !sandbox ? hudSpace.getBoundingClientRect() : undefined;
+    const demoSpace = demo ? raceSpace : undefined;
+    if (demo) {
+      const framed = demoSpace ? view.followDemo(scene, demoSpace, dt) : undefined;
+      for (const { card, i } of seats) {
+        const visible = framed?.includes(i) ?? false;
+        if (visible === card.hasAttribute("data-camera")) continue;
+        card.toggleAttribute("data-camera", visible);
+        if (visible) card.title = "Camera · P" + (i + 1) + " · " + names[i];
+        else card.removeAttribute("title");
+      }
+    }
+    else if (following) view.follow(scene.racers[viewedSeat()].body.translation(), raceSpace);
     // In portrait the status message sits above the race. Keep badges and the map below it.
-    const hudBottom = demoSpace?.top ?? hudEdge();
+    const hudBottom = raceSpace?.top ?? hudEdge();
     const mapScale = view.overviewScale() * density;
     context.save();
     view.apply(context);
@@ -3741,13 +3934,13 @@ export async function play(options: PartyOptions = {}) {
       undefined,
       0,
       {
-        seat: demo || room?.watching ? maker : room?.seat,
-        maker: display ? viewed : maker,
+        seat: scene.terrain.landscape ? focus : demo || room?.watching ? roundIndex : room?.seat,
+        maker: display ? viewed : roundIndex,
         reduced: reduced.matches,
         tagTop,
         identify: inspectPoint,
         chalkEdit,
-        chalk: phase === "race" && !sandbox && !display ? chalkSupply(scene, demo ? maker : viewedSeat()) : undefined,
+        chalk: !scene.terrain.landscape && phase === "race" && !sandbox && !display ? chalkSupply(scene, demo ? roundIndex : viewedSeat()) : undefined,
         pixel: density / camera.a,
         pierDirection: phase === "race" && !demo && !sandbox && !display ? pierDirection : 0,
       },
@@ -3759,10 +3952,10 @@ export async function play(options: PartyOptions = {}) {
       0,
       0,
       mapScale,
-      demoSpace ? view.demoMapLeft(demoSpace) * density : canvas.width / 2 - 500 * mapScale,
+      raceSpace ? view.mapLeft(raceSpace) * density : canvas.width / 2 - 500 * mapScale,
       hudBottom * density,
     );
-    view.overview(context, display ?? scene, chalkEdit?.center);
+    view.overview(context, display ?? scene, chalkEdit?.center, following ? seatColors : undefined, focus);
     context.restore();
     if (touchAim !== undefined && pos && phase === "build")
       lens(view.project(pos), !chalkEdit?.denied && aimAllowed(pos));
@@ -3787,7 +3980,7 @@ export async function play(options: PartyOptions = {}) {
     if (studio) room.startStudio();
   } else {
     addFeatureLink();
-    if (!wordPreview && !location.hash.startsWith("#race=")) mapSeed = takeMapSeed(courseProfile(roomSeed, maker, rematches));
+    if (!wordPreview) mapSeed = takeMapSeed({ replay: replayProfile(location.hash) });
     build();
     requestAnimationFrame(frame);
   }

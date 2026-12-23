@@ -1,3 +1,4 @@
+import { groundY } from "./landform";
 import { ceiling } from "./collapse";
 import { courseBounds, type Idea, type Point, type Prop, type river } from "./river";
 import {
@@ -56,6 +57,7 @@ export function canCarryParcel(item: Idea) {
 
 export function parcelClear(scene: Scene, at: Point) {
   return (
+    (!scene.terrain.landscape || at.y + 14 < groundY(scene.terrain.landscape, at.x, 28)) &&
     !scene.terrain.shelves.some(
       (p) =>
         at.x + 14 > p.x && at.x - 14 < p.x + p.width && at.y + 14 > p.y && at.y - 14 < p.y + 12,
@@ -71,7 +73,7 @@ export function courseHash(layout: RaceLayout, switches = false, snacks = 0, gen
   return "#race=" + generation + "." + encodeURIComponent(JSON.stringify([...layout, switches, snacks]));
 }
 
-export function raceLink(scene: Scene) {
+export function raceLink(scene: Scene, generation = scene.terrain.generation) {
   const marker = (at: Point | undefined, carrier?: Prop) =>
     carrier ? scene.props.indexOf(carrier) : at ? pair(at) : null;
   const layout: RaceLayout = [
@@ -81,7 +83,7 @@ export function raceLink(scene: Scene) {
       ? [p.name, ...pair(p.body.translation()), p.placementGroup.source, p.placementGroup.index]
       : [p.name, ...pair(p.body.translation())]),
   ];
-  const hash = courseHash(layout, scene.requireSwitch, scene.snackGoal, scene.terrain.generation);
+  const hash = courseHash(layout, scene.requireSwitch, scene.snackGoal, generation);
   return location.origin + location.pathname + hash;
 }
 
@@ -91,8 +93,8 @@ function point(value: unknown): Point {
   return { x: value[0], y: value[1] };
 }
 
-// Only a standalone replay reads its generated profile from the link.
-// In an online match all peers have already chosen it from the maker turn.
+// Only an explicit replay can select its map from the link. Online layouts
+// must match the seed already sent by P1 for the current turn.
 export function replayProfile(hash: string) {
   try {
     const index = layoutFrom(hash)?.data[0];

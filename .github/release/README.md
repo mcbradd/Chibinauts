@@ -8,9 +8,9 @@ A push to Chibinauts main, a scheduled check or a manual run reads the [publishe
 
 [The upstream pin](upstream) records the incorporated upstream commit. [The sync script](sync.mjs) checks the shared tree against that pin before copying the new upstream revision. It rejects local shared-file edits, a dirty checkout and non-descendant upstream revisions. Runtime changes, tool-only changes, additions and deletions follow the same path. Release candidates use the shared entry point, six-player course generator, editor, physics and level design tools from that tree.
 
-[The product overlay](ownership.mjs) lists the Chibinauts-owned paths. Its Vite wrapper supplies the product identity, site path and adapter to the shared build. Edit the shared markup, canonical game, shared art, course fixtures and tools in GTFM_Party. Keep original reference art outside the published repositories.
+[The publisher boundary](ownership.mjs) lists the Chibinauts-owned paths. Its Vite wrapper supplies the product identity, site path and adapter to the shared build. Edit the shared markup, canonical game, shared art, course fixtures and tools in GTFM_Party. Keep original reference art outside the published repositories.
 
-The read-only candidate job checks release sync, objects, TypeScript, the production build and the product entry points in Chromium. A fresh writer reconstructs the tested commit and checks its exact hash before fast-forwarding Chibinauts main. The writer runs only the checked-in release script. A separate Pages job deploys the tested artifact and checks the promoted product `sha` and the incorporated `upstream` in public `build.json`. Each deployment has a run-specific version and UTC build time. The read-only verification job runs the product check with six active players and two Watch clients, then runs the shared six-player maker match on Pages. The workflow run can identify the commit that triggered sync, so use the promoted `sha` and `upstream` from its deployment check when collecting evidence.
+The read-only candidate job checks release sync, objects, TypeScript, the production build and the product entry points in Chromium. A fresh writer reconstructs the tested commit and checks its exact hash before fast-forwarding Chibinauts main. The writer runs only the checked-in release script. A separate Pages job deploys the tested artifact and checks the promoted product `sha` and the incorporated `upstream` in public `build.json`. Each deployment has a run-specific version and UTC build time. The read-only verification job runs the product check with six active players and two Watch clients, then runs the shared six-player generated Race match on Pages. The workflow run can identify the commit that triggered sync, so use the promoted `sha` and `upstream` from its deployment check when collecting evidence.
 
 After a verified release, a final job checks once for a newer published GTFM_Party revision. If it finds a trusted descendant and product main still points to the verified release, it queues one catch-up run using the Chibinauts Actions token. The catch-up run cannot queue another. Scheduled checks continue to detect subsequent upstream updates. GTFM_Party main is public and the token stays scoped to the Chibinauts repository.
 
@@ -51,18 +51,18 @@ To pause locally, run `Disable-ScheduledTask -TaskName 'Chibinauts - verified sy
 
 ## Recovery
 
-- If the candidate fails its checks, the existing Pages deployment remains. Reproduce against the published upstream SHA in a clean product worktree with `node .github/release/sync.mjs <full-upstream-sha>`. Fix shared code in GTFM_Party and product code in the overlay. Checks compare the entire shared tree against the pin before every update.
+- If the candidate fails its checks, the existing Pages deployment remains. Reproduce against the published upstream SHA in a clean product worktree with `node .github/release/sync.mjs <full-upstream-sha>`. Fix shared code in GTFM_Party and publication configuration here. Checks compare the entire shared tree against the pin before every update.
 - A concurrent change to either repository can stop promotion. The next scheduled check restarts from the current product head and published upstream. It also retries if product main advanced but Pages did not.
 - Set `PAUSE_SYNC` to `true` to hold publication. For an upstream regression, fix forward or publish an upstream revert before restoring synchronization. For a product regression, revert the relevant overlay change. Remove the pause after the repaired source is available.
 
 ## Compatibility and verification
 
-The product commit identifies the release and the upstream revision identifies its shared source. Studio reads and writes the shared course format. Earlier Chibinauts Studio saves can be downloaded in their original JSON format from the Studio archive. Race invitations bind to the build that created them, so create a fresh invitation after an update. After a production build, run the browser check locally.
+The product commit identifies the release and the upstream revision identifies its shared source. Studio reads and writes the shared course format. Earlier Chibinauts Studio saves can be downloaded in their original JSON format from the Studio archive. Race invitations bind to the shared source revision that created them, so create a fresh invitation after an update. After a production build, run the browser check locally.
 
 ```powershell
 node scripts/chibinauts-check.mjs
 ```
 
-For the public check, set `LIVE_URL` to the Pages base URL, including the trailing slash, and set `RELEASE_SHA` and `RELEASE_UPSTREAM` to the IDs in the deployment summary. Add `WATCH=1` to the product check for live spectator coverage. Run `npm run match:online` on the same revision. The match uses ordinary game controls and six real signaling connections through a full maker rotation.
+For the public check, set `LIVE_URL` to the Pages base URL, including the trailing slash, and set `RELEASE_SHA` and `RELEASE_UPSTREAM` to the IDs in the deployment summary. Add `WATCH=1` to the product check for live spectator coverage. Run `npm run match:online` on the same revision. The match uses ordinary game controls and six real signaling connections through six generated rounds and a rematch.
 
 To verify automatic propagation, publish an update to the shared tools in GTFM_Party and look for a Chibinauts run started by `schedule` or the release's one-time catch-up. Record the GTFM_Party release SHA, the Chibinauts run and both published product IDs after it completes. The catch-up job records the upstream SHA for which it requested an automatic run. The Windows backup and manual dispatch are independent of this hosted check.

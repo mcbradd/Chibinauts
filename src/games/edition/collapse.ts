@@ -1,3 +1,5 @@
+import { rangeFor } from "./random.ts";
+
 // Equal pitch on both axes. Only local socket rules and corner clearances
 // constrain the field. There is no path search or sequence of objectives.
 export const pitch = 375;
@@ -8,11 +10,12 @@ export const ceiling = -rise - 80;
 export const required = 3;
 const tiles = ["air", "crag", "pine", "stones", "arch", "left", "right"] as const;
 type Tile = (typeof tiles)[number];
-type Surface = Exclude<Tile, "air" | "right"> | "mill" | "viaduct";
+type Surface = Exclude<Tile, "air" | "right"> | "mill" | "viaduct" | "balcony";
 // Clearance from the centre of each structural joint, including its shoes.
 const bearingHalf: Record<Surface, number> = {
   mill: 180,
   viaduct: 180,
+  balcony: 12,
   stones: 33,
   pine: 70,
   left: 70,
@@ -35,9 +38,44 @@ function fits(a: Tile, b: Tile, vertical: boolean) {
   return a === "crag" || a === "pine" || a !== b;
 }
 
+type District = { tiers: number; mill: number; quay: number };
+
+// Reserve a whole open column at the first channel. The adjacent shore
+// can be a low arch, an isolated outcrop or a load-bearing road approach.
+// Leave room for the mill landing even when the mill moves inland.
+function districts(seed: number, layout: District): Tile[][] {
+  const draw = rangeFor(seed, 12);
+  const open = draw(1, 2);
+  const shore = 3 - open;
+  const road = draw(open + 1, 4);
+  const roadY = draw(3, 6);
+  const arch = road !== shore && draw(0, 1) ? shore : 0;
+  const height = Array.from({ length: size }, () => draw(1, 6));
+  height[open] = 0;
+  height[0] = draw(1, 4);
+  height[arch] = draw(2, 4);
+  height[road] = height[road + 1] = roadY;
+  // Reserve the flight valley above two adjacent low or absent stacks.
+  height[6] = layout.mill < 2810 ? 0 : draw(0, 2);
+  if (road < 4) height[5] = draw(0, 2);
+  else if (open === 1) height[2] = Math.min(height[2], 3);
+  else height[3] = draw(0, 3);
+  height[7] = layout.tiers - 1;
+  return height.flatMap((_, y) => height.map((top, x): Tile[] => {
+    if (!y || x === 7 && y === 7) return [];
+    if (y > top) return ["air"];
+    if (x === 7) return ["crag"];
+    if (x === arch) return [y === top ? "arch" : "crag"];
+    if (!x && y === 1) return ["crag"];
+    if (y === roadY && x === road) return ["left"];
+    if (y === roadY && x === road + 1) return ["right"];
+    return tiles.filter(t => t !== "air" && !(x === 0 && t === "right") && !(x >= 6 && t === "left"));
+  }));
+}
+
 // Simple tiled Wave Function Collapse with uniform weights. Propagate
 // constraints to a fixed point, retrying alternatives on contradiction.
-function collapse(seed: number) {
+function collapse(seed: number, layout?: District) {
   let state = Math.imul(seed + 19, 2654435761) >>> 0;
   function pick(n: number) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -57,7 +95,7 @@ function collapse(seed: number) {
   heights[airX + 1] = 1 + pick(2);
   heights[roadX] = heights[roadX + 1] = roadY;
   heights[7] = 6;
-  const domains = Array.from({ length: size * size }, (_, i) => {
+  const domains = layout ? districts(seed, layout) : Array.from({ length: size * size }, (_, i) => {
     const x = i % size,
       y = Math.floor(i / size);
     if (y === 0 || i === size * size - 1) return [] as Tile[];
@@ -117,15 +155,22 @@ export function field(
   bank: number,
   mill: number,
   bed: (x: number, half: number) => number,
-  tower: { upperOffset: number; landingWidth: number },
+  tower: { upperOffset: number; landingWidth: number; procedural: boolean; layout?: District },
 ) {
   const shelves: Shelf[] = [];
   const below: Shelf[] = [];
+  const draw = rangeFor(seed, 7);
+  const bedrock = rangeFor(seed, 8);
+  // Slide whole columns, keeping the paired road and each load path aligned.
+  const shifts = Array.from({ length: size }, (_, i) =>
+    tower.procedural && i > 0 && i < 7 ? bedrock(-16, 16) : 0);
+
   // Each column carries a load through a spine shared by every socket.
   // A double-width deck needs independent left and right abutments.
-  for (const [i, domain] of collapse(seed).entries()) {
+  const roof = (tower.layout?.tiers ?? size - 1) * size + size - 1;
+  for (const [i, domain] of collapse(seed, tower.layout).entries()) {
     const kind =
-      i === size * size - 1
+      i === roof
         ? "mill"
         : i % size === size - 1 && domain[0] === "crag"
           ? "viaduct"
@@ -133,9 +178,13 @@ export function field(
     if (!kind || kind === "air" || kind === "right") continue;
     const col = i % size;
     const first = i < size * 2;
-    const x = col === 7 ? mill + 218 + (first ? 0 : tower.upperOffset) : Math.round((col + 0.5) * pitch);
+    const x = col === 7 ? mill + 218 + (first ? 0 : tower.upperOffset)
+      : col === 0 && tower.layout ? tower.layout.quay
+      : Math.round((col + 0.5) * pitch) + shifts[col];
     const jitter = ((Math.imul(seed + 37 * i, 0x45d9f3b) >>> 16) % 97) - 48;
-    const y = bank - Math.floor(i / size) * pitch + (kind === "mill" || col === 7 ? 0 : jitter);
+    const level = Math.floor(i / size);
+    const offset = col !== 7 ? jitter : tower.procedural && kind !== "mill" ? draw(-10, 10) : 0;
+    const y = bank - level * pitch + offset;
     const halfWidth = bearingHalf[kind];
     function support(column: number, at: number): Bearing {
       const p = below[column];
@@ -163,11 +212,13 @@ export function field(
     const base = support(col, x);
     switch (kind) {
       case "mill":
-        add(kind, x, y, 560, [base]);
+        add(kind, x, y, tower.procedural ? draw(264, 290) * 2 : 560, [base]);
         break;
-      case "left":
-        below[col + 1] = add(kind, x + 187, y, 710, [base, support(col + 1, x + 374)]);
+      case "left": {
+        const other = x + 374 + shifts[col + 1] - shifts[col];
+        below[col + 1] = add(kind, (x + other) / 2, y, 710, [base, support(col + 1, other)]);
         break;
+      }
       case "arch":
         add(kind, x, y + 32, 284, [base]);
         add(kind, x, y - 112, 144, [support(col, x)]);
@@ -182,7 +233,7 @@ export function field(
         break;
       }
       case "viaduct":
-        add(kind, x, y + 54, first ? tower.landingWidth : 368, [base]);
+        add(kind, x, y + 54, first ? tower.landingWidth : tower.procedural ? draw(182, 196) * 2 : 368, [base]);
         break;
       case "crag":
         add(kind, x, y + 54, 280 + (jitter % 22) * 2, [base]);
@@ -190,4 +241,36 @@ export function field(
     }
   }
   return shelves;
+}
+
+// The entrance still needs a creation. Above it the arch piers carry
+// alternating short stone corbels and wider timber work platforms. Both
+// sides meet the main deck. No path or player assignment is stored.
+export function galleries(shelves: Shelf[], seed: number, procedural = false) {
+  const draw = rangeFor(seed, 9);
+  const platforms: Shelf[] = [];
+  for (const cap of shelves) {
+    if (cap.kind !== "viaduct" && cap.kind !== "mill") continue;
+    const b = cap.bearings[0];
+    if (b.foot !== "viaduct") continue;
+    const height = b.floor - cap.y;
+    const variant = Math.imul(seed + b.floor, 0x45d9f3b) >>> 0;
+    for (const side of [-1, 1]) {
+      const short = side === ((variant & 256) ? 1 : -1);
+      const count = Math.ceil(height / 75) + (short ? 0 : 1);
+      for (let step = 1; step < count; step++) {
+        const pier = b.x + side * 120;
+        const width = procedural ? (short ? draw(40, 45) : draw(65, 72)) * 2 : short ? 80 : 138;
+        const offset = (short ? 42 : 20) + ((variant >>> (step * 3)) % 6);
+        const x = pier + (step % 2 ? offset : -offset) * side - width / 2;
+        const y = b.floor - Math.round(step * height / count);
+        const joint = Math.max(x + 10, Math.min(x + width - 10, pier));
+        platforms.push({
+          kind: "balcony", x, y, width, attachmentPoint: "Single", rigidity: short ? 10 : 8,
+          bearings: [{ x: joint, floor: y + 20, half: 10, foot: "viaduct" }],
+        });
+      }
+    }
+  }
+  shelves.push(...platforms);
 }

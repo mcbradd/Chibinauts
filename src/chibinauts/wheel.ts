@@ -1,4 +1,5 @@
-import { describe as wordProperties } from "../games/edition/words";
+// Chibinauts team, Guide wheel from 0dc15b99. See src/chibinauts/art/README.md.
+import { describe as wordProperties } from "../games/edition/words.ts";
 
 export const wheel = { x: 338, y: 267, radius: 145, paddles: 12, blade: 13 };
 const gravity = 790,
@@ -94,6 +95,10 @@ function simulateWheel(word: "cork" | "log") {
 }
 const cache = new Map<string, Sample[]>();
 export function wheelAt(word: "cork" | "log", seconds: number) {
-  if (!cache.has(word)) cache.set(word, simulateWheel(word));
-  return cache.get(word)![Math.floor(Math.max(0, seconds % 6) * rate)];
+  let frames = cache.get(word);
+  if (!frames) {
+    frames = simulateWheel(word);
+    cache.set(word, frames);
+  }
+  return frames[Math.floor(Math.max(0, seconds % 6) * rate)];
 }

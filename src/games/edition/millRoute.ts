@@ -1,6 +1,6 @@
 import { gripTolerance, millGrips, nearerPier, type Pier } from "./airspace";
-import { required } from "./collapse";
-import { groundRoles, hasLandOption } from "./raceChoices";
+import { pitch, required } from "./collapse";
+import { groundRoles, hasAscentKit, hasLandOption } from "./raceChoices";
 import { highTools } from "./raceTools";
 import { bank, type Point, type Prop, type river } from "./river";
 
@@ -14,6 +14,7 @@ export function millRoute() {
     side: undefined as Pier | undefined,
     aim: undefined as number | undefined,
     preferred: undefined as Pier | undefined,
+    gallery: undefined as { y: number; side: number } | undefined,
     phase: undefined as Phase | undefined,
     key: undefined as string | undefined,
     attempts: new Map<Prop, number>(),
@@ -26,6 +27,73 @@ export function millRoute() {
   };
 }
 type Route = ReturnType<typeof millRoute>;
+
+// Choose at a main landing and keep that choice through the jump.
+// The wider timber ledges overlap, the faster stone outcrops require steering.
+export function galleryStep(scene: Race, seat: number, route?: Route) {
+  const r = scene.racers[seat];
+  const { terrain } = scene;
+  if (terrain.generation < 8 || r.layer || r.rested >= bank || r.rested <= terrain.base ||
+      r.rising || r.tether || r.mode || r.finished) return;
+  // A contested chalk pickup can arrive on a projecting balcony after
+  // takeoff. Walk the actual gallery until a main pier is available.
+  // Aiming for the ground-level pier out here can walk straight off it.
+  if (hasAscentKit(r) && !(r.chalk && terrain.shelves.some(s =>
+      s.kind === "balcony" && s.y === r.rested))) return;
+  const p = r.body.translation();
+  const cap = terrain.shelves.find(s => (s.kind === "mill" || s.kind === "viaduct") &&
+    s.y < r.rested && s.bearings[0].floor >= r.rested);
+  if (!cap || p.x < cap.x - 250 || p.x > cap.x + cap.width + 250) return;
+  const bearing = cap.bearings[0];
+  const onDeck = r.rested === bearing.floor;
+  const choices = terrain.shelves.filter(s => s.kind === "balcony" &&
+    s.y < r.rested && r.rested - s.y <= 75);
+  const center = (s: {x: number; width: number}) => s.x + s.width / 2;
+  const sideOf = (x: number) => Math.sign(x - bearing.x);
+  const timber = choices.find(s => s.rigidity === 8);
+  let side = sideOf(p.x);
+  if (onDeck && timber) {
+    // Players can take either side. Offer the forgiving side from the full deck.
+    side = sideOf(center(timber));
+    if (route) {
+      if (route.gallery?.y !== cap.y) {
+        const level = Math.round((bank - cap.y) / pitch);
+        const roll = Math.imul(terrain.seed + seat * 97 + level * 181, 0x45d9f3b) >>> 16;
+        const crowd = scene.racers.filter(other => other !== r && !other.finished &&
+          other.rested <= r.rested && other.rested > cap.y &&
+          sideOf(other.body.translation().x) === side).length;
+        // Weigh congestion, approach distance and the saved jump on stone.
+        if ((roll % 10) + 2 * crowd + (sideOf(p.x) !== side ? 1 : 0) >= 6) side *= -1;
+        route.gallery = { y: cap.y, side };
+      }
+      side = route.gallery.side;
+    }
+  }
+  const next = choices.find(s => sideOf(center(s)) === side);
+  if (!onDeck) {
+    const current = terrain.shelves.find(s => s.kind === "balcony" && s.y === r.rested &&
+      sideOf(center(s)) === side);
+    if (!current) return;
+    // Step fully onto the stone before steering toward the opposite lip.
+    // At the capsule edge, reversing on the takeoff tick can lose support.
+    if (Math.abs(p.y + 24 - current.y) <= 5 &&
+        (p.x < current.x + 14 || p.x > current.x + current.width - 14) && Math.abs(r.body.linvel().y) < 120) {
+      const delta = center(current) - p.x;
+      return { direction: Math.sign(delta), delta, side, jump: false, steer: false };
+    }
+  }
+  const ready = scene.launchReady(r, p) && !r.stride;
+  const stone = next?.rigidity === 10;
+  // The outer end of a timber can extend past the cap. Get both
+  // feet under solid decking before advising a vertical jump.
+  const target = !next ? Math.max(cap.x + 40, Math.min(cap.x + cap.width - 40, p.x))
+    : stone ? center(next) : bearing.x + side * 120;
+  const delta = target - p.x;
+  const steer = stone && !onDeck;
+  const direction = Math.abs(delta) > (stone ? 7 : 20) ? Math.sign(delta) : 0;
+  const jump = ready && (!direction || steer);
+  return { direction, delta, side, jump, steer };
+}
 
 function planted(scene: Race, r: Runner, p: Point) {
   return !r.ascending && Math.abs(p.y + 24 - r.rested) <= 2 && scene.launchReady(r, p);

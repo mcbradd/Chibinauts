@@ -1,26 +1,32 @@
+import { guardRoomExit } from "../../ui/roomExit";
+import { roomCode } from "../../ui/join";
+import { prepareHome } from "../../ui/home";
 import Peer, { type DataConnection } from "peerjs";
-import { devPanel, type MatchSettings, validSettings } from "./devPanel";
+import { devPanel, type MatchSettings } from "./devPanel";
+import { admitStart, lobbyCount, roomSeed, watchCountLimit } from "./online/admit";
+import { type EventBinding, type EventFrame, eventReceiver, eventSender } from "./online/events";
+import { type Cursor, cursorMatches, raceCheckpoint } from "./online/checkpoint";
 import { portraitTest } from "./landscape";
-import { takeMapSeed } from "./mapSeed";
-import { courseProfile } from "./terrain";
+import { openingPolicy, takeMapSeed } from "./mapSeed";
+import { acceptsInvitation, assignedRole, confirmsStart, type Invitation, invitationText } from "./admission";
+import { replayProfile } from "./raceLink";
+import { isCourseProfile, legacyRoomMap } from "./terrain";
 import { names, portrait } from "./millwater";
 import type { PartyOptions, PartyRoute } from "./product";
 
-declare const __BUILD__: { sha: string };
+declare const __BUILD__: { sha: string; upstream?: string };
+// The compatibility publisher pins every game path to a verified upstream
+// commit. Its deployment ID remains separate for diagnostics and updates.
+const roomRevision = __BUILD__.upstream ?? __BUILD__.sha;
 const address = (code: string) => "gtfm-river-" + code;
 const mismatch = "Different game versions. Reload the game and ask P1 for a new code.";
-const sandboxSettings: MatchSettings = { building: 0, race: 0, shareItems: true };
-const watchCountLimit = 6;
+const sandboxSettings: MatchSettings = { shareItems: true };
 const seatHoldMs = 15000;
-const historyLimit = 16000;
-const historyByteLimit = 6 * 1024 * 1024;
 const historyPacketKinds = new Set([
   "buildCrossing",
-  "clock",
   "finish",
   "go",
   "next",
-  "preview",
   "start",
   "step",
 ]);
@@ -30,6 +36,9 @@ type Options = {
   home?: string;
   routes?: readonly PartyRoute[];
   onSeatLost?: (seat: number) => void;
+  eventFrame: () => EventFrame;
+  releaseInputs: () => void;
+  onSettled: () => void;
 };
 const seatKeyPattern = /^[0-9a-f]{32}$/;
 function matchingSeatKey(code: string) {
@@ -39,26 +48,26 @@ function matchingSeatKey(code: string) {
   ).join("");
   try {
     const existing = sessionStorage.getItem(key);
-    if (existing && seatKeyPattern.test(existing)) return existing;
+    if (existing && seatKeyPattern.test(existing)) return { token: existing, returning: true };
     sessionStorage.setItem(key, created);
   } catch {
     // Private sessions can join, but a reload may discard the reservation key.
   }
-  return created;
+  return { token: created, returning: false };
 }
 function newSandboxCode() {
   return String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, "0");
 }
-type Receive = (seat: number, packet: unknown[]) => void;
+type Receive = (seat: number, packet: unknown[]) => boolean | void;
 
 // Like Classic, the host binds each connection to a seat. Only that connection
 // can provide the seat's controls. Matches freeze the roster at launch. In a
 // sandbox P1 sequences seat changes alongside creation and movement.
 export function raceRoom(
   receive: Receive,
-  begin: (humans: number[], settings: MatchSettings) => void,
+  begin: (humans: number[], settings: MatchSettings & { mapSeed: number }) => void,
   changeSeat: (seat: number, active: boolean) => void,
-  options: Options = {},
+  options: Options,
 ) {
   const roster = options.crew?.names ?? names;
   const pass = options.crew?.portrait ?? portrait;
@@ -69,21 +78,42 @@ export function raceRoom(
   const dialog = document.createElement("dialog");
   dialog.id = "raceRoom";
   dialog.setAttribute("aria-labelledby", "roomTitle");
+  dialog.className = "home";
   dialog.innerHTML = `<h2 id="roomTitle">GTFM_Party</h2>
-    <div class="edition-line">Millwater &nbsp; / &nbsp; Morning edition &nbsp; / &nbsp; Six rounds</div>
     <div class="passes">${roster.map((name, i) => `<div><img alt="" src="${pass(i)}"><b>P${i + 1}</b> ${name}</div>`).join("")}</div>
-    <p>Start on a generated river course. The river is too wide to jump.<br>Each racer creates a crossing with words and races to the flag.<br>
-    Finish your own challenge or lose 5 points.</p>
-    <form><button type="button">Host a match</button><button type="button" id="soloRace">Solo</button><button type="button" id="demo">Demo</button>
-    <button type="button" id="sandbox">Sandbox</button>
-    <span class="joinRoom"><input aria-label="Room code" maxlength="6" placeholder="CODE" required pattern="[A-Za-z]{6}|[0-9]{4}"
-      title="4 digits for Sandbox or 6 letters for a match" autocapitalize="characters" spellcheck="false" autocomplete="off">
-    <button>Join</button><button type="submit" id="watchRoom" formnovalidate>Watch</button></span></form>
+    <form novalidate>
+      <div class="raceChoices">
+        <h3>Play a race</h3>
+        <p>Type a different tool for the hill, lake and cliff. Use your own gear to earn each crossing.</p>
+        <div class="homeActions">
+          <button type="button">Host a match</button>
+          <button type="button" id="soloRace">Solo</button>
+          <button type="button" id="demo">Demo</button>
+        </div>
+        <p class="homeNote">1–6 players · 6 rounds. CPUs fill empty seats. If the first racer finishes in 25 seconds, you get 25 more. Ranked by time alone. Ties share places.</p>
+      </div>
+      <div class="homeJoin">
+        <h3>Join friends</h3>
+        <p>Six letters for a race or four digits for Sandbox.</p>
+        <span class="joinRoom"><input aria-label="Room code" aria-describedby="roomHelp" placeholder="Code" required pattern="[A-Za-z]{6}|[0-9]{4}"
+          title="4 digits for Sandbox or 6 letters for a match" autocapitalize="characters" spellcheck="false" autocomplete="off">
+        <button>Join</button><button type="submit" id="watchRoom" formnovalidate>Watch</button></span>
+        <p class="homeNote">Watch a friend’s race or choose Demo to watch six CPUs. Camera icons mark the racers Demo follows.</p>
+      </div>
+      <div class="homeExplore">
+        <h3>Explore</h3>
+        <button type="button" id="sandbox">Sandbox</button>
+        <a href="?studio">Studio</a>
+        <a href="?classic">Classic</a>
+        <p class="homeNote">Build freely, edit a course or race the grid.</p>
+      </div>
+    </form>
     <label id="roomAtlas" hidden>Atlas route <select aria-label="Atlas route"></select></label>
     <output aria-live="polite"></output><button id="startRoom" hidden>Start match</button>
-    <p id="roomHelp">CPUs fill matches. Demo plays all six. Sandbox is free play without CPUs.<br>
-    Join with 4 digits for Sandbox or 6 letters for a match.</p>
-    <a href="?studio">Studio</a> <a id="retryRoom" href="?online" hidden>Try again</a> <a id="leaveRoom" href="?party">Other modes</a>`;
+    <p id="invitationRules" class="homeNote" hidden></p>
+    <p id="roomHelp" aria-live="polite"></p>
+    <a id="retryRoom" href="?online" hidden>Try again</a> <a id="leaveRoom" href="?party">Other modes</a>
+    <div class="homeTools"><button id="homeSettings" type="button">Settings</button></div>`;
   document.body.append(dialog);
   dialog.oncancel = (e) => e.preventDefault();
   const form = dialog.querySelector("form")!;
@@ -91,17 +121,37 @@ export function raceRoom(
   const output = dialog.querySelector("output")!;
   const input = dialog.querySelector("input")!;
   const help = dialog.querySelector<HTMLElement>("#roomHelp")!;
+  const rules = dialog.querySelector<HTMLElement>("#invitationRules")!;
+  function showRules(facts: Invitation) {
+    rules.textContent = invitationText(facts);
+    rules.hidden = false;
+  }
   const retry = dialog.querySelector<HTMLAnchorElement>("#retryRoom")!;
   const leave = dialog.querySelector<HTMLAnchorElement>("#leaveRoom")!;
   leave.href = options.home ?? "?party";
   dialog.querySelector("h2")!.textContent = options.title ?? "GTFM_Party";
   const atlas = dialog.querySelector<HTMLLabelElement>("#roomAtlas")!;
   const routeChoice = atlas.querySelector("select")!;
-  routeChoice.add(new Option("Room seed", "-1"));
+  routeChoice.add(new Option("Automatic", "-1"));
   for (const [i, route] of routes.entries()) routeChoice.add(new Option(route.name, String(i)));
   routeChoice.value = String(preferred);
   atlas.hidden = routes.length === 0;
-  const panel = devPanel(dialog);
+  const studio = form.querySelector<HTMLAnchorElement>('a[href="?studio"]')!;
+  function linkStudio() {
+    const route = routes[Number(routeChoice.value)];
+    studio.href = route
+      ? `?${new URLSearchParams({ studio: "", route: route.name })}`
+      : "?studio";
+  }
+  linkStudio();
+  function connection() {
+    if (closed) return "Disconnected" as const;
+    if (!peer) return active ? "Local" as const : "Not connected" as const;
+    if (!peer.open) return peer.disconnected ? "Signaling offline" as const : "Connecting" as const;
+    return [...wires.values(), ...observers].filter((wire) => wire.open).length;
+  }
+  const panel = devPanel(dialog, connection);
+  prepareHome(dialog);
   dialog.showModal();
   if (query.has("dev")) panel.show();
   const lobbyUrl = portraitTest ? "?portrait&online" : "?online";
@@ -111,9 +161,12 @@ export function raceRoom(
   const reservations = new Map<number, { timer: ReturnType<typeof setTimeout>; until: number }>();
   const observers = new Set<DataConnection>();
   const votes = new Map<number, number>();
-  const history: unknown[][] = [];
-  let historyBytes = 0;
-  let historyTruncated = false;
+  let journal: ReturnType<typeof raceCheckpoint>;
+  let hostEpoch = 0;
+  let hostCode = "";
+  let initial: Cursor;
+  const generations = [1, 0, 0, 0, 0, 0];
+  let replayFrame: (() => void) | undefined;
   let watching = false;
   let replaying = false;
   let beginPacket: unknown[] | undefined;
@@ -125,15 +178,72 @@ export function raceRoom(
   let sandboxCode: string | undefined;
   let deadline: ReturnType<typeof setTimeout>;
   let rejoinUrl = lobbyUrl;
+  let exit: ReturnType<typeof guardRoomExit> | undefined;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  function later(callback: () => void, delay: number) {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      if (!closed) callback();
+    }, delay);
+    timers.add(timer);
+    return timer;
+  }
+  function cancelTimer(timer?: ReturnType<typeof setTimeout>) {
+    if (timer !== undefined) timers.delete(timer);
+    clearTimeout(timer);
+  }
+  let departing = false;
+  const closingPeers = new Set<DataConnection>();
+  function acknowledgeClosure(wire: DataConnection) {
+    if (closingPeers.delete(wire) && !closingPeers.size) finishDeparture();
+  }
+  function finishDeparture() {
+    if (closed) return;
+    close();
+    location.replace(options.home ?? lobbyUrl);
+  }
+  function leaveNow() {
+    if (departing) return;
+    rejoinUrl = options.home ?? lobbyUrl;
+    departing = true;
+    if (seat === 0 && !sandboxCode) {
+      for (const wire of [...wires.values(), ...observers]) {
+        if (wire.open) closingPeers.add(wire);
+      }
+      if (!closingPeers.size) return finishDeparture();
+      later(finishDeparture, 800);
+      for (const wire of closingPeers) wire.send(["roomClosed"]);
+      return;
+    }
+    const authority = wires.get(0);
+    if (!sandboxCode && seat > 0 && authority?.open) {
+      // Wait for the host to release this seat. A dropped acknowledgement
+      // must never strand a player who has already chosen to leave.
+      later(finishDeparture, 800);
+      authority.send(["depart"]);
+    } else finishDeparture();
+  }
+  function protectRoom() {
+    exit ??= guardRoomExit(options.home ?? lobbyUrl, options.releaseInputs, leaveNow);
+  }
+  leave.onclick = event => {
+    if (!exit || closed) return;
+    event.preventDefault();
+    exit.ask();
+  };
+  dialog.addEventListener("cancel", () => {
+    if (form.hidden && !closed) exit?.ask();
+  });
   function close() {
     closed = true;
-    clearTimeout(deadline);
-    for (const { timer } of reservations.values()) clearTimeout(timer);
+    exit?.dispose();
+    for (const timer of timers) clearTimeout(timer);
+    timers.clear();
     reservations.clear();
     peer?.destroy();
   }
   window.addEventListener("pagehide", () => {
-    if ((sandboxCode || watching || seat > 0) && !closed) close();
+    if (!closed && exit) close();
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted && closed) location.replace(rejoinUrl);
@@ -146,39 +256,66 @@ export function raceRoom(
     help.hidden = true;
     retry.hidden = false;
     if (active && sandboxCode) retry.textContent = "Back to menu";
-    leave.hidden = true;
+    leave.hidden = !!(active && sandboxCode);
+    leave.href = options.home ?? lobbyUrl;
+    leave.textContent = "Home";
+    rules.hidden = atlas.hidden = true;
+    // Back or refresh after a failure must not repeat an obsolete auto-join.
+    exit?.rejoin(retry.href);
     if (!dialog.open) dialog.showModal();
   }
-  function send(packet: unknown[]) {
-    if (closed || watching || replaying) return;
+  let encode: ReturnType<typeof eventSender> | undefined;
+  function broadcastRace(packet: unknown[]) {
     for (const wire of wires.values()) if (wire.open) wire.send(packet);
-    if (seat !== 0 || sandboxCode || !historyPacketKinds.has(String(packet[0]))) return;
-    if (!historyTruncated) {
-      const previous = history.at(-1);
-      // Identical consecutive masks advance the same fixed steps. Compact the
-      // replay without changing the observed network frames or a finish tick.
-      if (
-        previous?.[0] === "step" &&
-        packet[0] === "step" &&
-        previous[1] === packet[1] &&
-        typeof previous[2] === "number" &&
-        typeof packet[2] === "number" &&
-        previous[2] + packet[2] <= 16 &&
-        JSON.stringify(previous.slice(3)) === JSON.stringify(packet.slice(3))
-      ) {
-        previous[2] += packet[2];
-      } else {
-        // Bound replay retention as well as packet count on long untimed runs.
-        historyBytes += JSON.stringify(packet).length;
-        if (history.length < historyLimit && historyBytes < historyByteLimit)
-          history.push([...packet]);
-        else {
-          historyTruncated = true;
-          history.length = 0;
-        }
-      }
-    }
     for (const wire of observers) if (wire.open) wire.send(packet);
+  }
+
+  // A silent or inconsistent receipt cannot hold an otherwise live room
+  // forever. Retire only that connection, using the normal seat reservation
+  // and authenticated replay path to restore the player's decision.
+  const resultTimers = new Map<DataConnection, ReturnType<typeof setTimeout>>();
+  function clearResultTimer(wire: DataConnection) {
+    cancelTimer(resultTimers.get(wire));
+    resultTimers.delete(wire);
+  }
+  function awaitResult(wire: DataConnection) {
+    clearResultTimer(wire);
+    resultTimers.set(wire, later(() => wire.close(), seatHoldMs));
+  }
+  function acknowledge(seat: number, generation: number, cursor: unknown) {
+    const receipt = journal?.acknowledge(seat, generation, cursor);
+    if (!receipt) return;
+    broadcastRace(receipt);
+    options.onSettled();
+  }
+
+  function send(packet: unknown[]) {
+    if (closed || watching || replaying) return false;
+    if (seat !== 0) {
+      const host = wires.get(0);
+      if (!host?.open || departing) return false;
+      // Only these non-game messages bypass the command stream. Never
+      // echo a host simulation packet or resend an unwrapped user action.
+      if (active ? packet[0] === "echo" : packet[0] === "route") {
+        host.send(packet);
+        return true;
+      }
+      const event = active && encode?.(options.eventFrame(), packet);
+      if (!event) return false;
+      host.send(event);
+      return true;
+    }
+    if (journal && historyPacketKinds.has(String(packet[0]))) {
+      const diff = journal.append(packet);
+      if (!diff) return fail("Race replay stopped. Start a new room.");
+      broadcastRace(diff);
+      if (journal.provisional) {
+        for (const wire of wires.values()) awaitResult(wire);
+        acknowledge(0, generations[0], journal.cursor);
+      }
+      return true;
+    }
+    for (const wire of wires.values()) if (wire.open) wire.send(packet);
   }
   // A deployment can land while five players are joining. Seated guests
   // only see a closed connection when P1 reloads to update the room.
@@ -196,7 +333,7 @@ export function raceRoom(
         cache: "no-store",
         signal: AbortSignal.timeout(5000),
       });
-      const { sha } = await response.json();
+      const { sha, upstream } = await response.json();
       if (!response.ok || typeof sha !== "string" || !/^[a-f0-9]{40}$/.test(sha)) throw new Error();
       if (host && (active || closed)) return;
       if (sha === __BUILD__.sha) {
@@ -216,7 +353,7 @@ export function raceRoom(
           "Your game needs an update. Loading it closes this room. Host again and share the new code with everyone.";
       else
         output.textContent =
-          sha === hostSha
+          (upstream ?? sha) === hostSha
             ? "Update your game, then join with the same code."
             : "Update your game and ask P1 for a new code.";
     } catch {
@@ -227,9 +364,17 @@ export function raceRoom(
   }
   function launch(humans: number[], settings: MatchSettings) {
     if (closed || active) return;
+    // Sandbox retains its code-derived field. Every race, including a
+    // recovered seat or spectator, must receive P1's concrete selection.
+    const mapSeed = sandboxCode ? legacyRoomMap(seed) : settings.mapSeed;
+    if (!isCourseProfile(mapSeed)) return fail("Missing map seed. Refresh and rejoin.");
+    if (!query.has("studio")) protectRoom();
     active = true;
-    dialog.close();
-    begin(humans, settings);
+    if (replaying) {
+      output.textContent = "Catching up with the race…";
+      help.hidden = rules.hidden = atlas.hidden = true;
+    } else dialog.close();
+    begin(humans, { ...settings, mapSeed });
   }
   let seed = 0;
   function selectedRoute(): number {
@@ -246,49 +391,76 @@ export function raceRoom(
     if (routeIndex >= 0) seed = routes[routeIndex].seed;
   }
   let hostSettings: MatchSettings | undefined;
-  function local(humans: number[], replay = false) {
-    const settings = panel.read(!replay);
+  const replay = replayProfile(location.hash);
+  let invitation: Invitation | undefined;
+  const changedRules = "Room rules changed. Return to the menu and reconnect.";
+  let opening: ReturnType<typeof openingPolicy> | undefined;
+  function firstMap() {
+    return takeMapSeed({ replay, opening, route: routeIndex >= 0 ? legacyRoomMap(seed) : undefined });
+  }
+  function local(humans: number[]) {
+    if (active || closed || peer) return;
+    const settings = panel.read(replay === undefined);
     if (!settings) return;
     seed = Math.floor(Math.random() * 65536);
     setRoute(Number(routeChoice.value));
     seat = 0;
-    launch(humans, replay ? settings : { ...settings, mapSeed: takeMapSeed(courseProfile(seed, 0)) });
+    launch(humans, { ...settings, mapSeed: firstMap() });
   }
   dialog.querySelector<HTMLButtonElement>("#demo")!.onclick = () => local([]);
   dialog.querySelector<HTMLButtonElement>("#soloRace")!.onclick = () => local([0]);
   dialog.querySelector<HTMLButtonElement>("#sandbox")!.onclick = () =>
     connect(newSandboxCode(), true);
   routeChoice.onchange = () => {
+    linkStudio();
     if (seat > 0 && !active && !sandboxCode) send(["route", Number(routeChoice.value)]);
   };
   start.onclick = () => {
     if (seat !== 0 || closed || active) return;
     const humans = [0, ...wires.keys()];
-    if (!hostSettings) return;
-    for (const [id, { timer }] of reservations) {
-      clearTimeout(timer);
-      seatKeys.delete(id);
-      votes.delete(id);
-    }
-    reservations.clear();
+    if (!hostSettings || !invitation || reservations.size > 0) return;
     setRoute(selectedRoute());
-    const settings = { ...hostSettings, mapSeed: takeMapSeed(courseProfile(seed, 0)) };
+    const settings = { ...hostSettings, mapSeed: firstMap() };
+    if (!confirmsStart(invitation, settings)) return fail(changedRules);
+    if (invitation.policy === "Room") return fail(changedRules);
+    journal = raceCheckpoint({
+      game: hostCode, epoch: hostEpoch, build: invitation.build, policy: invitation.policy,
+      shareItems: settings.shareItems, roomSeed: seed, seed: settings.mapSeed, members: generations,
+    });
+    if (!journal) return fail(changedRules);
     beginPacket = ["begin", humans, settings, seed, routeIndex];
     send(beginPacket);
     for (const wire of observers) if (wire.open) wire.send(beginPacket);
+    initial = journal.cursor;
+    broadcastRace(["checkpoint", hostEpoch, generations, initial, null]);
     launch(humans, settings);
   };
   function connect(code: string, host: boolean, attempt = 0) {
+    if (closed || active || (peer && !attempt)) return;
+    if (!navigator.onLine) {
+      output.textContent = "Offline. Reconnect and try again. Settings are available here.";
+      if (!host) input.focus();
+      return;
+    }
+    if (!host) retry.href = lobbyUrl + "&code=" + encodeURIComponent(code);
     const sandbox = /^[0-9]{4}$/.test(code);
     sandboxCode = sandbox ? code : undefined;
     const key = !host && !sandbox && !watching ? matchingSeatKey(code) : undefined;
     if (host) {
-      hostSettings = sandbox ? sandboxSettings : panel.read();
+      hostSettings = sandbox ? sandboxSettings : panel.read(replay === undefined);
       if (!hostSettings) return;
+      opening = sandbox ? undefined : openingPolicy(replay);
+      invitation = {
+        mode: sandbox ? "Sandbox" : "Race", watching: false, seats: 1, build: roomRevision,
+        shareItems: hostSettings.shareItems,
+        ...(opening ?? { policy: "Room" as const, seed: null }),
+      };
+      showRules(invitation);
     }
     panel.lock(host && !sandbox);
-    seed = parseInt(code, 36) % 65536;
+    seed = roomSeed(code);
     form.hidden = true;
+    protectRoom();
     atlas.hidden = sandbox || watching || routes.length === 0;
     leave.textContent = "Leave room";
     leave.href = lobbyUrl;
@@ -301,28 +473,58 @@ export function raceRoom(
           : "Keep this tab active. P1 starts the match.";
     output.textContent = "Connecting…";
     if (!attempt)
-      deadline = setTimeout(() => fail("Room unavailable. Check the code or network."), 20000);
+      deadline = later(() => fail("Room unavailable. Check the code or network."), 20000);
     const p = host ? new Peer(address(code)) : new Peer();
     peer = p;
+    // Scope membership to this host incarnation, separately from course
+    // entropy. Reclaiming a reserved seat always creates a new stream.
+    const epoch = host ? new DataView(crypto.getRandomValues(new Uint8Array(4)).buffer).getUint32(0) || 1 : 0;
+    if (host) {
+      hostEpoch = epoch;
+      hostCode = code;
+    }
+    let membership = 0;
+    function binding(seat: number, generation: number, member: number): EventBinding {
+      return {
+        game: code, mode: sandbox ? "Sandbox" : "Race", shareItems: invitation!.shareItems,
+        seat, epoch: generation, membership: member,
+      };
+    }
     function report() {
       const n = wires.size + 1;
+      if (invitation) showRules({ ...invitation, seats: n });
       const audience = observers.size ? " · " + observers.size + " watching" : "";
       output.textContent = "Share code " + code + " · P1 · " + n + "/6" + audience;
       send(["count", n, observers.size]);
       for (const wire of observers) if (wire.open) wire.send(["count", n, observers.size]);
       start.hidden = false;
-      start.textContent = n === 6 ? "Start match" : "Start with " + (6 - n) + " CPU";
+      start.disabled = reservations.size > 0;
+      start.textContent = start.disabled ? "Waiting for reconnect…" : n === 6 ? "Start match" : "Start with " + (6 - n) + " CPU";
       if (n === 6) start.click();
     }
     function attach(wire: DataConnection) {
       let id = -1;
       let observer = false;
-      let pendingReplay = false;
+      let pendingReplay: Cursor | undefined;
+      let refused = false;
+      let boundEpoch = 0;
+      let member = 0;
       let disconnectTimer: ReturnType<typeof setTimeout>;
+      let offered: Invitation | undefined;
+      let confirmation: ReturnType<typeof setTimeout> | undefined;
+      let acceptedRules = false;
+      let confirmedRole: ReturnType<typeof assignedRole>;
+      let accept: ReturnType<typeof eventReceiver<boolean | void>> | undefined;
+      let count: number | undefined;
       const lost = () => {
-        clearTimeout(disconnectTimer);
+        clearResultTimer(wire);
+        cancelTimer(confirmation);
+        offered = undefined;
+        cancelTimer(disconnectTimer);
         if (closed) return;
+        if (host && departing) return acknowledgeClosure(wire);
         if (!host) {
+          if (departing) return finishDeparture();
           if (sandbox && active) fail("Sandbox closed. P1 disconnected.");
           else if (!watching && seat > 0 && !sandbox) {
             retry.href = rejoinUrl;
@@ -339,13 +541,14 @@ export function raceRoom(
         }
         if (wires.get(id) !== wire) return;
         wires.delete(id);
+        if (!active) generations[id] = 0;
         if (sandbox) {
           changeSeat(id, false);
           return;
         }
         if (active) options.onSeatLost?.(id);
-        if (seatKeys.has(id) && !historyTruncated) {
-          const timer = setTimeout(() => {
+        if (seatKeys.has(id) && (!journal || journal.available)) {
+          const timer = later(() => {
             reservations.delete(id);
             seatKeys.delete(id);
             votes.delete(id);
@@ -367,9 +570,9 @@ export function raceRoom(
       // disconnects. Give transient network changes time to recover first.
       if (sandbox || host)
         wire.on("iceStateChanged", (state) => {
-          clearTimeout(disconnectTimer);
+          cancelTimer(disconnectTimer);
           if (state === "disconnected" && wire.open)
-            disconnectTimer = setTimeout(() => wire.close(), 3000);
+            disconnectTimer = later(() => wire.close(), 3000);
         });
       wire.on("open", () => {
         if (closed || p !== peer) return wire.close();
@@ -377,40 +580,48 @@ export function raceRoom(
           wires.set(0, wire);
           return;
         }
+        const revision = typeof wire.metadata === "string" ? wire.metadata : wire.metadata?.revision;
+        if (revision !== roomRevision || !invitation) {
+          reject(mismatch);
+          if (!sandbox) void versionHelp("host");
+          return;
+        }
+        if (sandbox && wire.metadata?.watch === true) return reject("Use Join for a sandbox.");
+        offered = { ...invitation, seats: wires.size + 1, watching: wire.metadata?.watch === true };
+        wire.send(["rules", offered]);
+        confirmation = later(() => {
+          offered = undefined;
+          wire.close();
+        }, 12000);
+      });
+      function reject(reason: string) {
+        wire.send(["reject", reason, roomRevision]);
+        later(() => wire.close(), 500);
+      }
+      function admit() {
+        if (!wire.open || closed || departing || peer !== p) return;
         if (wire.metadata?.watch === true) {
           const reason =
-            wire.metadata.revision !== __BUILD__.sha
+            wire.metadata.revision !== roomRevision
               ? mismatch
               : sandbox
                 ? "Use Join for a sandbox."
                 : observers.size >= watchCountLimit
                   ? "The audience is full."
-                  : historyTruncated
+                  : journal && !journal.available
                     ? "Watch is full for this match. Try again for the next match."
                     : "";
           if (reason) {
-            wire.send(["reject", reason, __BUILD__.sha]);
-            setTimeout(() => wire.close(), 500);
+            wire.send(["reject", reason, roomRevision]);
+            later(() => wire.close(), 500);
             return;
           }
           observer = true;
           observers.add(wire);
           wire.send(["watch"]);
           if (beginPacket) {
-            wire.send(beginPacket);
-            for (const packet of history) wire.send(packet);
+            recover(beginPacket);
           } else report();
-          return;
-        }
-        function reject(reason: string) {
-          wire.send(["reject", reason, __BUILD__.sha]);
-          setTimeout(() => wire.close(), 500);
-        }
-        const revision =
-          typeof wire.metadata === "string" ? wire.metadata : wire.metadata?.revision;
-        if (revision !== __BUILD__.sha) {
-          reject(mismatch);
-          if (!sandbox) void versionHelp("host");
           return;
         }
         const token = wire.metadata?.token;
@@ -423,11 +634,11 @@ export function raceRoom(
           return reject("That seat still has a connection. Try again.");
         const reservation = prior !== undefined ? reservations.get(prior) : undefined;
         const reclaim = reservation && reservation.until > Date.now() ? reservation : undefined;
-        if (active && !sandbox && (!reclaim || historyTruncated))
+        if (active && !sandbox && (!reclaim || !journal?.available))
           return reject("Room already playing. Try Watch.");
         if (wires.size >= 5) return reject("Room full.");
         if (reclaim && prior !== undefined) {
-          clearTimeout(reclaim.timer);
+          cancelTimer(reclaim.timer);
           reservations.delete(prior);
           id = prior;
         } else {
@@ -439,86 +650,264 @@ export function raceRoom(
         if (supplied) seatKeys.set(id, supplied);
         const vote = wire.metadata?.route;
         if (!sandbox && !active && Number.isInteger(vote) && routes[vote]) votes.set(id, vote);
-        wire.send(["seat", id]);
+        member = ++membership;
+        if (!active) generations[id] = member;
+        else if (!sandbox && !journal?.rebind(id, member)) return fail(changedRules);
+        accept = eventReceiver<boolean | void>(binding(id, epoch, member));
+        wire.send(["seat", id, epoch, membership]);
         if (sandbox) {
           // Every guest starts from P1 alone. Its ordered replay follows
           // begin and ends with the new seat entering the running world.
           wire.send(["begin", [0], sandboxSettings]);
           changeSeat(id, true);
         } else if (active && beginPacket) {
-          pendingReplay = true;
-          wire.send([...beginPacket, "recover"]);
-          for (const packet of history) wire.send(packet);
-          wire.send(["caught-up"]);
+          recover([...beginPacket, "recover"]);
         } else report();
-      });
+      }
+      function recover(begin: unknown[]) {
+        const replay = journal?.replay();
+        if (!journal || !replay) return reject("Replay unavailable. Try the next match.");
+        pendingReplay = journal.cursor;
+        wire.send(begin);
+        wire.send(["checkpoint", epoch, generations, initial, pendingReplay]);
+        for (const diff of replay) wire.send(diff);
+        wire.send(["caught-up", pendingReplay]);
+        confirmation = later(() => wire.close(), 30000);
+      }
+
+      let admission: ReturnType<typeof admitStart>;
+      let target: unknown;
+      let receipt: Cursor | undefined;
+      function replayFailed() {
+        if (closed) return;
+        if (seat > 0 && !watching) {
+          retry.href = rejoinUrl;
+          retry.textContent = "Rejoin this seat";
+        }
+        fail("Race replay interrupted. Reconnect to recover.");
+      }
+      function readHeader(raw: unknown[]) {
+        const [, generation, members, start, end] = raw;
+        if (!admission || !invitation || invitation.policy === "Room" ||
+            raw[0] !== "checkpoint" || raw.length !== 5 ||
+            typeof generation !== "number" || !Array.isArray(members) || members.length !== 6 ||
+            !members.every((value, i) => !!value === admission!.humans.includes(i)) ||
+            (!watching && (generation !== boundEpoch ||
+              (replaying ? members[seat] >= member : members[seat] !== member))) ||
+            (replaying ? !end : end !== null)) return replayFailed();
+        journal = raceCheckpoint({
+          game: code, epoch: generation, build: invitation.build, policy: invitation.policy,
+          shareItems: invitation.shareItems, seed: admission.settings.mapSeed!, roomSeed: seed,
+          members,
+        });
+        if (!journal || !journal.matches(start)) return replayFailed();
+        target = end;
+        if (!replaying) cancelTimer(confirmation);
+      }
+      function applyRace(raw: unknown[]) {
+        if (!journal) return replayFailed();
+        if (raw[0] === "caught-up" && raw.length === 2 && replaying && !receipt &&
+            journal.matches(target) && journal.matches(raw[1])) {
+          receipt = journal.cursor;
+          wire.send(["caught-up", receipt]);
+          return;
+        }
+        if (raw[0] === "resume" && raw.length === 2 && replaying && receipt &&
+            cursorMatches(receipt, raw[1])) {
+          cancelTimer(confirmation);
+          options.releaseInputs();
+          replaying = false;
+          dialog.close();
+        } else if (raw[0] === "sync" || raw[0] === "rejectCrossing") {
+          if (!replaying) receive(0, raw);
+          return;
+        } else if (!journal.apply(raw, packet => packet[0] === "settled" || receive(0, packet) === true))
+          return replayFailed();
+        if (journal.settled) options.onSettled();
+        if (!watching && !replaying && journal.provisional)
+          wire.send(["finishAck", journal.cursor]);
+      }
+      // Replay at most one frame budget at a time. Live diffs join the end
+      // of this same ordered stream until P1 confirms the applied cursor.
+      const backlog: unknown[][] = [];
+      let index = 0;
+      function incoming(raw: unknown[]) {
+        if (!journal) return readHeader(raw);
+        if (!replaying) return applyRace(raw);
+        if (backlog.length >= 20000) return replayFailed();
+        backlog.push(raw);
+        replayFrame ??= () => {
+          const until = performance.now() + 12;
+          while (!closed && index < backlog.length) {
+            applyRace(backlog[index++]);
+            if (replaying && performance.now() >= until) return;
+          }
+          index = backlog.length = 0;
+          replayFrame = undefined;
+        };
+      }
+
       wire.on("data", (raw) => {
-        if (closed || !Array.isArray(raw) || raw.length > 10) return;
+        if (closed || peer !== p) return;
+        if (!Array.isArray(raw) ||
+          (raw.length > 10 && !(host && active && raw.length === 14 && raw[0] === "event"))) {
+          if (!host && !active && !departing) fail(changedRules);
+          else if (!host && active && !sandbox && !departing) replayFailed();
+          return;
+        }
+        if (host && departing) {
+          if (raw.length === 1 && raw[0] === "closedAck") acknowledgeClosure(wire);
+          return;
+        }
+        if (!host && departing) {
+          if (raw[0] === "departed") finishDeparture();
+          return;
+        }
+        if (!host && !sandbox && raw.length === 1 && raw[0] === "roomClosed") {
+          wire.send(["closedAck"]);
+          return fail("P1 closed the room. Ask for a new code.");
+        }
         if (host) {
-          if (observer || wires.get(id) !== wire) return;
-          if (pendingReplay) {
-            if (raw[0] === "caught-up") pendingReplay = false;
+          if (offered) {
+            cancelTimer(confirmation);
+            const offer = offered;
+            offered = undefined;
+            if (raw.length !== 2 || raw[0] !== "acceptRules" ||
+              !acceptsInvitation(raw[1], offer) ||
+              raw[1].seats !== offer.seats || raw[1].shareItems !== offer.shareItems ||
+              raw[1].policy !== offer.policy || raw[1].seed !== offer.seed) return reject(changedRules);
+            return admit();
+          }
+          if (observer ? !observers.has(wire) : wires.get(id) !== wire) return;
+          if (pendingReplay && !departing && raw[0] !== "depart") {
+            // Seat assignment can queue one pre-start route choice before
+            // the returning client learns the match is already underway.
+            if (refused || raw[0] === "route") return;
+            if (raw.length !== 2 || raw[0] !== "caught-up" || !cursorMatches(pendingReplay, raw[1])) {
+              refused = true;
+              return wire.send(["replayFailed"]);
+            }
+            cancelTimer(confirmation);
+            wire.send(["resume", pendingReplay]);
+            if (!observer && journal?.provisional) awaitResult(wire);
+            pendingReplay = undefined;
             return;
           }
-          if (active) receive(id, raw);
-          else if (raw[0] === "route") {
+          if (observer) return;
+          if (!sandbox && raw.length === 1 && raw[0] === "depart") {
+            seatKeys.delete(id);
+            votes.delete(id);
+            wires.delete(id);
+            if (!active) generations[id] = 0;
+            wire.send(["departed"]);
+            if (active) fail("P" + (id + 1) + " left. Match stopped.");
+            else {
+              report();
+              later(() => wire.close(), 800);
+            }
+            return;
+          }
+          if (active && !sandbox && raw.length === 2 && raw[0] === "finishAck") {
+            if (journal?.provisional && journal.matches(raw[1])) {
+              clearResultTimer(wire);
+              acknowledge(id, member, raw[1]);
+            }
+            return;
+          }
+          if (active) {
+            const frame = options.eventFrame();
+            if (raw[0] === "echo" && raw.length === 5 && frame.phase === "ready" &&
+              raw[1] === frame.round && Number.isFinite(raw[2]) && Number.isFinite(raw[3]) &&
+              (raw[4] === null || Number.isFinite(raw[4]))) {
+              receive(id, raw);
+              return;
+            }
+            accept?.(frame, raw, receive, (reason, round) => {
+              if (wire.open && round === frame.round)
+                wire.send(["rejectCrossing", round, id, reason]);
+            });
+          } else if (raw.length === 2 && raw[0] === "route") {
             if (raw[1] === -1) votes.delete(id);
             else if (Number.isInteger(raw[1]) && routes[raw[1]]) votes.set(id, raw[1]);
           }
         } else if (active) {
-          if (raw[0] === "caught-up" && replaying) {
-            replaying = false;
-            send(["caught-up"]);
-          } else receive(0, raw);
+          if (sandbox) receive(0, raw);
+          else incoming(raw);
         } else if (raw[0] === "reject") {
           if (raw[1] === mismatch || raw[1] === "Refresh to match the host version.")
             void versionHelp("rejected", raw[2]);
           else fail(String(raw[1]).slice(0, 80));
-        } else if (raw[0] === "watch" && watching) {
-          clearTimeout(deadline);
-          output.textContent = "Watching " + code + " · Waiting for P1";
-        } else if (
-          raw[0] === "seat" &&
-          !watching &&
-          Number.isInteger(raw[1]) &&
-          raw[1] >= 1 &&
-          raw[1] <= 5
-        ) {
-          seat = raw[1];
+        } else if (raw[0] === "rules") {
+          if (raw.length !== 2 || invitation || !acceptsInvitation(raw[1], {
+            build: roomRevision, mode: sandbox ? "Sandbox" : "Race", watching,
+          })) return fail(changedRules);
+          const facts = raw[1];
+          invitation = facts;
+          showRules(facts);
+          // Leave the rules visible before the last seat can trigger automatic Ready.
+          confirmation = later(() => {
+            if (closed || !wire.open || peer !== p) return;
+            acceptedRules = true;
+            wire.send(["acceptRules", facts]);
+          }, 1000);
+        } else if (!acceptedRules || !invitation) {
+          fail(changedRules);
+        } else if (confirmedRole === undefined) {
+          if (!watching && (raw.length !== 4 ||
+            !raw.slice(2).every(n => Number.isInteger(n) && n > 0 && n <= 0xffff_ffff)))
+            return fail(changedRules);
+          const role = assignedRole(watching ? raw : raw.slice(0, 2), watching);
+          if (role === undefined) return fail(changedRules);
+          confirmedRole = role;
+          if (role === "watch") {
+            output.textContent = "Watching " + code + " · Waiting for P1";
+            return;
+          }
+          seat = role;
+          boundEpoch = raw[2];
+          member = raw[3];
+          encode = eventSender(binding(role, boundEpoch, member));
           if (!sandbox) {
-            clearTimeout(deadline);
             rejoinUrl = lobbyUrl + "&action=join&code=" + code;
-            window.history.replaceState(window.history.state, "", rejoinUrl);
+            exit?.rejoin(rejoinUrl);
           }
           routeChoice.dispatchEvent(new Event("change"));
-        } else if ((seat > 0 || watching) && raw[0] === "count" && Number.isInteger(raw[1])) {
-          const audience =
-            Number.isInteger(raw[2]) && raw[2] > 0 ? " · " + raw[2] + " watching" : "";
+        } else if (raw[0] === "count") {
+          const next = lobbyCount(raw, invitation);
+          if (next === undefined) return fail(changedRules);
+          // P1 can wait indefinitely in a partial lobby. At six seats
+          // Ready is automatic, so a missing start is a connection failure.
+          if (next < 6) cancelTimer(deadline);
+          else if (count !== 6) {
+            cancelTimer(deadline);
+            deadline = later(() => fail("Room did not start. Reconnect and try again."), 20000);
+          }
+          count = next;
+          const audience = raw[2] ? " · " + raw[2] + " watching" : "";
+          showRules({ ...invitation, seats: count });
           output.textContent =
             "Room " +
             code +
             " · " +
             (watching ? "Watch" : "P" + (seat + 1)) +
             " · " +
-            raw[1] +
+            count +
             "/6" +
             audience;
-        } else if (
-          (seat > 0 || watching) &&
-          raw[0] === "begin" &&
-          Array.isArray(raw[1]) &&
-          raw[1].includes(0) &&
-          (sandbox || watching || raw[1].includes(seat)) &&
-          validSettings(raw[2])
-        ) {
-          clearTimeout(deadline);
-          if (sandbox) launch([0], sandboxSettings);
-          else {
-            if (Number.isInteger(raw[3]) && raw[3] >= 0 && raw[3] < 65536) seed = raw[3];
-            if (Number.isInteger(raw[4])) setRoute(raw[4]);
-            replaying = raw[5] === "recover" && !watching;
-            launch(raw[1], raw[2]);
+        } else {
+          const opening = admitStart(raw, {
+            facts: invitation, role: confirmedRole, code, routes, count,
+            returning: key?.returning === true,
+          });
+          if (!opening) return fail(changedRules);
+          cancelTimer(deadline);
+          setRoute(opening.route);
+          replaying = opening.recovering || (watching && count === undefined);
+          if (!sandbox) {
+            admission = opening;
+            confirmation = later(replayFailed, 30000);
           }
+          launch(opening.humans, opening.settings);
         }
       });
     }
@@ -526,7 +915,7 @@ export function raceRoom(
       if (closed || peer !== p || active) return;
       if (host) {
         seat = 0;
-        clearTimeout(deadline);
+        cancelTimer(deadline);
         if (sandbox) launch([0], sandboxSettings);
         else report();
       } else
@@ -539,10 +928,10 @@ export function raceRoom(
                 ? {
                     watch: watching,
                     route: Number(routeChoice.value),
-                    revision: __BUILD__.sha,
-                    token: key,
+                    revision: roomRevision,
+                    token: key?.token,
                   }
-                : __BUILD__.sha,
+                : roomRevision,
           }),
         );
     });
@@ -563,8 +952,9 @@ export function raceRoom(
       if (!active || p.destroyed || p.disconnected)
         fail(
           e.type === "peer-unavailable"
-            ? "Room not found."
-            : "Could not connect. Try hosting again.",
+            ? "Room not found. Check the code or request a new one."
+            : !navigator.onLine ? "Offline. Reconnect and try again."
+            : host ? "Could not connect. Try hosting again." : "Could not reach the room. Try again.",
         );
     });
     p.on("close", () => {
@@ -576,7 +966,7 @@ export function raceRoom(
       // Existing data channels survive a signalling interruption. Restore
       // the host's registration so new players can still find this sandbox.
       else if (sandbox && host)
-        setTimeout(() => {
+        later(() => {
           if (!closed && !p.destroyed && p.disconnected) p.reconnect();
         }, 1500);
     });
@@ -587,26 +977,39 @@ export function raceRoom(
     ).join("");
     connect(code, true);
   };
-  form.querySelector<HTMLButtonElement>(".joinRoom button")!.onclick = (event) => {
-    if (input.value) return;
-    event.preventDefault();
-    input.focus();
-    help.textContent = "Enter 4 digits for Sandbox or 6 letters for a match, then choose Join.";
+  input.oninput = () => {
+    if (!input.hasAttribute("aria-invalid")) return;
+    input.removeAttribute("aria-invalid");
+    help.textContent = "";
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    const code = input.value.toUpperCase();
-    watching = (e.submitter as HTMLButtonElement | null)?.id === "watchRoom";
-    if (watching && !/^[A-Z]{6}$/.test(code)) {
+    if (active || closed || peer) return;
+    const wantsWatch = (e.submitter as HTMLButtonElement | null)?.id === "watchRoom";
+    const code = roomCode(input.value, wantsWatch);
+    if (!code) {
+      input.setAttribute("aria-invalid", "true");
+      help.textContent = wantsWatch
+        ? "Enter the six letters from P1 to watch a match."
+        : "Enter exactly six letters for a race or four digits for Sandbox.";
       input.focus();
-      help.textContent = "Enter the six letters from P1 to watch a match.";
       return;
     }
+    input.removeAttribute("aria-invalid");
+    input.value = code;
+    watching = wantsWatch;
     connect(code, false);
   };
-  const code = query.get("code");
-  if (code) input.value = code;
-  const action = query.get("action");
+  const codes = query.getAll("code");
+  // Single-line inputs strip CR/LF, potentially turning a bad invitation
+  // into a different valid code. Keep the separator visible for correction.
+  input.value = codes.map(value => value.replace(/[\r\n]/g, " ")).join(" ");
+  const ambiguous = codes.length > 1;
+  if (ambiguous) {
+    input.setAttribute("aria-invalid", "true");
+    help.textContent = "This link has more than one code. Enter one room code.";
+  }
+  const action = ambiguous ? null : query.get("action");
   const selector =
     action === "host"
       ? "form button"
@@ -621,14 +1024,25 @@ export function raceRoom(
               : "";
   if (selector) queueMicrotask(() => dialog.querySelector<HTMLButtonElement>(selector)?.click());
   return {
+    connection,
     startStudio() {
-      local([0], location.hash.startsWith("#race="));
+      local([0]);
+    },
+    get invitation() {
+      return invitation;
     },
     get route() {
       return routes[routeIndex];
     },
     get watching() {
       return watching;
+    },
+    get settled() {
+      return !journal || journal.settled;
+    },
+    catchUp() {
+      replayFrame?.();
+      return replaying;
     },
     get replaying() {
       return replaying;
@@ -649,9 +1063,13 @@ export function raceRoom(
       const wire = wires.get(id);
       if (!closed && wire?.open) wire.send(packet);
     },
+    replaceUrl(url: string) {
+      if (exit) exit.rejoin(url);
+      else window.history.replaceState(window.history.state, "", url);
+    },
     leave() {
-      close();
-      location.replace(lobbyUrl);
+      if (exit && !closed) exit.ask();
+      else leaveNow();
     },
     send,
     fail,

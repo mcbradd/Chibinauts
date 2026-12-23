@@ -1,3 +1,5 @@
+import { randomRoll } from "./random";
+export { randomRoll } from "./random";
 import counts from "./spoken.json";
 import { required } from "./collapse";
 import { bank, crossingPiece, type river } from "./river";
@@ -44,6 +46,8 @@ export const choices = {
     ),
     "grappling gun",
   ],
+  // Tall continuous faces have no intermediate footing for a second vault.
+  face: equipped("climb", "step", "fan", "flap", "lift", "thrust"),
   span: [
     "plank",
     "bridge",
@@ -56,15 +60,6 @@ export const choices = {
   ],
 };
 
-export function randomRoll(seed: number) {
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let a = Math.imul(state ^ (state >>> 15), 1 | state);
-    a ^= a + Math.imul(a ^ (a >>> 7), 61 | a);
-    return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
-  };
-}
 // Weighted draws without replacement. Use observed phrases and one pseudo-count
 // so even unattested game words remain possible.
 export function frequency(word: string) {
@@ -120,8 +115,14 @@ export function preference(seed: number, phase: Phase) {
 
 type Race = ReturnType<typeof river>;
 
-export const buildLimit = 7;
-// Movement may see only shared claims. A host's pending requests and
+export function hasAscentKit(r: Race["racers"][number]) {
+  return !!(r.rig || r.chalk) || [...r.tools.keys()].some(role => highTools.has(role));
+}
+
+// Bound CPU planning only. Human requests and recovery advice remain
+// available for the whole race, however many creations have been accepted.
+export const cpuBuildLimit = 7;
+// CPU movement may see only shared claims. A host's pending requests and
 // refusals never change whether the first ascent is still available.
 let landClaims: Map<string, string>[] | undefined;
 export function hasLandOption(scene: Race, seat: number) {
@@ -130,7 +131,7 @@ export function hasLandOption(scene: Race, seat: number) {
   const own = scene.buildsBySeat[seat], r = scene.racers[seat];
   if (own.some(item => item.pickupOnly && !item.spent && !r.usedPickups.has(item) &&
       !r.assists.has(item.useKey) && scene.objectLayer(item) > r.layer)) return true;
-  if (own.length >= buildLimit) return false;
+  if (own.length >= cpuBuildLimit) return false;
   landClaims ??= choices.land.flatMap(phrase => {
     const piece = crossingPiece(phrase);
     return piece ? [creationWords(piece, phrase)] : [];
@@ -142,7 +143,6 @@ export function hasLandOption(scene: Race, seat: number) {
 export const groundRoles = ["skate", "pedal", "stride", "roll", "race"] as const;
 const groundChoices = [...new Set(["equip skis", "equip bicycle", "equip boots", ...equipped(...groundRoles)])];
 export function recoveryChoices(scene: Race, seat: number) {
-  if (scene.buildsBySeat[seat].length >= buildLimit) return [];
   const used = scene.racers[seat].assists;
   return groundChoices.filter(phrase => !used.has(phrase.slice(6)));
 }
@@ -152,7 +152,6 @@ export function recoveryChoices(scene: Race, seat: number) {
 const jumpEquipment = new Set(equipped("brake", "sail"));
 const brakeEquipment = new Set(equipped("brake"));
 export function jumpChoices(scene: Race, seat: number) {
-  if (scene.buildsBySeat[seat].length >= buildLimit) return [];
   const { assists, layer } = scene.racers[seat];
   const options = layer === scene.terrain.ledges.length ? brakeEquipment : jumpEquipment;
   return preference(scene.terrain.seed, "land").filter(phrase =>
@@ -192,10 +191,10 @@ export function* buildPriorities(scene: Race, seat: number, lane: number, openin
     yield pick("river");
   }
   if (x > terrain.far + 20 + lane * 25 && !kit) yield pick("height");
-  // Meet at the foot of the mill before launching. The first accepted
-  // bag supplies all six by contact under shared builds.
-  if (!runner.chalk && runner.rested === bank && Math.abs(x - terrain.mill - 320) < 10 &&
-      scene.launchReady(runner, { x, y })) yield ["climbing chalk"];
+  // Reassess a missed or diverted launch at the bank. A claim never
+  // substitutes for the tool itself. A deployed line can also be ridden.
+  if (kit && x > terrain.mill && runner.rested === bank && !hasAscentKit(runner) &&
+      !scene.ropeAt({ x, y }, runner) && scene.launchReady(runner, { x, y })) yield pick("height");
   if (!creek) return;
   // Reserve credit for a future launch. Count a missed crossing only
   // after the actual physics effect, and recover before leaving the bank.

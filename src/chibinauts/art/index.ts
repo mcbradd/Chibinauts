@@ -1,31 +1,36 @@
-export { reduced } from "./brush";
-export { drawCourier } from "./crew";
-export { drawItem } from "./items";
-export { cue, mute } from "./sound";
-export {
-  drawAtlas,
-  drawGoal,
-  drawMachine,
-  drawPlatform,
-  drawResident,
-  drawSky,
-  drawStation,
-} from "./world";
+import { courier } from "../../games/edition/couriers";
+import { brass, brush, ink, ivory } from "./brush";
+import { colors, drawCourier } from "./crew";
 
-/** Press-cut masthead with a shooting parcel over the i's. */
-export function wordmark() {
-  return `<svg viewBox="0 0 476 131" class="wordmark" aria-label="Chibinauts" role="img">
- <g transform="translate(8 105) rotate(-3)" stroke-linejoin="round" paint-order="stroke">
- <g font-size="85" letter-spacing="-1" stroke="#162D38" stroke-width="14" fill="#162D38">
- <text textLength="448" lengthAdjust="spacingAndGlyphs" y="6">Chibinauts</text>
- <text textLength="448" lengthAdjust="spacingAndGlyphs" stroke="#fff6d7" stroke-width="9" fill="#162D38">Chibinauts</text>
- </g>
- <path fill="#f5ba4e" stroke="#162D38" stroke-width="4" d="M270 -58 Q343 -96 400 -76 Q335 -84 270 -58Z"/>
- <g transform="translate(386 -76) rotate(17)" stroke="#162D38" stroke-width="4">
- <path d="M-25 -15H25V15H-25Z" fill="#ed5033"/>
- <path d="M-25 -15L0 4L25 -15Z" fill="#fff6d7"/>
- <circle r="5" fill="#f5ba4e"/>
- </g>
- <path fill="#fff1cd" stroke="#162D38" stroke-width="3" d="M428 -82L432 -72L441 -68L432 -65L428 -54L425 -65L415 -68L425 -72Z"/>
- </g></svg>`;
+// The same crew in full expedition suits, framed like enamel mission patches.
+// Keep the portraits square so they fit the six existing press-pass slots.
+export function expeditionPass(seat: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 180;
+  const c = canvas.getContext("2d");
+  if (c) {
+    const { dot, star, grad } = brush(c);
+    dot(90, 90, 81, grad(10, 160, ink, colors[seat]), brass, 5);
+    dot(90, 90, 74, "", ivory, 2);
+    star(40, 71, 12, brass);
+    star(137, 45, 7);
+    star(151, 87, 10);
+    drawCourier(c, 90, 153, 124, seat, 2.5, "win");
+  }
+  return canvas.toDataURL();
 }
+
+// A brass crescent and glints behind the helmet, below the player's name.
+// Leave soles, grip, facing and every animated contact with the shared artist.
+export const drawExpedition: typeof courier = (...args) => {
+  const [c, , point, facing] = args;
+  c.save();
+  c.translate(point.x, point.y - 12);
+  c.scale(facing < 0 ? -1 : 1, 1);
+  const { path, star } = brush(c);
+  path("M-5 -19 A20 20 0 0 0 -5 19 Q-26 0 -5 -19Z", brass, ink, 1.5);
+  star(-23, -9, 5);
+  star(-24, 4, 3, brass);
+  c.restore();
+  courier(...args);
+};

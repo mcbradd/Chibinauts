@@ -10,9 +10,11 @@ const server = await createServer({
   appType: "custom",
 });
 try {
-  const { river, courseBounds, bank, water, riverbed } = await server.ssrLoadModule("/src/games/edition/river.ts");
-  const start = (seed = 1) => {
-    const s = river(undefined, undefined, undefined, courseBounds, seed);
+  const { river, courseBounds, bank } = await server.ssrLoadModule("/src/games/edition/river.ts");
+  // This map has an open left margin, a quay grip and a midstream
+  // trestle, the contacts used by the isolated aircraft and line tests.
+  const start = (seed = 135, generation = 10) => {
+    const s = river(undefined, undefined, undefined, courseBounds, seed, false, generation);
     s.lineUp();
     s.startRace();
     return s;
@@ -28,6 +30,77 @@ try {
     nextCargo: false,
     nextDevice: false,
   };
+  // A submerged tread can lift a capsule (274410) or bounce it clear
+  // of the next tread while a jump travels from the guest (71118).
+  for (const seed of [274410, 71118, 199831, 154707]) for (const delay of [0, 10, 17, 24, 53, 60, 66, 90]) {
+    const s = start(seed);
+    const jumps = Array(6).fill(Infinity);
+    const across = Array(6).fill(false);
+    const { far } = s.terrain;
+    for (const [i, tool] of ["plank", "wings", "key", "jetpack", "equip shoe", "equip bike"].entries())
+      assert.ok(s.buildCrossing(i, tool));
+    for (let tick = 0; tick < 480 && !across.every(Boolean); tick++) {
+      s.race(s.racers.map((r, i) => {
+        const pos = r.body.translation();
+        if (pos.x > far + 80) across[i] = true;
+        if (jumps[i] === Infinity && far - pos.x < 110 && s.canRecover(r, pos))
+          jumps[i] = tick + delay;
+        return { ...idle, direction: tick > 10 && !across[i] ? 1 : 0, jump: tick === jumps[i] };
+      }));
+    }
+    assert.ok(across.every(Boolean), "Lost a bank jump on " + seed + " after " + delay + " ticks");
+    s.dispose();
+  }
+  // Recovery gets a bare runner out of both basins. Even with repeated
+  // jumps and six timings the generated field must still require a launch.
+  {
+    const s = start(294336);
+    for (let tick = 0; tick < 2200; tick++) {
+      s.race(s.racers.map((_, seat) => ({
+        ...idle, direction: 1, jump: tick % (12 + seat) === 0,
+      })));
+      assert.ok(s.racers.every(r => !r.finished && !r.assists.size && r.rested === bank));
+    }
+    assert.ok(s.racers.every(r => r.body.translation().x > s.terrain.mill), "Reached the mill on foot");
+    s.dispose();
+  }
+  // Isolate final contact from pathfinding. Simulate a stale tally for
+  // P5 and P6 so a future count-only finish check fails this regression.
+  for (const shared of [true, false]) {
+    const s = start(53);
+    const plans = [
+      ["wheel", "shoe", "car"], [], ["ski", "bike"], ["pump", "sail", "wing"], [],
+      ["board", "paddle", "rocket"],
+    ];
+    const waiting = s.racers.map(() => idle);
+    for (const [seat, items] of plans.entries()) {
+      for (const item of items) {
+        assert.ok(s.buildCrossing(seat, "equip " + item, shared));
+        s.race(waiting);
+      }
+    }
+    assert.ok(s.racers.every(r => !r.assists.size), "Equipping alone cannot count as using tools");
+    for (let tick = 0; tick < 48; tick++) {
+      s.race(s.racers.map((_, i) => i === 0 || i === 2 ? { ...idle, direction: 1 } : idle));
+    }
+    assert.deepEqual(s.racers.map(r => r.assists.size), [3, 0, 2, 0, 0, 0]);
+    const summit = s.terrain.ledges.at(-1);
+    for (const [i, r] of s.racers.entries()) {
+      r.body.setTranslation({ x: s.flag.x, y: summit.y - 24 }, true);
+      r.body.setLinvel({ x: 0, y: 0 }, true);
+      r.layer = summit.layer;
+      r.rested = summit.y;
+      if (i === 4 || i === 5) {
+        for (const key of plans[i === 4 ? 0 : 5]) r.assists.add(key);
+      }
+    }
+    s.syncPositions();
+    s.race(waiting);
+    assert.deepEqual(s.racers.map(r => r.finished), [true, false, false, false, false, false],
+      "Only P1 used three distinct accepted personal builds");
+    s.dispose();
+  }
+  console.log("Six bare approaches and contested flag checks passed with shared and private builds.");
   // Six simultaneous requests for a shared racer build. Ownership
   // survives dismount and cannot be reassigned to a closer rival.
   {
@@ -48,9 +121,67 @@ try {
     s.dispose();
   }
   const { airspace, ascent, hasGrip } = await server.ssrLoadModule("/src/games/edition/airspace.ts");
+  const { galleryStep } = await server.ssrLoadModule("/src/games/edition/millRoute.ts");
   const { coursePiece } = await server.ssrLoadModule("/src/games/edition/words.ts");
+  // On seed 113910 P4 landed with the capsule supported just past the
+  // lip after a jet launch. The center ray alone still reported the bank.
+  for (const version of [8, 9, 10]) {
+    const s = start(113910, version);
+    const r = s.racers[3];
+    const lip = s.terrain.shelves.find(p => p.kind === "balcony" &&
+      (version === 8 ? p.x === 3107 && p.y === -151 : p.rigidity === 10));
+    r.body.setTranslation({ x: lip.x - 5, y: lip.y - 23.1 }, true);
+    s.race(s.racers.map(() => idle));
+    assert.equal(r.rested, lip.y, "Foot contact at a stone lip must register the correct floor");
+    for (let n = 0; n < 120 && r.rested >= lip.y; n++) {
+      const step = galleryStep(s, 3);
+      assert.ok(step);
+      s.race(s.racers.map((_, i) => i !== 3 ? idle : { ...idle, direction: step.direction, jump: step.jump }));
+    }
+    assert.ok(r.rested < lip.y, "Recover from edge contact and land on the next stone");
+    s.dispose();
+  }
+  // On this course the last timber projects beyond the next deck on
+  // opposite sides of two galleries. A vertical jump alone lands back on it.
+  for (const version of [8, 9, 10]) {
+    const s = start(version === 10 ? 1 : 294336, version);
+    const edges = version === 8 ? [
+      { seat: 0, x: 3188, timber: -314, cap: -376 },
+      { seat: 5, x: 2769, timber: -1064, cap: -1126 },
+    ] : [-1, 1].map((side, i) => {
+      for (const cap of s.terrain.shelves.filter(p => p.kind === "viaduct")) {
+        const lip = side === -1 ? cap.x : cap.x + cap.width;
+        const x = lip + side * 3;
+        const timber = s.terrain.shelves.find(p => p.kind === "balcony" && p.rigidity === 8 &&
+          p.y > cap.y && p.y - cap.y <= 75 && x > p.x && x < p.x + p.width);
+        if (timber) return { seat: i * 5, x, timber: timber.y, cap: cap.y };
+      }
+      throw Error("Fixture needs an overhang on side " + side);
+    });
+    for (const { seat, x, timber, cap } of edges) {
+      const deck = s.terrain.shelves.find(p => p.kind === "viaduct" && p.y === cap);
+      assert.ok(x < deck.x || x > deck.x + deck.width);
+      const r = s.racers[seat];
+      r.rested = deck.bearings[0].floor;
+      r.body.setTranslation({ x, y: timber - 30 }, true);
+    }
+    for (let i = 0; i < 24; i++) s.race(s.racers.map(() => idle));
+    for (const { seat, timber } of edges) assert.equal(s.racers[seat].rested, timber);
+    for (let i = 0; i < 120; i++) {
+      s.race(s.racers.map((r, seat) => {
+        const edge = edges.find(e => e.seat === seat);
+        if (!edge || r.rested !== edge.timber) return idle;
+        const { direction, jump } = galleryStep(s, seat);
+        return { ...idle, direction, jump };
+      }));
+    }
+    assert.deepEqual(edges.map(e => s.racers[e.seat].rested), edges.map(e => e.cap),
+      "Following the route from either overhang must land on the deck above");
+    s.dispose();
+  }
   {
     const s = start();
+    const { water, riverbed } = s.terrain;
     const { castLine } = airspace(s.terrain, courseBounds, bank, water);
     const from = { x: -180, y: 295 }, to = { x: 26, y: 67 };
     assert.equal(castLine(from, to, [], false, 0), undefined);
@@ -58,7 +189,14 @@ try {
     s.drop(coursePiece("fixed crate"), { x: -90, y: 190 });
     const nearest = s.props.at(-1);
     assert.ok(castLine(from, to, s.props, false, 0)?.item === nearest, "Near crate must win");
-    const above = { x: 450, y: water - 10 }, below = { x: 450, y: riverbed + 10 };
+    const middle = (s.terrain.near + s.terrain.far) / 2;
+    const above = { x: middle, y: water - 10 }, below = { x: middle, y: riverbed + 10 };
+    // The far shore also carries the submerged trestle. Cast on the open side.
+    for (const tread of s.terrain.shoals.filter(p => p.x < middle)) {
+      const x = tread.x + tread.width / 2;
+      const hit = castLine({ x, y: water }, { x, y: riverbed + 5 }, [], true, 0);
+      assert.equal(Math.round(hit.point.y), tread.y, "Submerged step contact");
+    }
     assert.equal(Math.round(castLine(above, below, [], false, 0)?.point.y), water);
     assert.equal(Math.round(castLine(above, below, [], true, 0)?.point.y), riverbed);
     const r = s.racers[0];
@@ -223,26 +361,101 @@ try {
     for (let i = 0; i < 480; i++) s.race(s.racers.map(() => ({ ...idle, vertical: -1 })));
     assert.equal(pier.rested, landing, "Spent gloves cannot climb a second pier");
     assert.ok(!pier.rising);
-    // A private bag cannot equip a rival. Interrupted climbs spend a
-    // dose, and returning to the bag cannot refill the same racer.
+    assert.equal(s.buildCrossing(4, "climbing chalk", true), false, "Grip claim survives consumption");
+    s.dispose();
+  }
+  // All six touch a maker's bag at once. Exact ties stay open. Move
+  // five people just out of contact, then back over the spent source.
+  {
+    const s = start();
+    const x = s.terrain.mill + 350;
+    const move = (seat, dx) => s.racers[seat].body.setTranslation({ x: x + dx, y: bank - 24 }, true);
+    for (let i = 0; i < 6; i++) move(i, 0);
+    s.drop(coursePiece("climbing chalk"), { x, y: bank - 24 });
+    const bag = s.props.at(-1);
+    const tick = (action = {}) => s.race(s.racers.map((_, i) => i === 5 ? { ...idle, ...action } : idle));
+    for (let i = 0; i < 12; i++) tick();
+    assert.ok(!bag.spent && s.racers.every(r => !r.chalk), "A tie cannot award six uses or privilege P1");
+    for (let i = 0; i < 5; i++) move(i, 45);
+    tick();
+    const winner = s.racers[5];
+    assert.ok(bag.spent && winner.chalk?.item === bag && winner.chalk.doses === 1);
+    for (let i = 0; i < 5; i++) move(i, 0);
+    tick({ jump: true, vertical: -1 });
+    assert.ok(winner.rising?.item === bag && !winner.chalk);
+    assert.ok(hasGrip(s.terrain, winner.body.translation(), winner.rising.hook));
+    for (let i = 0; i < 360; i++) tick({ vertical: -1 });
+    const landing = s.terrain.shelves.find(p => p.kind === "viaduct").y;
+    assert.equal(winner.rested, landing);
+    tick();
+    tick({ jump: true, vertical: -1 });
+    assert.ok(!winner.rising && !winner.assists.size, "Maker gear cannot give personal credit or another launch");
+    assert.ok(s.racers.slice(0, 5).every(r => !r.chalk && !r.usedPickups.has(bag)));
+    s.dispose();
+  }
+  // Private chalk cannot climb through an opening. A real start spends
+  // the only use even if the same racer falls back onto the original bag.
+  {
+    const s = start();
+    const r = s.racers[0];
+    const x = s.terrain.mill + 350;
+    const tick = (action = {}) => s.race(s.racers.map((_, i) => i ? idle : { ...idle, ...action }));
+    r.body.setTranslation({ x, y: bank - 24 }, true);
+    for (let i = 0; i < 12; i++) tick();
     assert.ok(s.buildCrossing(0, "climbing chalk", false));
-    for (let i = 0; i < 12; i++) s.race(s.racers.map(() => idle));
-    // A late key-up must not silently spend the next dose.
-    for (let tick = 0; tick < 360; tick++)
-      s.race(s.racers.map(() => ({ ...idle, vertical: -1, jump: tick === 0 })));
-    assert.equal(pier.chalk?.doses, 5, "One press can only spend one dose");
-    const second = pier.rested;
-    assert.ok(second < landing && !pier.rising);
-    s.race(s.racers.map(() => idle));
-    for (let dose = 5; dose > 0; dose--) {
-      assert.equal(pier.chalk?.doses, dose);
-      s.race(s.racers.map(() => ({ ...idle, vertical: -1, jump: true })));
-      assert.equal(pier.rising?.item, s.buildsBySeat[0][1]);
-      for (let i = 0; i < 60; i++) s.race(s.racers.map(() => idle));
-      assert.ok(!pier.rising && pier.rested === second);
-    }
-    for (let i = 0; i < 240; i++) s.race(s.racers.map(() => ({ ...idle, vertical: -1 })));
-    assert.ok(!pier.chalk && !pier.rising && pier.rested === second);
+    const bag = s.buildsBySeat[0][0];
+    tick();
+    assert.ok(r.chalk?.item === bag && bag.spent && !r.assists.size);
+    const jump = { jump: true, vertical: -1 };
+    r.body.setTranslation({ x: x - 52, y: bank - 24 }, true);
+    tick(jump);
+    assert.ok(!r.rising && r.chalk, "Open air gives no grip");
+    for (let i = 0; i < 120; i++) tick();
+    r.body.setTranslation({ x, y: bank - 24 }, true);
+    tick(jump);
+    assert.ok(r.rising?.item === bag && !r.chalk && r.assists.size === 1);
+    for (let i = 0; i < 20; i++) tick({ vertical: -1 });
+    for (let i = 0; i < 120; i++) tick();
+    assert.ok(!r.rising && !r.chalk && r.rested === bank && r.grace);
+    tick(jump);
+    assert.ok(!r.rising && !r.chalk, "Falling back onto spent chalk cannot restore it");
+    s.dispose();
+  }
+  // An owner within ordinary action reach does not outrank actual contact.
+  {
+    const s = start();
+    const x = s.terrain.mill + 350;
+    const [owner, other] = s.racers;
+    owner.body.setTranslation({ x, y: bank - 24 }, true);
+    assert.ok(s.buildCrossing(0, "climbing chalk", true));
+    const bag = s.buildsBySeat[0][0];
+    owner.body.setTranslation({ x: x + 45, y: bank - 24 }, true);
+    other.body.setTranslation({ x, y: bank - 24 }, true);
+    s.race(s.racers.map((_, i) => i ? idle : { ...idle, use: true, requestedDevice: bag }));
+    assert.ok(other.chalk?.item === bag && !owner.chalk && bag.spent);
+    s.dispose();
+  }
+  // Press during the landing grace window. Keep the one input buffered
+  // until the actual deck, then spend the bag on that supported pier.
+  {
+    const s = start(0);
+    const r = s.racers[0];
+    const x = s.terrain.mill + s.terrain.upperOffset + 350;
+    r.body.setTranslation({ x, y: bank - 24 }, true);
+    s.drop(coursePiece("climbing chalk"), { x, y: bank - 24 });
+    assert.ok(s.buildCrossing(0, "equip fan"));
+    const tick = (action = {}) => s.race(s.racers.map((_, i) => i ? idle : { ...idle, ...action }));
+    for (let i = 0; i < 12; i++) tick();
+    assert.ok(r.chalk && r.tools.has("fan"));
+    tick({ jump: true });
+    assert.equal(r.rising?.tool, "fan");
+    for (let i = 0; i < 240 && (r.rising || !r.grace); i++) tick();
+    assert.ok(r.grace && !s.launchReady(r, r.body.translation()), "Expected a pre-landing grace tick");
+    tick({ jump: true, vertical: -1 });
+    assert.ok(!r.rising && r.chalk, "An early press cannot spend chalk in midair");
+    for (let i = 0; i < 12 && !r.rising; i++) tick({ vertical: -1 });
+    assert.ok(r.rising?.item.climbingChalk && !r.chalk);
+    assert.equal(r.rested, s.terrain.shelves.find(p => p.kind === "viaduct").y);
     s.dispose();
   }
   // Press at the first possible grace tick, including the few frames
@@ -251,15 +464,11 @@ try {
     const s = start(68346);
     const tools = ["fan", "balloon", "wing", "pole", "ball", "rocket"];
     const launches = tools.map(() => 0);
-    const climbs = tools.map(() => 0);
-    const chalk = coursePiece("climbing chalk");
-    assert.ok(chalk?.pickupOnly);
-    s.drop(chalk, { x: s.terrain.mill + 350, y: bank - 24 });
     for (const [i, r] of s.racers.entries()) {
       r.body.setTranslation({ x: s.terrain.mill + 350, y: bank - 24 }, true);
       assert.ok(s.buildCrossing(i, "equip " + tools[i]));
     }
-    for (let tick = 0; tick < 2600; tick++) {
+    for (let tick = 0; tick < 480; tick++) {
       const floors = s.racers.map(r => r.rested);
       s.race(s.racers.map(r => ({
         ...idle,
@@ -268,19 +477,15 @@ try {
       })));
       for (const [i, r] of s.racers.entries()) {
         if (r.rising?.tick !== 1) continue;
-        if (r.rising.tool === "climb") {
-          assert.ok(hasGrip(s.terrain, r.body.translation(), r.rising.hook));
-          assert.equal(r.rising.item.word, "climbing chalk");
-          climbs[i]++;
-        } else launches[i]++;
+        assert.equal(r.rising.item.word, tools[i]);
+        launches[i]++;
         assert.equal(r.rested, floors[i], tools[i] + " refreshed lift during takeoff");
         assert.ok(floors[i] - (r.rising.hook.y + 24) <= ascent, tools[i]);
       }
-      if (s.racers.every(r => r.rested <= s.terrain.base)) break;
     }
     assert.deepEqual(launches, tools.map(() => 1), "Each kit gives exactly one launch");
-    assert.ok(climbs.every(n => n === 6), "Each remaining rise requires physical grip");
-    assert.ok(s.racers.every(r => r.assists.size === 1 && r.rested <= s.terrain.base));
+    const landing = s.terrain.shelves.find(p => p.kind === "viaduct").y;
+    assert.ok(s.racers.every(r => r.assists.size === 1 && r.rested <= landing));
     s.dispose();
   }
   // Isolate contact at the truss, then clear sky off the starting bank.
@@ -338,12 +543,11 @@ try {
       // each course, comparing each flight with that seat on foot.
       for (let pilotSeat = 0; pilotSeat < (fly ? 6 : 1); pilotSeat++) {
       const s = start(seed);
-      s.drop(coursePiece("climbing chalk"), s.startPoint);
       const rests = s.racers.map(() => new Set());
       const times = Array(6).fill(null);
       const log = Array(6).fill("");
       for (let i = 0; i < 6; i++) assert(s.buildCrossing(i, spans[i], true));
-      for (let k = 0; k < 120 * 42; k++) {
+      for (let k = 0; k < 120 * 60; k++) {
         const commands = s.racers.map((r, i) => {
           const { x, y } = r.body.translation(),
             v = r.body.linvel();
@@ -354,8 +558,8 @@ try {
             return idle;
           }
           if (r.rested < 0) rests[i].add(r.rested);
-          if (x > 752 && own.length === 1) s.buildCrossing(i, gear[i]);
-          if (x > 1040 && own.length === 2) s.buildCrossing(i, pilot ? craft[i] : kits[i]);
+          if (x > s.terrain.far + 56 && own.length === 1) s.buildCrossing(i, gear[i]);
+          if (x > s.terrain.far + 132 && own.length === 2) s.buildCrossing(i, pilot ? craft[i] : kits[i]);
           if (
             ["Crash landing", "Engine blew", "Bounced off", "Lift spent · find a ledge"].includes(
               r.impact,
@@ -368,6 +572,8 @@ try {
           }
           if (pilot && log[i] && own.length === 3) s.buildCrossing(i, kits[i]);
           if (r.tether || r.rising) return r.rising?.tool === "climb" ? { ...idle, vertical: -1 } : idle;
+          const step = galleryStep(s, i);
+          if (step) return { ...idle, direction: step.direction, jump: step.jump };
           // Land on the mill before turning toward the shorter summit ledges.
           if (y < s.terrain.base && r.rested > s.terrain.base) return idle;
           const aim = r.rested > s.terrain.base+5 ? s.terrain.mill+350 : s.flag.x;

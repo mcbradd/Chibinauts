@@ -1,14 +1,13 @@
-import { drawCourier, drawGoal, drawItem, drawMachine, drawPlatform, drawSky } from "./art/index";
+// Chibinauts team, Guide artwork from 0dc15b99. See art/README.md.
+import { brass, type Canvas, ink, paper } from "./art/brush";
+import { drawCourier } from "./art/crew";
+import { drawItem } from "./art/items";
+import { drawGoal, drawMachine, drawPlatform, drawSky } from "./art/world";
 import { wheel, wheelAt } from "./wheel";
-
-type Canvas = CanvasRenderingContext2D;
-const ink = "#162D38",
-  paper = "#fff1cd",
-  gold = "#F5BA4E";
 
 function tab(c: Canvas, x: number, y: number, label: string, size = 20, bg = ink, fg = paper) {
   c.save();
-  c.font = "800 " + size + "px 'Nunito Sans',sans-serif";
+  c.font = `800 ${size}px 'Nunito Sans',sans-serif`;
   const w = c.measureText(label).width + 18;
   c.beginPath();
   c.roundRect(x - w / 2, y - size * 0.75, w, size * 1.5, 8);
@@ -47,6 +46,6 @@ export function opening(c: Canvas, time: number, log: boolean) {
   if (p.splash) tab(c, p.x + 91, 388, "Splash!", 24, paper, ink);
   if (!p.contact || p.splash || p.landed) {
     const label = p.jammed ? " · jammed" : p.landed ? " · delivered" : "";
-    tab(c, 808, 58, word.toUpperCase() + label, 23, gold, ink);
+    tab(c, 808, 58, word.toUpperCase() + label, 23, brass, ink);
   }
 }

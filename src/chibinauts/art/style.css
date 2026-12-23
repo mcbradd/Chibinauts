@@ -1,814 +1,91 @@
-@font-face {
-  font-family: "Lilita One";
-  src: url("./lilita-one-latin-400-normal.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito Sans";
-  src: url("./nunito-sans-latin-wght-normal.woff2") format("woff2");
-  font-weight: 200 1000;
-  font-display: swap;
-}
-:root {
-  --ink: #162d38;
-  --stock: #fff1cd;
-  --blue: #24586a;
-  --brick: #a63831;
-  --brass: #f5ba4e;
-  --headline: "Lilita One", "Arial Black", sans-serif;
-  --line: clamp(2px, 0.21vw, 3px);
-  --gap: clamp(6px, 1vw, 18px);
-  font:
-    700 clamp(14px, 1.25vw, 21px) / 1.3 "Nunito Sans",
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--ink);
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-}
-body:has(.home),
-body:has(.paper) {
-  background:
-    radial-gradient(ellipse at 40% 49%, #fffaec42, transparent 62%),
-    radial-gradient(#fff4d827 1px, transparent 1px) 0 0 / 6px 6px,
-    linear-gradient(170deg, #24586a, #193746 55%, #14262f);
-  background-attachment: fixed;
-}
-#app {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
-}
-button,
-input,
-select,
-textarea {
-  font:
-    850 1em / 1.16 "Nunito Sans",
-    sans-serif;
-  color: inherit;
-  border: var(--line) solid var(--ink);
-  border-radius: 0.54em;
-  min-height: 2.6em;
-  padding: 0.42em 0.8em;
-  min-width: 0;
-  background: #fffbec;
-  touch-action: manipulation;
-}
-input,
-textarea,
-select {
-  width: 100%;
-}
-button,
-select {
-  cursor: pointer;
-}
-button {
-  background: var(--stock);
-  box-shadow:
-    inset 0 -0.2em #61381625,
-    0 0.14em var(--ink);
-  transition:
-    background 0.15s,
-    transform 0.12s;
-  -webkit-user-select: none;
-  user-select: none;
-}
-button.primary,
-#go,
-#try {
-  background: var(--brass);
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-@media (hover: hover) {
-  button:enabled:hover {
-    background: #ffdf84;
-    transform: translateY(-2px);
+/* Keep the evening palette local to the selected presentation. High
+   contrast retains the system display treatment and the selected crew. */
+html[data-presentation="Chibinauts"]:not([data-high-contrast]) {
+  & #raceRoom.home::backdrop {
+    background:
+      radial-gradient(circle, #fff1cdab 0.9px, transparent 1.5px) 0 0 / 73px 61px,
+      radial-gradient(circle, #f5ba4e88 1px, transparent 1.6px) 25px 11px / 103px 103px,
+      linear-gradient(170deg, #10243df0, #24586a77),
+      var(--menu-world, none) center / cover no-repeat;
   }
-}
-button:enabled:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 0.15em #61381624;
-}
-button:focus-visible,
-select:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid #1b7cf0;
-  outline-offset: 2px;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3,
-.wordmark,
-header strong {
-  font-family: var(--headline);
-  font-weight: 400;
-  line-height: 1.05;
-}
-h1 {
-  font-size: clamp(1.8rem, 3vw, 3.4rem);
-}
-h2 {
-  font-size: 1.6rem;
-}
-p {
-  color: var(--blue);
-}
-label {
-  display: grid;
-  gap: 0.25em;
-  text-align: left;
-  font-size: 0.86em;
-  min-width: 0;
-}
-label select {
-  font-size: 1.08em;
-}
-.row {
-  display: flex;
-  gap: 0.48em;
-  align-items: center;
-  min-width: 0;
-}
-.row > * {
-  flex: 1;
-  min-width: 0;
-}
-.home {
-  display: grid;
-  grid-template-columns: 1.75fr 1fr;
-  align-items: center;
-  width: min(96%, 1650px);
-  gap: var(--gap);
-  margin: auto 0;
-  padding: 2vh 0;
-}
-.showcase {
-  position: relative;
-  isolation: isolate;
-  padding: 0;
-  min-width: 0;
-}
-.showcase canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 5px solid var(--stock);
-  border-radius: 1em;
-  box-shadow:
-    0 0 0 var(--line) var(--ink),
-    0 0.5em 0 #0b1c25;
-}
-.atlas-preview {
-  display: block;
-  width: 100%;
-  height: 3.6rem;
-  object-fit: cover;
-  border-radius: 0.4rem;
-}
-.library a {
-  color: #24586a;
-  font-weight: 850;
-}
-.library .slot {
-  align-items: start;
-}
-footer a {
-  color: var(--stock);
-  padding: 0.5em 0.65em;
-}
-.wordmark {
-  position: absolute;
-  width: 53%;
-  left: 2%;
-  top: 2%;
-  filter: drop-shadow(0 0.1em 0.03em #121d3266);
-  pointer-events: none;
-  z-index: 1;
-  overflow: visible;
-}
-#try {
-  position: absolute;
-  bottom: 5%;
-  left: 5%;
-  font: 400 clamp(16px, 1.85vw, 34px) / 1 var(--headline);
-  padding: 0.46em 0.95em 0.53em;
-  min-height: 2em;
-}
-.ticket,
-.paper {
-  background:
-    linear-gradient(115deg, #fff8e6ab 2%, transparent 35%, #ecb05319),
-    radial-gradient(#834d1f15 1px, transparent 1px) 0 0 / 5px 5px,
-    var(--stock);
-  border: var(--line) solid var(--ink);
-  border-radius: 1em;
-  display: flex;
-  flex-direction: column;
-  gap: 0.84em;
-  padding: clamp(14px, 1.8vw, 38px);
-  min-width: 0;
-  box-shadow: 0 0.4em #0b1c25;
-}
-.ticket::before,
-.paper::before {
-  content: "";
-  height: 0.45em;
-  flex-shrink: 0;
-  background: repeating-linear-gradient(
-    -55deg,
-    #b83c2c 0 0.85em,
-    transparent 0.85em 1.55em,
-    #24586a 1.55em 2.4em,
-    transparent 2.4em 3.1em
-  );
-  border-radius: 0.2em;
-}
-.ticket .row:has(label) {
-  padding: 0.75em 0;
-  border-top: 2px dashed #24586a55;
-  border-bottom: 2px dashed #24586a55;
-}
-.ticket label:first-child {
-  flex: 0.76;
-}
-.ticket select {
-  padding: 0.3em;
-}
-.ticket .row:has(.primary) button {
-  font: 400 1.42em / 1 var(--headline);
-  min-height: 2.18em;
-}
-.ticket button:not(.primary) {
-  background: var(--blue);
-  color: var(--stock);
-}
-.ticket .row:has(#code) button {
-  flex: 0.78;
-}
-#code {
-  padding: 0.4em;
-  text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-}
-.status {
-  font-size: 0.89em;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.status:empty {
-  display: none;
-}
-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.44em;
-  width: min(96%, 1650px);
-  padding: 1em 0 1.3em;
-  border-top: 2px solid #fff1cd40;
-}
-footer button {
-  background: #24586a;
-  color: var(--stock);
-  box-shadow: 0 0.14em #0a1e26;
-  border-color: #11232e;
-  min-height: 2.3em;
-  font-size: 0.95em;
-}
-footer button:hover {
-  color: var(--ink);
-}
-footer small {
-  font-size: 0.68em;
-  color: #c5dfdf;
-  margin-left: auto;
-  max-width: 27em;
-}
-.paper {
-  width: min(95%, 1140px);
-  margin: 2vh 0;
-  overflow-wrap: anywhere;
-}
-.paper .row {
-  flex-wrap: wrap;
-}
-.paper .row > * {
-  flex: 1 1 auto;
-}
-.paper .row input {
-  flex: 2 1 12em;
-}
-.paper table {
-  border-collapse: collapse;
-}
-.paper :is(td, th) {
-  padding: 0.32em;
-  text-align: left;
-  border-bottom: 1px solid #24586a55;
-}
-.grid {
-  display: grid;
-  gap: 1em;
-  grid-template-columns: repeat(auto-fit, minmax(min(12em, 100%), 1fr));
-}
-.grid > * {
-  min-width: 0;
-}
-.grid canvas,
-.paper canvas {
-  max-width: 100%;
-  height: auto;
-}
-.badge {
-  display: inline-grid;
-  width: 2.1em;
-  height: 2.1em;
-  position: relative;
-  vertical-align: middle;
-  background: var(--seat);
-  border-radius: 50%;
-  margin-right: 0.34em;
-  overflow: visible;
-}
-.badge img {
-  display: block;
-  width: 100%;
-  border-radius: 50%;
-}
-.badge b {
-  position: absolute;
-  bottom: -0.1em;
-  right: -0.35em;
-  width: 1.36em;
-  height: 1.36em;
-  border-radius: 50%;
-  text-align: center;
-  font-size: 0.73em;
-  background: var(--seat);
-  color: white;
-  border: 1px solid white;
-}
-.game {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  width: 100%;
-  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  min-height: 0;
-  gap: 0.3em;
-}
-.game header,
-.console {
-  color: var(--stock);
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  padding: 0.24em max(1vw, 0.3em);
-}
-.game header strong {
-  font-size: 1.45em;
-  color: var(--brass);
-}
-.game header time {
-  font-size: 1.3em;
-  font-weight: 1000;
-}
-.game header span {
-  flex: 1;
-  font-size: 0.95em;
-}
-.game :is(button, input, select) {
-  color: var(--ink);
-  padding: 0.32em 0.62em;
-  min-height: 2.4em;
-}
-.stage {
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.stage canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  touch-action: none;
-}
-.console {
-  display: grid;
-  grid-template-columns: 1fr 1.35fr;
-  gap: 0.35em 1.25em;
-  padding-bottom: 0.6em;
-}
-.console .row {
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 0.24em;
-}
-.console button {
-  flex: auto;
-  white-space: nowrap;
-  touch-action: none;
-}
-.console .status {
-  color: var(--stock);
-  text-align: center;
-  grid-column: 1 / -1;
-}
-.console .pad button {
-  background: #c1e2e1;
-}
-.console #draft {
-  flex: 1 1 38%;
-  user-select: text;
-}
-@media (min-aspect-ratio: 22 / 10) {
-  .game {
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 24%);
-    grid-template-rows: auto 1fr;
+  & #raceRoom.home {
+    --ink: #fff6d7;
+    --sea: #a1e8e2;
+    --rule: #78a1a7;
+    --paper: #162d38;
+    --sun: #f5ba4e;
+    background:
+      radial-gradient(#fff4d80d 1px, transparent 1px) 0 0 / 6px 6px,
+      linear-gradient(160deg, #24586a, var(--paper) 58%);
+    outline-color: var(--sun);
+    box-shadow:
+      0 8px 0 #0a1c27,
+      0 16px 42px #0b1b2d88;
   }
-  .game header {
-    grid-column: 1 / -1;
+  & #raceRoom.home h2 {
+    color: var(--sun);
+    text-shadow:
+      0 0.045em #a63831,
+      0 0.095em #10212e;
   }
-  .console {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: stretch;
-    gap: 1em;
+  & #raceRoom.home h3,
+  & #raceRoom.home output:not(:empty) {
+    color: var(--sun);
   }
-  .console .row {
-    flex-wrap: wrap;
+  & #raceRoom.home :is(#roomHelp, #devPanel, #devPanel summary span) {
+    color: var(--ink);
   }
-  .console .pad button {
-    flex: 1 1 29%;
+  & #raceRoom.home button:not(:where(#homeSettings)),
+  & #raceRoom.home #sandbox {
+    color: var(--paper);
+    background: var(--ink);
+    box-shadow:
+      inset 0 -0.18em #61381625,
+      0 3px #0a1c27;
   }
-  .console #draft {
-    flex: 1 1 80%;
+  & #raceRoom.home :is(.homeActions button:first-child, #startRoom) {
+    background: var(--sun);
   }
-}
-@media (max-width: 850px) {
-  .home {
-    grid-template-columns: 1.4fr 1fr;
+  & #raceRoom.home :is(input:not([type="checkbox"]), select) {
+    color: var(--paper);
+    background: #fffbed;
+    caret-color: var(--paper);
   }
-  footer small {
-    margin: auto;
-    text-align: center;
+  & #raceRoom.home input::placeholder {
+    color: #24586a;
   }
-  .ticket {
-    padding: 1em;
-    gap: 0.58em;
+  & #raceRoom.home :is(button, #sandbox, #startRoom, a, summary):hover {
+    color: var(--paper);
+    background: var(--sea);
   }
-}
-@media (max-width: 690px), (orientation: portrait) {
-  .home {
-    grid-template-columns: 1fr;
-    max-width: min(94%, 760px);
-    gap: 1.1em;
+  & #raceRoom.home :is(button, #homeSettings, a, summary, input, select):focus-visible {
+    outline-color: var(--sun);
   }
-  .showcase canvas {
-    border-width: 3px;
+  & #displaySettings,
+  & #displaySettings dialog {
+    --ink: #162d38;
+    --teal: #a63831;
+    --paper: #fff1cd;
+    --gold: #f5ba4e;
+    box-shadow:
+      0 0 0 3px var(--gold),
+      0 8px 0 var(--ink);
   }
-  footer {
-    width: 95%;
+  & #displaySettings .crewPreview {
+    background:
+      radial-gradient(#fff4d821 1px, transparent 1px) 0 0 / 6px 6px,
+      linear-gradient(170deg, #24586a, #14262f);
   }
-  footer button {
-    flex: 1 1 27%;
+  & main.race-active {
+    --hud-ink: #182744fa;
   }
-  .game header {
-    flex-wrap: wrap;
-    font-size: 0.95em;
-    gap: 0.3em;
+  & main.race-active > :is(header, #raceGoal, #personalBuilds) {
+    box-shadow: inset 0 0 0 1px #f5ba4e;
   }
-  .console {
-    grid-template-columns: 1fr;
-    gap: 0.52em;
+  & main.race-active #raceScores {
+    background: #91312b;
   }
-  .console .press {
-    flex-wrap: wrap;
-  }
-  .console #draft {
-    flex-basis: 50%;
-  }
-  .paper {
-    font-size: 0.95em;
-  }
-  .paper .grid {
-    gap: 0.5em;
-  }
-}
-@media (orientation: landscape) and (max-height: 570px) {
-  :root {
-    font-size: clamp(12px, 1.6vw, 16px);
-  }
-  .home {
-    grid-template-columns: 1.43fr 1fr;
-    gap: 0.8em;
-    max-width: none;
-    padding: 0.65em 0;
-  }
-  .ticket {
-    gap: 0.39em;
-    padding: 0.7em;
-  }
-  .ticket h1 {
-    font-size: 1.76em;
-  }
-  .ticket .row:has(label) {
-    padding: 0.36em 0;
-  }
-  .ticket .row:has(.primary) button {
-    font-size: 1.2em;
-  }
-  .ticket button,
-  .ticket select,
-  .ticket input,
-  footer button {
-    padding: 0.3em;
-    min-height: 2.35em;
-  }
-  footer {
-    padding: 0.4em 0 0.7em;
-    gap: 0.25em;
-    font-size: 0.94em;
-  }
-  footer small {
-    max-width: none;
-  }
-  .game {
-    gap: 0.12em;
-  }
-  .game header {
-    flex-wrap: nowrap;
-    font-size: 1em;
-    gap: 0.4em;
-  }
-  .game header span {
-    font-size: 0.9em;
-  }
-  .console {
-    gap: 0.25em 0.65em;
-  }
-  .game button,
-  .game input {
-    min-height: 2.75em;
-    padding: 0.24em 0.44em;
-  }
-  .console .press {
-    flex-wrap: nowrap;
-  }
-  .console #draft {
-    flex: 1 1 32%;
-  }
-}
-@media (min-width: 641px) and (max-width: 1000px) and (max-aspect-ratio: 22 / 10) {
-  .console {
-    grid-template-columns: 1fr 1.22fr;
-    gap: 0.24em 0.56em;
-  }
-  .console button {
-    padding: 0.22em 0.34em;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none;
-    transition: none;
-  }
-  button:enabled:hover,
-  button:enabled:active {
-    transform: none;
-  }
-}
-.library .row:first-child button {
-  flex: 0 0 6em;
-}
-.library .commissions {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.library .commissions button,
-.slot,
-.sample {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.52em;
-  padding: 0.8em;
-  background: #fff8e6;
-}
-.library .commissions button:hover {
-  background: #ffdf84;
-}
-.library small {
-  color: var(--blue);
-}
-.slot,
-.sample {
-  border-radius: 0.6em;
-  border: 2px dashed var(--blue);
-  justify-content: space-between;
-}
-.sample p {
-  text-align: center;
-}
-.sample button,
-.slot button {
-  width: 100%;
-}
-.specimen {
-  min-height: 96px;
-}
-.slots {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.55em;
-}
-.slots > span {
-  padding: 0.8em;
-  background: #e9d7b4;
-  border-radius: 0.5em;
-  color: #24586a;
-}
-@media (max-width: 700px) {
-  .library .commissions,
-  .library .slots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .library .commissions button {
-    padding: 0.5em;
-  }
-}
-.console .pad button.primary {
-  background: var(--brass);
-}
-.stage {
-  position: relative;
-}
-#wheel {
-  color: var(--stock);
-}
-@media (orientation: portrait) {
-  .game {
-    grid-template-rows: auto 50vw auto;
-    align-content: center;
-    gap: 1.2em;
-  }
-  .game header {
-    justify-content: center;
-    gap: 0.42em;
-  }
-  .game header strong {
-    font-size: 1.7em;
-    text-align: center;
-  }
-  .game header #objective {
-    flex: 1 1 68%;
-    font-size: 1em;
-  }
-  .game header time {
-    text-align: right;
-  }
-  .game header :first-of-type:is(button) {
-    margin-left: auto;
-  }
-  .game header button {
-    flex: auto;
-  }
-  .game .console .pad button,
-  .game .console .press button {
-    min-height: 3.25em;
-  }
-  .game .console {
-    gap: 0.95em;
-  }
-  .game .console .press {
-    gap: 0.54em 0.25em;
-  }
-  .game .console .press input {
-    flex-basis: 72%;
-  }
-  .game .console .status {
-    min-height: 4em;
-  }
-}
-@media (orientation: landscape) and (max-width: 700px) {
-  .ticket label:first-child {
-    flex: 0.6;
-  }
-  footer button {
-    flex: 1 1 auto;
-  }
-  .ticket {
-    gap: 0.26em;
-  }
-  .game .console #draft {
-    font-size: 0.92em;
-  }
-}
-
-.library .properties {
-  display: block;
-  margin-top: 0.4em;
-  font-weight: 800;
-}
-.library .commissions {
-  align-items: start;
-}
-.library .commissions button {
-  width: 100%;
-}
-.library .commissions span {
-  font-size: 0.9em;
-  color: var(--blue);
-}
-
-/* Keep both thumb clusters beside the course, above the word bar. */
-.game:has(.thumbs) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-.game:has(.thumbs) .console {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.25em;
-}
-.game:has(.thumbs) .press {
-  flex-wrap: nowrap;
-  max-width: 960px;
-  width: 100%;
-  margin: auto;
-}
-.game .console .press #draft {
-  flex: 1 1 28%;
-  font-size: 16px;
-}
-.stage:has(.thumbs) canvas {
-  min-width: 0;
-  flex: 1;
-}
-.thumbs {
-  flex: 0 0 clamp(120px, 17vw, 186px);
-  align-self: end;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 0 8px clamp(8px, 3dvh, 32px);
-  gap: 6px;
-}
-.game .thumbs button {
-  padding: 0;
-  min-height: clamp(44px, 13dvh, 72px);
-  background: #c1e2e1;
-  touch-action: none;
-}
-.thumbs.move button {
-  font-size: 22px;
-}
-.thumbs [data-mask="8"] {
-  grid-area: 1 / 1 / 2 / -1;
-}
-.game .thumbs [data-mask="4"] {
-  grid-column: 1 / -1;
-  background: var(--brass);
-  font-size: 1.25em;
-}
-.game .thumbs button.held {
-  background: #95e9a8;
-  transform: translateY(2px);
-  box-shadow: none;
-}
-@media (max-height: 420px) {
-  .game .press button {
-    min-height: 38px;
-  }
-  .game .console {
-    padding-block: 0 3px;
-  }
-  .game .console .status {
-    min-height: 1.2em;
+  & main.race-active #raceScores:is(:hover, [aria-expanded="true"]) {
+    background: #732724;
   }
 }

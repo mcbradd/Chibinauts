@@ -1,116 +1,90 @@
-let audio: AudioContext | undefined;
-let muted = false;
-let priorityUntil = 0;
-const last = new Map<string, number>();
-// Frequency, release, final pitch, delay. One envelope per independent mechanical contact.
-type Note = [number, number, number?, number?];
-const cues: Record<string, Note[]> = {
-  jump: [[260, 0.13, 610]],
+import { preferences } from "../../ui/settings/store";
+
+// Chibinauts team, Guide effects from 0dc15b99. See art/README.md.
+// Initial Hz, release seconds, final Hz, optional delay seconds.
+const cues = {
   print: [
     [700, 0.026, 305],
     [175, 0.096, 41, 0.036],
     [890, 0.052, 680, 0.074],
   ],
-  win: [
-    [392, 0.26],
-    [523, 0.27, 523, 0.11],
-    [659, 0.3, 659, 0.22],
-    [784, 0.47, 784, 0.33],
-  ],
-  finish: [
-    [659, 0.22],
-    [988, 0.34, 988, 0.1],
-  ],
-  hit: [
-    [172, 0.14, 50],
-    [116, 0.16, 80, 0.05],
-  ],
-  grab: [[340, 0.071, 520]],
-  bell: [
-    [784, 0.49],
-    [1177, 0.43, 1177, 0.015],
-  ],
-  tick: [[1109, 0.11, 940]],
-  go: [
-    [784, 0.3],
-    [1568, 0.24],
-  ],
-  chain: [
-    [1864, 0.06, 790],
-    [1470, 0.11, 660, 0.07],
-    [875, 0.15, 220, 0.16],
-  ],
-  click: [[580, 0.044, 260]],
-  wake: [
-    [480, 0.1, 780],
-    [650, 0.12, 940, 0.075],
-  ],
-  pin: [
-    [1661, 0.092, 1720],
-    [1046, 0.13, 1200, 0.048],
-  ],
-  splash: [
-    [560, 0.085, 155],
-    [329, 0.1, 116, 0.03],
-    [620, 0.15, 198, 0.075],
-    [280, 0.2, 80, 0.1],
-  ],
-  error: [
-    [220, 0.13, 165],
-    [185, 0.2, 124, 0.1],
-  ],
-  launch: [[287, 0.24, 820]],
   log: [
     [131, 0.11, 70],
     [98, 0.17, 39, 0.08],
   ],
-};
+} as const;
+type Cue = keyof typeof cues;
+
+let audio: AudioContext | undefined;
+let muted = false;
+const last = new Map<Cue, number>();
+let playing = 0;
+
+function stop() {
+  const active = audio;
+  audio = undefined;
+  playing = 0;
+  void active?.close().catch(() => {});
+}
+
 export function mute(value: boolean) {
   muted = value;
-  if (value) {
-    void audio?.close().catch(() => {});
-    audio = undefined;
-    last.clear();
-    priorityUntil = 0;
-  }
+  if (muted) stop();
 }
-export function cue(kind: string) {
-  if (muted || typeof AudioContext === "undefined" || document.hidden) return;
-  if (!audio && !navigator.userActivation?.hasBeenActive) return;
+
+export async function cue(kind: Cue, status?: HTMLElement) {
+  const { master, effects, mute, captions } = preferences.original;
+  const label = captions ? (kind === "log" ? "Log clunks" : "Cork prints") : "";
+  if (status && status.textContent !== label) status.textContent = label;
+  if (
+    muted ||
+    mute ||
+    !master ||
+    !effects ||
+    document.hidden ||
+    !navigator.userActivation?.isActive
+  )
+    return;
+  const now = performance.now();
+  if (now < (last.get(kind) ?? 0)) return;
+  last.set(kind, now + 140);
+  let context: AudioContext | undefined;
   try {
     audio ??= new AudioContext();
-    const ac = audio;
-    if (ac.state === "suspended") void ac.resume().catch(() => {});
-    const now = ac.currentTime;
-    const priority = ["tick", "go", "win", "error"].includes(kind);
-    if (now < (last.get(kind) ?? 0) || (!priority && now < priorityUntil)) return;
-    if (priority) priorityUntil = now + 0.18;
-    last.set(kind, now + 0.14);
-    for (const [start, dur, end = start, offset = 0] of cues[kind] ?? cues.click) {
-      const t = now + offset;
-      const osc = ac.createOscillator(),
-        amp = ac.createGain();
-      osc.type = start > 630 ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(start, t);
-      osc.frequency.exponentialRampToValueAtTime(end, t + dur);
+    context = audio;
+    await context.resume();
+    if (context !== audio) return;
+    if (context.state !== "running" || document.hidden) return stop();
+    const start = context.currentTime;
+    for (const [from, duration, to, offset = 0] of cues[kind]) {
+      const t = start + offset;
+      const osc = context.createOscillator();
+      const amp = context.createGain();
+      osc.type = from > 630 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.exponentialRampToValueAtTime(to, t + duration);
       amp.gain.setValueAtTime(0, t);
-      amp.gain.linearRampToValueAtTime(priority ? 0.125 : 0.073, t + 0.004);
-      amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(amp).connect(ac.destination);
+      amp.gain.linearRampToValueAtTime(0.073 * master * effects, t + 0.004);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      osc.connect(amp).connect(context.destination);
+      playing++;
       osc.onended = () => {
         osc.disconnect();
         amp.disconnect();
+        if (audio === context && --playing === 0) stop();
       };
       osc.start(t);
-      osc.stop(t + dur + 0.005);
+      osc.stop(t + duration + 0.005);
     }
   } catch {
-    mute(true);
+    if (audio === context) stop();
   }
 }
-if (typeof window !== "undefined")
-  window.addEventListener("pagehide", () => {
-    const wasMuted = muted;
-    mute(true);
-    muted = wasMuted;
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", stop);
+  document.addEventListener("soundSettingsApplied", stop);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
   });
+}

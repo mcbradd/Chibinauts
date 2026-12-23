@@ -1,6 +1,7 @@
+import { groundY } from "./landform";
 import { cablePoint } from "./actions";
 import { reactiveCharge } from "./placement";
-import { bank, type Prop, type river, riverbed, water } from "./river";
+import { bank, type Prop, type river } from "./river";
 
 type Race = ReturnType<typeof river>;
 type Pen = CanvasRenderingContext2D;
@@ -36,13 +37,13 @@ export function brace(c: Pen, scene: Race, p: Prop) {
     const x = at.x + offset.x,
       y = at.y + offset.y;
     const creek = t.path?.creek;
-    let floor =
+    let floor = t.landscape ? groundY(t.landscape, x) :
       x > t.near && x < t.far
-        ? riverbed
+        ? t.riverbed
         : creek && x > creek.left && x < creek.right
           ? creek.floor
           : bank;
-    for (const surface of [...t.shelves, ...t.ledges, ...(t.path?.solids ?? [])]) {
+    for (const surface of [...t.shelves, ...t.ledges, ...(t.path?.solids ?? []), ...t.shoals]) {
       if (x >= surface.x && x <= surface.x + surface.width && surface.y >= y - 1)
         floor = Math.min(floor, surface.y);
     }
@@ -62,7 +63,7 @@ export function brace(c: Pen, scene: Race, p: Prop) {
   c.restore();
 }
 
-export function response(c: Pen, p: Prop, time: number, reduced: boolean) {
+export function response(c: Pen, p: Prop, time: number, reduced: boolean, water: number) {
   const at = p.body.translation(),
     v = p.body.linvel(),
     h = p.h / 2,

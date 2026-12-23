@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { preview } from "vite";
+import { currentCourseGeneration } from "../src/games/edition/terrain.ts";
 
 const live = process.env.LIVE_URL;
 const server = live
@@ -185,24 +186,51 @@ try {
   const build = await response.json();
   assert.equal(build.product, "Chibinauts");
   assert.match(build.upstream, /^[a-f0-9]{40}$/);
-  assert.equal(build.courseGeneration, 7);
+  assert.equal(build.courseGeneration, currentCourseGeneration);
+  for (const path of ["game.webmanifest", "portrait.webmanifest", "chibinauts/game.webmanifest"]) {
+    const url = new URL(path, site);
+    const response = await fetch(url);
+    assert.match(response.headers.get("content-type"), /json|manifest/, path);
+    const manifest = await response.json();
+    assert.equal(manifest.name, build.product);
+    assert.equal(new URL(manifest.start_url, url).pathname, site.pathname);
+    assert.equal(new URL(manifest.scope, url).href, site.href);
+  }
   if (process.env.RELEASE_SHA) assert.equal(build.sha, process.env.RELEASE_SHA);
   if (process.env.RELEASE_UPSTREAM) assert.equal(build.upstream, process.env.RELEASE_UPSTREAM);
 
   const page = await newPage();
   page.setDefaultTimeout(8000);
   await page.goto(site.href);
-  await page.getByRole("heading", { name: "Beat the dawn" }).waitFor();
+  await page.locator("#raceRoom").waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-presentation"), "Chibinauts");
+  await page.click("#homeSettings");
+  const style = page.getByRole("combobox", { name: "Presentation", exact: true });
+  await style.selectOption("GTFM_Party");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await page.reload();
+  await page.locator("#raceRoom").waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-presentation"), "GTFM_Party");
+  await page.click("#homeSettings");
+  await style.selectOption("Chibinauts");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  const features = new URL("?features", site);
+  await page.goto(features.href);
+  await page.locator("#raceRoom").waitFor();
+  assert.equal(page.url(), features.href);
+  assert.equal(await page.locator("html").getAttribute("data-presentation"), "Chibinauts");
+  await page.getByRole("link", { name: "Guide", exact: true }).click();
   await page.getByRole("button", { name: "Try a log" }).click();
   await page.getByRole("button", { name: "Try a cork" }).click();
-  assert.equal(await page.getByLabel("Atlas route").locator("option:checked").textContent(), "Room seed");
-  await page.getByRole("link", { name: "Dev panel", exact: true }).click();
+  await page.getByRole("link", { name: "Main menu", exact: true }).click();
+  assert.equal(await page.getByLabel("Atlas route").locator("option:checked").textContent(), "Automatic");
+  await page.locator("#devPanel summary").click();
   const panel = page.locator("#devPanel");
   await panel.getByLabel("Map seed", { exact: true }).waitFor();
   await panel.getByLabel("Lock seed", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Host a match", exact: true }).waitFor();
   await page.goto(site.href);
-  await page.getByRole("link", { name: "Studio", exact: true }).click();
+  await page.getByRole("link", { name: "Studio library", exact: true }).click();
   const newCourse = page.getByRole("link", { name: "New generated course", exact: true });
   assert.equal(await newCourse.getAttribute("href"), "?studio");
   await newCourse.click();
@@ -242,16 +270,16 @@ try {
   await first.click();
   await save.waitFor();
   await page.locator("#go").click();
-  await page
-    .locator("header strong")
-    .filter({ hasText: /Round 1\/6 .* finished/ })
-    .waitFor({ timeout: 12000 });
-  await scoreNow(page);
+  await page.locator("header strong").filter({ hasText: /^Round 1\/6$/ }).waitFor();
+  await page.getByLabel("Your crossing").waitFor();
+  await page.locator("time").filter({hasText: /^Untimed$/}).waitFor();
   const rewind = page.getByRole("button", { name: "Rewind scene", exact: true });
-  await rewind.waitFor({ timeout: 70000 });
+  await rewind.waitFor();
+  assert.equal(await page.locator("#courseName").isVisible(), false);
   await rewind.click();
   await save.waitFor();
   assert.deepEqual(layout(new URL(page.url()).hash), starting);
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes(".proof")).length), 0);
 
   await page.goto(new URL("?library=studio", site).href);
   const downloadEvent = page.waitForEvent("download");
@@ -291,6 +319,12 @@ try {
     .getByRole("combobox", { name: "Atlas route" })
     .selectOption({ label: "The Night Exchange" });
   await page.getByRole("button", { name: "Solo", exact: true }).click();
+  await page.locator("time").filter({hasText: /^↑/}).waitFor();
+  assert.equal(await page.innerText("#inspectTerrain"), "Seed 1008");
+  assert.equal(await page.getByRole("button", { name: "Rewind scene" }).count(), 0);
+  await page.goto(site.href);
+  await page.getByLabel("Atlas route").selectOption({ label: "The Night Exchange" });
+  await page.getByRole("link", {name:"Studio", exact:true}).click();
   const supplies = page.getByRole("combobox", { name: "Atlas supplies" });
   await supplies.waitFor();
   await supplies.selectOption({ label: "lamp" });

@@ -1,6 +1,6 @@
 import { archRadius, foundation } from "./foundations";
 import R from "@dimforge/rapier2d-deterministic-compat";
-import { ceiling, pitch, rise, type Shelf } from "./collapse";
+import { ceiling, pitch, type Shelf } from "./collapse";
 import type { Point, Prop } from "./river";
 import type { Binding } from "./attachments";
 import type { generateTerrain } from "./terrain";
@@ -41,7 +41,7 @@ const pierOffset = (s: Shelf) => archRadius(s) - 15;
 // Use the solid cores drawn by foundations.ts, excluding arch openings,
 // projecting beams and the eroded edges of the cliff.
 export function hasGrip(t: Terrain, pos: Point, hook: Point) {
-  return t.shelves.some(s => s.y === hook.y + 24 && hook.x >= s.x && hook.x <= s.x + s.width &&
+  return t.shelves.some(s => s.kind !== "balcony" && s.y === hook.y + 24 && hook.x >= s.x && hook.x <= s.x + s.width &&
     s.bearings.some(b => {
       if (pos.y + 24 > b.floor + 2) return false;
       const dx = Math.abs(pos.x - b.x);
@@ -61,6 +61,9 @@ export function anchor(t: Terrain, pos: Point, direction: number) {
   let best: Point | undefined,
     score = Infinity;
   for (const p of t.shelves) {
+    // A short jump never diverts a launch intended for the next main deck.
+    // Fired lines still hit the first physical surface in castLine.
+    if (p.kind === "balcony") continue;
     const rise = pos.y + 24 - p.y;
     if (rise < 70 || rise > ascent - 8) continue;
     const x = Math.min(p.x + p.width - 22, Math.max(p.x + 22, pos.x));
@@ -86,7 +89,7 @@ export function millGrips(t: Terrain, floorY: number, contact?: Point): Grips {
     if (cap.kind !== "mill" && cap.kind !== "viaduct") continue;
     for (const b of cap.bearings) {
       const ground = b.foot === "bank" || b.foot === "bed";
-      if ((ground ? t.base + rise : b.floor) !== floorY || floorY - cap.y > ascent) continue;
+      if ((ground ? t.bank : b.floor) !== floorY || floorY - cap.y > ascent) continue;
       for (const side of ["left", "right"] as const) {
         const center = b.x + (side === "left" ? -1 : 1) * pierOffset(cap);
         const at = contact ?? { x: center, y: floorY - 24 };
@@ -152,12 +155,15 @@ export function airspace(
 
   box(bounds.left, water, bounds.right - bounds.left, creek.floor - water, true);
   box(bounds.left, creek.floor, bounds.right - bounds.left, 60);
-  for (const p of path.solids) box(p.x, p.y, p.width, p.bottom - p.y);
+  for (const p of [...path.solids, ...t.shoals]) box(p.x, p.y, p.width, p.bottom - p.y);
   for (const p of t.ledges) box(p.x, p.y, p.width, 24);
   const [gates, deck, channel] = t.ledges;
   box(gates.x, gates.y, gates.width, t.base - gates.y);
-  box(channel.x + channel.width - 91, channel.y - 66, 122, t.base - channel.y + 66);
-  box(channel.x - 4, channel.y, 100, deck.y + 55 - channel.y);
+  const { house, wheel } = t;
+  box(house.x, house.y, house.width, house.height);
+  if (t.generation >= 9)
+    box(wheel.x - wheel.size / 2, wheel.bottom - wheel.size, wheel.size, wheel.size);
+  else box(channel.x - 4, channel.y, 100, deck.y + 55 - channel.y);
   for (const p of [channel, deck]) {
     const floor = p === channel ? deck : gates;
     for (const edge of [p.x, p.x + p.width - 64]) box(edge, p.y, 64, floor.y - p.y);

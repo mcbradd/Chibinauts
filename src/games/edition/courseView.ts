@@ -1,10 +1,11 @@
+import { landscapeOverview } from "./landscapeArt";
 import { ceiling } from "./collapse";
 import { demoCamera } from "./demoCamera";
 import { courseBounds, type Point, type river } from "./river";
 
 const center = { x: 500, y: 240 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const minimum = 480 / (480 - ceiling);
+const minimum = 480 / (580 - ceiling);
 const strip = { left: 766, top: 8, width: 112, height: 94, gutter: 7 };
 
 export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel: () => void) {
@@ -25,7 +26,7 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     x = clamp(x, courseBounds.left + 500 / zoom, courseBounds.right - 500 / zoom);
     if (1000 / zoom > courseBounds.right - courseBounds.left)
       x = (courseBounds.left + courseBounds.right) / 2;
-    y = clamp(y, ceiling + 240 / zoom, 480 - 240 / zoom);
+    y = clamp(y, ceiling + 240 / zoom, 580 - 240 / zoom);
   }
   function move(from: Point, to: Point, factor = 1) {
     const anchor = world(from);
@@ -34,13 +35,16 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     y = anchor.y - (to.y - 240) / zoom;
     constrain();
   }
-  function reset() {
-    x = 500;
-    y = 240;
+  let buildCenter = center;
+  function reset(scene?: ReturnType<typeof river>) {
+    if (scene) buildCenter = scene.terrain.landscape ?
+      { x: courseBounds.left + 500, y: scene.terrain.landscape.start.y - 116 } : center;
+    x = buildCenter.x;
+    y = buildCenter.y;
     zoom = 1;
   }
   function fit(scene: ReturnType<typeof river>) {
-    reset();
+    reset(scene);
     const points = [scene.startPoint.x, scene.flag.x, scene.parcel?.x ?? 500];
     for (const piece of scene.props) {
       const at = piece.body.translation().x;
@@ -49,32 +53,43 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     const left = Math.max(courseBounds.left, Math.min(0, Math.min(...points) - 36));
     const right = Math.min(courseBounds.right, Math.max(1000, Math.max(...points) + 36));
     zoom = Math.min(minimum, 1000 / (right - left));
-    y = (ceiling + 480) / 2;
+    y = (ceiling + 580) / 2;
     x = (left + right) / 2;
   }
   let raceScale = 1;
   let spectator = demoCamera();
-  function startRace() {
-    reset();
+  function startRace(scene: ReturnType<typeof river>) {
+    reset(scene);
     raceScale = 1;
     spectator = demoCamera();
   }
   // Follow only this seat. A small dead zone absorbs steps and landing jitter.
-  function follow(player: Point) {
+  function follow(player: Point, space?: DOMRect) {
     const scale = clamp((1.5 * canvas.clientHeight) / canvas.clientWidth, 1.35, 2.6);
     zoom = clamp(zoom * (scale / raceScale), minimum, 3);
     raceScale = scale;
     x = clamp(x, player.x + 80 / zoom, player.x + 165 / zoom);
     y = clamp(y, player.y - 42 / zoom, player.y + 42 / zoom);
+    if (space?.height) {
+      // An expanded score strip or wrapped instruction can intrude into
+      // the dead zone on short screens. Keep the local body in clear view.
+      const box = arena.getBoundingClientRect();
+      const unit = box.width * zoom / 1000;
+      if (!unit) return;
+      const center = box.top + box.height / 2;
+      const margin = Math.min(space.height / 2, 44 * unit + 6);
+      y = clamp(y, player.y + (center - space.bottom + margin) / unit,
+        player.y + (center - space.top - margin) / unit);
+    }
   }
   function followDemo(scene: ReturnType<typeof river>, space: DOMRect, dt: number) {
     const flag = scene.flag;
     const distance = (p: Point) => Math.hypot(p.x - flag.x, p.y - flag.y);
-    const leaders = scene.racers
-      .filter((r) => !r.finished)
-      .map((r) => r.body.translation())
-      .sort((a, b) => distance(a) - distance(b))
+    const subjects = scene.racers.flatMap((r, seat) =>
+      r.finished ? [] : [{ seat, point: r.body.translation() }])
+      .sort((a, b) => distance(a.point) - distance(b.point))
       .slice(0, 3);
+    const leaders = subjects.map(({ point }) => point);
     if (!leaders.length || !space.width || !space.height) return;
 
     // Give the map a fixed strip on the right, independent of the pack's shape.
@@ -83,12 +98,17 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     const unit = box.width / 1000;
     if (!unit || width <= 0) return;
     const centerY = space.top + space.height / 2;
-    const frame = spectator(leaders, { width, height: space.height, centerY, maxScale: 3 * unit }, dt);
+    // As the last leaders reach the roof the finish belongs in the
+    // clear area too. Never replace a racer or frame a distant flag.
+    const nearFinish = leaders.some(p => distance(p) < 300);
+    const frame = spectator(leaders, { width, height: space.height, centerY, maxScale: 3 * unit }, dt,
+      nearFinish ? flag : undefined);
     zoom = frame.scale / unit;
     x = frame.x + (box.left + box.width / 2 - space.left - width / 2) / frame.scale;
     y = frame.y + (box.top + box.height / 2 - centerY) / frame.scale;
+    return subjects.map(({ seat }) => seat);
   }
-  function demoMapLeft(space: DOMRect) {
+  function mapLeft(space: DOMRect) {
     return space.right - (strip.left + strip.width + strip.gutter) * overviewScale();
   }
   function navigate(e: PointerEvent, hudBottom: number) {
@@ -101,16 +121,22 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     const v = ((e.clientY - hudBottom) / scale - strip.top) / strip.height;
     if (u < 0 || u > 1 || v < 0 || v > 1) return false;
     x = courseBounds.left + u * (courseBounds.right - courseBounds.left);
-    y = ceiling + v * (480 - ceiling);
+    y = ceiling + v * (580 - ceiling);
     zoom = Math.max(1, zoom);
     constrain();
     cancel();
     return true;
   }
-  function overview(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof river>, bankX?: number) {
+  function overview(
+    ctx: CanvasRenderingContext2D,
+    scene: ReturnType<typeof river>,
+    bankX?: number,
+    colors?: readonly string[],
+    focus = 0,
+  ) {
     const { left, top, width, height } = strip;
     const sx = width / (courseBounds.right - courseBounds.left),
-      sy = height / (480 - ceiling);
+      sy = height / (580 - ceiling);
     const mx = (v: number) => left + (v - courseBounds.left) * sx;
     const my = (v: number) => top + (v - ceiling) * sy;
     ctx.save();
@@ -120,12 +146,21 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     ctx.rect(left, top, width, height);
     ctx.clip();
     const { path, near, far, shelves, ledges } = scene.terrain;
+    if (scene.terrain.landscape) {
+      landscapeOverview(ctx, scene.terrain.landscape, mx, my, scene.ecology.nodes, scene.racers[focus]?.solved);
+    } else {
     ctx.fillStyle = "#89ad69";
     ctx.fillRect(left, my(320), width, 5);
     ctx.fillStyle = "#4bcceb";
     ctx.fillRect(mx(near), my(320), sx * (far - near), 5);
     if (path)
       ctx.fillRect(mx(path.creek.left), my(320), sx * (path.creek.right - path.creek.left), 5);
+    if (path && scene.terrain.generation >= 10) {
+      for (const p of path.solids) {
+        ctx.fillStyle = p.kind === "log" ? "#ecb368" : "#89ad69";
+        ctx.fillRect(mx(p.x), my(p.y), sx * p.width, sy * (p.bottom - p.y));
+      }
+    }
     ctx.fillStyle = "#557078";
     for (const p of shelves)
       for (const b of p.bearings) ctx.fillRect(mx(b.x) - 1, my(p.y), 2, my(b.floor) - my(p.y) + 1);
@@ -135,13 +170,12 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     }
     ctx.fillStyle = "#bdd6ff";
     for (const p of ledges) ctx.fillRect(mx(p.x), my(p.y), p.width * sx, 1);
+    }
     const mark = (p: Point, color: string) => {
       ctx.fillStyle = color;
       ctx.fillRect(mx(p.x) - 2, my(p.y) - 2, 4, 4);
     };
-    mark(scene.startPoint, "#71ffb8");
-    if (scene.parcel && !scene.collected) mark(scene.parcel, "#ffcc46");
-    if (!scene.sandbox) mark(scene.flag, "#ff5261");
+    const parcel = scene.collected ? undefined : scene.parcel;
     ctx.strokeStyle = "#fff1cd";
     ctx.lineWidth = 1;
     const w = ((canvas.clientWidth / arena.getBoundingClientRect().width) * 1000) / zoom;
@@ -157,6 +191,19 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
       ctx.lineWidth = 3;
       ctx.stroke();
     }
+    if (colors && !scene.sandbox) {
+      const project = (p: Point) => ({ x: mx(p.x), y: my(p.y) });
+      const anchors = scene.racers.map((r) => ({
+        ...project(r.body.translation()),
+        finished: r.finished,
+      }));
+      const goals = [project(scene.startPoint), project(scene.flag)];
+      if (parcel) goals.push(project(parcel));
+      mapSeats(ctx, anchors, goals, colors, overviewScale());
+    }
+    mark(scene.startPoint, "#71ffb8");
+    if (parcel) mark(parcel, "#ffcc46");
+    if (!scene.sandbox) mark(scene.flag, "#ff5261");
     ctx.restore();
   }
   function apply(ctx: CanvasRenderingContext2D) {
@@ -285,7 +332,7 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
     },
     overview,
     overviewScale,
-    demoMapLeft,
+    mapLeft,
     navigate,
     down,
     drag,
@@ -298,4 +345,64 @@ export function courseView(canvas: HTMLCanvasElement, arena: HTMLElement, cancel
       cancel();
     },
   };
+}
+
+// A badge may move aside when racers coincide. Its line still ends at the
+// exact projected position. Keep the whole number inside the map at corners.
+function mapSeats(
+  ctx: CanvasRenderingContext2D,
+  anchors: (Point & { finished: boolean })[],
+  goals: Point[],
+  colors: readonly string[],
+  scale: number,
+) {
+  const { left, top, width, height } = strip;
+  const radius = clamp(6 / scale, 5, 9);
+  const columns = Math.floor(width / (2 * radius + 1));
+  const rows = Math.floor(height / (2 * radius + 1));
+  const slots = Array.from({ length: rows * columns }, (_, index) => ({
+    x: left + ((index % columns) + 0.5) * width / columns,
+    y: top + (Math.floor(index / columns) + 0.5) * height / rows,
+  }));
+  const labels = anchors.map((p) => {
+    let best = Infinity;
+    let slot = 0;
+    for (const [index, candidate] of slots.entries()) {
+      const distance = (q: Point) => (candidate.x - q.x) ** 2 + (candidate.y - q.y) ** 2;
+      const cost = distance(p);
+      if (cost >= best || goals.some((q) => distance(q) < (radius + 4) ** 2)) continue;
+      const penalty = anchors.some((q) => distance(q) < (radius + 2) ** 2) ? 10000 : 0;
+      if (cost + penalty < best) {
+        best = cost + penalty;
+        slot = index;
+      }
+    }
+    return slots.splice(slot, 1)[0];
+  });
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = "#fff1cda0";
+  ctx.beginPath();
+  labels.forEach(({ x, y }, i) => {
+    ctx.moveTo(x, y);
+    ctx.lineTo(anchors[i].x, anchors[i].y);
+  });
+  ctx.stroke();
+  for (const p of anchors) {
+    ctx.fillStyle = "#fff1cd";
+    ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold " + radius * 1.65 + "px system-ui";
+  labels.forEach(({ x, y }, i) => {
+    const { finished } = anchors[i];
+    ctx.strokeStyle = finished ? colors[i] : "#fff1cd";
+    ctx.fillStyle = finished ? "#fff1cd" : colors[i];
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = finished ? colors[i] : "#fff";
+    ctx.fillText(String(i + 1), x, y);
+  });
 }

@@ -1,3 +1,4 @@
+import { temporary, temporaryNotice } from "../../ui/settings/saveAccess";
 import R from "@dimforge/rapier2d-deterministic-compat";
 import { validCourse } from "../../games/edition/savedCourse";
 import {
@@ -10,15 +11,14 @@ import {
   sceneSlots,
 } from "../../games/edition/studioStorage";
 import { coursePiece } from "../../games/edition/words";
-import { drawAtlas, drawItem, drawStation, wordmark } from "../art/index";
+import { drawItem } from "../art/items";
 import { cue } from "../art/sound";
+import { drawGoal, drawSky, drawStation } from "../art/world";
 import { opening } from "../paint";
 import { challenge, commissions, importedCourse, settlements, trialPhrase } from "./catalog";
-import { routes } from "./routes";
+import { progressPreview } from "./preview";
 import { getNotes, oldNote, oldSlots, proofs, saveNotes } from "./storage";
-import "../art/style.css";
-
-declare const __BUILD__: { version: string; time: string };
+import "./library.css";
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", css = "") {
   const element = document.createElement(tag);
@@ -70,7 +70,13 @@ const playUrl = (hash: string, commission?: string) =>
 
 function page(app: HTMLElement, title: string, summary: string) {
   const main = node("main", "", "paper library");
+  document.title = `${title} · GTFM_Party`;
   main.append(container("row", node("h1", title), link("Main menu", "?")), node("p", summary));
+  const note = node("p");
+  note.id = "trialStatus";
+  note.setAttribute("role", "status");
+  if (temporary) main.append(node("p", temporaryNotice));
+  main.append(note);
   app.replaceChildren(main);
   return main;
 }
@@ -83,112 +89,6 @@ function download(filename: string, contents: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function home(app: HTMLElement) {
-  const main = node("main", "", "home");
-  const showcase = node("section", "", "showcase");
-  showcase.innerHTML = wordmark();
-  const canvas = node("canvas");
-  canvas.width = 1000;
-  canvas.height = 500;
-  canvas.setAttribute(
-    "aria-label",
-    "A cork and a log take different paths through the illustrated mill wheel",
-  );
-  const context = canvas.getContext("2d");
-  let log = false;
-  let started = performance.now();
-  const sample = button("Try a log", () => {
-    log = !log;
-    started = performance.now();
-    sample.textContent = log ? "Try a cork" : "Try a log";
-    cue(log ? "log" : "print");
-    if (reduced.matches) paint(started + 3000);
-  });
-  sample.id = "try";
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  function paint(now: number) {
-    if (context && showcase.isConnected) opening(context, (now - started) / 1000, log);
-  }
-  function frame(now: number) {
-    paint(now);
-    if (showcase.isConnected && !reduced.matches) requestAnimationFrame(frame);
-  }
-  showcase.append(canvas, sample);
-  const ticket = node("section", "", "ticket");
-  const atlas = select("Atlas route", ["Room seed", ...routes.map(({ name }) => name)]);
-  const routeArt = sketch(400, 96, (c) => drawAtlas(c, 400, 96, 0, 0));
-  routeArt.className = "atlas-preview";
-  atlas.input.onchange = () => {
-    const draw = routeArt.getContext("2d");
-    if (draw) drawAtlas(draw, 400, 96, Math.max(0, atlas.input.selectedIndex - 1), 0);
-  };
-  const code = node("input");
-  code.id = "code";
-  code.setAttribute("aria-label", "Room code");
-  code.placeholder = "Room code";
-  code.maxLength = 6;
-  code.autocomplete = "off";
-  code.autocapitalize = "characters";
-  const status = node("p");
-  status.setAttribute("role", "status");
-  function enter(action: string) {
-    const value = code.value.trim().toUpperCase();
-    if (action === "join" && !/^([A-Z]{6}|[0-9]{4})$/.test(value)) {
-      status.textContent = "Enter the six letters for a match or four digits for Sandbox.";
-      code.focus();
-      return;
-    }
-    if (action === "watch" && value && !/^[A-Z]{6}$/.test(value)) {
-      status.textContent = "Enter the six match letters to watch.";
-      code.focus();
-      return;
-    }
-    const query = new URLSearchParams({ online: "", action });
-    const route = routes[atlas.input.selectedIndex - 1];
-    if (route) query.set("route", route.name);
-    if (value) query.set("code", value);
-    if (action === "watch" && !value) query.delete("action");
-    location.assign(`?${query}`);
-  }
-  code.onkeydown = (event) => {
-    if (event.key === "Enter") enter("join");
-  };
-  ticket.append(
-    node("h1", "Beat the dawn"),
-    node("p", "A GTFM_Party extension. Build with words and race all six couriers together."),
-    atlas.field,
-    node(
-      "small",
-      "Room seed starts a fresh generated map. Named Atlas routes use their own seeds and suggest items for the maker.",
-    ),
-    routeArt,
-    container(
-      "row",
-      button("Solo", () => enter("solo"), "primary"),
-      button("Host", () => enter("host")),
-      button("Demo", () => enter("demo")),
-    ),
-    container(
-      "row",
-      code,
-      button("Join", () => enter("join")),
-      button("Watch", () => enter("watch")),
-    ),
-    status,
-  );
-  const footer = node("footer");
-  const actions = ["Fieldbook", "Studio", "Index", "Community", "Guide"];
-  for (const name of actions) footer.append(link(name, `?library=${name.toLowerCase()}`));
-  footer.append(link("Dev panel", "?online&dev"));
-  footer.append(
-    node("small", `v${__BUILD__.version} · ${new Date(__BUILD__.time).toLocaleString()}`),
-  );
-  main.append(showcase, ticket);
-  app.replaceChildren(main, footer);
-  if (reduced.matches) paint(started + 3000);
-  else requestAnimationFrame(frame);
-}
-
 function fieldbook(app: HTMLElement, station = 0) {
   const completed = settlements
     .flatMap((_, i) => commissions(i))
@@ -196,7 +96,7 @@ function fieldbook(app: HTMLElement, station = 0) {
   const main = page(
     app,
     "Fieldbook",
-    `${completed} of 48 current challenges delivered. Each commission uses a shared course and awards a receipt when Pip reaches the flag with its objective intact.`,
+    `${completed} of 48 current challenges delivered. Keep the objective intact and finish the course to record your time.`,
   );
   const settlement = select("Settlement", settlements, station);
   settlement.input.onchange = () => fieldbook(app, settlement.input.selectedIndex);
@@ -208,7 +108,25 @@ function fieldbook(app: HTMLElement, station = 0) {
       "slot sample",
       node("h2", task.title),
       node("p", task.briefing),
-      sketch(240, 112, (c) => drawStation(c, 120, 111, 112, station, 1)),
+      sketch(240, 112, (c) => {
+        drawSky(c, 240, 112, station, 1);
+        drawStation(c, 70, 113, 104, station, 1);
+        if (!variant) drawGoal(c, 196, 107, 84);
+        else if (variant === 3) drawItem(c, 169, 93, 84, 60, "dragon");
+        else {
+          const high = variant === 4;
+          if (high) drawItem(c, 175, 110, 50, 44, "crate");
+          if (variant === 5) drawGoal(c, 213, 109, 78);
+          drawItem(
+            c,
+            variant === 5 ? 142 : 173,
+            high ? 66 : 102,
+            43,
+            39,
+            variant === 2 ? "bell" : "parcel",
+          );
+        }
+      }),
       link("Attempt challenge", playUrl(task.hash, task.id)),
       link("Open in Studio", playUrl(task.hash)),
     );
@@ -250,6 +168,7 @@ function studio(app: HTMLElement) {
   main.append(container("row", settlement.field, variant.field, launch));
   const status = node("p");
   status.setAttribute("role", "status");
+  main.querySelector("#trialStatus")?.remove();
   const importInput = node("input");
   importInput.type = "file";
   importInput.accept = "application/json,.json";
@@ -313,6 +232,7 @@ function studio(app: HTMLElement) {
   };
   drawSlots();
   main.append(node("h2", "Local scenes"), upload, status, grid);
+  if (!temporary) main.append(progressPreview(init, download, drawSlots));
   const old = container("grid slots");
   for (const [i, text] of oldSlots().entries()) {
     if (!text || text === "null") continue;
@@ -346,14 +266,24 @@ function studio(app: HTMLElement) {
 
 const pairs = [
   ["cork", "log"],
-  ["heavy drum", "floating drum"],
+  ["iron drum", "floating drum"],
   ["noisy drum", "padded drum"],
   ["iron ladder", "wooden ladder"],
   ["tiny crate", "fixed tiny crate"],
 ];
 
 function tryPhrase(phrase: string) {
-  void init().then(() => location.assign(playUrl(trialPhrase(phrase))));
+  const note = document.querySelector<HTMLElement>("#trialStatus");
+  function refuse() {
+    if (note) note.textContent = "This phrase could not be placed. Try a different object.";
+  }
+  void init()
+    .then(() => {
+      const hash = trialPhrase(phrase);
+      if (!hash) return refuse();
+      location.assign(playUrl(hash));
+    })
+    .catch(refuse);
 }
 
 function index(app: HTMLElement, selected = pairs[0]) {
@@ -363,10 +293,8 @@ function index(app: HTMLElement, selected = pairs[0]) {
     "Compare two words from the shared dictionary and bring your choice into Studio.",
   );
   const pins = container("row");
-  const original = getNotes("press-pins");
-  if (!getNotes("chibinauts.pins.migrated") && Array.isArray(original)) {
-    for (const word of original) if (typeof word === "string" && coursePiece(word)) pinWord(word);
-    saveNotes("chibinauts.pins.migrated", true);
+  if (Array.isArray(getNotes("press-pins")) && !getNotes("chibinauts.pins.migrated")) {
+    main.append(link("Review older pins in Studio", "?library=studio"));
   }
   function listPins() {
     pins.replaceChildren(
@@ -455,28 +383,68 @@ function community(app: HTMLElement) {
 
 export function mount(name: string | null) {
   const app = node("div");
-  app.id = "app";
+  app.id = "libraryApp";
+  const sky = sketch(1440, 810, (c) => drawSky(c, 1440, 810, 0, 0));
+  app.style.setProperty("--landscape", `url(${sky.toDataURL("image/webp")})`);
   document.body.replaceChildren(app);
   document.body.hidden = false;
   if (name === "fieldbook") fieldbook(app);
   else if (name === "studio") studio(app);
   else if (name === "index") index(app);
   else if (name === "community") community(app);
-  else if (name === "guide") {
-    const main = page(
-      app,
-      "Guide",
-      "Take turns making a course. All six couriers start together and race toward the same flag.",
-    );
-    main.append(
-      node(
-        "p",
-        "Move with A and D or the arrow keys. Jump with Up or Space and use E for the nearby action. Type a new tool while racing without pausing the other couriers.",
-      ),
-      node(
-        "p",
-        "Earn one point per courier you beat. Ties earn no advantage. The maker gets one extra point for reaching the flag, or loses five points for missing.",
-      ),
-    );
-  } else home(app);
+  else if (name === "guide") guide(app);
+}
+
+function guide(app: HTMLElement) {
+  const main = page(
+    app,
+    "Guide",
+    "Race five rivals across a shared course. Everyone moves at once, even while you type.",
+  );
+  main.append(
+    node("h2", "Cross the hill, lake and cliff"),
+    node(
+      "p",
+      "Move with A and D or the arrow keys. Jump with Up or Space. On a phone, drag on the left and tap Jump. Try equip bike for the hill, equip paddle for the lake and equip gloves for the cliff. Each crossing needs a different tool of your own.",
+    ),
+    node(
+      "p",
+      "Read your objective at Ready. Collect the parcel or ring the bell as requested. The first finish starts a countdown of the same length. Finish before or at zero. Equal times share a place.",
+    ),
+    node("h2", "What fits through the wheel?"),
+    node("p", "Switch between cork and log. Watch how the size of each piece changes its path."),
+  );
+  const showcase = node("section", "", "showcase");
+  const caption = node("p");
+  caption.setAttribute("role", "status");
+  const canvas = node("canvas");
+  canvas.width = 1000;
+  canvas.height = 500;
+  canvas.setAttribute(
+    "aria-label",
+    "A cork and a log take different paths through the illustrated mill wheel",
+  );
+  const context = canvas.getContext("2d");
+  let log = false;
+  let started = performance.now();
+  const sample = button("Try a log", () => {
+    log = !log;
+    started = performance.now();
+    sample.textContent = log ? "Try a cork" : "Try a log";
+    cue(log ? "log" : "print", caption);
+    if (reduced) paint(started + 3000);
+  });
+  sample.id = "try";
+  const reduced = document.documentElement.hasAttribute("data-reduced-motion");
+  function paint(now: number) {
+    if (context && showcase.isConnected) opening(context, (now - started) / 1000, log);
+  }
+  function frame(now: number) {
+    paint(now);
+    if (showcase.isConnected && !reduced) requestAnimationFrame(frame);
+  }
+  showcase.append(canvas, sample, caption);
+  main.append(showcase);
+  if (reduced) paint(started + 3000);
+  else requestAnimationFrame(frame);
 }

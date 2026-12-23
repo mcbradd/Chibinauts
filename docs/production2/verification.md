@@ -3,8 +3,8 @@
 [Production plan](production.md) · [Release workflow](../../.github/workflows/pages.yml)
 
 * **Scope check.** Reject any change that does not resolve a necessary [critical-path](production.md#critical-path) dependency. Two-player mode and local multiplayer are extras. Do not schedule checks for them or count them as milestone evidence.
-* **Six-player fit.** Check what six players see and control in one simultaneous match without requiring a shared device. Check ownership, simultaneous outcomes, maker rotation and score agreement. Keep unobserved behavior explicitly unverified.
-* **Normal iteration.** Use the automated online match and release checks. Keep unrelated suites, browser matrices and design scans out of the critical path.
+* **Six-player fit.** Check what six players see and control in one simultaneous match without requiring a shared device. Check ownership, simultaneous outcomes, seed changes and agreement on [times and places](scoring.md). Keep unobserved behavior explicitly unverified.
+* **Normal iteration.** Use focused [story checks](../studio/schedule.md), automated online matches and required release checks. Run complete sweeps at the integrated slice, content freeze and candidate. The [release spec](../studio/spec.md) governs new modes, live review and commercial comparison.
 * **An error occurs.** Reproduce the failure with the shortest action or one relevant check. Fix the cause and repeat that action. For example, if a floating plank sinks under no load, retry that plank in the same water. Use a focused test only when it helps isolate the error. Stop once that behavior works.
 * **Publishing.** Build on main, deploy the output to Pages and confirm the expected SHA at [build.json](https://mcbradd.github.io/GTFM_Party/build.json). A failed build leaves the previous site in place. On a bad deployment, fix forward or revert the offending change and confirm the replacement. A public SHA identifies the release. Only play can establish whether it is fun.
 * **Community input.** Continue to validate permissions, reservations, filenames and untrusted data. Keep licensing and secret protections. These safeguards apply throughout development.
@@ -13,19 +13,40 @@
 
 For the shared sandbox, run `node scripts/sandbox-online.mjs` with `RELEASE_SHA` set to the published commit. Six isolated browsers check the loaded revision, a solo start without CPUs, drop-in access to earlier items, simultaneous duplicate builds, shared pickup state, seat replacement and host exit.
 
-The [Online match workflow](../../.github/workflows/online-match.yml) follows successful main releases. It runs independently of publishing and checks the public build against the release SHA. The [runner](../../scripts/online-match.mjs) uses six isolated Chromium sessions, real lobby connections and ordinary game controls. It reads course links and score exports through each page’s clipboard boundary. It never substitutes CPU seats or injects simulation state.
+The [Online match workflow](../../.github/workflows/online-match.yml) follows successful main releases. It runs independently of publishing and checks the public build against the release SHA. The [runner](../../scripts/online-match.mjs) uses six isolated Chromium sessions, real lobby connections and ordinary game controls. It reads course links and match results through each page’s clipboard boundary. It never substitutes CPU seats or injects simulation state.
 
-Each seat authors a course and races with both timers off. In round six P1 ends the race after five finishers so the maker records a miss. The runner checks generated courses, personal builds, shared field seeds, ground crossings, one-shot grapple aliases, ladder climbs and spring jumps using three distinct creations, upward landings, a downward layer change, water recovery, handoffs, device use, pickups, a maker miss, per-round points, cumulative totals and a new match. The Actions summary records the build and results. Reproduce with `npm run match:online` after installing dependencies and Playwright Chromium. Set `RELEASE_SHA` to pin the expected revision.
+For all six rounds, compare every client's Ready map and objectives with the authoritative seed. Check that P1 and guests race immediately after Ready without an editing phase. Exercise contested claims, individual tasks and three different effective personal creations per finisher. Compare first valid finishes, countdown, placements, misses, exported results and the first rematch. A valid round can have one to six finishers. Check that competing claims cannot leave everyone without a legal route. Report the observed finish count. Reproduce with `npm run match:online` after installing dependencies and Playwright Chromium. Set `RELEASE_SHA` to pin the expected revision.
 
-Investigate failed runs using the reported round and assertion. Separate connection failures from gameplay failures. Fix forward and repeat the affected interaction unattended. Never require a person to test, review or unblock a release. Keep claims about physical devices and subjective experience separate from browser evidence.
+Use focused checks for simultaneous first arrivals, the final inclusive tick and early completion by all six. An invalid flag contact must leave the clock counting up. Confirm the deadline at twice the first qualifying tick. A diagnostic timeout signals a failed probe and must never end a live race.
 
-[Pre-pivot archive](https://github.com/mcbradd/GTFM_Party/blob/8cb846300122133b1f04493228a928b7b6470d6a/docs/production2/verification.md) · Historical reference only.
+Investigate failed runs using the reported round and assertion. Distinguish connection failures from gameplay failures. Fix forward and repeat the affected interaction unattended. Keep physical devices and subjective experience separate from browser evidence.
 
-Run `node scripts/check-build-claims.mjs` for class conflicts across maker placements, equipment, modified items, containers and both visibility settings. Replay the six-CPU fan and pump case with `node scripts/race-sample.mjs builds 1 3`. The sampler fails on duplicate build announcements or a second ascent using the same item.
+### Round maps
 
-Run `node scripts/check-attachments.mjs` for coil physics, reach, ties and shared climbs. The online match checks contact with the maker’s climbing chalk, one launch per finisher and subsequent chalk use. In the rematch P2 ties a climbing rope on the quay, retrieves it, fails to climb with the loose end alone, then builds climbing chalk, climbs and fastens the other end.
+Follow the [landscape contract and audit](landscape.md). Release runs the following checks against the release source before deployment.
 
-Run `node scripts/check-flight.mjs` to compare six seats on six seeds. The former diagonal flight attempt must hit terrain, recover and finish without beating the mean grounded time by more than 5%. The diagnostic also checks bare hands, spent gloves, interrupted climbs, chalk depletion, clear-air ascent, distinct impact responses and early jump presses before touchdown.
+* `node scripts/check-landforms.mjs` checks all supported seeds, normalized course silhouettes, obstacle orders, sky, hill grades, cliffs, lake depth, interactive clusters, start and finish.
+* `node scripts/check-landscape-motion.mjs` tests six bodies in one simulation, alternative lake solutions, uphill jumps, gear, rolling, diving, item-assisted climbs, destructible structures, and attacks on the credit ledger.
+* `node scripts/check-landscape-races.mjs` finishes each order with real inputs, then tries bare and single-tool shortcuts.
+* `node scripts/check-ecology.mjs` inventories physical stimuli and checks reaction chains, suppression, order independence and credit.
+* `node scripts/check-cpu-maps.mjs` opens seeded objectives on the current and preceding generations. `check-round-maps.mjs` and `check-millwater.mjs` preserve earlier course receipts and historical terrain checks.
+
+The Online match workflow checks the published build. Five guests lock
+different values before joining. Each device's reported seed and geometry
+must agree with regenerated terrain at Ready and after racing. Check
+exports, finish times, six different automatic draws and the rematch.
+`node scripts/check-map-seed.mjs` separately controls browser entropy for
+lock, one-shot, repeat, explicit replay and rematch cases. It tests a
+focused seed edit through refresh, a stale lobby, and landscape Demo
+restarts that return to seed 1 after checking 2 and 8. Set `SITE` and
+`RELEASE_SHA` for Pages or run it after a local build.
+The companion job also checks the actual Demo and race HUD on Pages. It renders cutaways, effect states, live collision edges and the overview from the matching source with `check-landscape-art.mjs`.
+
+### Generated race regressions
+
+Test late builds on P1 and P6 and challenge claims from the opposite device. `check-build-claims.mjs` exercises shared and private reservations. `check-attachments.mjs` exercises knots, misses and chalk. Separate historical shared-line fixtures from current creator-only climbs. Probe bare walls, repeated jumps, corners, trees, buildings, rival tools and midair attempts to reuse a grounded launch. Verify ascent with legal equipment and reject one-item finishes across all obstacle orders. The explicit older versions in scenery, galleries and flight protect archived course links. Run `node scripts/race-sample.mjs photo-1` for accelerated six-seat simulation. None of these diagnostics replaces the six-client match.
+
+Set `SITE` to the published URL and `RELEASE_SHA` to the revision for `node scripts/check-race-hud.mjs`. Without SITE it previews a local build. This measures HUD clearance and observes normal input, action targets, the runner and map, expanded standings, accepted items, private refusals and off-screen rivals. The portrait check keeps the on-screen keyboard. Screenshots go under `test-results/`.
 
 See [CPU race sampling](race-sampling.md) for the accelerated replay comparison, word counts and family checks.
 
