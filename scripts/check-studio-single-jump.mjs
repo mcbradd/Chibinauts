@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
+import { toolTrial } from "./interactions/tools.mjs";
 import { runtime } from "./item-qa/catalog.mjs";
 import { idle } from "./item-qa/simulation.mjs";
 
 const g = await runtime();
 const maximum = g.jumpSpeed ** 2 / (2 * g.gravity);
-function race(test) {
-  const scene = g.river(undefined, undefined, undefined, g.courseBounds, 1);
+function race(test, scene = g.river(undefined, undefined, undefined, g.courseBounds, 1)) {
   try {
     scene.lineUp();
     scene.startRace();
@@ -20,6 +20,51 @@ function race(test) {
   }
 }
 const p = (r) => r.body.translation();
+function ride(seat, name, degrees, legal, spam = false) {
+  race(
+    (s, run) => {
+      const rider = s.racers[seat];
+      const { x, y } = p(rider);
+      const floor = y + 24;
+      const item = g.coursePiece(name);
+      const at = { x: x + item.w / 2 + 25, y: floor - item.h / 2 - 1 };
+      if (legal) assert(s.fits(item, at));
+      s.drop(item, at, 0);
+      const mount = s.props[0];
+      const a = (degrees * Math.PI) / 180;
+      const plank = g.coursePiece("fixed plank");
+      const along = legal ? plank.w / 2 : 135;
+      const wall = {
+        x: x + item.w + (legal ? 38 : 50) + along * Math.cos(a),
+        y: floor - along * Math.sin(a) - (legal ? (plank.h / 2) * Math.cos(a) + 0.2 : 0),
+      };
+      if (legal) assert(s.fits(plank, wall, undefined, -a));
+      if (degrees) s.drop(plank, wall, -a);
+      let peak = 0;
+      const tag = `P${seat + 1} ${name} ${degrees}°`;
+      run(550, (i, t) => {
+        if (i !== seat) return {};
+        if (t >= 15) {
+          assert(rider.mode?.item === mount, tag);
+          peak = Math.max(peak, floor - item.h / 2 - p(mount).y);
+        }
+        return {
+          use: t === 3,
+          direction: t < 15 ? 0 : spam && t % 13 === 0 ? -1 : 1,
+          jump: legal && (t === 25 || (spam && t > 25 && t < 450 && t % 3 === 0)),
+        };
+      });
+      if (degrees > 42) {
+        const limit = legal ? item.riderJumpSpeed ** 2 / (2 * g.gravity) + 1 : 1;
+        assert(peak < limit, `${tag} climbed ${peak} with limit ${limit}`);
+        assert(floor - item.h / 2 - p(mount).y < 1, `${tag} hung on a wall`);
+      } else if (!degrees) {
+        assert(peak > 52 && peak < 57 && p(mount).x > at.x + 80, `${tag} flat jump ${peak}`);
+      } else assert(peak > 50, `${tag} lost road traction`);
+    },
+    legal ? g.river() : undefined,
+  );
+}
 function checkArc(s, run, dir, hold = false) {
   const base = s.racers.map((r) => p(r).y);
   const peak = base.map(() => 0);
@@ -47,6 +92,30 @@ function checkArc(s, run, dir, hold = false) {
   return peak;
 }
 try {
+  ride(0, "skateboard", 43, true);
+  ride(4, "fast skateboard", 45, true);
+  ride(3, "fast skateboard", 45, true, true);
+  ride(0, "skateboard", 42, false);
+  ride(1, "bike", 43, false);
+  ride(2, "skateboard", 42.01, true);
+  ride(3, "bike", 30, false);
+  ride(4, "skateboard", 65, false);
+  ride(5, "skateboard", 0, true);
+  for (const [seat, [word, role, action]] of [
+    ["equip gloves", "climb", "drift"],
+    ["rope gun", "line", "normal"],
+    ["ice axe", "climb", "drop"],
+    ["equip steps", "step", "gap"],
+    ["equip drone", "drone", "normal"],
+    ["pitons", "climb", "grace"],
+  ].entries()) {
+    const { checks } = toolTrial(g, word, role, seat, seat % 2 === 1, action);
+    assert.deepEqual(
+      checks.filter((check) => !check.ok),
+      [],
+      word,
+    );
+  }
   const { cpuCourse } = await g.server.ssrLoadModule("/src/games/edition/cpuCourses.ts");
   for (const seed of [242, 243, 244, 146]) {
     const scene = g.river(undefined, undefined, undefined, g.courseBounds, seed);
@@ -191,7 +260,7 @@ try {
     assert.equal(s.racers[1].fuel.length, 3, "Jump spent stored fuel in the air");
   });
   console.log(
-    "J01/J07 single jump, gear, fuel, 36 edge departures and mirrored steering above 42° passed",
+    "J01/J07–09 single jump, gear, fuel, 36 edge departures, mirrored steering and mounted slopes passed",
   );
 } finally {
   await g.server.close();
