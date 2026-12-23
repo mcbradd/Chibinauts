@@ -2,6 +2,35 @@
 
 [Play](https://mcbradd.github.io/GTFM_Party/) · [Issue 3](https://github.com/mcbradd/GTFM_Party/issues/3) · [Schedule and test criteria](docs/studio/schedule.md) · [Shared examples](docs/studio/contracts.md)
 
+## Issue 3 • J10 release coverage
+
+After J09 at 498898c5 the Race movement gate runs on every publish while Quick depends on the full suite. Integration on release/studio-unification owns .github/workflows/pages.yml, scripts/studio/checksManifest.ts, tests/unit/edition/A1/release.ts and verification notes. Require the exact additional test command before build and preserve every existing step and permission. Verify both live sites after acceptance.
+
+## Issue 3 • P05g browser coverage
+
+At a2561cfc the desktop and phone suite has six failures out of 32. P05f adds test coverage without changing production. Use the P05e checkout ports and the new P05g stories. Each owner keeps separate output under test-results, tests on both layouts and commits locally for integration verification.
+
+* feat/studio-gates owns tests/browser/river.spec.ts. Test the original single-player bridge via ?solo, including the real crossing and no wall ascent. No handoff work.
+* feat/studio-atlas owns tests/browser/title.spec.ts and the specific cause of mobile title overflow only. Verify actual visible bounds. No global clipping fix.
+* Integration owns tests/browser/circuit.spec.ts and playwright.config.ts. Keep all 32 cases and run the unmodified npm test command with isolated browser output.
+
+## Issue 3 • P05f unit coverage
+
+At a2561cfc the integrated command reached 1,276 unit results with nine failures across three groups. Keep the no-grace rule and player scoring intact. Use an independent commit per fix, the release backlog criteria and the same three development ports as P05e. Integration owns full suite verification and live release.
+
+* feat/studio-atlas owns scripts/edition/cases/A2/manifest.json, tests/unit/edition/A2/oracle.ts and a separate A2 digest migration test. Maintain the exact old pack and protect against unapproved changes.
+* feat/studio-sound owns tests/unit/match.test.ts. Exercise all 768 turn cases using real movement and independent expected scores.
+* feat/studio-gates owns tests/unit/river.test.ts. Use the existing Vite harness or local equivalent without changing runtime resolution or movement.
+
+## Issue 3 • Source checks P05c and P05e
+
+At 498898c5 the development check still stops before running the six-player suite. Freeze separate tickets per module using the names, effects and styles criteria in the release backlog. Preserve module evaluation order and generated bundles or prove equivalent behavior when line or variable names differ. Keep observer masks functional. One local Node 24 checkout per owner, no shared outputs. Integration reviews comparisons, release motion, six clients, both styles and production builds. Roll back by module. No suppression or scope expansion.
+
+* Simulation QA on feat/studio-sound 5192/4192 owns only edition/river.ts and new focused tests for its effects. Include J01 and J07–09 adversarial checks before and after.
+* Presentation QA on feat/studio-atlas 5191/4191 owns edition/party.ts, party.css, draw.ts and controller.ts with focused tests. Check the Race photo observer and live UI bindings.
+* Word QA on feat/studio-gates 5184/4184 owns edition/words.ts, challenge.ts, courseWordMenu.ts and gtfm_party/art.ts with focused tests. Preserve public describe and all package bindings.
+* Integration on release/studio-unification 5181/4181 owns remaining modules, scripts, styles and shared build configuration. Compare parsed results and production assets. No new gameplay in these tickets.
+
 ## Issue 3 • J09 mounted steering
 
 Independent QA reproduced a 132 px board climb on a 43° plank with Right alone. Integration at fceec5e8 plus the two observer merges owns src/games/edition/river.ts and scripts/check-studio-single-jump.mjs on release/studio-unification, 5181/4181. Preserve ordinary slopes, explicit flight and separate water travel. Capture failure before changing code. Strategy QA on feat/studio-sound checks further contact patterns and any reduced reproduction. Revert this steering change independently if a route breaks.

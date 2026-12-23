@@ -112,6 +112,9 @@ footer {
   gap: 2vh;
 }
 @media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
+  #menu .actions button {
+    font-size: clamp(20px, min(4vh, 7.5vw), 40px);
+  }
   #rotate {
     display: flex;
   }
@@ -153,7 +156,8 @@ body:has(#game) header {
 #timer {
   margin-left: auto;
   font:
-    bold clamp(14px, 3vh, 28px) "Nunito Sans", sans-serif,
+    bold clamp(14px, 3vh, 28px) "Nunito Sans",
+    sans-serif,
     monospace;
   color: #8ae2df;
 }
