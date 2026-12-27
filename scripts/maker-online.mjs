@@ -5,6 +5,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { chromium, expect } from "@playwright/test";
 import { preview } from "vite";
 import { buildPair, scoreTurn, standings } from "./studio/makerMatch.ts";
+import { wallSample } from "./studio/wallSample.ts";
 
 // Public proof: SITE + RELEASE_SHA, optionally ALT_SITE + ALT_RELEASE_SHA
 // for the other product. Without SITE use this checkout's production preview.
@@ -134,32 +135,68 @@ async function make(maker) {
 
 // Read only positions of the current on-screen racer. Once another racer
 // takes the camera, that view can no longer prove a crossing or a bounce.
-async function pose(page, minX = 0, minY = 0) {
+async function pose(page, minX = 0, minY = 0, maxY = 36) {
   const sample = await page.waitForFunction(
-    ({ minX, minY }) => {
+    ({ minX, minY, maxY }) => {
       const canvas = document.querySelector(".quickRun canvas");
       if (!canvas || document.querySelector(".ferryObserver")) throw Error("Lost local racer");
       const x = Number(canvas.dataset.x),
         y = Number(canvas.dataset.y);
-      if (x >= minX && y >= minY) return { x, y };
+      if (x >= minX && y >= minY && y <= maxY) return { x, y };
       if (minY && x > 58) throw Error("Missed spring");
     },
-    { minX, minY },
+    { minX, minY, maxY },
     { timeout: 30000 },
   );
   const point = await sample.jsonValue();
   await sample.dispose();
   return point;
 }
-async function run(page, seat, maker) {
+async function probeWall(page, seat) {
+  const action = ["hold", "hold", "repeat", "repeat", "walk", "walk"][seat];
+  await pose(page, 55.66, 16.61, 16.62);
+  await shot(page, seat, "post");
+  const capture = page.evaluate(async () => {
+    const samples = [];
+    const start = performance.now();
+    do {
+      await new Promise(requestAnimationFrame);
+      const view = document.querySelector(".quickRun canvas");
+      if (!view || document.querySelector(".ferryObserver")) throw Error("Lost wall view");
+      samples.push({
+        x: Number(view.dataset.x),
+        y: Number(view.dataset.y),
+        t: performance.now() - start,
+      });
+    } while (performance.now() - start < 3200);
+    return samples;
+  });
+  const press = async () => {
+    await wait(150);
+    if (action === "hold") {
+      await page.keyboard.down("ArrowUp");
+      await wait(2000);
+      await page.keyboard.up("ArrowUp");
+    } else if (action === "repeat") {
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press("ArrowUp", { delay: 150 });
+        await page.keyboard.press("ArrowUp", { delay: 55 });
+        await wait(640);
+      }
+    }
+  };
+  const [samples] = await Promise.all([capture, press()]);
+  trace("wall", { seat, action, samples });
+  return wallSample(action, samples);
+}
+
+async function run(page, seat, maker, wall = false) {
   const count = page.locator(".quickCount");
   await expect(count).toBeVisible({ timeout: 7000 });
   const start = await pose(page);
   assert.equal(start.x, 2);
   assert(Math.abs(start.y - 24.615) < 0.001);
   await expect(count).toBeHidden();
-  const delayMs = ((seat - maker + 6) % 6) * 350;
-  await wait(delayMs);
   const key = async (action, key) => {
     trace(action, { maker, seat, key });
     await page.keyboard[action](key);
@@ -168,17 +205,31 @@ async function run(page, seat, maker) {
   assert(press.x === start.x && Math.abs(press.y - start.y) < 0.01);
   await key("down", "ArrowRight");
   let jump = null,
-    peak = null;
-  if (maker === seat) {
+    peak = null,
+    turn = null,
+    drop = null;
+  let probe;
+  if (maker === seat && !wall) {
     // The view trails live input by the 12 tick admission window.
     jump = await pose(page, 44.75);
     await key("down", "ArrowUp");
     peak = await pose(page, 47, 28);
     await key("up", "ArrowUp");
+  } else {
+    // Follow the visible switchback using this seat's own camera.
+    turn = await pose(page, 50, 0, 17);
+    assert(turn.x < 56 && turn.y > 16);
+    if (wall) probe = await probeWall(page, seat);
+    await key("up", "ArrowRight");
+    await key("down", "ArrowLeft");
+    drop = await pose(page, 0, 0, 11);
+    assert(drop.x < 30 && drop.y > 4);
+    await key("up", "ArrowLeft");
+    await key("down", "ArrowRight");
   }
   const finish = await pose(page, 90);
   assert(finish.y < 5);
-  const record = { seat, start, press, jump, peak, finish, delayMs };
+  const record = { seat, start, press, jump, peak, turn, drop, probe, finish, delayMs: 0 };
   trace("nearFlag", { maker, ...record });
   return record;
 }
@@ -281,6 +332,34 @@ async function play(browser) {
   });
   await peers[0].locator(".quickStart").click();
   const seed = await session(players, code, build, 1);
+  if (env.CHECK_WALL === "1") {
+    await opening(0);
+    await button(peers[0], "Go").click();
+    const controls = await all((page, seat) => run(page, seat, 0, true));
+    const scores = await all(readScores);
+    const result = scoreTurn(
+      0,
+      seats.map(() => 0),
+      scores,
+    );
+    assert(!result.ticks.includes(null));
+    assert.equal(await session(players, code, build, 1), seed);
+    for (const site of [primary, alternate].filter(Boolean))
+      assert.deepEqual(await release(site.site, site.sha, site.upstream), site);
+    assert.deepEqual(errors, []);
+    writeFileSync(
+      report,
+      JSON.stringify({ check: "J12", build, players, seed, controls, scores, result }, null, 2),
+      { flag: "wx" },
+    );
+    console.log(
+      "J12 wall",
+      controls.map((c) => c.probe),
+      result.ticks,
+      report,
+    );
+    return;
+  }
   if (env.CHECK_PRINT === "1") return disputedPrint(players, code, build, seed);
   let totals = seats.map(() => 0);
   const rounds = [];
@@ -297,8 +376,8 @@ async function play(browser) {
     const result = scoreTurn(maker, totals, scores);
     assert(!result.ticks.includes(null), "All six humans must finish");
     assert(
-      result.ticks[(maker + 5) % 6] - result.ticks[maker] > 45,
-      "The independent delayed start must change the finish",
+      result.ticks.every((tick, i) => i === maker || tick - result.ticks[maker] > 120),
+      "A spring crossing must beat every switchback by at least two seconds",
     );
     assert.equal(await session(players, code, build, 1), seed);
     const record = { maker, phrase, controls, scores, ...result };
