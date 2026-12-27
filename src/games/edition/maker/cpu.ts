@@ -88,13 +88,13 @@ export function cpuMake(
   }
 }
 
-export function cpuRun(seat: number, state: RunView, style = seat): Move {
+export function cpuRun(seat: number, state: RunView, style = seat, maker?: number): Move {
   if (!valid(seat) || !valid(style) || state.closed || state.remaining || state.finished[seat])
     return { input: { axis: 0, jump: false } };
   const rider = state.riders[seat];
   const input = ferryRoute(rider, false);
   const { lead, print } = plans[style];
-  if (!lead || rider.y < 24 || rider.x >= lip) return { input };
+  if (rider.y < 24 || rider.x >= lip) return { input };
   const pad = state.edits.find(
     ({ body }) => Math.abs(body.x - (lip - 1)) <= 0.5 && Math.abs(body.y - 25.5) <= 0.1,
   )?.body;
@@ -106,6 +106,33 @@ export function cpuRun(seat: number, state: RunView, style = seat): Move {
       body !== pad && body.x > target - 3 && body.x < target + 2 && body.y > 25 && body.y < 28.75,
   );
   if (blocked) return { input };
+  const purse = state.seats[seat];
+  const ready = !purse.pending && purse.remaining > 0 && state.tick >= purse.ready;
+  if (!lead) {
+    // The road racer reads the approach once, just before the usual
+    // Run print. A late pad can still surprise it. No draft inspection.
+    const mark = lip - 5.4;
+    if (
+      pad &&
+      maker !== undefined &&
+      seat !== maker &&
+      ready &&
+      rider.support?.id === 1 &&
+      rider.x >= mark &&
+      rider.x - rider.displacement.x < mark &&
+      state.riders.some(
+        (other, i) =>
+          i !== seat &&
+          !state.finished[i] &&
+          other.support?.id === 1 &&
+          other.vx > 4.5 &&
+          other.x >= rider.x - 2 &&
+          other.x < target,
+      )
+    )
+      return { input, action: spring(target - 1, pad.y + 1) };
+    return { input };
+  }
   if (pad) {
     // Grounded approach and an already held jump are distinct. Never
     // issue a new jump on expiry of a grace or buffer timer.
@@ -114,7 +141,6 @@ export function cpuRun(seat: number, state: RunView, style = seat): Move {
     input.jump = launch || (rider.held && rider.lift !== undefined && distance > 0);
     return { input };
   }
-  const purse = state.seats[seat];
   // Crossing the aiming mark gives one ordinary press, not a per-tick
   // retry. Inspect a rival's accepted shortcut on the following sample.
   if (
@@ -122,10 +148,63 @@ export function cpuRun(seat: number, state: RunView, style = seat): Move {
     distance <= print &&
     distance + rider.displacement.x > print &&
     rider.support?.id === 1 &&
-    !purse.pending &&
-    purse.remaining &&
-    state.tick >= purse.ready
+    ready
   )
     return { input, action: main() };
   return { input };
+}
+
+// G28e's alternate approach follows visible contacts and positions. Each
+// controller gets one attempt per Run and discards it on a change of driver.
+export function cpuRunner() {
+  let phase: "approach" | "back" | "return" | "coast" | "done" = "approach";
+  let until = 0;
+  return (seat: number, state: RunView, style: number, maker: number): Move => {
+    const normal = cpuRun(seat, state, style, maker);
+    if (style !== 2 || state.closed || state.remaining || state.finished[seat] || phase === "done")
+      return normal;
+    const r = state.riders[seat];
+    const purse = state.seats[seat];
+    const at = (x: number, y: number) =>
+      state.edits.some(({ body }) => body.x === x && body.y === y);
+    const ready = !purse.pending && purse.remaining > 0 && state.tick >= purse.ready;
+    const takeoff = at(lip - 4.5, 25.5);
+    const pair = at(lip - 1, 25.5) && at(lip - 2, 26.5);
+    if (phase === "approach") {
+      if (
+        !pair ||
+        (!takeoff && !ready) ||
+        r.support?.id !== 1 ||
+        r.x < lip - 3.4 ||
+        r.x >= lip - 2 ||
+        r.vx <= 0
+      )
+        return normal;
+      phase = "back";
+      until = state.tick + 240;
+    }
+    const road = ferryRoute(r, false);
+    if (!pair || state.tick >= until || r.y < 24) {
+      phase = "done";
+      return { input: road };
+    }
+    if (phase === "back") {
+      if (r.x > lip - 7) return { input: { axis: -1, jump: false } };
+      phase = "return";
+      if (!takeoff && ready) return { input: road, action: spring(lip - 4.5, 25.5) };
+    }
+    if (phase === "return") {
+      if (!takeoff) {
+        phase = "done";
+        return { input: road };
+      }
+      if (r.x >= lip - 2.5 && r.y > 27) phase = "coast";
+      else return { input: { axis: 1, jump: r.vx > 0 && r.x >= lip - 7.2 && r.x < lip - 5.55 } };
+    }
+    if (r.vy < 0 && r.y <= 29.05) {
+      phase = "done";
+      return { input: road };
+    }
+    return { input: { axis: 0, jump: false } };
+  };
 }

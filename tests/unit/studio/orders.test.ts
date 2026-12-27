@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { cpuRunner } from "../../../src/games/edition/maker/cpu.ts";
 import { pinFerry } from "../../../src/games/edition/maker/opening.ts";
 import { quickOrders } from "../../../src/games/edition/maker/orders.ts";
 
@@ -85,5 +86,86 @@ test("G27b responsive CPU make and Run use normal commands. Cover drops stale he
     assert(!JSON.stringify(table.read()).includes("draft"));
   } finally {
     table.dispose();
+  }
+});
+
+test("G29a six CPU racers counter the prepared launch and recover through the shared springs", async () => {
+  const table = quickOrders(stage, 0, [], start);
+  try {
+    const paid: number[] = [];
+    const boosts = new Set<number>();
+    let turned = false;
+    for (let n = 0; n < 4650 && table.cursor().phase !== "result"; n++) {
+      const step = await table.advance(table.due());
+      assert(step);
+      assert.deepEqual(step.replies, []);
+      if (step.at.phase !== "run") continue;
+      for (const sample of step.commands) if (sample.action) paid.push(sample.seat);
+      const run = table.read().run;
+      if (!run) continue;
+      const rider = run.riders[2];
+      turned ||= rider.vx < 0 && rider.y >= 24;
+      if (rider.vy > 14) for (const hit of rider.hits) if (hit.id >= 10) boosts.add(hit.id);
+    }
+    assert.deepEqual(paid, [3, 2]);
+    assert(turned);
+    assert.equal(boosts.size, 2);
+    const result = table.read().ledger.receipts[0];
+    assert(result.ticks.every((t) => t !== null));
+    assert.equal(result.points[2], 5);
+    assert.equal(result.points[0], 1);
+  } finally {
+    table.dispose();
+  }
+});
+
+test("G29a a driver change cancels the retreat and a missing takeoff cannot spend a second stamp", async () => {
+  for (const handover of [true, false]) {
+    const table = quickOrders(stage, 0, [2], start);
+    try {
+      table.cover(2, true);
+      let retreat = false;
+      for (let n = 0; n < 3000 && table.cursor().phase !== "result"; n++) {
+        const state = table.read();
+        if (
+          state.phase === "run" &&
+          state.run &&
+          state.run.riders[2].vx < 0 &&
+          state.run.riders[2].y >= 24
+        ) {
+          retreat = true;
+          if (handover) {
+            assert(table.cover(2, false));
+            const next = await table.advance(table.due());
+            assert(next);
+            assert.equal(next.commands.find((c) => c.seat === 2)?.input.axis, 0);
+            assert(table.cover(2, true));
+            const resumed = await table.advance(table.due());
+            assert(resumed);
+            assert.equal(resumed.commands.find((c) => c.seat === 2)?.input.axis, 1);
+            break;
+          }
+          const driver = cpuRunner();
+          const snapshot = state.run;
+          const steer = (x: number) => {
+            const rider = { ...snapshot.riders[2], x, vx: 5 };
+            return driver(2, { ...snapshot, riders: snapshot.riders.with(2, rider) }, 2, 0);
+          };
+          assert.equal(steer(46.7).input.axis, -1);
+          assert(steer(43).action);
+          for (const x of [43, 44, 46.7, 43]) {
+            const move = steer(x);
+            assert.equal(move.action, undefined);
+            assert.equal(move.input.axis, 1);
+            assert.equal(move.input.jump, false);
+          }
+          break;
+        }
+        await table.advance(table.due());
+      }
+      assert(retreat);
+    } finally {
+      table.dispose();
+    }
   }
 });
