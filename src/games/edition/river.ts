@@ -1983,12 +1983,18 @@ export function river(
   function busy(item: Prop) {
     return inTransit(item) || raceTick < (item.readyAt ?? 0);
   }
+  function manualSwitch(item: Prop) {
+    return !staging && !item.courseControl && !(requireSwitch && item.creator === undefined);
+  }
+  // Picking up a free device reserves it only until drop. A required course
+  // switch stays accessible to the entire room, even while someone carries it.
+  function canPress(item: Prop, r: Racer) {
+    return (
+      !manualSwitch(item) || !racers.some((other) => other !== r && other.cargo?.item === item)
+    );
+  }
   function toggleDevice(item: Prop, automatic = false, r?: Racer) {
-    const manual =
-      !automatic &&
-      !staging &&
-      !item.courseControl &&
-      !(requireSwitch && item.creator === undefined);
+    const manual = !automatic && manualSwitch(item);
     if (manual && (!permitted(item, r) || !available(item, "switch"))) return false;
     if (racers.length && !staging && (activationKind(item) !== "toggle" || busy(item)))
       return false;
@@ -3888,7 +3894,13 @@ export function river(
     const devices = sharedDevices();
     const requests = new Map<Prop, number[]>();
     activated.forEach((item, i) => {
-      if (!item || !devices.includes(item) || (item.locked && !hasKey(racers[i], item))) return;
+      if (
+        !item ||
+        !devices.includes(item) ||
+        !canPress(item, racers[i]) ||
+        (item.locked && !hasKey(racers[i], item))
+      )
+        return;
       const users = requests.get(item) ?? [];
       users.push(i + 1);
       requests.set(item, users);
@@ -4074,7 +4086,7 @@ export function river(
       if (r.cargo) {
         notices.push("P" + (i + 1) + " dropped " + r.cargo.item.name);
         releaseCargo(r);
-      } else if (r.nearby) {
+      } else if (r.nearby && permitted(r.nearby, r)) {
         const list = requests.get(r.nearby) ?? [];
         list.push({ seat: i, distance: reachDistance(r.nearby, r.shape, r.body) });
         requests.set(r.nearby, list);
@@ -4133,6 +4145,8 @@ export function river(
     let distance = Infinity;
     for (const item of candidates) {
       if (!props.includes(item) && !crossings[racers.indexOf(r)].includes(item)) continue;
+      // Filter the offered actions, preserving shared cargo numbers for every seat.
+      if (!permitted(item, r)) continue;
       if (
         item.binding?.complete ||
         item.bound ||
@@ -6131,6 +6145,7 @@ export function river(
       const available = actions.filter(
         (p) =>
           canOperate(p, r) &&
+          (!devices.includes(p) || canPress(p, r)) &&
           !(p.usedParts?.includes("switch") && devices.includes(p) && !modeFor(p)) &&
           !(p.usedParts?.includes("board") && !devices.includes(p)) &&
           // Everyone can use an open route. The lock still needs a key.
