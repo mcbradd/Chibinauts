@@ -69,8 +69,8 @@ async function check(pages, builds) {
 }
 
 // Each client reports its own camera and cards. The fixed bell cannot be
-// carried and does not receive a crate number.
-async function compareWorld(pages, crates, expected = []) {
+// carried and does not receive a carryable number.
+async function compareWorld(pages, count, expected = []) {
   await expect(async () => {
     const screens = await Promise.all(
       pages.map(async (page) => {
@@ -82,7 +82,7 @@ async function compareWorld(pages, crates, expected = []) {
             (card) => card.innerText,
           ),
         }));
-        return sandboxWorld(markers, cards, crates);
+        return sandboxWorld(markers, cards, count);
       }),
     );
     for (const pickups of screens) assert.deepEqual(pickups, expected);
@@ -90,8 +90,8 @@ async function compareWorld(pages, crates, expected = []) {
   console.log(
     "Sandbox",
     pages.length,
-    "views agreed on crate count",
-    crates,
+    "views agreed on carryable count",
+    count,
     "and pickups",
     expected,
   );
@@ -102,6 +102,49 @@ async function build(page, phrase) {
   await input.fill(phrase);
   await input.press("Enter");
   await expect(input, `Host rejected ${phrase}`).toHaveValue("");
+}
+
+const conflict = (p) =>
+  p.locator("p[role=status]").filter({ hasText: /has already created|share a class/ });
+async function refuse(page, phrase, reason) {
+  const input = page.locator("#crossing input");
+  await input.fill(phrase);
+  await input.press("Enter");
+  await expect(conflict(page)).toContainText(reason);
+  await expect(input).toHaveValue(phrase);
+}
+
+// The guest array can be in any order. Read the winner's seat from its
+// own card and require all six worlds to agree on just one new object.
+async function contestBuild(pages) {
+  const phrase = "tiny light bucket";
+  const inputs = pages.map((p) => p.locator("#crossing input"));
+  await Promise.all(inputs.map((input) => input.fill(phrase)));
+  await Promise.all(inputs.map((input) => input.press("Enter")));
+  await expect(async () => {
+    const results = await Promise.all(
+      pages.map(async (p, i) =>
+        (await inputs[i].inputValue()) === ""
+          ? "built"
+          : (await conflict(p)
+                .filter({ hasText: /Bucket/i })
+                .isVisible())
+            ? "refused"
+            : "pending",
+      ),
+    );
+    assert.deepEqual(results.sort(), ["built", ...Array(5).fill("refused")]);
+  }).toPass({ timeout: 10000, intervals: [100, 250] });
+  const winner = (await Promise.all(inputs.map((input) => input.inputValue()))).indexOf("");
+  const seat = Number((await pages[winner].locator("article.mine").innerText())[1]);
+  const counts = [3, 0, 0, 0, 0, 0];
+  counts[seat - 1]++;
+  for (const [i, input] of inputs.entries())
+    await expect(input).toHaveValue(i === winner ? "" : phrase);
+  await check(pages, counts);
+  await compareWorld(pages, 3, [[2, 1]]);
+  console.log("One bucket across six requests, won by P" + seat);
+  return counts;
 }
 
 async function exit(page) {
@@ -141,7 +184,8 @@ async function contest() {
   const seat = Number((await winner.innerText())[1]);
   assert.ok(seat >= 2 && seat <= 6);
   await compareWorld(pages, 1, [[seat, 1]]);
-  await build(host, crate);
+  await refuse(host, "blue tiny light box", "has already created");
+  await build(host, "blue tiny light drum");
   await compareWorld(pages, 2, [[seat, 1]]);
   const winningPage = (
     await Promise.all(guests.map((p) => p.locator("article.mine").innerText()))
@@ -153,13 +197,13 @@ async function contest() {
   await Promise.all(
     guests.map((p) => expect(p.locator("#raceRoom output")).toContainText("Sandbox closed")),
   );
-  console.log("Five concurrent grabs, one shared winner and two released crate identities");
+  console.log("Five concurrent grabs, one shared winner and two distinct released items");
 }
 
 try {
   console.log("Six sandbox clients on", sha);
   const host = await client(true);
-  // Match limits must not follow the host into free creation.
+  // The room keeps shared pickups even if Race uses creator-only items.
   await host.click("#devPanel summary");
   await host.locator("#itemSharing").selectOption("creator");
   await host.locator("#devPanel input[type=number]").fill("1");
@@ -183,15 +227,20 @@ try {
   await guest.keyboard.press("f", { delay: 90 });
   await expect(host.locator("article").nth(1)).toContainText("Holding");
   await compareWorld([host, guest], 1, [[2, 1]]);
-  await build(host, crate);
+  await refuse(host, crate, "has already created");
+  await refuse(host, "tiny light drum, blue tiny light crate", "has already created");
+  await expect(conflict(guest)).toHaveCount(0);
+  await refuse(host, "red tiny light bucket, blue tiny light bucket", "share a class");
+  await refuse(host, "chest with apple and red apple", "share a class");
+  await refuse(host, "tiny light apple, tiny light pear", "share a class");
+  await expect(conflict(guest)).toHaveCount(0);
+  await build(host, "blue tiny light drum");
   await host.locator("#crossing input").fill("fixed tiny triggered bell");
   await host.touchscreen.tap(750, 300);
   await expect(host.locator("#crossing input")).toHaveValue("");
   await check([host, guest], [3, 0]);
   await compareWorld([host, guest], 2, [[2, 1]]);
-  console.log(
-    "P2 grabbed the pre-join crate. P1 repeated the phrase and created a maker instrument",
-  );
+  console.log("P2 holds the original crate. Rejected lists left the drum and bucket free");
 
   const newcomers = await Promise.all(Array.from({ length: 4 }, () => client()));
   await Promise.all(newcomers.map((p) => join(p, code)));
@@ -201,24 +250,36 @@ try {
     newcomers.map((p) => expect(p.locator("article").nth(1)).toContainText("Holding")),
   );
   await compareWorld(pages, 2, [[2, 1]]);
-  await Promise.all(pages.map((p) => build(p, crate)));
-  await check(pages, [4, 1, 1, 1, 1, 1]);
-  console.log("All six agreed on the held item and six simultaneous duplicate creations");
-
-  await compareWorld(pages, 8, [[2, 1]]);
+  await Promise.all(pages.map((p) => refuse(p, "green tiny light box", "has already created")));
+  await compareWorld(pages, 2, [[2, 1]]);
+  const counts = await contestBuild(pages);
+  const unique = ["book", "brick", "vase", "bag", "mug", "suitcase"];
+  await Promise.all(pages.map((p, i) => build(p, "tiny light " + unique[i])));
+  const after = counts.map((n) => n + 1);
+  await check(pages, after);
+  await compareWorld(pages, 9, [[2, 1]]);
   await exit(guest);
-  await check([host, ...newcomers], [4, null, 1, 1, 1, 1]);
-  await compareWorld([host, ...newcomers], 8);
+  await check([host, ...newcomers], after.with(1, null));
+  await compareWorld([host, ...newcomers], 9);
   await join(guest, code);
-  await check(pages, [4, 0, 1, 1, 1, 1]);
-  await compareWorld(pages, 8);
-  await build(guest, crate);
-  await check(pages, [4, 1, 1, 1, 1, 1]);
+  after[1] = 0;
+  await check(pages, after);
   await compareWorld(pages, 9);
-  const list = "red tiny light crate, green tiny light crate, blue tiny light crate";
-  for (let i = 0; i < 3; i++) await build(guest, list);
-  await check(pages, [4, 10, 1, 1, 1, 1]);
-  console.log("A replacement guest built three long lists, reusing nouns and adjectives");
+  await refuse(guest, "red tiny light brick", "has already created");
+  await refuse(guest, "red tiny light bucket", "has already created");
+  for (const group of [
+    ["rock", "coin", "feather"],
+    ["flute", "horn", "whistle"],
+    ["needle", "helmet", "ball"],
+  ]) {
+    const list = group
+      .map((noun, i) => ["red", "green", "blue"][i] + " tiny light " + noun)
+      .join(", ");
+    await build(guest, list);
+    after[1] += 3;
+    await check(pages, after);
+  }
+  console.log("Rejoin preserved classes. Three long lists reused colors across distinct items");
   await compareWorld(pages, 18);
   await guest.close();
   await expect(host.locator("#sandboxCount")).toHaveText("5/6", { timeout: 20000 });
@@ -226,7 +287,9 @@ try {
   const replacement = await client();
   await join(replacement, code);
   pages[1] = replacement;
-  await check(pages, [4, 0, 1, 1, 1, 1]);
+  await refuse(replacement, "tiny light helmet", "has already created");
+  await refuse(replacement, "tiny light box", "has already created");
+  await check(pages, after.with(1, 0));
   await compareWorld(pages, 18);
   console.log("A closed tab freed its seat and another browser joined the running world");
   await exit(host);
