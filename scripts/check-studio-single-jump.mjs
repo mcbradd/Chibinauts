@@ -65,6 +65,63 @@ function ride(seat, name, degrees, legal, spam = false) {
     legal ? g.river() : undefined,
   );
 }
+function bridgeEdge(seat, height, distance, press) {
+  race((s, run) => {
+    const rider = s.racers[seat];
+    const { x, y } = p(rider);
+    const floor = y + 24;
+    const board = g.coursePiece("skateboard");
+    const start = { x: x + board.w / 2 + 25, y: floor - board.h / 2 - 1 };
+    const plank = g.coursePiece("small fixed plank");
+    const edge = x + board.w + 25 + distance;
+    const deck = { x: edge + plank.w / 2, y: floor - height + plank.h / 2 };
+    assert(s.fits(board, start));
+    s.drop(board, start, 0);
+    const mount = s.props[0];
+    assert(s.fits(plank, deck));
+    s.drop(plank, deck, 0);
+    let peak = 0,
+      landed = false;
+    const limit = board.riderJumpSpeed ** 2 / (2 * g.gravity) + 1;
+    const tag = `P${seat + 1} ${height}px bridge ${press}`;
+    // At tick 48 the next wheel movement enters the 16 px road lip.
+    const launch = press === "edge" ? 48 : 25;
+    run(200, (i, t) => {
+      if (i !== seat) return {};
+      if (t >= 15) {
+        assert(rider.mode?.item === mount, tag);
+        const at = p(mount);
+        const rise = floor - board.h / 2 - at.y;
+        peak = Math.max(peak, rise);
+        if (at.x > edge && Math.abs(height - rise) < 0.7 && Math.abs(mount.body.linvel().y) < 1)
+          landed = true;
+        if (press === "edge") {
+          const gap = edge - at.x - board.w / 2;
+          if (t === launch) assert(gap > 0.5, tag);
+          if (t === launch + 1) assert(Math.abs(gap) <= 0.5, tag);
+        }
+        if (press !== "roll" && t === launch + 1) {
+          assert(mount.body.linvel().y < -board.riderJumpSpeed + 15, tag);
+          assert(rise > 0 && rise < 4, tag);
+        }
+        if (press !== "roll")
+          assert(rise < limit, `${tag}: exceeded ${limit} at ${t} with ${rise}`);
+      }
+      return {
+        use: t === 3,
+        direction: t < 15 ? 0 : 1,
+        jump:
+          press !== "roll" &&
+          (t === launch || (t > launch && (press === "hold" || (press === "tap" && t % 3 === 0)))),
+      };
+    });
+    if (height <= limit) assert(landed, `${tag} missed reachable deck`);
+    // The near face can interrupt the arc. The farther case must reach
+    // the ordinary apex. Both must receive the same initial impulse.
+    if (press !== "roll" && press !== "edge")
+      assert(peak > (distance === 60 ? 48 : 52), `${tag} lost a normal jump`);
+  }, g.river());
+}
 function checkArc(s, run, dir, hold = false) {
   const base = s.racers.map((r) => p(r).y);
   const peak = base.map(() => 0);
@@ -118,6 +175,15 @@ try {
     });
   }
   console.log("J13 six-seat fast plank landings, separate drops and unreachable deck passed");
+  for (const seat of idle.keys()) {
+    bridgeEdge(seat, 72, 80, "once");
+    bridgeEdge(seat, 64, 60, "hold");
+    bridgeEdge(seat, 64, 80, "tap");
+    bridgeEdge(seat, 40, 80, "once");
+    bridgeEdge(seat, 16, 60, "roll");
+    bridgeEdge(seat, 16, 60, "edge");
+  }
+  console.log("J14 six drivers retain grounded bridge access without airborne lift");
   ride(0, "skateboard", 43, true);
   ride(4, "fast skateboard", 45, true);
   ride(3, "fast skateboard", 45, true, true);
