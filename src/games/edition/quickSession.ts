@@ -1,5 +1,6 @@
 import { quickPage } from "../../ui/actions/quickPage.ts";
 import { bindGamepad } from "../../ui/input/gamepad.ts";
+import { invitationDraft, returnToJoin } from "../../ui/join.ts";
 import { type MakerAction, makerEntry, quickCode } from "../../ui/makerEntry.ts";
 import { quickWaiting } from "../../ui/quickWaiting.ts";
 import { guardRoomExit } from "../../ui/roomExit.ts";
@@ -94,7 +95,14 @@ export function playQuick(adapter: PartyOptions) {
   let room: QuickPeersView;
   let timer: number | undefined;
   const links = new Map<number, number | null>();
-  const entry = makerEntry(root, { portrait: adapter.crew?.portrait, onAction: select });
+  const query = new URLSearchParams(location.search);
+  const values = query.getAll("quick");
+  const code = values.length === 1 ? quickCode(values[0] ?? "") : undefined;
+  const entry = makerEntry(root, {
+    portrait: adapter.crew?.portrait,
+    onAction: select,
+    invitation: values.length === 1 && values[0] === "1" ? "" : invitationDraft(values),
+  });
   const cleanup = (departed: boolean) => {
     if (ended) return;
     ended = true;
@@ -108,8 +116,15 @@ export function playQuick(adapter: PartyOptions) {
     guest?.dispose();
   };
   function back() {
+    const to = exit
+      ? home
+      : returnToJoin(
+          home,
+          "quick",
+          root.querySelector<HTMLInputElement>(".makerChoices input")?.value,
+        );
     cleanup(true);
-    location.replace(home);
+    location.replace(to);
   }
   const leave = () => exit?.ask();
   function stop(message: string) {
@@ -293,9 +308,6 @@ export function playQuick(adapter: PartyOptions) {
       leave();
     }
   });
-  const query = new URLSearchParams(location.search);
-  const values = query.getAll("quick");
-  const code = quickCode(values[0] ?? "");
   if (values.length !== 1 || (!code && values[0] !== "1"))
     entry.notice("Enter a six-letter Make & Race room code.");
   else if (code) void open(query.get("watch") === "1" ? "watch" : "join", code).catch(fail);

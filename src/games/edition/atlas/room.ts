@@ -1,6 +1,6 @@
 import { boardControls } from "../../../ui/boardControls.ts";
 import { bindGamepad } from "../../../ui/input/gamepad.ts";
-import { roomCode } from "../../../ui/join.ts";
+import { invitationDraft, returnToJoin, roomCode } from "../../../ui/join.ts";
 import { rideView } from "../../../ui/rideView.ts";
 import { guardRoomExit } from "../../../ui/roomExit.ts";
 import { quickWindow } from "../online/admission.ts";
@@ -58,9 +58,12 @@ export function estuaryRoom(adapter: PartyOptions) {
     crossing?.close();
     peers?.close();
   }
+  let joining: string | undefined;
   function leave() {
+    const draft = root.querySelector<HTMLInputElement>("#boardCode")?.value ?? joining;
     close();
-    location.href = home;
+    if (exit) location.href = home;
+    else location.replace(returnToJoin(home, "estuary", draft));
   }
   function fail(message: string) {
     if (closed || (arrived && !eligible)) return;
@@ -322,6 +325,7 @@ export function estuaryRoom(adapter: PartyOptions) {
   }
   function connect(code?: string, speed: Pace = "Standard") {
     if (peers || closed) return;
+    joining = code;
     pace = code ? undefined : speed;
     view.connecting();
     peers = quickPeers({
@@ -332,7 +336,15 @@ export function estuaryRoom(adapter: PartyOptions) {
       connected: (_seat, membership) => {
         if (!peers?.sendTo(membership, ["pace", pace])) fail("Could not confirm journey speed.");
       },
-      fail: (message) => fail(message.replace(/\bQuick\b/g, "Estuary")),
+      fail: (message) => {
+        const reason = message
+          .replace(/^Quick\b/, "Estuary")
+          .replace("The Quick room", "The Estuary room");
+        if (closed || exit || !code) return fail(reason);
+        // Admission failed. The transport closed this attempt without assigning a seat.
+        peers = undefined;
+        view.entry(code, reason);
+      },
       lost: () => fail("The host left the trip."),
       data: (seat, membership, raw) => {
         try {
@@ -356,10 +368,11 @@ export function estuaryRoom(adapter: PartyOptions) {
       stop();
     }
   });
-  const arg = new URLSearchParams(location.search).get("estuary");
-  if (arg && arg !== "1") {
-    const code = roomCode(arg, true);
+  const values = new URLSearchParams(location.search).getAll("estuary");
+  const arg = values[0];
+  if (values.length > 1 || (arg && arg !== "1")) {
+    const code = values.length === 1 && roomCode(arg, true);
     if (code) connect(code);
-    else fail("Enter a six-letter Estuary code.");
+    else view.entry(invitationDraft(values), "Enter one six-letter Estuary code.");
   }
 }
