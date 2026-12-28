@@ -57,7 +57,9 @@ function move(root: HTMLElement, key: Action) {
     return;
   }
   if (key === "back" || key === "menu") {
-    if (root.id === "libraryApp") root.querySelector<HTMLAnchorElement>('a[href="?"]')?.click();
+    if (root.id === "estuary") root.querySelector<HTMLButtonElement>("#leave")?.click();
+    else if (root.id === "libraryApp")
+      root.querySelector<HTMLAnchorElement>('a[href="?"]')?.click();
     else if (root.id === "raceRoom") {
       // Run the same Dev collapse or protected departure as Escape.
       root.dispatchEvent(new Event("cancel", { cancelable: true }));
@@ -91,7 +93,11 @@ function move(root: HTMLElement, key: Action) {
   focus(items[(index + sign + items.length) % items.length]);
 }
 
-export function bindGamepad(room?: HTMLDialogElement, interrupt?: () => void) {
+export function bindGamepad(
+  room?: HTMLDialogElement,
+  interrupt?: () => void,
+  handle?: (key: Action) => boolean,
+) {
   const prompt = document.createElement("div");
   prompt.className = "padPrompt";
   prompt.setAttribute("role", "status");
@@ -154,7 +160,9 @@ export function bindGamepad(room?: HTMLDialogElement, interrupt?: () => void) {
         "#padKeys[open], #roomExit[open], #displaySettings dialog[open]",
       ) ??
       document.querySelector<HTMLElement>("#displaySettings[open]") ??
-      (room?.open ? room : document.getElementById("libraryApp"));
+      (room?.open
+        ? room
+        : (document.getElementById("libraryApp") ?? document.getElementById("estuary")));
     if (!root) {
       prompt.remove();
       // In play B owns camera zoom. Menu opens the existing protected
@@ -183,7 +191,7 @@ export function bindGamepad(room?: HTMLDialogElement, interrupt?: () => void) {
     // The active camera still polls B behind the exit overlay. Use Menu
     // or the focused Stay button there, never one press for two actions.
     if (root.id === "roomExit" && !room?.open && key === "back") return;
-    if (key) move(root, key);
+    if (key && !(root.id === "estuary" && handle?.(key))) move(root, key);
   }
   requestAnimationFrame(frame);
 }
