@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cpuMake, cpuRun } from "../../../src/games/edition/maker/cpu.ts";
+import { cpuMake, cpuRun, cpuRunner } from "../../../src/games/edition/maker/cpu.ts";
 import { makeTurn } from "../../../src/games/edition/maker/edit.ts";
 import {
   ferry,
@@ -8,6 +8,7 @@ import {
   ferryRoute,
   pinFerry,
 } from "../../../src/games/edition/maker/opening.ts";
+import { cpuStyle } from "../../../src/games/edition/maker/orders.ts";
 import { ferryProof } from "../../../src/games/edition/maker/proof.ts";
 import { ferryRun } from "../../../src/games/edition/maker/run.ts";
 import type { Box } from "../../../src/games/edition/matter/solver.ts";
@@ -285,5 +286,106 @@ test("G29a the road rival can deny a prepared launch but a late print can beat t
         run.dispose();
       }
     }
+  }
+});
+
+test("G29c a fixed jump on a rival's Run spring can win or lose across maker rotations", async () => {
+  const outcomes = new Set<string>();
+  for (const maker of seats) {
+    const run = await ferryRun(
+      stage,
+      { maker, edits: [], revision: 0, closed: true, pending: false },
+      maker,
+    );
+    const drivers = seats.map(cpuRunner);
+    const styles = seats.map((i) => cpuStyle(0, 1, maker, i));
+    const paid: number[] = [];
+    try {
+      for (let frame = 0; frame < 2200; frame++) {
+        const state = run.read();
+        if (state.closed) break;
+        const moves = seats.map((i) =>
+          i === maker
+            ? {
+                input: state.remaining ? neutral : ferryRoute(state.riders[i], true),
+                action: undefined,
+              }
+            : drivers[i](i, state, styles[i], maker),
+        );
+        for (const i of maker % 2 ? seats.toReversed() : seats) {
+          const action = moves[i].action;
+          if (action) assert.equal(run.request(i, frame + 1, action), "pending");
+        }
+        const result = await run.step(moves.map((m) => m.input));
+        assert.deepEqual(result.refused, []);
+        paid.push(...result.accepted.map((a) => styles[a.seat]));
+      }
+      const end = run.read();
+      assert(end.finished.every(Boolean));
+      assert.equal(end.seats[maker].spent, 0);
+      const receipt = end.receipt;
+      assert(receipt);
+      const first = Math.min(...receipt.ticks.map((t) => t ?? Infinity));
+      const won = receipt.ticks[maker] === first;
+      assert.equal(won, !paid.includes(5));
+      if (!won) {
+        assert.deepEqual(paid.slice(0, 2), [1, 5]);
+        assert.equal(end.seats[styles.indexOf(5)].spent, 1);
+        assert.equal(receipt.points[maker], 1);
+      }
+      outcomes.add(won ? "launch" : "counter");
+    } finally {
+      run.dispose();
+    }
+  }
+  assert.deepEqual(outcomes, new Set(["launch", "counter"]));
+});
+
+test("G29c a second look requires witnessed placement, a rival and a free stamp", async () => {
+  const run = await ferryRun(
+    stage,
+    { maker: 0, edits: [], revision: 0, closed: true, pending: false },
+    0,
+  );
+  try {
+    const body = ferryPrint(stage)(spring, []);
+    if (typeof body === "string") throw Error(body);
+    const state = { ...run.read(), remaining: 0 };
+    const approach = (x: number) =>
+      state.riders.map((r) => ({
+        ...r,
+        x,
+        vx: 5,
+        displacement: { x: 0.09, y: 0 },
+        support: { id: 1, local: { x: 0, y: 0 }, normal: { x: 0, y: 1 } },
+      }));
+    const before = { ...state, riders: approach(44.62) };
+    const after = {
+      ...state,
+      tick: state.tick + 6,
+      riders: approach(45.14),
+      edits: [{ stamp: spring, body }],
+    };
+    const check = (seen: typeof before, now: typeof after, maker = 0) => {
+      const drive = cpuRunner();
+      assert.equal(drive(5, seen, 5, maker).action, undefined);
+      const move = drive(5, now, 5, maker);
+      assert.equal(drive(5, seen, 5, maker).action, undefined);
+      assert.equal(drive(5, now, 5, maker).action, undefined);
+      return move.action;
+    };
+    assert.deepEqual(check(before, after), { ...spring, x: 48 * 1024, y: 26.5 * 1024 });
+    assert.equal(check({ ...before, edits: after.edits }, after), undefined);
+    assert.equal(check(before, after, 5), undefined);
+    assert.equal(check(before, { ...after, finished: seats.map((i) => i !== 5) }), undefined);
+    assert.equal(cpuRunner()(5, after, 5, 0).action, undefined);
+    for (const change of [{ pending: true }, { remaining: 0 }, { ready: after.tick + 1 }]) {
+      assert.equal(
+        check(before, { ...after, seats: after.seats.with(5, { ...after.seats[5], ...change }) }),
+        undefined,
+      );
+    }
+  } finally {
+    run.dispose();
   }
 });
