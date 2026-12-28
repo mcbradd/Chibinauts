@@ -564,7 +564,13 @@ test("G29e rivals can use an offshore spring from real footing and leave an unre
   }
 });
 
-async function lateLanding(maker: number, delay: number, roadOnly = false) {
+async function lateLanding(
+  maker: number,
+  delay: number,
+  roadOnly = false,
+  player = maker,
+  learned = false,
+) {
   const stamp = { ...spring, x: 52.5 * 1024 };
   const boosted = new Set<number>();
   const run = await ferryRun(
@@ -579,9 +585,9 @@ async function lateLanding(maker: number, delay: number, roadOnly = false) {
       const s = run.read();
       if (s.closed) break;
       for (const i of seats) if (s.riders[i].vy > 14) boosted.add(i);
-      const r = s.riders[maker];
+      const r = s.riders[player];
       const moves = seats.map((i) =>
-        i === maker
+        i === player
           ? {
               input: s.remaining
                 ? neutral
@@ -590,7 +596,7 @@ async function lateLanding(maker: number, delay: number, roadOnly = false) {
             }
           : roadOnly && i === 5
             ? { input: s.remaining ? neutral : ferryRoute(s.riders[i], false), action: undefined }
-            : drivers[i](i, s, cpuStyle(0, 1, maker, i), maker),
+            : drivers[i](i, s, cpuStyle(0, 1, maker, i), maker, learned),
       );
       for (const i of delay === 517 ? seats.toReversed() : seats) {
         const action = moves[i].action;
@@ -629,4 +635,13 @@ test("G29g a rival can build and ride the offshore spring unless another racer c
     if (roadOnly) assert.equal(ticks[4], ticks[1]);
     else assert.equal(points[1], 1);
   }
+});
+
+test("G29i a blocked printer can reopen the route before a last-tick spring", async () => {
+  const { end, paid, ticks } = await lateLanding(2, 538, false, 5, true);
+  assert.equal(end.seats[3].spent, 2);
+  assert.equal(paid.filter((i) => i === 3).length, 2);
+  assert.equal(end.seats[5].spent, 0);
+  const last = ticks[5];
+  assert(last !== null && ticks.some((t) => t !== null && t < last));
 });
