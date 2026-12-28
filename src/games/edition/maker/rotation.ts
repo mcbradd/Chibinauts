@@ -6,6 +6,7 @@ import { ferryForMatch, ferryPrint, type pinFerry } from "./opening.ts";
 import { ferryProof } from "./proof.ts";
 import { ferryRun } from "./run.ts";
 import type { RunAction } from "./stampBank.ts";
+import { spentReason, type ToolUses, toolFor } from "./tools.ts";
 
 export type FrameCommand = {
   seat: number;
@@ -69,18 +70,19 @@ export function quickRotation(base: Awaited<ReturnType<typeof pinFerry>>, firstM
   const cursor = (): Boundary => ({ match, contest, tick, phase });
   let stage = ferryForMatch(base, match);
   // Shared by all six turns. Proof, inspection and undo never claim an activation.
-  const uses: { spring?: number } = {};
+  let uses: ToolUses = {};
   const opening = (maker: number) => {
     const inspect = ferryPrint(stage);
     return makeTurn<import("../matter/solver.ts").Box>(
       maker,
       0,
       (stamp, edits) =>
-        uses.spring !== undefined
-          ? "Spring already used this match"
-          : edits.length
+        spentReason(stamp.phrase, uses) ??
+        (edits.length
+          ? toolFor(edits[0].stamp.phrase) === "spring"
             ? "Spring already placed"
-            : inspect(stamp, edits),
+            : "Tool already placed"
+          : inspect(stamp, edits)),
       { proof: true },
     );
   };
@@ -175,6 +177,7 @@ export function quickRotation(base: Awaited<ReturnType<typeof pinFerry>>, firstM
     read: () => ({
       ...cursor(),
       springUser: uses.spring,
+      uses: { ...uses },
       sheet: turn.read(),
       proof: proof?.read(),
       run: run?.read(),
@@ -201,7 +204,7 @@ export function quickRotation(base: Awaited<ReturnType<typeof pinFerry>>, firstM
     },
     rematch() {
       if (stopped || busy || phase !== "complete" || !ledger.rematch()) return false;
-      delete uses.spring;
+      uses = {};
       match++;
       stage = ferryForMatch(base, match);
       begin(0);
