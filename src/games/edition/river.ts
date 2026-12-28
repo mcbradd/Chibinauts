@@ -15,6 +15,7 @@ import { cycleChassis } from "./raceFamilies";
 import { createEcology } from "./ecology";
 import { groundY } from "./landform";
 import { discharge, thermalStep } from "./placement";
+import { suitNames, suits } from "./raceSuits";
 
 // Impacts and tool choices
 
@@ -70,6 +71,7 @@ import {
   feedPhrase,
   hardCarrySpeed,
   levelWords,
+  type MatchClaims,
   personalPiece,
   pickupWeight,
   recoat,
@@ -210,6 +212,7 @@ export type Prop = Idea & {
   blast?: number;
 
   issuedFrom?: Prop;
+  landingKit?: Prop;
   // Race builds retain their creator even when they use shared physics.
   creator?: number;
   sprayedFrom?: Point;
@@ -476,6 +479,7 @@ export function river(
   round = 0,
   sandbox = false,
   generation: CourseGeneration = currentCourseGeneration,
+  match?: { prior?: MatchClaims; remaining: number },
 ) {
   const terrain = generateTerrain(
     round,
@@ -769,6 +773,8 @@ export function river(
       launchCooldown: 0,
       launchDrift: 0,
       standing: undefined as Prop | undefined,
+      safetyDecks: [] as Point[],
+      safetyStage: 0,
       dropping: undefined as number | undefined,
       spawn: body.translation(),
     };
@@ -1189,7 +1195,14 @@ export function river(
     return best;
   }
 
-  function addRaceItem(seat: number, idea: Idea, spot: Point, shared: boolean, source?: Prop) {
+  function addRaceItem(
+    seat: number,
+    idea: Idea,
+    spot: Point,
+    shared: boolean,
+    source?: Prop,
+    landingKit?: Prop,
+  ) {
     const body = createPropBody(idea, spot, source?.body.rotation() ?? 0);
     const piece: Prop = {
       ...idea,
@@ -1198,6 +1211,7 @@ export function river(
       burning: idea.flame,
       fuel: 4,
       issuedFrom: source,
+      landingKit,
       creator: source ? undefined : seat,
     };
     if (shared) {
@@ -1212,7 +1226,7 @@ export function river(
           .setCollisionGroups((layerBit(objectLayer(piece)) << 16) | racers[seat].bit);
       crossings[seat].push(piece);
     }
-    if (!source) {
+    if (!source && !landingKit) {
       buildsBySeat[seat].push(piece);
       creations.set(piece, { seat, key: piece.useKey, used: false });
     }
@@ -1292,22 +1306,35 @@ export function river(
     return true;
   }
   // A river instance lasts one level. Claims survive consumption and destruction.
-  const words = levelWords();
+  const words = levelWords(match?.prior);
+  const inventory = (Object.keys(reliableGear) as Stretch[]).map((kind) => ({
+    kind,
+    options: match ? [...reliableGear[kind], ...suitNames[kind]] : reliableGear[kind],
+  }));
   // Preserve at least one common candidate for all three stretches,
   // including later faces after the marked cliff. Check before claiming
   // anything so a denied word remains available to another racer.
   function leavesRoute(seat: number, idea?: Idea, request?: Map<string, string>, spend?: Prop) {
-    if (!land || racers.some((r) => r.finished)) return true;
-    const depleted = (Object.keys(reliableGear) as Stretch[]).filter(
-      (kind) =>
-        !reliableGear[kind].some((word) => {
-          const keys = claimForGear(word);
-          return (
-            !words.conflicts(keys).length &&
-            (!request || ![...keys.keys()].some((k) => request.has(k)))
-          );
-        }),
-    );
+    if (!land) return true;
+    // Keep six independent choices for each future course, even after the
+    // first finish. The last available set here must still fit one racer.
+    const reserve = (match?.remaining ?? 0) * racers.length;
+    const depleted: Stretch[] = [];
+    for (const { kind, options } of inventory) {
+      let free = 0;
+      for (const word of options) {
+        const keys = claimForGear(word);
+        if (
+          words.conflicts(keys).length ||
+          (request && [...keys.keys()].some((k) => request.has(k)))
+        )
+          continue;
+        if (++free > reserve) break;
+      }
+      if (free < reserve) return false;
+      if (free === reserve) depleted.push(kind);
+    }
+    if (racers.some((r) => r.finished)) return true;
     if (!depleted.length) return true;
     return racers.some((r, i) => {
       // Include accepted equipment waiting for the first physics step.
@@ -1321,6 +1348,7 @@ export function river(
       if (i === seat && idea) put(idea);
       return depleted.every((kind) => {
         if (kind !== "cliff" && r.solved.has(kind)) return true;
+        if (kind === "cliff" && r.safetyDecks.length) return true;
         return [...gear.values()].some((item) => {
           const role = item.fieldTool!;
           if (kind === "cliff")
@@ -1560,7 +1588,14 @@ export function river(
         // shelf so the pilot can jump through the hull and land on top.
         const aircraft = piece.flying && transport(piece);
         const { x, y } = r.body.translation();
-        const below = y + 24 > at.y - piece.h / 2 + (aircraft ? 1 : 17);
+        // Keep a descending contact through the physics solver's first
+        // penetration. A net may only acquire contact from above.
+        const descending =
+          piece.landingKit &&
+          r.body.linvel().y >= -40 &&
+          ((piece.body.collider(0).collisionGroups() >>> 16) & layerBit(layer)) !== 0;
+        const allowance = piece.landingKit ? (descending ? 3 : 0) : aircraft ? 1 : 17;
+        const below = y + 24 > at.y - piece.h / 2 + allowance;
         // A roof projecting above the next deck must not intercept
         // a jump onto that layer. Use the same landing window as land().
         const next = terrain.ledges[r.layer];
@@ -1581,6 +1616,7 @@ export function river(
         const active =
           r.cargo?.item !== piece &&
           (!aircraft || (!crossingLayer && r.body.linvel().y >= -1)) &&
+          (!piece.landingKit || descending || r.body.linvel().y >= 0) &&
           (piece.fixed || aircraft ? !below && r.dropping !== piece.body.handle : !steppingOff);
         // The owner bit pairs private loads with each other. Fixed supports
         // stay one-way for falling cargo and allow the wheel step for vehicles.
@@ -4670,6 +4706,16 @@ export function river(
     r.tools.set(role, item);
   }
 
+  const suitStarts = new WeakMap<Prop, { tick: number; at: Point }>();
+  function suitMotion(item: Prop, at: Point) {
+    if (!suitStarts.has(item)) suitStarts.set(item, { tick: raceTick, at });
+    const start = suitStarts.get(item)!;
+    return {
+      t: raceTick - start.tick,
+      rise: Math.max(0, start.at.y - at.y),
+      drift: Math.abs(start.at.x - at.x),
+    };
+  }
   function travel(r: Racer, seat: number, direction: number, grounded: boolean) {
     if (r.cargo || (!land && !terrain.path)) return;
     if (land) {
@@ -4701,7 +4747,14 @@ export function river(
     const landing = shore < (land ? 48 : 70);
     if (direction && inChannel && y > lip - 32 && !landing) {
       const t = ++r.strokes;
-      if (use("surf")) {
+      const kit = [...r.tools.keys()].find((role) => suits.get(role)?.kind === "lake");
+      const suit = kit && suits.get(kit);
+      if (kit && suit?.kind === "lake" && use(kit)) {
+        const motion = suitMotion(r.tools.get(kit)!, { x, y });
+        const [speed, trim] = suit.swim(motion.t, y - water, shore);
+        vx = direction * speed;
+        vy = Math.min(vy, (water + trim - y) * 6);
+      } else if (use("surf")) {
         vy = Math.min(vy, (water - 34 - y) * 8);
         vx = direction * 356;
       } else if (use("ferry")) {
@@ -4725,6 +4778,14 @@ export function river(
       }
     } else if (grounded && direction && !r.layer && !inChannel) {
       r.momentum = Math.min(120, r.momentum + 1);
+      if (land)
+        for (const [role, item] of r.tools) {
+          const suit = suits.get(role);
+          if (suit?.kind !== "hill" || !use(role)) continue;
+          const grade = (groundY(land, x) - groundY(land, x + direction * 12)) / 12;
+          vx +=
+            direction * suit.run(suitMotion(item, { x, y }).t, Math.max(-1, Math.min(1, grade)));
+        }
       if (use("roll")) vx += direction * r.momentum * 0.65;
       if (r.momentum % 30 < 12 && use("stride")) vx += direction * 108;
       if (use("race")) vx += direction * Math.min(67, r.momentum * 1.6);
@@ -4747,6 +4808,28 @@ export function river(
 
   // Flight is an explicit device control, never an effect of jumping or
   // touching a wall. Every pilot gets the same thrust over empty space.
+  // The final available pilot can lose the only route before even
+  // reaching the cliff. On burnout, unfold the kit's static safety net
+  // once. Every offset platform needs a real landing and a new press.
+  // It has no motor, no second use and no independent obstacle credit.
+  function safetyNet(r: Racer, seat: number, tool: Prop) {
+    if (!land || !match || r.safetyDecks.length || leavesRoute(seat)) return;
+    const cliff = land.challenges.find((c) => c.kind === "cliff")!;
+    const lip = land.ground.find(
+      (v, i) =>
+        i && v.x > cliff.left && v.x < cliff.right && land.ground[i - 1].x === v.x && v.y < cliff.y,
+    );
+    if (!lip) return;
+    const rise = cliff.y - lip.y;
+    const steps = Math.ceil(rise / 62);
+    const panel = { ...coursePiece("fixed plank")!, w: 26, h: 8, name: tool.word + " safety net" };
+    for (let i = 1; i < steps; i++) {
+      const x = lip.x - (i % 2 ? 78 : 22);
+      const y = cliff.y - (i * rise) / steps;
+      r.safetyDecks.push({ x, y });
+      addRaceItem(seat, panel, { x, y: y + panel.h / 2 }, false, undefined, tool);
+    }
+  }
   const flyingSince = new WeakMap<Prop, number>();
   function traverse(
     r: Racer,
@@ -4772,6 +4855,7 @@ export function river(
     ) {
       r.tools.delete(high);
       flyingSince.delete(tool);
+      safetyNet(r, seat, tool);
     }
     if (r.swimming) {
       const bank = Math.min(at.x - near, far - at.x) < 65;
@@ -4786,18 +4870,23 @@ export function river(
       if (flightTools.has(high)) {
         if (!flyingSince.has(tool) && !spendPart(tool, "propulsion", r)) return;
         flyingSince.set(tool, raceTick);
-        v.y =
-          high === "lift"
-            ? -356
-            : high === "fan"
-              ? -450
-              : high === "flap"
-                ? -400 - 170 * Math.cos(raceTick / 5)
-                : high === "rotor"
-                  ? -485
-                  : high === "drone"
-                    ? -405
-                    : -800;
+        const suit = suits.get(high);
+        if (suit?.kind === "cliff") {
+          const { t, rise, drift } = suitMotion(tool, at);
+          v.y = -suit.fly(t, rise, drift);
+        } else
+          v.y =
+            high === "lift"
+              ? -356
+              : high === "fan"
+                ? -450
+                : high === "flap"
+                  ? -400 - 170 * Math.cos(raceTick / 5)
+                  : high === "rotor"
+                    ? -485
+                    : high === "drone"
+                      ? -405
+                      : -800;
       } else if (grounded && (high === "spring" || high === "vault" || high === "bounce")) {
         if (!spendPart(tool, "propulsion", r)) return;
         v.y = high === "spring" ? -995 : high === "vault" ? -925 : -840;
@@ -5883,6 +5972,14 @@ export function river(
           creditUse(seat, item);
       }
       if (land) {
+        if (r.standing?.landingKit) {
+          solve(seat, r.standing.landingKit);
+          const position = r.standing.body.translation();
+          r.safetyStage =
+            r.safetyDecks.findIndex((q) => Math.abs(q.y - (position.y - r.standing!.h / 2)) < 1) +
+            1;
+        } else if (r.safetyDecks.length && r.grace && y + 24 > r.safetyDecks[0].y + 10)
+          r.safetyStage = 0;
         const launch = launches.get(r);
         if (launch) {
           if (launch.at.y - y >= 12) {
@@ -6429,6 +6526,7 @@ export function river(
     buildCrossing,
     classTaken,
     words,
+    series: !!match,
     blocksLastRoute,
     startRace() {
       // Legacy “each” phrases keep their wire slot and one shared body.

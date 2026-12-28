@@ -1,4 +1,5 @@
 import { preference } from "./raceChoices";
+import { suitNames } from "./raceSuits";
 import { firesLine, flightTools, highTools, slot, type Tool } from "./raceTools";
 import { crossingPiece, type river } from "./river";
 import { creationWords } from "./words";
@@ -20,17 +21,28 @@ function availableKit(scene: Race, seat: number, kind: ReturnType<typeof obstacl
 
 // Draft in the order the obstacles occur. The authority still resolves
 // competing claims, typing time and placement just as for other races.
+export function suitPlans(scene: Race, kind: keyof typeof suitNames) {
+  if (!scene.series) return [];
+  const list = suitNames[kind];
+  const start = scene.terrain.seed % list.length;
+  return [...list.slice(start), ...list.slice(0, start)].map((name) => "equip " + name);
+}
 export function* landscapePlans(scene: Race, seat: number) {
   const r = scene.racers[seat];
   const { seed, challenges } = scene.terrain.landscape!;
   for (const { kind } of challenges) {
-    if (r.solved.has(kind) || availableKit(scene, seat, kind)) continue;
+    if (
+      r.solved.has(kind) ||
+      (kind === "cliff" && r.safetyDecks.length) ||
+      availableKit(scene, seat, kind)
+    )
+      continue;
     const phase = kind === "hill" ? "land" : kind === "lake" ? "river" : "face";
     // Leave footwear free for a stride kit. Skis use the same skating
     // action as skates without claiming two different word families.
-    yield preference(seed, phase).filter(
-      (word) => word.startsWith("equip ") && word !== "equip skates",
-    );
+    yield preference(seed, phase)
+      .filter((word) => word.startsWith("equip ") && word !== "equip skates")
+      .concat(suitPlans(scene, kind));
   }
 }
 
@@ -77,6 +89,18 @@ function objective(scene: Race, seat: number) {
   return { device, target, dx, direction, swimming, wall, height: p.y - goal.y, inside, pending };
 }
 
+function nextDeck(scene: Race, seat: number) {
+  const r = scene.racers[seat],
+    p = r.body.translation();
+  if (!r.safetyDecks.length) return;
+  const cliff = scene.terrain.landscape!.challenges.find((c) => c.kind === "cliff")!;
+  if (p.x < cliff.left || p.x > r.safetyDecks[0].x + 78) return;
+  const t = r.safetyDecks;
+  // Retain the landing target during the whole arc, even above its top.
+  const index = r.safetyStage;
+  return t[index] ?? { x: t[0].x + 100, y: t.at(-1)!.y - 62 };
+}
+
 export function landscapeMove(
   scene: Race,
   seat: number,
@@ -121,7 +145,12 @@ export function landscapeMove(
   const grounded = r.grace && Math.abs(velocity.y) < 16;
   const reach = target && distance < 44 && height > 35;
   const stuck = move.direction && prior.direction === move.direction && Math.abs(velocity.x) < 10;
-  if (swimming) move.up = true;
+  const deck = nextDeck(scene, seat);
+  if (deck && (!target || dx > 85)) {
+    const gap = deck.x - r.body.translation().x;
+    move.direction = Math.abs(gap) > 3 ? Math.sign(gap) : 0;
+    move.up = !!grounded && !prior.up && Math.abs(gap) < 105;
+  } else if (swimming) move.up = true;
   else if (wall && (inside === "cliff" || prior.fly || scene.terrain.generation === 11))
     move.fly = true;
   else if (wall && grounded && !prior.up) move.up = true;
@@ -159,11 +188,14 @@ export function landscapeHint(
   const high = [...r.tools.keys()].find((t) => highTools.has(t));
   if (device && r.target && !device.plate) return "Activate " + r.target.word;
   const pilot = high && flightTools.has(high);
+  const deck = nextDeck(scene, seat);
+  if (deck && (!target || dx > 85))
+    return (deck.x < r.body.translation().x ? "←" : "→") + " + ↑ Jump to safety net";
   if (wall && !swimming) {
     if (pilot) return arrow + " + " + action + " Fly with " + r.tools.get(high)!.word;
-    const kit = preference(scene.terrain.seed, "face").find(
-      (word) => !scene.words.conflicts(creationWords(crossingPiece(word)!, word)).length,
-    );
+    const kit = preference(scene.terrain.seed, "face")
+      .concat(suitPlans(scene, "cliff"))
+      .find((word) => !scene.words.conflicts(creationWords(crossingPiece(word)!, word)).length);
     return kit ? "Wall · Try " + kit : "Wall · Build a way up";
   }
   if (target && Math.abs(dx) < 44 && height > 35) return "↑ Jump";
