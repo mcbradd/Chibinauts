@@ -48,7 +48,7 @@
   "dependencies": {
     "@dimforge/rapier2d-deterministic-compat": "0.21.0",
     "@fontsource/bangers": "5.3.1",
-    "@fontsource/press-start-2p": "5.3.1",
+    "@fontsource/press-start-2p": "6.0.0",
     "@fontsource/space-mono": "5.3.1",
     "peerjs": "1.5.5",
     "phaser": "4.3.0"
